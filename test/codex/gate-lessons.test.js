@@ -127,19 +127,19 @@ test("lessons prints the start in local time, counts without lane records and sh
   assert.equal(groups(done)[0], "3x ship: waited for #333");
 });
 
-test("lessons starts at the batch start by default and --since moves it", { timeout: 120000 }, (t) => {
+test("lessons starts at the line's start by default and --since moves it", { timeout: 120000 }, (t) => {
   const p = lessonsProject(t);
-  p.record({ times: 2, command: "recent", ago: -1, reason: "after the batch started" }); // an hour ahead of now
-  p.record({ times: 2, command: "older", ago: 30, reason: "before the batch" });
+  p.record({ times: 2, command: "recent", ago: -1, reason: "after the line was set" }); // an hour ahead of now
+  p.record({ times: 2, command: "older", ago: 30, reason: "before the line" });
   p.ok("add", "Story one", "--kind", "feature");
-  p.ok("batch", "set", "night", String(p.id("Story one")));
+  p.ok("line", "after", String(p.id("Story one")));
 
   assert.deepEqual(groups(p.lessons()).map((line) => line.split(" ")[1]), ["recent:"]);
   const since = p.lessons("--since", new Date(Date.now() - 40 * HOUR).toISOString());
   assert.deepEqual(groups(since).map((line) => line.split(" ")[1]).sort(), ["older:", "recent:"]);
 });
 
-test("lessons without a batch starts 12 hours back", { timeout: 120000 }, (t) => {
+test("lessons without a line starts 12 hours back", { timeout: 120000 }, (t) => {
   const p = lessonsProject(t);
   p.record({ times: 2, command: "recent", ago: 2, reason: "inside" });
   p.record({ times: 2, command: "older", ago: 20, reason: "outside" });

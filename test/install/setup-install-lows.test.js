@@ -44,23 +44,24 @@ const STALE = "Write(**/trickster/approvals.json)";
 
 test("(c) settings-only REPAIRS steps carry no no-op notice or config", () => {
   const steps = require(own("scripts", "lib", "migrations")).REPAIRS.filter((step) => step.settings);
-  assert.ok(steps.length >= 2);
+  assert.ok(steps.length >= 1);
   for (const step of steps) assert.ok(!("notice" in step) && !("config" in step), "a settings step has only settings(raw)");
 });
 
-test("(c) trickster update says which settings rules it removed, and says nothing the second time", (t) => {
+test("(c) two real updates keep the project's own deny rules in order and name no removal (#1369)", (t) => {
   const p = project(t, { config: minimalConfig(DEV_CHANNEL) });
   const src = sourceRepo(t);
-  writeJson(path.join(p.wt, ".claude", "settings.json"), { permissions: { deny: ["Bash(curl:*)", STALE, TEXT] } });
+  const file = path.join(p.wt, ".claude", "settings.json");
+  writeJson(file, { model: "x", permissions: { deny: ["Bash(curl:*)", STALE, TEXT] } });
   const update = () => spawnSync(process.execPath, [own("bin", "trickster.js"), "update", "--source", src.dir], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000 });
-  const first = update();
-  assert.equal(first.status, 0, first.stdout + first.stderr);
-  const notices = first.stdout.split("\n").filter((line) => line.startsWith("notice:")).join("\n");
-  assert.ok(notices.includes(STALE) && notices.includes("git * --no-verify*"), `the notice names what it removed:\n${first.stdout}`);
-  assert.ok(!notices.includes("Bash(curl:*)"), "the owner's rule is not named");
-  const second = update();
-  assert.equal(second.status, 0, second.stdout + second.stderr);
-  assert.ok(!second.stdout.includes(STALE) && !second.stdout.includes("--no-verify*"), second.stdout);
+  for (const run of [1, 2]) {
+    const done = update();
+    assert.equal(done.status, 0, done.stdout + done.stderr);
+    assert.doesNotMatch(done.stdout, /removed from .*permissions/, `update ${run}`);
+    const settings = JSON.parse(fs.readFileSync(file, "utf8"));
+    assert.deepEqual(settings.permissions.deny.slice(0, 3), ["Bash(curl:*)", STALE, TEXT]);
+    assert.equal(settings.model, "x");
+  }
 });
 
 test("(e) validateConfig refuses a devEnv.worktreeRoot inside state.dir, naming the key", () => {

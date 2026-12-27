@@ -40,10 +40,11 @@ test("ux-reviewer.md commits the pictures before a read: the old 'commit nothing
   assert.ok(lineCount("agents", "ux-reviewer.md") <= 40, "ux-reviewer stays at 40 lines");
 });
 
-test("ux-round.md: the way runs problems, research, looks, sections, improve, in that order (#1187)", { timeout: 120000 }, () => {
+test("ux-round.md: the way runs problems, research, looks, sections, improve, in that order (#1187); palettes between looks and sections (#1278)", { timeout: 120000 }, () => {
   const whole = read("skills", "orchestrate", "ux-round.md");
   assert.equal(section(whole, "A draft"), "", "A draft is replaced by the design way");
   assert.equal(outOfOrder(whole, ["Problems:", "Research:", "Looks:", "Sections:", "Improve:"]), null, "order of the runs");
+  assert.equal(outOfOrder(section(whole, "The runs before the build"), ["Problems:", "Looks:", "Palettes:", "Sections:"]), null, "palettes come after the pick of a look, before the sections");
   const text = flat(whole);
   assert.match(text, /word for word/i, "the owner's answers go on the story word for word");
   assert.match(text, /at most one read/i, "one read a drawing (#1187)");

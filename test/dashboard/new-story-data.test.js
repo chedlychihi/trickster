@@ -37,7 +37,7 @@ test("a Building story gets a prompt only with a card and no agent or job; none 
   for (const [id, why] of [[bare, "no card"], [jobbed, "a Codex job"], [held, "on hold"], [3, "a builder works on it"], [5, "in Your look"]]) assert.ok(!(await full(dashboard, id)).prompt, why);
 });
 
-test("runs: every row of the story, one per agent with its latest numbers, read = input and cache write, outcomes in the page's words", T, async (t) => {
+test("runs: every row of the story, one per agent with its stretches summed, outcomes in the page's words", T, async (t) => {
   const { where, dashboard } = await served(t);
   const tokens = { input: 100, output: 7, cacheRead: 999, cacheWrite: 20 };
   runRow(where, "builder", "b1", { ago: 7200000, seconds: 10, tokens: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 } });
@@ -50,10 +50,11 @@ test("runs: every row of the story, one per agent with its latest numbers, read 
   const of = (role) => runs.filter((one) => one.role === role);
   assert.equal(of("other").length, 60, "all of the story's rows, not the newest 50");
   assert.equal(of("builder").length, 1);
-  assert.deepEqual([of("builder")[0].seconds, of("builder")[0].read, of("builder")[0].written, of("builder")[0].outcome], [500, 120, 7, "done"]);
+  assert.deepEqual([of("builder")[0].seconds, of("builder")[0].written, of("builder")[0].outcome], [510, 7, "done"]);
   assert.match(of("builder")[0].at, /^\d{4}-\d\d-\d\dT/);
   assert.deepEqual([0, 1, 2, 3, 4].map((at) => of(`r${at}`)[0].outcome), ["done", "done", "done", "changes", "blocked"]);
-  assert.equal(of("r0")[0].read ?? null, null, "not recorded");
+  assert.equal(of("r0")[0].written ?? null, null, "not measured");
+  assert.ok(runs.every((one) => !("read" in one)));
   assert.equal(of("elsewhere").length, 0);
   assert.equal(of("old").length, 0, "older than state.retentionDays");
 });
@@ -65,7 +66,6 @@ test("a running agent and a running Codex job are rows too, without tokens", T, 
   codexJob(t, where, { state: "running", change: false });
   const codex = (await full(dashboard, 1)).runs.find((one) => one.role === "codex");
   assert.equal(codex?.outcome, "running");
-  assert.equal(codex.read ?? null, null);
   assert.equal(codex.written ?? null, null);
 });
 

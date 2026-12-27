@@ -37,6 +37,8 @@ test("rule chat-messages holds values 1 to 5: news, form, question last, words, 
   assert.match(text, /messageLines/, "2: the limit is the profile's number");
   assert.match(text, /question/i, "3: the question");
   assert.match(text, /\blast\b/i, "3: stands last");
+  assert.match(text, /Ask it again, in full, only when/, "3: a changed question is asked again (#1398)");
+  assert.match(text, /cannot be undone, a changed number counts/, "3: a yes to 3 is never taken for 7 (#1398)");
   assert.match(text, /commit/i, "4: no commit numbers");
   assert.match(text, /file names/i, "4: no file names");
   assert.match(text, /login form \(#12\)/, "4: a story as title (#id)");
@@ -97,4 +99,6 @@ test("understand-texts: an idea's play-back shows the finished result and asks i
   const text = flat(read("skills", "orchestrate", "idea.md"));
   assert.match(text, /When it is finished/, "3: the example row");
   assert.match(text, /(one|same) question-tool call/i, "6: the readings and spec now or save together");
+  assert.match(text, /first questions.*same question-tool call/i, "#1435: the first questions come with the play-back");
+  assert.match(text, /never only a yes or no/i);
 });

@@ -37,13 +37,13 @@ function measureDocs(root) {
   return sizes;
 }
 
-/** The docs over their cap, their baseline plus slack, or (new) NEW_DOC_MAX: [{ file, text }] */
+/** The docs over their cap, their baseline plus slack, or (new) NEW_DOC_MAX: [{ file, count: bytes, text }] */
 function docProblems(sizes, baseline = {}) {
   const problems = [];
   for (const [file, size] of Object.entries(sizes)) {
-    if (CAPS[file] && size > CAPS[file]) problems.push({ file, text: `${file} is read by every session: ${size} bytes, ${CAPS[file] / KB} KB at most; move details to the doc its line links` });
-    else if (baseline[file] === undefined) { if (size > NEW_DOC_MAX) problems.push({ file, text: `${file}: new doc over ${NEW_DOC_MAX / KB} KB (${size} bytes): split it or ${HOW}` }); }
-    else if (size > baseline[file] + slackOf(baseline[file])) problems.push({ file, text: `${file}: ${size - baseline[file]} bytes over its baseline ${baseline[file]} (slack ${slackOf(baseline[file])}): ${RAISE}; else ${HOW}` });
+    if (CAPS[file] && size > CAPS[file]) problems.push({ file, count: size, text: `${file} is read by every session: ${size} bytes, ${CAPS[file] / KB} KB at most; move details to the doc its line links` });
+    else if (baseline[file] === undefined) { if (size > NEW_DOC_MAX) problems.push({ file, count: size, text: `${file}: new doc over ${NEW_DOC_MAX / KB} KB (${size} bytes): split it or ${HOW}` }); }
+    else if (size > baseline[file] + slackOf(baseline[file])) problems.push({ file, count: size, text: `${file}: ${size - baseline[file]} bytes over its baseline ${baseline[file]} (slack ${slackOf(baseline[file])}): ${RAISE}; else ${HOW}` });
   }
   return problems;
 }

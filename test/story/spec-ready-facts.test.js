@@ -5,11 +5,12 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { gitIn } = require("../helpers/project");
 const { storyProject } = require("../helpers/story-mgmt");
-const { readySpec, critic, stop, doors, kinds, written, cardFile, elsewhere, hash8, VALUES, start } = require("../helpers/spec-ready");
+const { readySpec, critic, stop, doors, kinds, written, cardFile, elsewhere, hash8, VALUES, start, specText } = require("../helpers/spec-ready");
 
 function withStory(t, kind = "fix", config = {}) {
   const p = storyProject(t, config);
   p.ok("add", "Cart é", "--kind", kind);
+  p.ok("log", "1", "--kind", "decision", "--first-round", "--source", "their words é", "what they want é"); // #1406: a critic starts after the first round
   p.card = cardFile(p);
   return p;
 }
@@ -51,6 +52,7 @@ test("ready-changed-values: after the Owner line a changed Spec value refuses ev
   const shown = new RegExp(line.source.replace("#1", "Cart é \\(#1\\)"));
   for (const [name, ask] of Object.entries(doors(p, p.card))) { const answer = ask(); assert.equal(answer.blocked, true, name); assert.match(answer.text, name.startsWith("card ") ? shown : line, name); }
   assert.match(said(p), shown);
+  assert.doesNotMatch(said(p), /ask the critic/, "a normal spec gets no new critic read");
   readySpec(p, 1, { at: first.at, values: changed });
   assert.doesNotMatch(said(p), /not ready/, "the new hash passes, no new critic needed");
   readySpec(p, 1, { at: first.at, values: changed, parts: { Touches: "- `src/other.js`", Status: "Changed after the yes." } });
@@ -107,21 +109,11 @@ test("rules: findings are counted by lines and `->` is read as the arrow; the un
   const at = draft.sha.slice(0, 9);
   readySpec(p, 1, { at, count: 2, findings: ["one → Spec value 1"] });
   assert.match(said(p), /1 of 2 findings have no line in "## Critique"/);
+  assert.match(said(p), /→ declined: <why>" or "- 1: <finding> → owner: <answer>"/);
   readySpec(p, 1, { at, count: 2, findings: ["one -> Spec value 1", "two -> declined: not needed"], owner: "unattended" });
   assert.doesNotMatch(said(p), /not ready/);
   readySpec(p, 1, { at, count: 2, findings: ["one -> Spec value 1", "two -> declined: not needed"], owner: "unattended", hash: "00000000" });
   assert.match(said(p), /"## Spec values" changed since the owner agreed/, "the unattended line carries the hash too");
-});
-
-test("rules: a sub-story passes on its parent's spec and on the critic's fact of a sibling", { timeout: 300000 }, (t) => {
-  const p = withStory(t, "feature");
-  p.ok("add", "Part A", "--kind", "fix", "--parent", "1");
-  p.ok("add", "Part B", "--kind", "fix", "--parent", "1");
-  const draft = readySpec(p, 1, { critique: false });
-  assert.match(said(p, 3), /not ready: no critique/, "no critic yet");
-  assert.equal(critic(p, draft, { id: 2 }).status, 0);
-  readySpec(p, 1, { at: draft.sha.slice(0, 9) });
-  for (const id of [2, 3]) assert.doesNotMatch(said(p, id), /not ready/, `#${id}`);
 });
 
 test("rules: a normal story whose critic ran and no test-writer keeps the normal route (card save and brief name no spec-reviewer)", { timeout: 300000 }, (t) => {
@@ -134,6 +126,15 @@ test("rules: a normal story whose critic ran and no test-writer keeps the normal
   const brief = p.run("card", "brief", "1");
   assert.equal(brief.status, 0, brief.stderr);
   assert.match(brief.stdout, /Chain: builder, card-reviewer\b/);
+});
+
+// docs/specs/smoother-work.md value 8
+test("rules: the branch's only new spec that does not name the story is told so, by its file", { timeout: 300000 }, (t) => {
+  const p = withStory(t);
+  readySpec(p, 1, { branch: "feature/1-ready", file: "cart.md", text: specText(1).replace(" (story #1)", "") });
+  const out = said(p);
+  assert.match(out, /#1\)?: the spec is not ready: docs\/specs\/cart\.md does not name #1 in its first heading/);
+  assert.doesNotMatch(out, /no spec found/);
 });
 
 test("rules: specReady is one function in scripts/story/spec-ready.js and the five doors ask it before the tests-first gate", { timeout: 60000 }, () => {

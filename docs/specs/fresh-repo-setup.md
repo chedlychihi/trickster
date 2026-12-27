@@ -27,6 +27,8 @@ an unreadable origin read as empty, two clones racing for the first push.
    | `other-branches` | branches but not the base: refused, naming the branches and the two ways on (`branches.base` set to one of them in setup's base question, or the base created on GitHub); stop |
    | `has-base` | as today: a setup branch and one PR |
 
+   Without a config, `<base>` here and in `no-git` follows the branches that exist first: `base-name.md` (#1350).
+
    A local bare path as `origin` counts as GitHub only when `TRICKSTER_TEST_ORIGIN=1` (journeys); it grants no gate.
 2. Each offer takes one yes; a no changes nothing and stops the fresh-repo steps with the command to run by hand.
    Without `gh`, or `gh` not logged in, or the name taken: the `gh repo create` and `git remote add` commands are printed

@@ -36,6 +36,13 @@ test("config: ci.minutes refuses a bad number and an unknown system, naming the 
   assert.match(errorsOf(minutes({ macos: 30 })), /prGate\.profiles\.standard\.ci\.minutes\.macos/);
 });
 
+test("config: every profile's ci.partMinutes stands beside ci.minutes and takes whole minutes from 0", { timeout: 20000 }, () => {
+  for (const name of ["quick", "standard", "strict"]) {
+    for (const partMinutes of [0, 1, 3, 10]) assert.equal(errorsOf({ profiles: { [name]: { ci: { partMinutes, minutes: { linux: 30 } } } } }), "", `${name} ${partMinutes}`);
+  }
+  for (const partMinutes of [-1, 1.5, "3"]) assert.match(errorsOf({ profiles: { standard: { ci: { partMinutes } } } }), /prGate\.profiles\.standard\.ci\.partMinutes/, String(partMinutes));
+});
+
 /** setup on a github-route project holding `extra` in prGate (and `file` as its workflow before): the workflow after */
 function written(t, extra = {}, file) {
   const p = configured(t, { ci: "github", requiredChecks: NAMES, ...extra }, { template: tpls });

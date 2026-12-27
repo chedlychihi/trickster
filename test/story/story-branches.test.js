@@ -3,7 +3,7 @@
 // The rule (`storyBranchOf(story, cards, config)` in scripts/story/extras.js, pure), the owner's switch
 // (`story set --story-branch on|off|auto`), `story show`'s line, the freeze at the first merge, and the `story/` name
 // test `isStoryBranch` (scripts/lib/branches.js).
-// Choices of this file (not fixed by the spec): `storyBranchOf` returns { on, why } with why "owner", "size L" or
+// Choices of this file (not fixed by the spec): `storyBranchOf` returns { on, why } with why "owner" or
 // "screen files"; `cards` is the list of the story's saved card texts; the rule's result is kept at each card save.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -22,41 +22,29 @@ const UI = { ui: { files: ["**/*.html"] } };
 
 // --- the rule ---------------------------------------------------------------------------------------------------
 
-test("rule: a feature of size L is on, by its size", () => {
+test("rule: a card that names a screen file is on, by its screen files", () => {
   const { storyBranchOf } = lib("story", "extras.js");
-  const result = storyBranchOf({ id: 1, kind: "feature", size: "L" }, [cardOf(["src/a.js"])], {});
-  assert.deepEqual([result.on, result.why], [true, "size L"]);
-});
-
-test("rule: a feature of size M whose card names a screen file is on, by its screen files", () => {
-  const { storyBranchOf } = lib("story", "extras.js");
-  const result = storyBranchOf({ id: 1, kind: "feature", size: "M" }, [cardOf(["src/a.js", "web/index.html"])], UI);
+  const result = storyBranchOf({ id: 1, kind: "feature" }, [cardOf(["src/a.js", "web/index.html"])], UI);
   assert.deepEqual([result.on, result.why], [true, "screen files"]);
 });
 
-test("rule: a feature of size M with no screen file, a chore of size L and a feature of size S are off", () => {
+test("rule: no screen file is off, and so is no card; without ui a .html file is no screen", () => {
   const { storyBranchOf } = lib("story", "extras.js");
-  assert.equal(storyBranchOf({ id: 1, kind: "feature", size: "M" }, [cardOf(["src/a.js"])], UI).on, false);
-  assert.equal(storyBranchOf({ id: 2, kind: "chore", size: "L" }, [cardOf(["src/a.js"])], UI).on, false, "only a feature's size counts");
-  assert.equal(storyBranchOf({ id: 3, kind: "feature", size: "S" }, [], UI).on, false);
-});
-
-test("rule: without ui only the size counts, so a screen file alone is off", () => {
-  const { storyBranchOf } = lib("story", "extras.js");
-  assert.equal(storyBranchOf({ id: 1, kind: "feature", size: "M" }, [cardOf(["web/index.html"])], {}).on, false);
-  assert.equal(storyBranchOf({ id: 2, kind: "feature", size: "L" }, [], {}).on, true);
+  assert.equal(storyBranchOf({ id: 1, kind: "feature" }, [cardOf(["src/a.js"])], UI).on, false);
+  assert.equal(storyBranchOf({ id: 3, kind: "feature" }, [], UI).on, false);
+  assert.equal(storyBranchOf({ id: 1, kind: "feature" }, [cardOf(["web/index.html"])], {}).on, false);
 });
 
 test("rule: with ui and no files list the default screen patterns match (a css file)", () => {
   const { storyBranchOf } = lib("story", "extras.js");
-  assert.equal(storyBranchOf({ id: 1, kind: "feature", size: "M" }, [cardOf(["web/app.css"])], { ui: {} }).on, true);
+  assert.equal(storyBranchOf({ id: 1, kind: "feature" }, [cardOf(["web/app.css"])], { ui: {} }).on, true);
 });
 
-test("rule: the owner's off beats the rule, the owner's on beats it too, and neither reads the size", () => {
+test("rule: the owner's off beats the rule, the owner's on beats it too, and neither reads the card", () => {
   const { storyBranchOf } = lib("story", "extras.js");
-  const off = storyBranchOf({ id: 1, kind: "feature", size: "L", storyBranch: "off" }, [cardOf(["web/index.html"])], UI);
+  const off = storyBranchOf({ id: 1, kind: "feature", storyBranch: "off" }, [cardOf(["web/index.html"])], UI);
   assert.deepEqual([off.on, off.why], [false, "owner"]);
-  const on = storyBranchOf({ id: 2, kind: "chore", size: "S", storyBranch: "on" }, [], {});
+  const on = storyBranchOf({ id: 2, kind: "chore", storyBranch: "on" }, [], {});
   assert.deepEqual([on.on, on.why], [true, "owner"]);
 });
 
@@ -71,11 +59,11 @@ test("isStoryBranch: a name starting with story/, any case; no other name, and n
 
 // --- the owner's switch and the show line -------------------------------------------------------------------------
 
-/** A project with clone a and a feature story #1 "Redesign cart" of the given size */
-function setup(t, size = "M", config = {}) {
+/** A project with clone a and a feature story #1 "Redesign cart" */
+function setup(t, config = {}) {
   const p = storyProject(t, config);
   p.ok("clone", "a");
-  p.ok("add", "Redesign cart", "--kind", "feature", "--size", size);
+  p.ok("add", "Redesign cart", "--kind", "feature");
   p.merged = (pr) => fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story: "a-1", kind: "merged", by: "watcher", data: { pr } })}\n`);
   p.card = (files) => {
     const file = path.join(p.dir, "card.md");
@@ -142,13 +130,14 @@ test("switch: an agent's --story-branch is a proposal, the field untouched", T, 
   assert.ok(p.item(1).log.some((entry) => entry.type === "proposal" && /story branch/i.test(entry.text)), "a proposal for the owner");
 });
 
-test("show: a feature of size L prints its branch name and the size rule", T, (t) => {
-  const p = setup(t, "L");
-  assert.match(p.ok("show", "1"), /story branch: story\/a-1-redesign-cart \(on by rule: size L\)/);
+test("show: a story on by its screen files prints its branch name and that rule", T, (t) => {
+  const p = setup(t, UI);
+  p.card(["web/index.html"]);
+  assert.match(p.ok("show", "1"), /story branch: story\/a-1-redesign-cart \(on by rule: screen files\)/);
 });
 
 test("show: the owner's on prints the owner, the owner's off prints off (owner), the rule's off prints no branch", T, (t) => {
-  const p = setup(t, "M");
+  const p = setup(t);
   assert.doesNotMatch(p.ok("show", "1"), /story branch: story\//);
   p.ok("set", "1", "--story-branch", "on");
   assert.match(p.ok("show", "1"), /story branch: story\/a-1-redesign-cart \(on by rule: owner\)/);
@@ -158,29 +147,26 @@ test("show: the owner's on prints the owner, the owner's off prints off (owner),
 
 // --- frozen at the first part's merge ----------------------------------------------------------------------------
 
-test("frozen: the rule is read again at a card save before any merge (size L, then a card save: on)", T, (t) => {
-  const p = setup(t, "M", UI);
+test("frozen: the rule is read again at a card save before any merge (a screen file, then: on)", T, (t) => {
+  const p = setup(t, UI);
   p.card(["src/a.js"]);
   assert.doesNotMatch(p.ok("show", "1"), /story branch: story\//);
-  p.ok("set", "1", "--size", "L");
-  p.card(["src/a.js"]);
-  assert.match(p.ok("show", "1"), /story branch: story\/a-1-redesign-cart \(on by rule: size L\)/);
+  p.card(["web/index.html"]);
+  assert.match(p.ok("show", "1"), /story branch: story\/a-1-redesign-cart \(on by rule: screen files\)/);
 });
 
-test("frozen: after a merged fact a new size and a new card change nothing (off stays off)", T, (t) => {
-  const p = setup(t, "M", UI);
+test("frozen: after a merged fact a new card changes nothing (off stays off)", T, (t) => {
+  const p = setup(t, UI);
   p.card(["src/a.js"]);
   p.merged(5);
-  p.ok("set", "1", "--size", "L");
   p.card(["web/index.html"]);
   assert.doesNotMatch(p.ok("show", "1"), /story branch: story\//, "the rule was off at the first merge");
 });
 
-test("frozen: after a merged fact a smaller size leaves a story that was on, on", T, (t) => {
-  const p = setup(t, "L", UI);
-  p.card(["src/a.js"]);
+test("frozen: after a merged fact a card without screen files leaves a story that was on, on", T, (t) => {
+  const p = setup(t, UI);
+  p.card(["web/index.html"]);
   p.merged(5);
-  p.ok("set", "1", "--size", "M");
   p.card(["src/a.js"]);
-  assert.match(p.ok("show", "1"), /story branch: story\/a-1-redesign-cart \(on by rule: size L\)/);
+  assert.match(p.ok("show", "1"), /story branch: story\/a-1-redesign-cart \(on by rule: screen files\)/);
 });

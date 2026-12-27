@@ -37,7 +37,7 @@ test("chatTitles takes on and off and refuses anything else by key", { timeout: 
 
 test("the plugin runs chat-titles at the end of a turn and for the question tool", { timeout: 120000 }, () => {
   const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
-  const runs = (entry) => entry.hooks.some((one) => one.command === 'node "${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js" chat-titles');
+  const runs = (entry) => entry.hooks.some((one) => /^node "\$\{CLAUDE_PLUGIN_ROOT\}\/hooks\/pinned\.js" chat-titles( [\w-]+)*$/.test(one.command)); // one command may run further hooks
   assert.ok((hooks.Stop || []).some(runs), "no Stop hook chat-titles");
   assert.ok([...hooks.PreToolUse, ...hooks.PostToolUse].some((entry) => entry.matcher === "AskUserQuestion" && runs(entry)), "no AskUserQuestion hook chat-titles");
 });

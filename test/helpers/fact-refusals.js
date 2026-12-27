@@ -18,7 +18,7 @@ function branchOf(p, name, commits) {
 }
 
 /** a test-writer's report ending in the fact line `fields` */
-const report = (fields) => `DONE: tests é\nProcesses left: none\nfact: tests-written ${fields}`;
+const report = (fields) => `DONE: tests é\nNot run: none\nProcesses left: none\nfact: tests-written ${fields}`;
 
 /** the hand-back (PreToolUse of SubagentHandback) of agent `id` → the hook's run */
 const handBack = (p, message, id = "test-writer-hb", role = "test-writer") => p.hook({ hook_event_name: "PreToolUse", tool_name: "SubagentHandback",

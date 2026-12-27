@@ -14,6 +14,13 @@
 - `allow`: trickster's own allow rules not yet in `.claude/settings.json` (its CLI, `npm test`, the git flow,
   read-only helpers; never an arbitrary-code pattern).
 
+## The question
+
+On a first setup no hook writes the question yet: give the `setup --answers` call this `description`, leaving out the parts the
+answers do not hold: "Set up trickster in this project? It writes its settings, CLAUDE.md and workflow files, lets Claude run
+trickster, tests and everyday git steps without asking, starts git here, makes a first commit, creates a <private|public> project
+on GitHub. Undo: tell Claude 'undo the trickster setup'; the GitHub project stays until you delete it."
+
 ## What `setup --answers` writes
 
 - `trickster.config.json`
@@ -21,6 +28,8 @@
 - the plugin pin, the `ask` rules for `trickster approve` and `trickster setup` and, with `extras.allow`, the allow rules in
   `.claude/settings.json` (on a dev version, a config with no `channel` gets `"channel": "dev"`; a `channel: "dev"` project
   keeps `"trickster": "dev"` and gets no marketplace ref: its version is the clone's `.trickster/pkg/current.json`)
+- not by `--answers`: `setup --ship ask` adds `ask` rules for `trickster ship` and `trickster merge` in both shells, `--ship free`
+  takes exactly these out; no update adds or removes them
 - the `## Workflow` block in `CLAUDE.md` (added once, never changed after)
 - missing team and owner playbooks, from the templates' title and headings; existing files are never changed
 - the clone letter

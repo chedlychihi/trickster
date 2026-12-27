@@ -14,8 +14,22 @@ No file yet: the first screen story makes it; nothing is refused.
 - No column for places, variants or pictures: they grow old; `trickster map uses <code>` gives the places.
 - The PR that builds a new part adds its row, a renamed or deleted one changes it; the card-reviewer checks.
 
+Its Look section also holds the picked palette as a table with the style file's names, and `## Type` the picked fonts (rule `colour-system`).
+
 A screen starts from this list: every entry of a spec's `Components:` line begins with `same`, `variant` or `new`
 (rule `component-sheet`).
+
+## Type
+
+- Load drawn pairs only, into `.trickster/handoffs/<id>-drafts/fonts/`; gone at the yes to the spec, the picked files
+  once the builder has them.
+- Until the build the pick is a line under `## Type` in the story's spec; the build writes `## Type` here, each job by its
+  style file name.
+- The picked font files and their licence stand in the project, never loaded from another server (a visitor's address
+  goes to nobody). The pick is the yes to add them; the message says so.
+- Picture check: `trickster shot --breaks` names a declared font that did not load (`break: font not loaded "<name>"`).
+  A font written out, or a name without an `@font-face` with its file in the project, is a `fix`; the computer's own
+  needs none.
 
 ## Example
 

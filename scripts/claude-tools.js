@@ -5,9 +5,9 @@
 //   npm run tools              every tool, ✅ or ❌
 //   npm run tools -- --missing only the missing ones (nothing when all are there)
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
+const { claudeHome } = require("./lib/claude-home");
 
 // this report's own list with install commands (Windows first); /trickster:setup suggests the config's `tools.suggested`
 const PROGRAMS = [
@@ -35,7 +35,7 @@ const readJson = (file) => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(fil
 
 function readFacts(root) {
   const settings = readJson(path.join(root, ".claude", "settings.json"));
-  const installedJson = readJson(path.join(os.homedir(), ".claude", "plugins", "installed_plugins.json"));
+  const installedJson = readJson(path.join(claudeHome(), "plugins", "installed_plugins.json"));
   return {
     enabled: Object.entries(settings.enabledPlugins || {}).filter(([, on]) => on).map(([name]) => name),
     installed: Object.keys(installedJson.plugins || installedJson),

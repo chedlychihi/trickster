@@ -7,7 +7,7 @@
 // A step with state(stateDir) → notice | null repairs the state folder the same way (test/lib/story-migration.test.js).
 // Optional keys with defaults (audit.longDocsExempt, #20) need no step or config rewrite.
 // A step has config and notice, or settings(raw) → raw (or both): settings repairs .claude/settings.json, run wherever
-// trickster writes it (setup, update); `trickster update` names the deny rules it removed.
+// trickster writes it (setup, update); it only adds: no step takes a deny rule away, a project may have written it (#1369).
 const MIGRATIONS = [{
   // Story management (#22): steps that are notes, decisions or ideas leave the steps
   to: 2,
@@ -84,7 +84,7 @@ const MIGRATIONS = [{
 }, {
   // Test health (#704): tests.* and lanes[].junit are optional, so the step writes no key
   to: 12,
-  notice: (raw) => (raw.tests ? null : 'check now files slow and flaky test files on the story "Punch list: tests": set tests.onFinding to "report" or "off" to change that'),
+  notice: (raw) => (raw.tests ? null : 'check now files each slow and flaky test file as an idea: set tests.onFinding to "report" or "off" to change that'),
   config: (raw) => raw,
 }, {
   // Lanes side by side (#706): runtime.parallelLanes and lanes[].alone are optional, so the step writes no key
@@ -109,8 +109,8 @@ const MIGRATIONS = [{
   // Updates without a chore PR (#846): channel and floor replace the exact pin, which
   // lives in each clone's <state>/pkg/current.json; the old channel name "release" is "stable"
   to: 15,
-  notice: (raw) => (raw.channel === "dev" ? "the config holds channel dev and no minVersion now; updates take no PR any more"
-    : `the config holds channel and minVersion now (floor ${raw.minVersion ?? raw.trickster}); updates take no PR any more`),
+  notice: (raw) => (raw.channel === "dev" ? "the config holds channel dev and no minVersion now; a later update needs a PR only when it says which files to commit"
+    : `the config holds channel and minVersion now (floor ${raw.minVersion ?? raw.trickster}); a later update needs a PR only when it says which files to commit`),
   config: ({ trickster, ...raw }) => (raw.channel === "dev" ? raw
     : { ...raw, channel: "stable", ...(raw.minVersion ?? trickster ? { minVersion: raw.minVersion ?? trickster } : {}) }),
 }, require("./migrations-16").STEP, {
@@ -122,7 +122,7 @@ const MIGRATIONS = [{
   to: 18,
   notice: "open trackless stories placed by parent, map or General; overflow stays unfiled",
   state: (dir) => require("../story/placement-migration").migrate(dir),
-}, { to: 19, notice: "the plan is the open batch of at most 3 features: a second one is refused while it is open", state: () => null }, { to: 20, notice: (raw) => (Object.hasOwn(raw.stories?.caps || {}, "mains") ? "stories.caps.mains removed: a story with parts is a main story, with no limit" : null), config: (raw) => { if (!Object.hasOwn(raw.stories?.caps || {}, "mains")) return raw; const { mains, ...caps } = raw.stories.caps; const { caps: old, ...stories } = raw.stories; return { ...raw, stories: Object.keys(caps).length ? { ...stories, caps } : stories }; }, state: (dir) => require("../story/upkeep").askFirst(dir) }, require("./config-work").UX_FINDINGS]; // upkeep.js loads only when the state step runs, not for every config read (#1116)
+}, { to: 19, state: () => null }, { to: 20, notice: (raw) => (Object.hasOwn(raw.stories?.caps || {}, "mains") ? "stories.caps.mains removed: a story with parts is a main story, with no limit" : null), config: (raw) => { if (!Object.hasOwn(raw.stories?.caps || {}, "mains")) return raw; const { mains, ...caps } = raw.stories.caps; const { caps: old, ...stories } = raw.stories; return { ...raw, stories: Object.keys(caps).length ? { ...stories, caps } : stories }; } }, require("./config-work").UX_FINDINGS, { to: 22, report: true, state: (dir, backup) => require("../story/one-list-migration").migrate(dir, backup) }, { to: 23, report: true, state: (dir, backup) => require("../story/three-things-migration").migrate(dir, backup) }, { to: 24, notice: "a project can place its own agents after each build (extensions kind agent)", config: (raw) => raw }, require("./migrations-25").STEP]; // #1191, #1192; three-things-migration.js loads only when the state step runs, not for every config read (#1116)
 
 const formatNine = () => { const table = structuredClone(require("./config-profiles").DEFAULTS); for (const one of Object.values(table)) if (one?.ci) { delete one.proof; delete one.ci.parallel; } return table; };
 const lanesOf = (raw) => (Array.isArray(raw.lanes) ? raw.lanes.filter((lane) => typeof lane?.command === "string" && Array.isArray(lane.files) && !lane.testGlob) : []);
@@ -146,10 +146,6 @@ function globLane(lane, lanes = []) {
 const { stageRepair } = require("./stage-repair");
 const { repairPlaybooks } = require("./playbooks");
 const { readJson, writeJson, withLock } = require("./artifacts");
-const STALE_DENY = "Write(**/trickster/approvals.json)";
-const TEXT_DENY = new Set(["git * --no-verify*", "git commit * -n", "git commit * -n *", "*approvals.json*"]
-  .flatMap((rule) => [`Bash(${rule})`, `PowerShell(${rule})`]));
-
 const { SWITCH_ASK, SWITCH_DENY } = require("./switch-rules"); // #749
 
 function plans(raw) {
@@ -178,20 +174,6 @@ const REPAIRS = [{
   // Night became Away (#22), which is time-boxed (awayUntil) and never a default: modes.default Night becomes Normal
   notice: (raw) => (raw.modes?.default === "Night" ? 'modes.default "Night" is now "Normal" (Away is a mode you start, never a default)' : null),
   config: (raw) => (raw.modes?.default === "Night" ? { ...raw, modes: { ...raw.modes, default: "Normal" } } : raw),
-}, {
-  // an earlier setup wrote Write(**/trickster/approvals.json): Claude Code never matches it (Edit(...) does the job)
-  settings: (raw) => {
-    const deny = raw.permissions?.deny;
-    if (!Array.isArray(deny) || !deny.includes(STALE_DENY)) return raw;
-    return { ...raw, permissions: { ...raw.permissions, deny: deny.filter((rule) => rule !== STALE_DENY) } };
-  },
-}, {
-  // git-flags checks arguments and write targets; remove only the shipped text rules, never an owner's variant.
-  settings: (raw) => {
-    const deny = raw.permissions?.deny;
-    if (!Array.isArray(deny) || !deny.some((rule) => TEXT_DENY.has(rule))) return raw;
-    return { ...raw, permissions: { ...raw.permissions, deny: deny.filter((rule) => !TEXT_DENY.has(rule)) } };
-  },
 }, {
   // #749: an install from before `trickster switch` gets its ask and deny rules
   settings: (raw) => {
@@ -256,4 +238,5 @@ const REPAIRS = [{
   state: (dir) => require("../story/migrate-hidden").freeHidden(dir),
 }, require("./migrations-16").REPAIR, require("./config-work").REPAIR_ISOLATION];
 
-module.exports = { MIGRATIONS, REPAIRS };
+const convert = (raw, to = Infinity) => MIGRATIONS.filter((one) => one.config && one.to > (raw.version ?? 1) && one.to <= to).reduce((next, step) => step.config(next), raw); // #1253: for a writer that raises the number itself
+module.exports = { MIGRATIONS, REPAIRS, convert };

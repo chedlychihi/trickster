@@ -20,8 +20,8 @@ const CARD = require("../helpers/card").smallCard();
 const BRANCH = "story/a-1-redesign-cart";
 
 /** A project (base main, clone a) with a bare origin read as acme/shop and story #1 "Redesign cart" with its card */
-function setup(t, { kind = "chore", size = "M" } = {}) {
-  const p = storyProject(t, { branches: { base: "main", live: "main" } }, { TRICKSTER_GH: FAKE_GH });
+function setup(t, { kind = "chore", card: text = CARD, config = {} } = {}) {
+  const p = storyProject(t, { branches: { base: "main", live: "main" }, ...config }, { TRICKSTER_GH: FAKE_GH });
   p.env.FAKE_GH_FILE = path.join(p.dir, "prs.json"); // read at each run: the project's folder exists only now
   fs.writeFileSync(p.env.FAKE_GH_FILE, "[]");
   p.remote = bareRemote(p);
@@ -29,11 +29,11 @@ function setup(t, { kind = "chore", size = "M" } = {}) {
   p.git("config", `url.${p.remote}.insteadOf`, "https://github.com/acme/shop.git");
   p.git("remote", "set-url", "origin", "https://github.com/acme/shop.git");
   p.ok("clone", "a");
-  p.ok("add", "Redesign cart", "--kind", kind, "--size", size);
+  p.ok("add", "Redesign cart", "--kind", kind);
   if (kind === "feature") commitSpec(p, 1, { branch: "feature/x" }); // the fact below names feature/x: a feature card needs its spec there (#675)
   if (kind === "feature") p.ok("fact", "1", "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", JSON.stringify({ branch: "feature/x", commit: "abc1234", failing: 2 }));
   const card = path.join(p.dir, "card.md");
-  fs.writeFileSync(card, CARD);
+  fs.writeFileSync(card, text);
   p.ok("card", "save", "1", card, "--route", "normal", "--for", "builder");
   p.baseSha = () => p.git("rev-parse", "origin/main").trim(); // origin's base, never the local main
   p.remoteRef = (name) => { try { return gitIn(p.dir, "--git-dir", p.remote, "rev-parse", "--verify", "--quiet", `refs/heads/${name}`).trim(); } catch { return null; } };
@@ -142,8 +142,11 @@ test("open: another branch whose name starts with ours (…-old, other commits) 
   assert.ok(brief.includes(`origin/${BRANCH}`) && !brief.includes(`${BRANCH}-old`), brief);
 });
 
-test("open: a feature of size L opens its branch by the rule, with no switch typed", T, (t) => {
-  const p = setup(t, { kind: "feature", size: "L" });
+test("open: a story whose card names a screen file opens its branch by the rule, with no switch typed", T, (t) => {
+  const card = require("../helpers/card").smallCard({ files: ["web/index.html"], know: [["Spec", "`docs/specs/words.md`: the words"]] });
+  const p = setup(t, { card, config: { ui: { files: ["**/*.html"] } } });
+  fs.mkdirSync(path.join(p.wt, "docs", "specs"), { recursive: true });
+  fs.writeFileSync(path.join(p.wt, "docs", "specs", "words.md"), '# Words (story #1)\n\nWords: "Save" → "Store" (owner confirmed)\n'); // a screen card's brief needs a confirmed target
   const sha = p.baseSha();
   const brief = ok(p.run("card", "brief", "1"));
   assert.equal(p.remoteRef(BRANCH), sha);

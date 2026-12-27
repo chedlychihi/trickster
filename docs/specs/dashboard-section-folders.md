@@ -58,7 +58,7 @@ Leaving and off: none: a move of source files has nothing to turn off
 2. A file or class used by two or more sections stands in `shared/`; what only the Board page uses (`strips`, `bar`, `route.js`, `seen.js`, `data.js`) stays directly in `board/`. One exception: `shared/Skeleton.jsx` and `shared/skeleton.css` draw the Board's loading blocks, but `shared/Frame.jsx` uses them as every page's default.
 3. `main.jsx` imports every sheet, once, in this order: `shared/base`, `shared/frame`, `shared/parts`, `shared/skeleton`, `board/needs/needs`, `board/board`, `board/checks/checks-strip`, `board/agents/agents`, `board/tools/tools`, `board/columns/columns`, `board/done/done`, `shared/story-parts`, `story/story`, `inbox/idea`, `checks/checks`, `board/plan/plan`. No other file imports a sheet. The test holds only: each sheet once, `shared/base`, `frame`, `parts` first, `board/needs/needs` before `shared/story-parts`; so a new section adds one line and edits no test.
 4. No pixel, word, address, hook (`data-*`), class name or control changes.
-5. A section imports from its own folder, a file directly in `board/`, and `shared/`. Three files put sections together and may import any: `main.jsx`, `router.jsx`, `board/Board.jsx`. Four links between sections exist today and stay, listed in the test: `shared/Frame.jsx` → `inbox/Idea.jsx`; `shared/menu.js` → `checks/data.js`; `board/checks/ChecksStrip.jsx` → `checks/data.js`; `story/Story.jsx` → `board/needs/NeedRow.jsx`.
+5. A section imports from its own folder, a file directly in `board/`, and `shared/`. Three files put sections together and may import any: `main.jsx`, `router.jsx`, `board/Board.jsx`. Five links between sections exist today and stay, listed in the test: `board/plan/PlanTiles.jsx` → `board/needs/say.js` (#965), `shared/Frame.jsx` → `inbox/Idea.jsx`; `shared/menu.js` → `checks/data.js`; `board/checks/ChecksStrip.jsx` → `checks/data.js`; `story/Story.jsx` → `board/needs/NeedRow.jsx`.
 
 ## Compare list
 - Every screen of the picture table: target as today → no difference
@@ -151,7 +151,7 @@ Kept: the two asset names and addresses, `npm run build`, every `data-*` hook, c
 Journey section-folders-layout (test/dashboard/section-folders.test.js), fails today:
   1. each folder of Spec value 1 exists and holds a sheet; no sheet stands directly in `dashboard-src/`
   2. every sheet is imported once, only by `main.jsx`, with the three order rules of Spec value 3
-  3. every import between sections is one of the four links of Spec value 5; a made-up fifth is named
+  3. every import between sections is one of the five links of Spec value 5; a made-up fifth is named
 Journey section-folders-same-build (test/unit/dashboard-build-rules.test.js), exists, passes before and after:
   1. the committed assets equal what the sources build; an install has them without `dashboard-src/`
   2. by hand, once: the first three proofs

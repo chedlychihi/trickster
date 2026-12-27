@@ -54,7 +54,7 @@ function train(t, prs, { dev = false, behind = false, base = {}, ...extra } = {}
       url: `https://example.test/pr/${number}`, isCrossRepository: false, createdAt: new Date(Date.UTC(2026, 10, 1, 8, number)).toISOString() });
     if (pr.status !== false) statuses[sha] = [{ context: "local checks", state: "success" }];
     const story = { kind: "other", approved: true, ...pr.story };
-    const added = p.run("story", ["add", `PR ${number} change`, "--kind", story.kind, "--branch", branch]);
+    const added = beforeProtected(p, extra, () => p.run("story", ["add", `PR ${number} change`, "--kind", story.kind, "--branch", branch]));
     if (added.status !== 0) throw new Error(`story add: ${added.stderr}`);
     if (story.approved) p.fact(number, "approved", "reviewer", { sha }); // the head it stands for (#702: `ready` reads approved at the head)
     if (story.look) p.fact(number, "look-ok", "you");
@@ -73,6 +73,17 @@ function train(t, prs, { dev = false, behind = false, base = {}, ...extra } = {}
   put(p.dir, "github.json.statuses", JSON.stringify(statuses));
   p.heads = entries.map((one) => one.headRefOid);
   return p;
+}
+
+/** #1109: no story links a protected branch, so a config's `branches.protected` counts only from after the link: `run` sees
+ *  the worktree's config without it, then the committed bytes are back */
+function beforeProtected(p, extra, run) {
+  if (!extra.branches?.protected) return run();
+  const file = path.join(p.wt, "trickster.config.json"), bytes = fs.readFileSync(file);
+  const config = JSON.parse(bytes);
+  delete config.branches.protected;
+  fs.writeFileSync(file, JSON.stringify(config));
+  try { return run(); } finally { fs.writeFileSync(file, bytes); }
 }
 
 const say = (run) => `${run.stdout}\n${run.stderr}`;

@@ -1,0 +1,1 @@
+- GitHub test groups split themselves: the plan job reads how long each group took on main and chooses its number of jobs (`prGate.profiles.<name>.ci.partMinutes`, default 3; `lanes[].parts` still sets it by hand). Run `trickster update --workflow` once, so runs on main have the token to read the times (#1269).

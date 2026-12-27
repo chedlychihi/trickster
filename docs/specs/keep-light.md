@@ -25,7 +25,7 @@ A copy of this repo's state, 22-12: 964 stories (866 done), 19,656 facts, 650 ch
 ## Use cases
 - Opens a changed board without waiting → Spec value 1
 - Also with thousands of done stories → Spec value 2
-- Scrolls to Done or presses "finished since you left" → Spec value 3
+- Scrolls to Done → Spec value 3
 - Searches a story finished months ago → Spec value 4
 - An old story, opened or reopened, has its texts → Spec value 6
 - No hand cleanup; rollback still works → Spec value 8
@@ -50,10 +50,9 @@ Leaving and off:
    - a kept check record drops `attempts` and the output of parts that are not red, without a deep copy;
    - the version the pages compare comes from the state cache's file stamps, not from file contents.
 2. **The board gets open stories only.** `stories` in `/api/state` and the live stream holds every story not done, plus a done bigger story of a drawn row, with those between, and the done stories a project's stage after Merge draws (`placed`).
-   - New: `doneSince` for `?since=<ms>`; `title` and `short` on each check run (its story by id, else by branch). Done count: still `status.stages.done`.
-   - New: `row` (`id`, `title`, `short`, `link`) on a `needsList` entry of a done story (Drift's "Merged, but not done"); `needsOf` and `driftOf` fall back to it.
-3. **Done loads when seen.** `GET /api/done?since=<ms>&after=<doneAt>,<id>` gives 30 rows, newest first, and the range's total: `{ rows, total }`. Asked on Done coming into view, a range, "Show more" and a count change.
-   - Finish time: `doneAt`, else `resolution.at`; a story with neither stands last.
+   - New: `title` and `short` on each check run (its story by id, else by branch). Done count: still `status.stages.done`.
+   - New: `row` (`id`, `title`, `short`, `link`) on a `needsList` entry of a done story (a red check of main); `needsOf` and `driftOf` fall back to it.
+3. **Done loads when seen.** Its answers and list: `done-section-data.md`, "Contract" (#1194). A story with no finish time stands last.
 4. **Search finds everything.** Open stories match at once; after 200 ms `GET /api/find?q=` adds at most 6 done ones under them, by title, short title, number, kind, tag. Enter opens the first shown.
    - Answer: `{ rows }`. Text over 200 characters is cut there; archive not opened.
 5. **A done story's window** takes its row from a new `row` (`rowOf`) in `/api/state/story/<id>`, also for `expect`, and reads again on every `changed` message.

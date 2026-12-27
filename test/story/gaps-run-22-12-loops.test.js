@@ -44,7 +44,7 @@ test("value 21: a hand-back's PreToolUse event keeps the report: the stop record
   const p = world(t, { kind: "feature" });
   require("../helpers/spec-ready").readySpec(p, 1);
   const agent = running(p, "test-writer", "tw-1");
-  ok(agent.pre(`DONE: 3 tests failing.\nProcesses left: none\n${testsLine(p)}`));
+  ok(agent.pre(`DONE: 3 tests failing.\nNot run: none\nProcesses left: none\n${testsLine(p)}`));
   ok(agent.stop(""));
   assert.equal(p.factsOf("tests-written", 1).length, 1);
 });
@@ -63,7 +63,7 @@ test("value 21 (guard): a blocked hand-back leaves no fact: a later tool use dro
   const p = world(t, { kind: "feature" });
   require("../helpers/spec-ready").readySpec(p, 1);
   const agent = running(p, "test-writer", "tw-1");
-  ok(agent.pre(`DONE: 3 tests failing.\nProcesses left: none\n${testsLine(p)}`));
+  ok(agent.pre(`DONE: 3 tests failing.\nNot run: none\nProcesses left: none\n${testsLine(p)}`));
   ok(agent.tool("Bash", { command: "git status é" }));
   ok(agent.stop("PARTIAL: the hand-back was blocked é"));
   assert.equal(p.factsOf("tests-written", 1).length, 0);
@@ -119,7 +119,7 @@ test("value 21: with the transcript unreadable the kept report records no fact a
   require("../helpers/spec-ready").readySpec(p, 1);
   const agent = running(p, "test-writer", "tw-1");
   const line = testsLine(p);
-  ok(agent.pre(`DONE: 3 tests failing.\nProcesses left: none\n${line}`));
+  ok(agent.pre(`DONE: 3 tests failing.\nNot run: none\nProcesses left: none\n${line}`));
   fs.rmSync(path.join(p.env.CLAUDE_CONFIG_DIR, "projects", "a folder é", "session-1", "subagents", "agent-tw-1.jsonl"));
   ok(agent.stop(""));
   assert.equal(p.factsOf("tests-written", 1).length, 0);

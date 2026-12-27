@@ -9,6 +9,7 @@
 // `resolve <id>.<n> parked --to <story>` (check-invariants.js names it), `log <id> --kind <type>` with `--source`,
 // `--verdict`, `--role`, `--sha`, `--pr` for the type's fields.
 const test = require("node:test");
+const { commitFor } = require("../helpers/tick");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -34,7 +35,7 @@ function refusedBy(p, run, patterns) {
   assert.deepEqual(p.bytes(), before, "nothing written");
 }
 
-test("story step add makes a `task` serving a line; a question step sets a needs-you line and its answer clears it; a parked step is a resolution, not a type", (t) => {
+test("story step add makes a `task` serving a line; a question step sets a needs-you line and its answer clears it; a moved step is a resolution, not a type", (t) => {
   const p = setup(t);
   p.ok("step", "add", "1", "task", "Write the page", "--serves", "2");
   assert.deepEqual(["type", "text", "serves", "done"].map((key) => p.item(1).steps[0][key]), ["task", "Write the page", 2, false]);
@@ -46,9 +47,9 @@ test("story step add makes a `task` serving a line; a question step sets a needs
   p.ok("answer", "1.2", "Blue, the brand's");
   assert.equal(p.item(1).steps[1].answer, "Blue, the brand's");
   assert.equal(p.item(1).needs, null, "the answer clears the needs-you line");
-  p.ok("resolve", "1.1", "parked", "--to", "2");
-  const parked = p.item(1).steps[0];
-  assert.deepEqual([parked.type, parked.resolution.kind, Number(parked.story)], ["task", "parked", 2]);
+  p.ok("step", "move", "1.1", "--to", "2");
+  const moved = p.item(1).steps[0];
+  assert.deepEqual([moved.type, moved.resolution.kind, moved.movedTo], ["task", "moved", 2]);
 });
 
 test("the 11th open step is refused naming split or park, by step, add or re-open; nothing written; no 30-step cap left", (t) => {
@@ -56,7 +57,7 @@ test("the 11th open step is refused naming split or park, by step, add or re-ope
   for (let n = 1; n <= 10; n += 1) p.ok("step", "add", "1", "task", `Chore ${n} é`, "--serves", "1");
   refusedBy(p, () => p.run("step", "add", "1", "task", "Chore 11", "--serves", "1"), [/split/i, /park/i]);
   refusedBy(p, () => p.run("add", "Too many", "--done-when", "all of it", ...Array.from({ length: 11 }, (_, at) => ["--step", `Part ${at + 1}`]).flat()), [/split/i, /park/i]);
-  p.ok("tick", "1", "1");
+  p.ok("tick", "1.1", commitFor(p.wt, 1));
   p.ok("step", "add", "1", "task", "Chore 11", "--serves", "1");
   refusedBy(p, () => p.run("untick", "1", "1"), [/split/i, /park/i]);
   assert.equal(p.item(1).steps.filter((s) => !s.done).length, 10);
@@ -91,22 +92,16 @@ test("typed log writes: a decision with its source, a note, a finding with its s
   for (const entry of [decision, note, finding]) assert.ok(entry.at && entry.by, "at and by");
 });
 
-test("an agent's decline is a `proposal` entry read by Needs you; a duplicate exit writes a `moved-in` entry from the idea", (t) => {
+test("an agent cannot end an idea; put writes a `moved-in` entry from it", (t) => {
   const p = setup(t);
   p.ok("idea", "Rename the badge é", "--why", "Why and what");
   p.ok("idea", "The badge again ü", "--why", "The badge again ü");
   const declined = p.id("Rename the badge é");
   const twin = p.id("The badge again ü");
-  const done = p.as("builder", "triage", String(declined), "decline", "--reason", "not this project's problem");
-  assert.equal(done.status, 0, done.stderr);
-  const proposal = p.item(declined).log.find((entry) => entry.type === "proposal");
-  assert.ok(proposal, "a proposal entry");
-  assert.equal(proposal.exit, "decline", "its proposed exit");
-  assert.equal(p.item(declined).stage, "inbox", "the proposal decides nothing");
-  const { needsYou } = require("../../scripts/story/needs-you");
-  const { withDefaults } = require("../../scripts/lib/config");
-  assert.equal(needsYou({ stories: p.list().items, config: withDefaults({ version: 1 }) }).counts.step, 1, "Needs you reads it");
-  p.ok("triage", String(twin), "duplicate", "1");
+  const done = p.as("builder", "end", String(declined), "dropped", "--why", "not this project's problem");
+  assert.notEqual(done.status, 0, done.stdout);
+  assert.equal(p.item(declined).stage, "inbox", "nothing decided");
+  p.ok("put", String(twin), "into", "1");
   const movedIn = p.item(1).log.filter((entry) => entry.type === "moved-in");
   assert.equal(movedIn.length, 1);
   assert.equal(Number(String(movedIn[0].from).replace(/^#/, "")), twin);

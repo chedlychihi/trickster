@@ -1,7 +1,7 @@
 // The merge train's pure rules (#291, docs/specs/merge-train.md, Test plan 2, 9 and 10): which ready PRs a train takes,
 // when the orchestrator starts one, how a red train splits, the config keys, and this repo's lane split.
 // Interfaces the tests fix (the spec leaves the names), in the train's own module scripts/ship/train.js:
-//   pick(prs, { max, batch }) -> the PR numbers of the next train; prs [{ number, story, createdAt, risk }], batch: story ids
+//   pick(prs, { max, order }) -> the PR numbers of the next train; prs [{ number, story, createdAt, risk }], order: story ids in the list's order
 //   startRule(ready, { autoMerge, waitMinutes, now }) -> { start, line }; ready [{ number, readyAt }] (readyAt: ms)
 //   halves(list) -> [first, second]: the train split by order, both non-empty for 2 or more
 // The journeys (merge, races, lock, Away): test/merge/merge-train-journey.test.js.
@@ -21,20 +21,20 @@ const pr = (number, extra = {}) => ({ number, story: number, createdAt: new Date
 
 // ---------- 2. Pick
 
-test("pick: at most max PRs, in the batch's story order, then oldest first", () => {
+test("pick: at most max PRs, in the list's story order, then oldest first", () => {
   const prs = [pr(1), pr(2), pr(3), pr(4), pr(5)];
-  assert.deepEqual(train().pick(prs, { max: 6, batch: [] }), [1, 2, 3, 4, 5], "no batch: oldest first");
-  assert.deepEqual(train().pick(prs, { max: 3, batch: [] }), [1, 2, 3], "trainMax caps the train");
-  assert.deepEqual(train().pick(prs, { max: 6, batch: [4, 2] }), [4, 2, 1, 3, 5], "batch order first, the rest oldest first");
-  assert.deepEqual(train().pick([pr(1, { createdAt: new Date(at(9)).toISOString() }), pr(2)], { max: 6, batch: [] }), [2, 1], "createdAt, not the number");
+  assert.deepEqual(train().pick(prs, { max: 6, order: [] }), [1, 2, 3, 4, 5], "no order: oldest first");
+  assert.deepEqual(train().pick(prs, { max: 3, order: [] }), [1, 2, 3], "trainMax caps the train");
+  assert.deepEqual(train().pick(prs, { max: 6, order: [4, 2] }), [4, 2, 1, 3, 5], "the list's order first, the rest oldest first");
+  assert.deepEqual(train().pick([pr(1, { createdAt: new Date(at(9)).toISOString() }), pr(2)], { max: 6, order: [] }), [2, 1], "createdAt, not the number");
 });
 
 test("pick: a High-risk PR rides alone, never with others", () => {
   const prs = [pr(1, { risk: "High" }), pr(2), pr(3)];
-  const first = train().pick(prs, { max: 6, batch: [] });
+  const first = train().pick(prs, { max: 6, order: [] });
   assert.ok(!first.includes(1) || first.length === 1, `a High-risk PR in a train of ${first.length}: ${first}`);
-  assert.deepEqual(train().pick([pr(1, { risk: "High" })], { max: 6, batch: [] }), [1], "alone it still merges");
-  assert.deepEqual(train().pick([pr(1), pr(2)], { max: 6, batch: [] }), [1, 2], "no risk known (#290 not built): every PR batches");
+  assert.deepEqual(train().pick([pr(1, { risk: "High" })], { max: 6, order: [] }), [1], "alone it still merges");
+  assert.deepEqual(train().pick([pr(1), pr(2)], { max: 6, order: [] }), [1, 2], "no risk known (#290 not built): every PR batches");
 });
 
 test("auto start: only with autoMerge, at 2 ready PRs or one that waited trainWaitMinutes; otherwise one ready line", () => {

@@ -11,7 +11,7 @@
 //    input is read from tool_input.command, else from every string field (the field is not documented).
 // 2. Text layer: a command part holding `story fact|set` with `--force`, `look-ok` after `fact`, `story undo|restore` (#376),
 //    `story retro close` (#395), a write of tracks or plan notes (#698) or `story answer` (#84), typed by a subagent (the
-//    input carries agent_id), is refused (exit 2). It matches words after dropping quotes, escape characters and empty
+//    input carries agent_id), is refused (exit 2), a `story log` decision too (#1299). It matches words after dropping quotes, escape characters and empty
 //    $() / ${...}; the launcher is not matched. A leading echo is text, unless the part holds a backtick or a parenthesis.
 //    Limits: variables, splatting and command substitution inside a word (the call log covers them). A commit message
 //    quoting the words is refused too (accepted).
@@ -26,7 +26,7 @@
 //    Get-Content ...) starts it; limits: a name built at run time, a script file or a variable (the sloppy-agent limit).
 // #957: a subagent writing a repository variable with `gh` (`variable set|delete`, an `api` write on `.../variables`) or typing `profile --ci` is refused.
 // #1113, #1184: a subagent never ends a story or writes into trickster's own folders (agent-verbs.js, own-folders.js).
-// Anything else passes and a failure never blocks. Tests: test/story/story-facts-by-tool.test.js.
+// Anything else passes; a check that threw refuses a subagent's call (#1204). Tests: test/story/story-facts-by-tool.test.js.
 const fs = require("node:fs");
 const { loadConfig } = require("../lib/config");
 const path = require("node:path");
@@ -39,14 +39,43 @@ const FACT = /\bstory\s+(fact|set)\b([^\n]*)/i;
 /** The shell text of a call: `command`, else (a Monitor call: its field is not documented) every string field */
 const commandOf = (toolInput) => (typeof toolInput?.command === "string" ? toolInput.command : Object.values(toolInput || {}).filter((one) => typeof one === "string").join("\n"));
 
+/** The line as typed, then past its redirects and without them (#1371), each to be judged alone */
+function* readings(command, tool) {
+  yield command;
+  const { joined, dropped } = require("./redirects"), powershell = /^powershell$/i.test(String(tool));
+  const next = joined(command, powershell);
+  if (next !== null) yield next;
+  const bare = dropped(next ?? command, powershell);
+  if (bare !== null) yield bare;
+}
+
 /** The refusal for a command a subagent typed, or null */
-function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
+function refusal(command, options) {
+  require("./git-flags-parse").clock.start = performance.now();
+  command = require("./shell-data").dataless(command, /^powershell$/i.test(String(options?.tool)));
+  for (const line of readings(command, options?.tool)) {
+    const why = refusalOf(line, options);
+    if (why) return why;
+  }
+  return null;
+}
+
+/** An owner verb with a variable among its words */
+function holdsVariable(command, tool) {
+  const owner = /\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+(?:switch|profile|work|story\s+(?:set|sweep\s+apply|fact\b[^\n;&|]*--force)|traps\s+flush)\b[^\n;&|]*\$/i;
+  try {
+    for (const line of readings(command, tool)) if (owner.test(line.replace(/'[^']*'/g, "''"))) return true;
+  } catch { process.stderr.write("fact-guard: the line past its redirects could not be read\n"); } // the typed line was judged first
+  return false;
+}
+
+function refusalOf(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
   if (/hook-calls/i.test(String(command || ""))) return "the call log is the hook's: a subagent never writes it; ask the owner";
   // the dashboard's key opens its owner-only routes (Undo last move, Look OK): a subagent never reads or sends it, never asks for a link
   // or a new key (#376, #900); the main conversation may run `--link --print` when the owner asks
   // the key file by its own name only (not a spec, a test, a branch or a source that holds the words), after line continuations are joined
   const keyText = String(command || "").replace(/\\\r?\n|`\r?\n/g, "");
-  if (/dashboard\.json|x-trickster-token|(?<![\w.-])dashboard-key(?![\w.-])|\bdashboard\b[^\n;&|]*--(?:link|new-key)\b/i.test(keyText)) return "the dashboard's start token is the owner's: a subagent never reads or sends it; ask the owner";
+  if (/(?<![\w-])dashboard\.json|x-trickster-token|(?<![\w.-])dashboard-key(?![\w.-])|\bdashboard\b[^\n;&|]*--(?:link|new-key)\b/i.test(keyText)) return "the dashboard's start token is the owner's: a subagent never reads or sends it; ask the owner";
   // raw and with quotes, escapes and empty $() / ${…} dropped (`traps "flush"`, `fl''ush`, `"trickster.away""EndedAt"`); a
   // variable as the traps command (`traps $T`) is refused; the mode keys would dissolve the marker (switch part D, item 6)
   const text = String(command || "");
@@ -66,10 +95,12 @@ function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
     const part = raw.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
     const found = FACT.exec(part);
     if (/^\s*echo\b/.test(raw) && !/[`(]/.test(raw)) continue;
+    if (/\bstory\s+log\b[^\n]*\s--kind[\s=]+decision(?![\w-])/i.test(part)) return "only the main conversation records a decision: put the user's words in your hand-off"; // #1299
     if (/\bcodex\s+review\b/i.test(part)) return "codex review runs only in the main conversation or a terminal: a subagent never chooses the Codex on PATH";
     const note = /\bstory\s+log\s+(\S+)\b[^\n]*\s--kind\s+note(?:\s|$)/i.exec(part);
     if (note && require("../story/list-notes").punchTarget(note[1], cwd)) return 'punch lists take no new note: a find is one line under Ideas (trickster story idea), or --low with your verdict';
     if (/\bstory\s+batch\s+(?:set|add|remove|order|done|clear)\b/i.test(part) || /\bstory\s+card\s+brief\b[^\n]*\s--outside(?:=|\s|$)/i.test(part)) return "only the main conversation chooses batch work or an outside start: report it in your hand-off";
+    if (/\bstory\s+(?:move\b|line\s+(?:after|none)\b|set\b[^\n]*\s--track\b)/i.test(part)) return "only the main conversation changes order, line and track: report it in your hand-off";
     const profile = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+profile(?=\s|$)(.*)/i.exec(part);
     if (profile) {
       const words = profile[1].trim().split(/\s+/).filter(Boolean);
@@ -95,7 +126,7 @@ function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
     if (/\bstory\s+hold\b[^\n]*\s--still-true(?:=|\s|$)/i.test(part)) return "Still true is the owner's answer to a wait, recorded by the main conversation: name the wait in your hand-off";
     if (/\bstory\s+notes\b[^\n]*\s--take(?:=|\s|$)/i.test(part)) return "Taking a punch-list note is the main conversation's: the owner picks it; name the note in your hand-off";
     if (/\bstory\s+triage\b[^\n]*\s--track(?:=|\s|$)/i.test(part)) return "Tracks and plan notes are the owner's: report it in your hand-off";
-    if (/\bstory\s+(?:track\s+(?:add|set|order|move|remove|retire|decline|keep)|status\s+(?:need|step)|triage\s+(?:pack|check|apply|undo)|set\b[^\n]*\s--parent\b)\b/i.test(part)) return "Tracks and plan notes are the owner's: report it in your hand-off";
+    if (/\bstory\s+(?:track\s+(?:add|set|order|move|remove|retire|decline|keep|todo)|status\s+(?:need|step)|triage\s+(?:pack|check|apply|undo)|set\b[^\n]*\s--parent\b)\b/i.test(part)) return "Tracks and plan notes are the owner's: report it in your hand-off";
     // the owner answers a question (the round-cap one decides a story's fate, #84 Part 0): a subagent never does
     if (/\bstory\s+spec-ready\b[^\n]*--(?:agreed|unattended|still-right)\b/i.test(part)) return "the owner's yes to a spec is the main conversation's to write down (trickster story spec-ready --agreed): say in your hand-off that the Q&A round is done";
     if (/\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+lanes\b/i.test(part)) return "only the main conversation shows the lanes to the owner (trickster lanes --unapproved): report the unapproved list in your hand-off"; // #972
@@ -145,10 +176,13 @@ function record(input) {
     if (!config) return;
     const dir = stateDir(root, { config });
     // R4 (#1123): a resumed agent's call has an id and no type: its role is its agents-active entry's
-    const roleOfId = () => { try { return JSON.parse(fs.readFileSync(path.join(dir, "agents-active.json"), "utf8")).find((one) => one.agentId === input.agent_id)?.role || ""; } catch { return ""; } };
-    const agent = input.agent_id ? (String(input.agent_type || roleOfId()).replace(/^[\w.-]+:/, "") || String(input.agent_id)) : null;
+    const entryOfId = () => { try { return JSON.parse(fs.readFileSync(path.join(dir, "agents-active.json"), "utf8")).find((one) => one.agentId === input.agent_id); } catch { return undefined; } };
+    // #1198: `from` is the plugin of the agent's type, the one mark of who it is; a call with no type takes its entry's
+    const entry = input.agent_id && !input.agent_type ? entryOfId() : null, type = String(input.agent_type || entry?.role || "");
+    const agent = input.agent_id ? (type.replace(/^[\w.-]+:/, "") || String(input.agent_id)) : null;
+    const from = input.agent_id ? /^([\w.-]+):/.exec(type)?.[1] || entry?.from : undefined;
     const mark = { agent: Boolean(agent) };
-    if (dir) logCall(dir, { agent, agentId: input.agent_id ? String(input.agent_id) : null, cwd: input.cwd || root, cmd: storyText(commandOf(input.tool_input), (ref) => require("../story/list-notes").punchTarget(ref, root), mark, input.tool_name), cut: mark.cut, verdict: verdictText(commandOf(input.tool_input)), run: input.agent_id ? require("../story/agent-pulse").runText(commandOf(input.tool_input)) : null }); // #983: what the agent waits on
+    if (dir) logCall(dir, { agent, from, agentId: input.agent_id ? String(input.agent_id) : null, cwd: input.cwd || root, cmd: storyText(commandOf(input.tool_input), mark, input.tool_name), cut: mark.cut, verdict: verdictText(commandOf(input.tool_input)), run: input.agent_id ? require("../story/agent-pulse").runText(commandOf(input.tool_input)) : null }); // #983: what the agent waits on
   } catch { /* a bad config or no git checkout: nothing to log */ }
 }
 
@@ -176,18 +210,30 @@ function main(raw) {
   }
   // the pure text check first: a slow git or config step must never let a refused command through
   const command = commandOf(input.tool_input);
+  let chat = command;
+  if (/lane-ok-chat|switch-chat/i.test(chat)) {
+    try {
+      require("./git-flags-parse").clock.start = performance.now();
+      chat = require("./shell-data").dataless(chat, /^powershell$/i.test(String(input.tool_name)));
+    } catch { chat = command; } // a failed reading keeps the typed hook name
+  }
   // #972: the lane approval hook reads the owner's own message; a shell call naming it could feed it one, main conversation included
-  const feed = /lane-ok-chat/i.test(command) ? "lane-ok-chat is run by Claude Code on the owner's own message: a shell call never runs it; the owner approves in chat (trickster lanes --unapproved, then \"approve lanes\")"
-    : /switch-chat/i.test(command) ? "switch-chat is run by Claude Code on the owner's own message: a shell call never runs it; type \"auto merge on\" in chat" : null;
+  let feed = /lane-ok-chat/i.test(chat) ? "lane-ok-chat is run by Claude Code on the owner's own message: a shell call never runs it; the owner approves in chat (trickster lanes --unapproved, then \"approve lanes\")"
+    : /switch-chat/i.test(chat) ? "switch-chat is run by Claude Code on the owner's own message: a shell call never runs it; type \"auto merge on\" in chat" : null;
+  if (feed && require("./trust-guard").readersOnly(chat)) feed = null;
   // #756: the shell fills a variable in before the CLI runs, so the CLI cannot see an owner verb's value: refused for every caller
-  const literal = /\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+(?:switch|profile|work|story\s+(?:set|sweep\s+apply|fact\b[^\n;&|]*--force)|traps\s+flush)\b[^\n;&|]*\$/i.test(command.replace(/'[^']*'/g, "''"))
+  const literal = holdsVariable(command, input.tool_name)
     ? "an owner command holds a variable the shell fills in later: run it with the literal value" : null;
   const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
-  let why = feed || literal;
-  try { why ||= input.agent_id ? refusal(command, { cwd: root, at: input.cwd, tool: input.tool_name }) : null; } catch (error) { why = require("./own-folders").unfinished(command, root, error); }
+  let why = feed || literal, crashed = false;
+  try { why ||= input.agent_id ? refusal(command, { cwd: root, at: input.cwd, tool: input.tool_name }) : null; } catch (error) {
+    // #1204: a check that threw judged nothing, so a subagent's call is refused; a git that hung keeps #991's narrower rule
+    crashed = error.code !== "ETIMEDOUT";
+    why = !crashed ? require("./own-folders").unfinished(command, root, error) : `the fact-guard check crashed: ${require("../lib/error-line")(error)}. Report this line in your hand-off`;
+  }
   if (why) {
     process.stderr.write(`Blocked: ${why}.\n`);
-    try { require("../lib/causes").hookCause(input, "fact-guard", why); } catch { process.stderr.write("cause: could not save the cause record\n"); }
+    try { require("../lib/causes").hookCause(input, "fact-guard", why, { quiet: crashed }); } catch { process.stderr.write("cause: could not save the cause record\n"); }
     return 2;
   }
   record(input);

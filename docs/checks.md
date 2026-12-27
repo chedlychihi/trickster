@@ -5,6 +5,9 @@ How a change is checked from a branch to a release. The lanes are the project's 
 
 Without a lane or own `prGate.localCheck`, `check`, `ship` and `merge` are red ([spec](specs/never-stuck.md)).
 
+Tests that name a changed file also run, under their own lane's approved command: `check --plan` lists them after
+`_reads:`, `check --lane _reads` runs only them ([rules and commands](specs/tests-that-read-it.md)).
+
 ## Choosing a check profile
 
 `trickster profile` prints the effective choice, its source and its knobs. Set a clone-wide choice with
@@ -19,7 +22,7 @@ A later profile name keeps these overrides; `--clear --proof` or `--clear --ci-p
 worked out by `profileAt` from the base's definitions (never the branch's; an unreadable base is strict) and the diff: a
 changed file on the router's risky list, a risky route, or an unread diff gives `strict`, whatever was chosen. Today only
 `review`, `local` and `ci.required` act: under `strict` `merge` and the train ask the security-reviewer's APPROVED at the PR
-head (its isolation checks are part of that review). An approval stays until its subject changes (`docs/specs/path-by-risk.md`), and one refusal names every missing role, open CHANGES and red required check, and under proof `ci` also wait for the runs of `strict.ci.required` (see "The GitHub route"). `ci.runs` is only
+head (its isolation checks are part of that review). A security approval stays while no changed file is on the risky list, decides for a gate, steers agents, installs, builds or starts something, or is no plain file (`docs/specs/risk-follows-change.md`); the card-reviewer reads every kept change and can end the approval with the class `needs-security-look`. One refusal names every missing role, open CHANGES and red required check, and under proof `ci` also wait for the runs of `strict.ci.required` (see "The GitHub route"). `ci.runs` is only
 printed: the generated workflow runs both systems. `ship` follows from a later part of `docs/specs/gates-read-profile.md`.
 When `local` is `affected`, `check --light` also prints an `affected:` block after that line: the test files a scan of
 imports and paths says the change reaches, with a reason each. On the local route it is a plan only; every selected lane
@@ -53,11 +56,11 @@ The local route makes proof `local`, even with local `none`. Required generated 
 `ci`, with a printed mismatch. Forced strict raises proof only; parallel keeps the user's setting. Workflow edits force CI.
 
 A builder's own check follows the work profile: `builderCheck` (`new`, `none`, `related`, `touched`, `all`) says how
-much, `builderCheckOn` where (`pc` or `github`). The command is `trickster check --no-post --story <id>`; "built" needs it
+much, `builderCheckOn` where (`pc` or `github`; not set: `pc`, and where the base's `prGate.ci` is `github`, setup and `/trickster:settings` ask), for `new` too; `--here` runs it on this PC once, and `trickster settings` prints the place (#1260). With `prGate.ci: github` on the base, a whole test run on this PC (`npm test`, a bare or folder `node --test`, over 20 named files, two whole lanes, `check --all` on the PC) is refused to an agent and the main conversation; the user runs it in their own terminal, or sets `wideRun: allow` for the profile (#1208). The command is `trickster check --no-post --story <id>`; "built" needs it
 green at the head. [Values](specs/faster-changes.md), [the GitHub wait](specs/builder-check-on-github.md).
 
-Two more work-profile knobs (#855) steer the plan, not the checks: `planOrder` (`track`, default, or `gain`) is the path's order after ship-blockers, stories in progress and the ones others wait on;
-`prepareMinutes` (0 to 1440, default 180) is how much of the path's work `story plan --path` counts as prepared before a run. `triage` (#713) is `on` (default), `ask` (the homes come in the numbered list too) or `off` (no pass, the 14-day expiry as before).
+`trickster tests run <file>…` runs named test files under `maxMemory`: [spec](specs/pc-stays-usable.md).
+`trickster runs --story <id> [<id> …] [--since 7d]` shows measured agent, Codex, main-conversation and check costs separately, plus shared work (one line with `--story`) and missing measurements; `runTokens` adds tokens to built, green and merged messages.
 
 Updates write the defaults and announce it: `standard` runs the affected local tests, `prGate.profiles.default: strict` the full run.
 Choices and knob overrides are `profile-set` facts; gates read the base's profile table and the clone/story choices.
@@ -71,6 +74,9 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
 - `trickster check` plans the lanes from the files the branch changed (a lane runs when one of its `files` globs
   matches; a `test/helpers/*.js` edit: only the lanes whose tests reach it, `docs/specs/helper-lanes.md`), runs them (one attempt, a timeout kills the process tree) prints each.
   `--lane <name>`: one lane; `--all`: all, no cache; `--light` is the shipping check.
+- A lane with `files: []` runs only with `--all` or `--lane`, also after a config edit (kept: the fallback lane, one
+  with `testGlob`, one that had files on the merge base). The check names it: `left out: …`. A lane running over 2
+  minutes prints a line, then every 5: `<lane>: 12 min (usually 110), last: "…"`.
 - `runtime.parallelLanes` (default `false`; `true` or 1-8) runs independent lanes side by side, longest first; a lane
   with `alone: true`, the local check and the screenshot lane run by themselves afterwards. A side-by-side `node --test`
   lane gets its share of the processors. Spec: `docs/specs/parallel-lanes.md`.
@@ -111,15 +117,17 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
   files, paths from the project root); nothing is printed when none is over 20 s.
 - `check` and `ship` keep the last 20 runs of each test file (time, pass or fail, content) in the trust folder
   (`test-history.json`), from Node's runner or from a lane's `junit: "<report.xml>"`: a repository-relative `.xml` path
-  git ignores, removed before each run of the lane. A file red then green on the same content is flaky; one over
-  `tests.slowFileSeconds` (default 100) in 3 runs in a row is slow. `tests.onFinding` is `story` (default: a note on the
-  story `Punch list: tests`), `report` (one line) or `off`; a finding is not repeated for 30 days and never changes the
-  check's result. At Batch done up to three new slow files are measured in the background and the cause goes on the finding's note; `trickster tests why <file>` asks by hand and refuses a lane the owner has not approved. `--all` and `--no-post` write no history. Spec: `docs/specs/test-health.md`.
+  git ignores, removed before each run of the lane. A file red then green on the same content is flaky (over 5 from one red run: one idea); one over
+  `tests.slowFileSeconds` (default 100) in 3 runs in a row is slow. `tests.onFinding` is `story` (default: one
+  idea per file and kind), `report` (one line) or `off`; a finding is not repeated for 30 days and never changes the
+  check's result. The daily run measures up to three new slow files in the background and the cause goes on the finding's idea; `trickster tests why <file>` asks by hand and refuses a lane the owner has not approved. `--all` and `--no-post` write no history. Spec: `docs/specs/test-health.md`.
 - On the local route, `trickster ship` runs the light check, pushes and opens the PR; its first red lane stops the rest.
 
 - `prGate.ci` says where the merge gate's checks run: `local` (default) or `github`, which needs
   `prGate.requiredChecks` to hold one of `check (ubuntu-latest)`, `check (windows-latest)`: that is the default of what a merge waits for (`ciSystems.merge` below changes it); a generated run a merge does not wait for never blocks (red, cancelled or timed out). On `local` neither is listed, so neither blocks: the local check is the gate. `prGate.ciWaitMinutes` (1-120,
   default 30) bounds the wait for GitHub's checks.
+- While main's required check is red (`prGate.ci: github`), only its repair (`story add … --kind fix --repair`)
+  merges; other merges wait until main's next run is green ([spec](specs/red-main.md)).
 - `prGate.ciSystems: { build, pr, main, nightly, merge }` (#957, each `linux`, `windows` or both) says which systems a
   draft, an open PR, the base and the nightly run on, and what a merge waits for. `trickster profile --ci
   pr=linux,windows` (the owner's) changes it without a PR, `--ci default` undoes that. Defaults and rules:
@@ -141,13 +149,15 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
   screenshots and a custom local-check. Every command is validated before any approval is saved: one refused
   command saves none. Each lane prints its usual approval line; already approved lanes are safe to repeat.
   The same guards as `approve <lane>` apply, including the owner's Allow prompt, the agent guard and the Away hold.
-- `lanes[].parts` (1 to 8, needs `testGlob`, #909): CI runs the lane as jobs `T.1of5` to `T.5of5`, part i every 5th file
-  from the i-th on. The lane's approval covers its parts; a part's green is never the lane's. No parts in a serial
-  profile or a local check; `check --lane T.2of5` runs one.
+- Parts (#909, #1269): CI runs a `testGlob` lane as jobs `T.1of3` to `T.3of3`, part i every 3rd file from the i-th on.
+  The plan takes the number from the job times on main, to keep a job under the base profile's `ci.partMinutes`
+  (3; 0 never splits); `lanes[].parts` (1 to 8) sets it exactly ([rules](specs/even-test-groups.md)). The lane's
+  approval covers its parts; a part's green is never the lane's. No parts in a serial profile or a local check.
 - Doctor hints GitHub's fork-PR setting to require approval for all outside collaborators.
 - The cheap gates also run the docs size check (#910, `scripts/checks/doc-growth.js`): a changed doc over its kind's limit and more than 400 bytes longer than on the merge base, or a new `.md` outside `docs.homes`, is refused; `work.profiles.<name>.docs.growth` is `block`, `warn` or `off`. Without a merge base it prints one line and passes.
 - `ship` runs the cheap gates (including secrets and tests-first), checks the PR body and protected branch, audits
   the changed files for new doc problems, then pushes and opens the PR. It runs no lane and posts no local status.
+- A finished step's next start comes from here (#1256, `docs/specs/next-step-starts.md`): `scripts/story/watch-results.js` reads the GitHub run. Only the watch and `trickster doctor` read GitHub; they save the answer with its time. `trickster agents --watch --session <id>` ends when a ship or a run of this session's story has a result, and prints the next step. A green run somebody already said (a built report, a reviewer, a merge of this clone) prints no result line, and ends the watch only for a call not told yet (#1382).
 - A short text change (`work.profiles.<name>.shortLines`, `scripts/checks/short-path.js`) needs one reader and only warns on a shared file that merges cleanly; a `docs` or `chore` story with code is tested first. Spec: `docs/specs/short-route.md`.
 - `merge <pr>` reads the base's config, fetches the exact head, refuses conflicts or a behind branch (unless `merge.behindOk: "clean"` in the base's config finds a clean merge sharing no path, #866), and audits
   changed files with the base's baselines. It holds the merge lock while `waitChecks` polls every 15 seconds.
@@ -189,27 +199,27 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
   PR head's green: one wait on the PR's own head, then push and merge. Any other version commit posts no local status and calls the
   same wait for that exact new head under CI proof. Local proof gates the Version commit
   once, runs every lane, and reads no CI. GitHub CI proof never uses `checks.json` as proof.
-- A PR that edits the approval gate (`approval-carry.js`, `merge-gate.js`, `route.js`) keeps its approvals over a clean merge of main only while those three files are the same at the approved and the new head (`not carried: 2g`); CI at the new head is still required.
+- A PR that edits the approval gate (`approval-carry.js`, `merge-gate.js`, `route.js`, `approval-subject.js`, `settings-diff.js`, `steps-ship.js`, `steps.js`) keeps its approvals over a clean merge of main only while those files are the same at the approved and the new head (`not carried: 2g`); CI at the new head is still required.
 
 ## The local gate
 
-- `trickster merge` is the only way a PR reaches the base branch. It checks the lanes and `trickster doctor --audit`
+- `trickster merge` is the only way a PR reaches the base branch. It checks the lanes and `trickster doctor --audit` ([on a branch](features/audit-on-a-branch.md))
   on the PR head and refuses on a red lane, a missing tests-first commit or an audit finding.
-- The text lint is the project's choice, off by default: `lint.maxLines` (a `.js` or `.md` file over it) and
+- The text lint is off by default: `lint.maxLines` (a `.js` or `.md` file over it) and
   `lint.specMarker` (a `docs/specs/` file with no template mark). The pre-commit hook reads the checkout's config; both
   merge routes read the base's ([lint settings](specs/lint-settings.md)). The limit is a ratchet: a file over it on the
   base's tip passes with no more lines than there.
 - The audits judge a PR by the base branch's baselines (`.trickster-baselines/`, one file per area: doc sizes, near
-  copies, test quality, code smells): a count raised over the base's number is a finding in its file, so a PR cannot
-  raise a ratchet. `doctor --audit --update-baseline` lowers a number and records a new one, never raises one.
+  copies, test quality, code smells): a count raised over the base's number is a finding in its file. `doctor --audit --update-baseline` lowers a number and records a new one, never raises one.
 - Code smells counted per file under `runtime.scanRoots`: `silent-catch`, `import-cycle`, `window-child` and
   `duplicate-key`. Docs hygiene has no baseline: `dead-path`, `agent-prompt` and `no-header` are findings at once.
 
 ## The release run
 
-- Before a release, `trickster check --all` runs every lane with no cached result (`releaseRunsAll`, default true).
-- The release is tagged `v<version>` on the base branch after the merge; projects pin the tag and change version only
-  through `trickster update`.
+- A release is a commit on `stable`, not a tag on the base branch ([steps](specs/friends-release.md#the-day)).
+- The GitHub run on both systems checks that commit, before `stable` and tag `v<version>` move to it.
+- Projects follow `stable`; they change version only through `trickster update`.
+- `trickster check --all` runs every lane with no cached result (`releaseRunsAll`, default true).
 - The generated GitHub workflow schedules `check --all --no-post` nightly. Release refusal based on the nightly
   result remains a separate build item in the [CI route spec](specs/ci-route.md).
 - The end check (builderCheck new, touched, all, none) first runs `check --mechanical`; ship runs it only without a green row at the head.

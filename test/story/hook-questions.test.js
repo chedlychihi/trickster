@@ -1,19 +1,27 @@
 // #1151 part A (docs/specs/board-keeps-itself.md values 1 to 3, journey hook-questions): a question the hook wrote closes
-// when a verdict or the story's merge settles it; a round cap's open findings stay readable in it. The seeded
+// when the story's merge settles it (#1273: no new "No verdict" question, old ones close at session start); a round cap's open findings stay readable in it. The seeded
 // questions are made by round-cap.js itself, so their shape is the hook's.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const { rounding } = require("../helpers/guardrails");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { ROOT } = require("../helpers/project");
 const { inbox, story } = require("../helpers/inbox-work");
 const RC = require("../../scripts/story/round-cap");
 
+const WELCOME = path.join(ROOT, "scripts", "hooks", "welcome.js");
 const SHA = "a".repeat(40);
 const BEFORE = Date.parse("2026-11-20T10:00:00.000Z");
 const LATER = Date.parse("2999-01-01T00:00:00.000Z");
 const FINDINGS = ["src/a.js:3 total not rounded", "src/b.js:4 stale badge"];
 
-const noVerdict = (item, role = "security-reviewer", now = BEFORE) => RC.askNoVerdict(item, { role, now });
+/** a "No verdict" question as an older version wrote it (#1273: none is written any more) */
+const noVerdict = (item, role = "security-reviewer", now = BEFORE) => {
+  const id = item.nextStep || 1, text = `No verdict: #${item.id} ${role} stopped twice without a verdict line`, at = new Date(now).toISOString();
+  const step = { id, type: "question", text, answer: null, done: false, at, addedAt: at, by: "hook" };
+  return { ...item, steps: [...(item.steps || []), step], nextStep: id + 1, needs: [item.needs, `Answer step ${id}: ${text}`].filter(Boolean).join("\n") };
+};
 const roundCap = (item) => RC.ask(item, { sha: SHA, findings: FINDINGS, fixRounds: 2, more: "handoffs/1.json", now: BEFORE });
 const linked = (id, pr, fields = {}) => story(id, { link: { pr, branch: `feature/s${id}` }, ...fields });
 const open = (p, id) => p.item(id).steps.filter((step) => !step.done);
@@ -22,16 +30,13 @@ const merged = (p, id, pr) => p.record(id, "merged", { pr, base: "main", sha: SH
 /** the stories that did not exist before the merge */
 const made = (p, known) => p.saved().items.filter((item) => !known.includes(item.id));
 
-test("a recorded verdict closes that role's No verdict question and needs line, another role's stays", { timeout: 240000 }, (t) => {
-  const p = rounding(t);
-  for (const role of ["security-reviewer", "card-reviewer"]) { p.say(role, "waiting"); p.say(role, "waiting"); }
-  const asked = () => p.item().steps.filter((step) => !step.done && /^No verdict: /.test(step.text));
-  assert.equal(asked().length, 2);
-  p.verdict("security-reviewer", "APPROVED");
-  assert.deepEqual(asked().map((step) => step.text.includes("card-reviewer")), [true], JSON.stringify(p.item().steps));
-  assert.ok(!String(p.item().needs).includes("security-reviewer"), p.item().needs);
-  assert.match(p.item().needs, /card-reviewer/);
-  assert.match(JSON.stringify(p.item().log), /closed by the security-reviewer verdict APPROVED at /);
+test("a No verdict question left by an older version closes at the next session start; the round cap stays", { timeout: 180000 }, (t) => {
+  const p = inbox(t, [roundCap(noVerdict(linked(1, 5)))]);
+  const input = JSON.stringify({ cwd: p.main, hook_event_name: "SessionStart", session_id: "s1", source: "startup" });
+  const done = spawnSync(process.execPath, [WELCOME], { input, cwd: p.main, env: { ...p.env, CLAUDE_PROJECT_DIR: p.main }, encoding: "utf8", windowsHide: true, timeout: 90000 });
+  assert.equal(done.status, 0, done.stderr);
+  assert.deepEqual(open(p, 1).map((step) => step.text.split(":")[0]), ["Round cap"], JSON.stringify(p.item(1).steps));
+  assert.doesNotMatch(String(p.item(1).needs), /No verdict/);
 });
 
 test("the story's merge closes both questions with the merge's note, the findings stay readable, no idea is made", { timeout: 120000 }, (t) => {

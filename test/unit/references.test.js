@@ -147,7 +147,7 @@ test("doctor notes: a pick without its file, one past referenceMaxAgeDays (180 d
     entry("fine-ref", { areas: ["Alpha area"], researched: today() }),
   ] });
   for (const name of ["old-ref", "edge-ref", "lost-ref", "fine-ref"]) writeDoc(main, name, REFERENCE_DOC(name));
-  assert.equal(run(main, ["story", "add", "Alpha area", "--kind", "feature"]).status, 0);
+  assert.equal(run(main, ["story", "track", "add", "Alpha area", "--direction", "go"]).status, 0);
   const doctor = run(main, ["doctor"]).stdout;
   assert.match(doctor, /note:.*nofile-ref/);
   assert.match(doctor, /note:.*old-ref/);
@@ -203,15 +203,15 @@ test("agents: researcher.md holds the full frontmatter and the rules the spec na
 
 test("use: a story reads the picks of its area and the \"*\" ones, never another area's", (t) => {
   const { main } = withRefs(t, { references: [entry("alpha-ref", { areas: ["Alpha area"] }), entry("beta-ref", { areas: ["Beta area"] }), entry("star-ref", { areas: ["*"] })] });
-  assert.equal(run(main, ["story", "add", "Alpha area", "--kind", "feature"]).status, 0);
-  assert.equal(run(main, ["story", "add", "Beta area", "--kind", "feature"]).status, 0);
-  assert.equal(run(main, ["story", "add", "Sub of alpha", "--kind", "feature", "--parent", "1"]).status, 0);
+  assert.equal(run(main, ["story", "add", "In alpha", "--kind", "feature"]).status, 0);
+  assert.equal(run(main, ["story", "track", "add", "Alpha area", "--direction", "go", "1"]).status, 0);
+  assert.equal(run(main, ["story", "track", "add", "Beta area", "--direction", "go"]).status, 0);
   const byArea = refs(main, ["list", "--area", "Alpha area"]);
   assert.equal(byArea.status, 0, byArea.stderr);
   assert.match(byArea.stdout, /alpha-ref/);
   assert.match(byArea.stdout, /star-ref/);
   assert.doesNotMatch(byArea.stdout, /beta-ref/);
-  const byStory = refs(main, ["list", "--story", "3"]);
+  const byStory = refs(main, ["list", "--story", "1"]);
   assert.equal(byStory.status, 0, byStory.stderr);
   assert.match(byStory.stdout, /alpha-ref/);
   assert.match(byStory.stdout, /star-ref/);

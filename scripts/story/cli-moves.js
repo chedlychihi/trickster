@@ -3,6 +3,9 @@
 // replaced); a damaged list is replaced under its lock and the stories added since the copy come back (restore.js, #1189).
 // Refused for a subagent (TRICKSTER_AGENT or the call log, call-log.js). The move log went with the stored stage
 // (workflow-simplify-part2.md Fix 7). Tests: test/story/story-list-safety.test.js, test/story/story-list-safety-fixes.test.js.
+const OneList = require("./one-list");
+const path = require("node:path");
+const fs = require("node:fs");
 const S = require("./stories");
 const Copies = require("./copies");
 const Facts = require("./facts");
@@ -14,10 +17,15 @@ const COMMANDS = ["restore"];
 function restoreCopy(store, copy) {
   return store.change((list) => {
     const gone = new Set(Facts.readFacts(store.factsFile).facts.filter((one) => ["removed", "merged-into"].includes(one.kind)).map((one) => localIdOf(one, store.clone())));
-    const restored = S.normalize(copy, { kinds: store.kinds });
+    const read = S.normalize(copy, { kinds: store.kinds });
+    // a copy of format 3 in a converted clone (no plan.json) is converted here, with the tracks and notes of today (#1191)
+    const lined = read.version < OneList.VERSION && !fs.existsSync(path.join(store.dir, "plan.json")) ? OneList.convert(read, { tracks: OneList.tracksOf(list), needs: list.needs || [] }) : read;
+    const restored = require("./restore").converted(store, lined);
     const inCopy = new Set(restored.items.map((item) => item.id));
     const kept = list.items.filter((item) => !inCopy.has(item.id) && !gone.has(item.id));
-    return { status: 200, list: { ...restored, items: [...restored.items.filter((item) => !gone.has(item.id)), ...kept] }, restoring: true, kept };
+    const stay = { ...restored, items: restored.items.filter((item) => !gone.has(item.id)) };
+    // a restoring write skips the store's settle: the kept stories take their places here
+    return { status: 200, list: OneList.settle(stay, { ...stay, items: [...stay.items, ...kept] }).list, restoring: true, kept };
   });
 }
 

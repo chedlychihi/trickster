@@ -42,9 +42,9 @@ the 800-line doc limit (`audit.longDocsExempt`); the importer contract moved to 
 Plugin in the main checkout: `trickster doctor --setup` fails when the main checkout's `.claude/settings.json` lacks
 `trickster@trickster` (the desktop app loads a worktree session's plugins from there), naming `claude plugin install
 trickster@trickster --scope project` in the main checkout; `/trickster:update` says the same. Setup's approvals deny
-rule is `Edit(**/trickster/approvals.json)` only; a `REPAIRS` settings step (run by setup and update) removes the
-`Write(…)` rule earlier setups wrote. Setup/install part 1 (#19) adds hook `git-flags` for git arguments and approvals
-write targets; its settings repair removes the four text-matching rules in Bash and PowerShell. Guarded pushes,
+rule is `Edit(**/trickster/approvals.json)` only; setup and update only add settings rules and take no deny rule
+away (#1369). Setup/install part 1 (#19) adds hook `git-flags` for git arguments and approvals
+write targets. Guarded pushes,
 `core.hooksPath` rules and hook-skip prefix rules stay. Routine approvals and fact fixes run in chat. Part 2 adds
 `trickster update --from-chat <version>` (scripts/install/plugin-update.js), the PATH shim `trickster setup --shim |
 --remove-shim` (scripts/install/shim.js) and the lows of issues #59 and #31; real run open.

@@ -14,7 +14,8 @@ Claude Code itself passes a hook that exits non-zero other than 2, or times out;
    POST `/merges`), `mergePullRequest` or `enablePullRequestAutoMerge`. A GET on `pulls/<n>/merge`, `gh pr create --title "fix merge"`
    and `gh pr list --search merge` are not guarded. The stub cannot read the branch when the gate failed, so any branch is refused
    (an echo of the text too), the existing fail-closed side.
-2. A guarded command is refused (exit 2, one `Blocked:` line naming hook, cause and fix) in each row:
+2. A guarded command is refused (exit 2, one `Blocked:` line naming hook, cause and fix) in each row (since #1204 the cause
+   holds the error's first line, secrets redacted):
 
    | Case | Refused |
    |---|---|
@@ -26,7 +27,8 @@ Claude Code itself passes a hook that exits non-zero other than 2, or times out;
    | input is unreadable JSON | yes, only for the PreToolUse shell hooks `shell-gates` and `fact-guard` (by name), raw text matched; never a UserPromptSubmit, SessionStart or PostToolUse payload |
    | child exit 0 or 2 | unchanged |
 
-3. Anything not guarded passes with one stderr line, as today (refusing every call would lock the session).
+3. Anything not guarded passes with one stderr line, as today (refusing every call would lock the session). Since #1204 a
+   subagent's shell calls and writes are refused too after a safety hook crashed or was lost (`docs/specs/crashed-guard.md`).
 4. Refusal text by cause. Untrusted copy: the existing fixLine (`/trickster:update`). Crash, timeout, did not run, unreadable:
    `... so it was not checked. Run the command in your own terminal (outside Claude Code), where this hook does not run; try again when the machine is less busy`. `trickster update` and `trickster doctor` are not guarded, so they work while the hook crashes.
 5. Timeout budget counts from the stub's start: `inspect()` runs before the child, so the child gets `HOOK_MS` minus the time `inspect()` took (at least 1 s), and `inspect()`'s `git rev-parse` gets a 10 s timeout. The order child (80 % of the stub's limit) < stub (50 s) < `hooks/hooks.json` (60 s) holds end to end; the numbers stay.

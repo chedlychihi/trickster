@@ -15,6 +15,11 @@ module.exports = function runs({ file, args, option }) {
   const fields = option("--json")?.split(",");
   const pick = (one) => (fields ? Object.fromEntries(fields.filter((key) => key in one).map((key) => [key, one[key]])) : one);
   const bare = (one) => ({ ...one, ...(one.jobs && { jobs: one.jobs.map(({ annotations, ...rest }) => rest) }) });
+  // `run view --job <id> --log-failed` (#1288): the job's `log` text
+  if (view && args.includes("--log-failed") && option("--job")) {
+    process.stdout.write(all.flatMap((one) => one.jobs).find((one) => String(one.databaseId) === option("--job"))?.log || "");
+    return true;
+  }
   let answer;
   if (run) {
     const found = all.find((one) => String(one.databaseId) === run);

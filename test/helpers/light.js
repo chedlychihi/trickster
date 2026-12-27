@@ -1,5 +1,5 @@
 // Fixtures and page tools of the light board's tests (docs/specs/keep-light.md, #1175): many finished stories written in one
-// change, and the Done list brought into view.
+// change, and the Done section opened and brought into view.
 const assert = require("node:assert/strict");
 
 const ago = (ms) => new Date(Date.now() - ms).toISOString();
@@ -22,11 +22,18 @@ function addDone(store, count, { fields = () => ({}), age = 60000 } = {}) {
 }
 
 const asked = (page, path) => page.requests.filter((one) => one.path.split("?")[0] === path);
-const doneIds = (page) => page.$$("[data-done-item]").map((one) => Number(one.getAttribute("data-done-item")));
-/** Done comes into view, as by scrolling; waits for its first rows */
+const DONE = '[data-section="done"]';
+const doneIds = (page) => page.$$(`${DONE} [data-line]`).map((one) => Number(one.getAttribute("data-line")));
+/** Done opened and in view, its small fixes and closed ones too; waits for its first rows */
 async function seeDone(page) {
-  await page.until(() => { if (!asked(page, "/api/done").length) page.see(page.$("[data-done]")); return asked(page, "/api/done").length > 0; }, 6000, "Done, in view, to ask for its rows (/api/done)");
-  await page.until(() => doneIds(page).length > 0, 6000, "the first finished rows");
+  await page.until(() => page.$(DONE), 6000, "the Done section");
+  const box = page.$(DONE);
+  if (!box.hasAttribute("open")) box.querySelector("summary").click();
+  await page.until(() => {
+    page.see(page.$(DONE));
+    page.$$(`${DONE} [data-done-open]`).filter((one) => one.getAttribute("aria-expanded") === "false").forEach((one) => one.click());
+    return doneIds(page).length > 0;
+  }, 6000, "the Done section's first rows");
 }
 
 module.exports = { ago, addDone, asked, doneIds, seeDone };

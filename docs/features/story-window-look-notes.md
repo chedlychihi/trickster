@@ -1,7 +1,7 @@
 # Story window look (#1020): problem, threats, alternatives, critique
 
 ## Problem
-Before pictures: `docs/pictures/1020/before-1020-1440.png` (To do), `before-1015-1440.png` (Done), `before-1072-1440.png` (7 life
+Before pictures: `docs/pictures/1020/before-1020-1440.png@ff96230` (To do), `before-1015-1440.png@a77aa62` (Done), `before-1072-1440.png@a91bc2f` (7 life
 points), this repo's dashboard, 19-12, 1440 x 900.
 - One long scroll: details, Life, the read-only line, Now, prompt, Done when, Steps, Notes, Agent runs and History stack in one column;
   on a story with a long details text the Now box and the answer sit below the fold.

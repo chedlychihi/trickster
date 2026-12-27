@@ -57,7 +57,7 @@ test("a hold until a date ends on that day and not the day before", { timeout: 1
 
 test("a wait in words is not asked for 6 days and is asked on day 7 under Needs you", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
-  assert.match(p.okAt(DAY0, "hold", "1", "two weeks of real use"), /Nothing ends this by itself: asked again on 20-12/);
+  assert.match(p.okAt(DAY0, "hold", "1", "two weeks of real use", "--ask"), /Nothing ends this by itself: asked again on 20-12/);
   assert.ok(clear(p.asks(plus(DAY0, 6))), "day 6");
   const text = p.asks(plus(DAY0, 7));
   assert.ok(asked(text), text);
@@ -67,7 +67,7 @@ test("a wait in words is not asked for 6 days and is asked on day 7 under Needs 
 
 test("still true asks again after 14 days, then 28, and not before", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
-  p.okAt(DAY0, "hold", "1", "two weeks of real use");
+  p.okAt(DAY0, "hold", "1", "two weeks of real use", "--ask");
   const first = plus(DAY0, 7), second = plus(first, 14), third = plus(second, 28);
   assert.match(p.okAt(first, "hold", "1", "--still-true"), /asked again on 03-01/);
   assert.ok(clear(p.asks(plus(second, -1))));
@@ -79,7 +79,7 @@ test("still true asks again after 14 days, then 28, and not before", { timeout: 
 
 test("a subagent's --still-true is refused and the hold is unchanged", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
-  p.okAt(DAY0, "hold", "1", "two weeks of real use");
+  p.okAt(DAY0, "hold", "1", "two weeks of real use", "--ask");
   const before = p.bytes();
   const done = p.as("builder", plus(DAY0, 7), "hold", "1", "--still-true");
   assert.equal(done.status, 1, done.stdout + done.stderr);
@@ -87,14 +87,14 @@ test("a subagent's --still-true is refused and the hold is unchanged", { timeout
   assert.deepEqual(p.bytes(), before);
 });
 
-test("a reason that names an open story with no end given is refused and nothing is written; --words holds it", { timeout: 120000 }, (t) => {
+test("a reason that names an open story with no end given is refused and nothing is written; --ask holds it", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
   const before = p.bytes();
   const done = p.go(DAY0, "hold", "2", "waits for #1 to land");
   assert.equal(done.status, 1, done.stdout + done.stderr);
-  assert.ok(done.stderr.includes("the reason names Story 1 é (#1): add --after 1, or --words when that is not the wait"), done.stderr);
+  assert.ok(done.stderr.includes("the reason names Story 1 é (#1): add --after 1, or --ask when that is not the wait"), done.stderr);
   assert.deepEqual(p.bytes(), before);
-  p.okAt(DAY0, "hold", "2", "waits for #1 to land", "--words");
+  p.okAt(DAY0, "hold", "2", "waits for #1 to land", "--ask");
   assert.ok(p.heldAt(DAY0, 2));
 });
 

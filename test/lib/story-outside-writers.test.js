@@ -1,3 +1,4 @@
+// early: checks every story writer
 // Story truth part 0a, rows a15-a22 (docs/specs/story-truth-part0.md A4, story #696): the writers of stories.json that do not
 // go through store.change (the REPAIRS state steps, the format 2, 4, 5 and 8 state migrations, the update's backup restore)
 // each append a baseline line after their last write, so `story check` stays clean after a legit write; and the rule that
@@ -134,8 +135,8 @@ test("a21: an update rolled back (backup.js restore): a baseline line (cmd updat
 });
 
 // A4 (and the files that hold the literal but are not writers of an existing list)
-const BASELINERS = ["lib/migrations.js", "story/migrate-steps.js", "story/migrate-types.js", "story/route.js", "story/migrate-workflow.js", "story/migrate-hidden.js", "story/placement-migration.js", "install/backup.js"];
-const OTHERS = ["story/store.js", "story/copies.js", "import/publish.js", "lib/profile.js", "story/placement.js", "story/tracks.js", "story/upkeep.js"]; // upkeep.js only checks that the list exists (it writes upkeep.json); the logged writer, the log, an import into an empty state, a reader, the plan.json writers (they only name or read the list)
+const BASELINERS = ["lib/migrations.js", "story/migrate-steps.js", "story/migrate-types.js", "story/route.js", "story/migrate-workflow.js", "story/migrate-hidden.js", "story/placement-migration.js", "story/one-list-migration.js", "story/three-things-migration.js", "install/backup.js"];
+const OTHERS = ["story/store.js", "story/copies.js", "import/publish.js", "lib/profile.js", "story/tracks.js", "story/upkeep.js"]; // upkeep.js only checks that the list exists (it writes upkeep.json); the logged writer, the log, an import into an empty state, a reader, the plan.json writers (they only name or read the list)
 const WRITES = /\b(writeJson|writeText|writeFileSync|copyFileSync|renameSync|copyTree)\b/;
 const scripts = path.join(ROOT, "scripts");
 const files = () => fs.readdirSync(scripts, { recursive: true }).filter((name) => name.endsWith(".js")).map((name) => name.split(path.sep).join("/"));

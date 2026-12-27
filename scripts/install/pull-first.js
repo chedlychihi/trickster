@@ -3,10 +3,11 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { redact } = require("../lib/address");
 const { trustDir } = require("../lib/main-checkout");
 const { UpdateError } = require("./update-parts");
 const { ownFiles, foreign, trickstersSettings } = require("./own-writes");
-const { prepareSettings, SETTINGS, ALLOW } = require("./plugin-settings");
+const { prepareSettings, SETTINGS, ALLOW, OLDER } = require("./plugin-settings");
 const { readJson } = require("../lib/artifacts");
 const { CONFIG_FILE } = require("../lib/config");
 
@@ -17,7 +18,7 @@ const refuse = (message) => { throw new UpdateError(message); };
 function checked(main, ...args) {
   const ran = git(main, ...args);
   if (ran.error || ran.status !== 0) {
-    const reason = ran.stderr?.toString("utf8").trim() || ran.error?.message || `exit ${ran.status}`;
+    const reason = redact(ran.stderr?.toString("utf8").trim() || ran.error?.message || `exit ${ran.status}`);
     refuse(`git ${args.join(" ")} failed: ${reason.split(/\r?\n/).pop()}`);
   }
   return ran.stdout;
@@ -81,7 +82,7 @@ function rulesAgain(main) {
   if (!trickstersSettings(main)) return null;
   const allows = (text) => JSON.parse(text.trimStart()).permissions?.allow ?? [];
   const had = allows(fs.readFileSync(path.join(main, SETTINGS), "utf8")), old = allows(checked(main, "show", `HEAD:${SETTINGS}`).toString("utf8"));
-  return () => { prepareSettings(main, undefined, readJson(path.join(main, CONFIG_FILE), {})?.channel, ALLOW.filter((rule) => had.includes(rule) && !old.includes(rule)))(); };
+  return () => { prepareSettings(main, undefined, readJson(path.join(main, CONFIG_FILE), {})?.channel, [...ALLOW, ...OLDER].filter((rule) => had.includes(rule) && !old.includes(rule)))(); };
 }
 
 /** #1126, before afterMerge's pull: the update's own writes equal to origin/<base>'s version go back to HEAD (diff backup

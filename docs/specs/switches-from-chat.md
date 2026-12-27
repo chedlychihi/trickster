@@ -24,14 +24,16 @@ inherits it, so the owner is refused there too. The log says "an agent ran somet
 4. Proof is as for Look OK: a string prompt, not an agent frame (`notTheUser`), no `agent_id`, the whole message the words. Agent,
    loop, scheduled or hook-fed text with the words changes nothing and prints nothing.
 5. Away: the loosening direction is held in Away (message `Nothing set: Away holds ...`, as lane approval); `auto merge off`,
-   `night run off`, `clear` and stricter rows pass. `away-merge.js:23` and the refusal text at `switches.js:136` now name chat and the owner's terminal.
+   `night run off`, `clear`, `dashboardStart off` and stricter rows pass. A night run holds the same direction (#1417,
+   [typed-setting-at-night.md](typed-setting-at-night.md)), which also adds typed `set <key> <value>` and `work <profile>`. `away-merge.js:23` and the refusal text at `switches.js:136` now name chat and the owner's terminal.
 6. The shell verb refuses a subagent as today and works in the owner's own terminal tab. The TTY rule lives once in `callerAgent`:
    `cli.js` passes `isTTY` (stdin and stdout) as an argument, never read from an env var (a test injects it). With `isTTY` and no
    `TRICKSTER_AGENT` mark, no agent is returned, whatever the log holds; a `TRICKSTER_AGENT` mark always wins. `work`, `switch` and
    `profile --ci` callers all gain it. Accepted limits: an agent using Start-Process, winpty, `script` or node-pty gets a terminal.
 7. The refusal text says chat is the sure way (`type "auto merge on" in chat`), with the terminal as the second way; mintty and a
    `!` shell command do not give a TTY and stay refused.
-8. `fact-guard` refuses any shell call naming `switch-chat`; `*trickster* hook switch-chat*` joins the ask rules (a `REPAIRS` step
+8. `fact-guard` refuses shell calls that run or feed `switch-chat`; plain readers pass under
+   [exact-guards.md, part D](exact-guards.md#fix). `*trickster* hook switch-chat*` joins the ask rules (a `REPAIRS` step
    adds it to existing installs). `switches.json` stays unwritable by agents (fact-guard, trust-guard, `SWITCH_DENY`). The fact gets `via: chat`.
 
 Threat model: a sloppy or over-eager agent; classes: fed hook input, agent frame, scheduled prompt, a shell call of the hook, an

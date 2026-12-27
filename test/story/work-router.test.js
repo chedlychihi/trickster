@@ -150,14 +150,22 @@ test("awayPlan skips a story with an open round-cap question and plans the next 
   assert.deepEqual(plan.ids, [2]);
 });
 
-test("lens rules: windows-process and performance exist, hold their checklists and name no project path; orchestrate starts both lens briefs", () => {
+test("lens rules: windows-process and performance exist, hold their checklists and name no project path; orchestrate starts both lens briefs once per night or batch", () => {
   const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
   const windows = read("rules", "lens-windows-process.md");
   for (const word of [/realpath/, /argument array/i, /exitCode/, /non-ASCII/, /retr/i]) assert.match(windows, word);
   const speed = read("rules", "lens-performance.md");
   for (const word of [/compression/i, /caching/i, /pagination/i, /timeouts?/i]) assert.match(speed, word);
-  const skill = ["SKILL.md", "notice.md"].map((name) => read("skills", "orchestrate", name)).join("\n");
-  for (const lens of ["windows-process", "performance"]) assert.ok(skill.includes(`Lens: ${lens}`), `orchestrate names the brief line Lens: ${lens}`);
+  const [batch, modes, notice] = ["batch.md", "modes.md", "notice.md"].map((name) => read("skills", "orchestrate", name).replace(/\s+/g, " "));
+  const end = batch.split("## Line reached")[1];
+  for (const lens of ["windows-process", "performance"]) assert.ok(end.includes(`Lens: ${lens}`), `the line-reached steps name the brief line Lens: ${lens}`);
+  assert.match(end, /`trickster:module-reviewer`, one after the other/); // a card-reviewer that names no story is refused at its start
+  assert.match(end, /`lens-<name>-module-reviewer\.md`[^.]*`Reviewed to: <head sha>`/); // the run's record
+  assert.match(end, /no file: the batch's first merge/);
+  assert.match(modes, /First the lens pair \(`batch\.md`, "Line reached"\); a night run or an Away block ends with one recap/);
+  assert.match(notice, /once per night or batch, not per story \(`batch\.md`/);
+  assert.match(read("agents", "module-reviewer.md"), /brief line `Lens: <name>`[^.]*rule `lens-<name>`/);
+  assert.match(read("agents", "module-reviewer.md"), /brief line `Lens: <name>`[^\n]*`lens-<name>-module-reviewer\.md`[^\n]*each finding becomes a story/);
 });
 
 // #438 Fix 6 (docs/specs/workflow-simplify-part2.md): the files whose change starts a process or guards a commit or a
@@ -190,7 +198,10 @@ for (const file of GATE_PATHS) test(`risky list (P8): ${file} routes risky and r
 
 test("risky list: routeOf and riskyHit agree on every source of the list and on a plain path", () => {
   const config = configOf({ runtime: { protected: ["vault/**"] }, prGate: { router: { riskyPaths: ["src/pay/**"] } } });
-  for (const file of ["scripts/ship/x.js", "scripts/hooks/y.js", "trickster.config.json", "vault/key.txt", "src/pay/a.js", "scripts/git-guard.js", ".github/workflows/ci.yml"]) {
+  // #1265 value 7: a card naming the settings file is not risky by that name; the merge judges the real change
+  assert.notEqual(route(["trickster.config.json"], "- 3 changed lines", config).path, "risky");
+  assert.ok(hit(["trickster.config.json"], config));
+  for (const file of ["scripts/ship/x.js", "scripts/hooks/y.js", "vault/key.txt", "src/pay/a.js", "scripts/git-guard.js", ".github/workflows/ci.yml"]) {
     assert.equal(route([file], "- 3 changed lines", config).path, "risky", `routeOf ${file}`);
     assert.ok(hit([file], config), `riskyHit ${file}`);
   }
@@ -209,4 +220,17 @@ test("prGate.router false: riskyHit still finds the core and protected paths; ro
   assert.ok(hit(["vault/key.txt"], config), "runtime.protected");
   assert.ok(!hit(["docs/guide.md"], config));
   assert.deepEqual(route(["scripts/hooks/x.js"], "- 3 changed lines", config), { path: "normal", why: "normal" });
+});
+
+// #1406 (docs/specs/first-round.md, rule route-guard)
+test("route guard: a first-round answer is not the decision that lowers a risky route", { timeout: 120000 }, () => {
+  const item = { id: 1, log: [{ type: "decision", firstRound: true, source: "their words", at: at(1) }] };
+  const chosen = lib("story", "route.js").chooseRoute(item, cardOf(["scripts/hooks/x.js"], "- 3 changed lines"), { config: configOf(), flag: "normal", savedAt: at(0) });
+  assert.match(chosen.error || "", /is risky/);
+});
+
+test("route guard: an idea entry is not the decision that lowers a risky route either", { timeout: 120000 }, () => {
+  const item = { id: 1, log: [{ type: "decision", idea: 1, source: "their words", at: at(1) }] };
+  const chosen = lib("story", "route.js").chooseRoute(item, cardOf(["scripts/hooks/x.js"], "- 3 changed lines"), { config: configOf(), flag: "normal", savedAt: at(0) });
+  assert.match(chosen.error || "", /is risky/);
 });

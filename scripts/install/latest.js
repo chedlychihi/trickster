@@ -14,7 +14,7 @@ const { trustDir } = require("../lib/main-checkout");
 const { CONFIG_FILE } = require("../lib/config");
 const { saveCause, causeTrust } = require("../lib/causes");
 const { pickUpdate, compareVersions } = require("../lib/dev-version");
-const { defaultSource, checkSource, listTags } = require("./source");
+const { defaultSource, checkSource, listTags, redact } = require("./source");
 const { updateFromChat } = require("./plugin-update");
 const { dirtyFiles, restoreOwn } = require("./pull-first");
 const { ownFiles, foreign } = require("./own-writes");
@@ -24,7 +24,7 @@ const ANOTHER = "another trickster update is running in this clone";
 const DIRTY = "the main checkout has uncommitted changes";
 const git = (cwd, ...args) => spawnSync("git", args, { cwd, encoding: "utf8", windowsHide: true, timeout: 120000 });
 const printable = (text) => String(text).replace(/[\p{C}\p{Zl}\p{Zp}]/gu, "?").slice(0, 400); // a child's text on one line: no control or direction characters
-const lastLine = (ran) => (ran.stderr || ran.error?.message || `exit ${ran.status}`).trim().split(/\r?\n/).pop();
+const lastLine = (ran) => redact((ran.stderr || ran.error?.message || `exit ${ran.status}`).trim().split(/\r?\n/).pop());
 
 /** fn() under the clone's update lock (held for the new plugin's update too: update.js HELD); null when another holds it */
 function locked(main, fn) {

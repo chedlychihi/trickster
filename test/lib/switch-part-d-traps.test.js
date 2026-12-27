@@ -41,6 +41,16 @@ test("flush writes the lines under ## Collected on docs/traps, commits, pushes, 
   assert.match(log, /Docs: 1 agent trap line/);
 });
 
+test("flush in a project whose commit rule refuses today's words commits as chore: (#1325)", { timeout: 180000 }, (t) => {
+  const p = make(t);
+  require("../helpers/commit-hook").commitHook(p.main);
+  traps(p, ["add", LINE]);
+  const r = traps(p, ["flush"]);
+  assert.equal(r.status, 0, r.stderr);
+  const log = spawnSync("git", ["--git-dir", p.remote, "log", "docs/traps", "--format=%s", "-1"], { encoding: "utf8", windowsHide: true }).stdout;
+  assert.equal(log.trim(), "chore: docs: 1 agent trap line");
+});
+
 test("a second flush the same day does nothing; --batch flushes; nothing queued makes no branch", (t) => {
   const p = make(t);
   assert.equal(traps(p, ["flush"]).status, 0);

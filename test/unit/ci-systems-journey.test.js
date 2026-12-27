@@ -145,12 +145,13 @@ function shipDraft(t, variable, labels = []) {
 }
 const full = (args) => args.some((one) => /trickster-full-check/.test(String(one)));
 
-test("ship: a draft whose pr has more than build gets the label once, after ready, and ship says a full run starts", { timeout: T }, (t) => {
+test("ship: a draft whose pr has more than build gets the label while still a draft, and ship says a full run starts", { timeout: T }, (t) => {
   const { done, calls } = shipDraft(t, JSON.stringify({ pr: ["linux", "windows"], build: ["linux"] }));
   assert.equal(done.status, 0, said(done));
   const ready = calls.findIndex((a) => a[0] === "pr" && a[1] === "ready");
   const label = calls.findIndex((a) => a.includes("--add-label") && full(a));
-  assert.ok(ready >= 0 && label > ready, `ready ${ready}, label ${label}`);
+  assert.ok(label >= 0 && ready === -1, `ready ${ready}, label ${label}`);
+  assert.match(said(done), /draft until its check is green/);
   assert.match(said(done), /full (check|run)/i);
 });
 
@@ -232,7 +233,8 @@ test("merge stops when the variable is broken or not readable, and merges nothin
 });
 
 test("merge under strict adds only the systems pr runs: Windows off in pr is not waited for", { timeout: T }, (t) => {
-  const p = merging(t, undefined, [check(LINUX), check(WINDOWS, "skipping")], { prGate: { ...GITHUB, ciSystems: undefined, requiredChecks: [LINUX], profiles: { default: "strict" } } });
+  const p = merging(t, undefined, [check(LINUX), check(WINDOWS, "skipping")], { prGate: { ...GITHUB, ciSystems: undefined, requiredChecks: [LINUX], profiles: { default: "strict", strict: { review: "none" } } } });
+  // #1307: about the CI systems, so the strict profile asks no review here
   const done = p.merge();
   assert.equal(done.status, 0, p.say(done));
   assert.match(p.say(done), /^.*windows.*off for this check/im);

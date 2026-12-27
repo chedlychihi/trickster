@@ -13,7 +13,7 @@ const { gating } = require("../helpers/review-gate");
 const { CLI } = require("../helpers/story-mgmt");
 
 const T = { timeout: 180000 };
-const SHIPPED = "DONE: shipped é\nProcesses left: none";
+const SHIPPED = "DONE: shipped é\nNot run: none\nProcesses left: none";
 const ok = (run) => { assert.equal(run.status, 0, run.stderr); return run; };
 
 // ---------- value 24: the readers of the running list
@@ -52,7 +52,7 @@ function writer(t) {
   require("../helpers/spec-ready").readySpec(p, 1);
   const agent = running(p, "test-writer", "tw-1");
   const line = testsLine(p);
-  const report = (failing) => `DONE: tests failing é\nProcesses left: none\n${line.replace("failing=3", `failing=${failing}`)}`;
+  const report = (failing) => `DONE: tests failing é\nNot run: none\nProcesses left: none\n${line.replace("failing=3", `failing=${failing}`)}`;
   return { p, agent, first: report(9), second: report(3) };
 }
 const failing = (p) => p.factsOf("tests-written", 1).map((one) => String(one.data.failing));
@@ -146,6 +146,6 @@ test("value 25 (guard): a reviewer whose start was lost is not asked about origi
   fs.mkdirSync(path.dirname(own), { recursive: true });
   fs.writeFileSync(own, `${JSON.stringify({ type: "user", message: { role: "user", content: CARD(1) } })}\n`);
   ok(p.hook({ hook_event_name: "SubagentStop", session_id: "session-1", agent_type: "trickster:card-reviewer", agent_id: "lost-1", agent_transcript_path: own,
-    last_assistant_message: "PARTIAL: reviewed é\nProcesses left: none" }));
+    last_assistant_message: "PARTIAL: reviewed é\nNot run: none\nProcesses left: none" }));
   assert.equal(p.factsOf("agent-stopped").filter((one) => one.data.role === "card-reviewer").length, 1);
 });

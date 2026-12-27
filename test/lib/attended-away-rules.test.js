@@ -191,7 +191,7 @@ test("skills: orchestrate offers the block at session start and when the user le
   const skill = text("skills", "orchestrate", "SKILL.md");
   assert.match(skill, /Do the block now \/ later \/ skip/);
   assert.match(skill, /Night run until [^/"]+\/\s+Away for 1 h \/ 3 h \/ 5 h(?!\s+\/)/); // #934 value 5: both in one question
-  const order = [/merges/i, /morning/i, /triage/i, /re-spec|spec/i];
+  const order = [/merges/i, /`later` log entries/i, /sweep/i, /re-spec|spec/i];
   let at = -1;
   for (const word of order) {
     const found = skill.slice(at + 1).search(word);
@@ -199,6 +199,7 @@ test("skills: orchestrate offers the block at session start and when the user le
     at += found + 1;
   }
   assert.match(skill, /Needs you:/);
+  assert.match(skill.replace(/\s+/g, " "), /\(a\) and \(b\) by skill `questions`/); // #1213: one way to ask
 });
 
 test("skills: modes.md describes Away (the former Night) with the rules of the run", () => {

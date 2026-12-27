@@ -27,7 +27,7 @@ Leaving and off: none: the guard has no setting to turn off
 ## Spec values
 
 1. The refusal of a guarded word reached through a runner ends with one more sentence:
-   `If it is only text, write it with the Write or Edit tool, not through the shell.` The first sentence stays word for word.
+   `If it is only text, write it with the Write or Edit tool, not through the shell.` Since #1223 the texts are `smoother-work.md` Spec value 6.
 2. Nothing else changes: the same commands are refused with exit 2, and the other messages stay as they are.
 
 ## Touches

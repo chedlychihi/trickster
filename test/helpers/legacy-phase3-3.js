@@ -41,7 +41,7 @@ test("retro lenses: minutes per stage and spec to merge of each merged story; de
 });
 
 test("retro report: exactly 5 findings with evidence and the 5 sections; the trend against the last retro; the page escapes HTML; picks become stories", (t) => {
-  const { valid, trend, pageOf, dueTodos, SECTIONS } = lib("retro");
+  const { valid, trend, pageOf, SECTIONS } = lib("retro");
   assert.deepEqual(SECTIONS, ["lifecycle", "parallelism", "kept", "missing", "inconsistencies"]);
   const finding = (n) => ({ id: `f${n}`, title: `Finding <${n}>`, evidence: ["3 red checks"], proposal: `Do thing ${n}`, metric: "redChecks" });
   const sections = Object.fromEntries(SECTIONS.map((name) => [name, [{ line: "none found" }]]));
@@ -52,12 +52,6 @@ test("retro report: exactly 5 findings with evidence and the 5 sections; the tre
   const page = pageOf({ date: "2026-11-24", findings: [1, 2, 3, 4, 5].map(finding), sections, numbers: { redChecks: 2 }, trend: { redChecks: "better" } });
   assert.match(page, /Finding &lt;1&gt;/);
   assert.doesNotMatch(page, /Finding <1>/);
-  const sunday = Date.parse("2026-11-29T10:00:00");
-  const config = { project: { owner: "Someone" }, playbook: {} };
-  assert.deepEqual(dueTodos({ now: sunday, items: [], config, user: "someone" }).map((one) => one.title), ["Weekly retro"]);
-  assert.deepEqual(dueTodos({ now: sunday, items: [], config, user: "other" }), [], "not the owner's clone");
-  assert.deepEqual(dueTodos({ now: sunday, items: [{ title: "Weekly retro", stage: "todo" }], config, user: "someone" }), [], "one open already");
-  assert.deepEqual(dueTodos({ now: NOW, items: [], config, user: "someone" }), [], "not a Sunday");
   const p = project(t);
   const run = (...args) => { const done = story(p.wt, args); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
   const findings = path.join(p.dir, "findings.json");
@@ -72,9 +66,9 @@ test("retro report: exactly 5 findings with evidence and the 5 sections; the tre
 test("CLI: estimate and plan, the story of a branch, a decision, a round, a hand-off", (t) => {
   const p = project(t);
   const run = (...args) => { const done = story(p.wt, args); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
-  run("add", "Fix the login", "--size", "S", "--branch", "fix/1-fix-the-login");
-  assert.match(run("estimate", "1"), /Fix the login \(#1\): .+= 38 min/);
-  assert.match(run("plan", "60"), /Fix the login \(#1\)/);
+  run("add", "Fix the login", "--branch", "fix/1-fix-the-login");
+  assert.match(run("estimate", "1"), /Fix the login \(#1\): .+= 48 min/);
+  assert.match(story(p.wt, ["plan", "60"]).stderr, /is gone: trickster story line/); // #1191: the list and its line are the plan
   assert.match(run("of", "--branch", "fix/1-fix-the-login"), /^Fix the login \(#1\)/);
   assert.equal(story(p.wt, ["of", "--branch", "main"]).status, 1);
   assert.match(run("decision", "add", "Keep the cookie", "--why", "old browsers", "--path", "src/session.js"), /Decision 1: Keep the cookie/);
@@ -128,8 +122,9 @@ test("review 3: a deleted or merged-away story leaves a fact; doctor --restore d
   run("story", "add", "Keep");
   run("story", "add", "Delete me");
   run("story", "add", "Merge me");
-  run("story", "delete", "2");
-  run("story", "merge", "3", "1");
+  // the commands are gone (#1192); a list's old facts about them still replay
+  lib("store").openStore(p.main).change((list) => lib("stories").removeStory(list, "2"));
+  lib("facts").appendFact(path.join(p.main, ".trickster", "facts.jsonl"), { story: "a-3", kind: "merged-into", by: "you", data: { into: "a-1" } });
   const facts = fs.readFileSync(path.join(p.main, ".trickster", "facts.jsonl"), "utf8");
   assert.match(facts, /"story":"a-2","kind":"removed"/);
   assert.match(facts, /"story":"a-3","kind":"merged-into".+"into":"a-1"/);

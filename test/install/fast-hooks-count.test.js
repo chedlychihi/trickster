@@ -39,7 +39,7 @@ function fixture(t) {
   fs.writeFileSync(gh, 'process.stdout.write("[]");\n');
   fs.writeFileSync(counter, COUNTER);
   p.env = { TRICKSTER_GH: gh, NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --require "${counter.replace(/\\/g, "/")}"`, FAST_LOG: path.join(p.dir, "log.txt") };
-  const added = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", "add", "A sample story", "--kind", "fix", "--size", "S", "--details", "For the count."], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000 });
+  const added = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", "add", "A sample story", "--kind", "fix", "--details", "For the count."], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000 });
   assert.equal(added.status, 0, added.stderr);
   fs.writeFileSync(path.join(p.main, ".trickster", "agents-active.json"), JSON.stringify([{ role: "explore-cheap", job: "#1", since: new Date().toISOString(), agentId: "agent-1", session_id: "s1" }]));
   return p;
@@ -57,6 +57,7 @@ const ROWS = [
   ["PR merge before", BEFORE, 60, 2, 1, 0, shell("gh pr merge 5")],
   ["Monitor before", ["fact-guard"], 60, 1, 0, 0, { hook_event_name: "PreToolUse", tool_name: "Monitor", tool_input: { command: "ls" } }],
   ...["Edit", "Write"].map((tool) => [`${tool} before`, EDIT, 60, 1, 0, 0, { hook_event_name: "PreToolUse", tool_name: tool, tool_input: { file_path: "a.txt" } }]),
+  ["env Read before", ["secret-read"], 60, 1, 0, 0, { hook_event_name: "PreToolUse", tool_name: "Read", tool_input: { file_path: ".env.example" } }], // #1274
   ["question before", ["chat-titles"], 60, 1, 0, 0, { hook_event_name: "PreToolUse", tool_name: "AskUserQuestion", tool_input: { questions: [{ question: "Ship #1?", options: [] }] } }],
   ["Agent before", ["agents-status"], 60, 1, 0, 0, { hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "tracker", prompt: "Look around.", description: "look" } }],
   ["hand-back before", ["agents-status"], 60, 1, 0, 0, { hook_event_name: "PreToolUse", tool_name: "SubagentHandback", tool_input: { message: "DONE" }, ...AGENT }],
@@ -65,10 +66,10 @@ const ROWS = [
   ["shell failed", ["known-errors", "agents-status"], 15, 1, 0, 0, { hook_event_name: "PostToolUseFailure", tool_name: "Bash", tool_input: { command: "ls" }, error: "exit 1", ...AGENT }],
   ["SubagentStart", ["agents-status"], 15, 1, 0, 0, { hook_event_name: "SubagentStart", ...AGENT }],
   ["SubagentStop", ["agents-status"], 60, 1, 0, 0, { hook_event_name: "SubagentStop", last_assistant_message: "DONE", ...AGENT }],
-  ["Stop", ["chat-titles"], 60, 1, 0, 0, { hook_event_name: "Stop", last_assistant_message: "#1 is done." }],
-  ["PreCompact", ["checkpoint"], 15, 1, 3, 0, { hook_event_name: "PreCompact", trigger: "manual" }],
+  ["Stop", ["chat-titles", "watch-ask"], 60, 1, 0, 0, { hook_event_name: "Stop", last_assistant_message: "#1 is done." }],
+  ["PreCompact", ["checkpoint"], 15, 1, 1, 0, { hook_event_name: "PreCompact", trigger: "manual" }],
   ["user prompt", PROMPT, 15, 1, 1, 0, { hook_event_name: "UserPromptSubmit", prompt: "hello" }],
-  ["SessionStart", ["welcome"], 15, 3, 7, 1, { hook_event_name: "SessionStart", source: "startup" }],
+  ["SessionStart", ["welcome"], 15, 3, 5, 1, { hook_event_name: "SessionStart", source: "startup" }],
 ];
 
 /** Fires each row in `dir`; returns "label: got ... want ..." for every row that differs */

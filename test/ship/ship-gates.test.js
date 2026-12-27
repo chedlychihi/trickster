@@ -89,23 +89,23 @@ test("auto-ship: a card-reviewer's APPROVED ships the hand-off's branch with no 
   assert.ok(onRemote(p, "feature/x"), "the branch was pushed");
 });
 
-test("auto-ship: an APPROVED story with no hand-off is not shipped; its log tells to ship it by hand", { timeout: 120000 }, (t) => {
+test("auto-ship: an APPROVED story with no hand-off is not shipped; its log names the pr-shipper", { timeout: 120000 }, (t) => {
   const p = approving(t, { handoff: false });
   assert.equal(p.approve().status, 0);
   const entry = p.item().log.find((one) => /auto-ship/i.test(one.text));
   assert.ok(entry, JSON.stringify(p.item().log));
   assert.match(entry.text, /hand-off/i);
-  assert.match(entry.text, /trickster ship --title "[^"]+" --body "[^"]+" --story 1\)/); // #426: the command ship accepts
+  assert.match(entry.text, /Start trickster:pr-shipper: .Job card on story #1, branch feature\/x\./); // #1333
   assert.equal(p.calls().length, 0, "no gh call: nothing shipped");
 });
 
-test("auto-ship: a story whose PR is already linked (shipped by hand) is not shipped again", (t) => {
+test("auto-ship: a story whose PR is already linked is shipped again: linked is not done (#1256 value 1)", (t) => {
   const p = approving(t);
   const linked = p.story(["fact", "1", "pr", "--force", "test setup: no tool wrote it", "--by", "ship", "--data", JSON.stringify({ pr: 7, branch: "feature/x" })]);
   assert.equal(linked.status, 0, linked.stderr);
+  p.env.TRICKSTER_AUTO_SHIP_EXEC = path.join(p.dir, "no such node", "node.exe"); // reaching the spawn is the proof
   assert.equal(p.approve().status, 0);
-  assert.match(p.notes().join("\n"), /already linked/i);
-  assert.equal(p.calls().length, 0, "no gh call: nothing shipped");
+  assert.match(p.notes().join("\n"), /could not start/i);
 });
 
 test("auto-ship: a live ship of the branch in the queue (a resumed reviewer) starts no second ship", (t) => {
@@ -117,15 +117,14 @@ test("auto-ship: a live ship of the branch in the queue (a resumed reviewer) sta
   assert.equal(fs.existsSync(path.join(p.state, "auto-ship-1.log")), false, "no ship started");
 });
 
-test("auto-ship: a ship that cannot start is logged as not started (ship it by hand) and holds no queue place", { timeout: 120000 }, (t) => {
+test("auto-ship: a ship that cannot start is logged as not started (names the pr-shipper) and holds no queue place", { timeout: 120000 }, (t) => {
   const p = approving(t);
   p.env.TRICKSTER_AUTO_SHIP_EXEC = path.join(p.dir, "no such node", "node.exe"); // the spawn fails: no executable there
   assert.equal(p.approve().status, 0);
   p.watch();
   const notes = p.notes().join("\n");
-  assert.match(notes, /could not start/i); assert.match(notes, /by hand/i);
-  const body = read(path.join(p.state, "handoffs", "1.json")).prBody;
-  assert.ok(/trickster ship --title "[^"]+" --body "[^"]+" --story 1\)/.test(notes) && notes.includes(`--body "${body}"`), notes);
+  assert.match(notes, /could not start/i);
+  assert.match(notes, /Start trickster:pr-shipper: .Job card on story #1, branch feature\/x\./); // #1333
   assert.doesNotMatch(notes, /\bstarted\b/i);
   const queue = path.join(p.trust, "ship-queue.json");
   assert.equal(fs.existsSync(queue) && read(queue).items.some((item) => item.branch === "feature/x"), false, "no reservation left");
@@ -157,13 +156,14 @@ test("auto-ship: a built story with an open draft PR is shipped, not skipped (#9
 
 // ---------- #375 (docs/specs/switch-part-a.md, Spec values 2 and 5): the heavy slot of a ship
 
-/** a Light-mode project (one heavy slot) whose feature/x is story #3, a ship blocker: first in the planner's rank */
+/** a Light-mode project (one heavy slot) whose feature/x is story #3, a ship blocker moved to the top of the one list: rank 1 (#1191) */
 function lightShip(t) {
   const p = gating(t);
   p.git("config", "trickster.mode", "light");
   const story = (args) => { const done = p.run("story", args, { cwd: p.main }); assert.equal(done.status, 0, p.say(done)); };
   story(["add", "First", "--kind", "chore"]); story(["add", "Second", "--kind", "chore"]);
   story(["add", "Shipped", "--kind", "chore", "--branch", "feature/x", "--tag", "ship-blocker"]);
+  story(["move", "3", "first"]);
   p.commit("A/input.txt", "two");
   return p;
 }

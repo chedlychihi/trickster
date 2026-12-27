@@ -26,6 +26,8 @@ const { CONFIG_FILE } = require("../lib/config");
 const { FOLDERS, defaultSource, checkSource, listTags, tagCommit, fetchTag, differences } = require("./source");
 const { compareVersions, higherMajor, majorOf, isRelease } = require("../lib/dev-version");
 const { checkFirst } = require("./pull-first");
+const { claudeHome } = require("../lib/claude-home");
+const { reloadNeeded } = require("../lib/reload-needed");
 
 const PLUGIN = "trickster@trickster";
 const real = (dir) => { try { return fs.realpathSync.native(dir).toLowerCase(); } catch { return path.resolve(dir).toLowerCase(); } };
@@ -90,7 +92,7 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
   if (stop) { out(stop); return 1; }
   if (!auto) { prepareSettings(main, version, channel)(); out(`.claude/settings.json: the marketplace follows the branch ${dev ? "main" : "stable"}`); } // --auto writes no committed file
   const mine = new Set(worktrees(main).map(real));
-  const readRecords = () => readJson(path.join(home, ".claude", "plugins", "installed_plugins.json"), {})?.plugins?.[PLUGIN] || [];
+  const readRecords = () => readJson(path.join(claudeHome({ home }), "plugins", "installed_plugins.json"), {})?.plugins?.[PLUGIN] || [];
   // value 6: after the claude calls the settings file gets back the bytes it had, the user's own lines with them
   const settings = path.join(main, SETTINGS), kept = bytesOf(settings);
   const mainRecords = () => readRecords().filter((one) => real(String(one.projectPath)) === real(main));
@@ -174,7 +176,7 @@ function cacheDiffers(dir, version) {
 
 /** `trickster update` of the new plugin, from its own folder in Claude Code's plugin cache; `failed(reason)` gets its failure line */
 function defaultUpdate(cwd, { version, home, out, auto, failed }) {
-  const bin = path.join(home, ".claude", "plugins", "cache", "trickster", "trickster", version, "bin", "trickster.js");
+  const bin = path.join(claudeHome({ home }), "plugins", "cache", "trickster", "trickster", version, "bin", "trickster.js");
   if (!fs.existsSync(bin)) { out(`trickster update: the plugin v${version} is not in ${path.dirname(path.dirname(bin))}: reload plugins, then run /trickster:update again`); return 1; }
   const differ = cacheDiffers(path.dirname(path.dirname(bin)), version);
   if (differ.length) { out(`trickster update: the plugin cache copy of v${version} ${differ[0] === "?" ? `cannot be checked against tag v${version} (${differ[1]})` : `differs from tag v${version} (${differ.slice(0, 5).join(", ")}${differ.length > 5 ? ", …" : ""})`}: reload plugins, then run /trickster:update again. Nothing changed.`); return 1; }
@@ -188,11 +190,22 @@ function defaultUpdate(cwd, { version, home, out, auto, failed }) {
   return ran.status ?? 1;
 }
 
+/** The plugin version this session loaded: Claude Code puts its bin folder on PATH. Not this code's own version: the PATH shim runs the pinned copy */
+const loadedVersion = () => /[\\/]plugins[\\/]cache[\\/]trickster[\\/]trickster[\\/]([^\\/]+)[\\/]bin/.exec(process.env.PATH ?? "")?.[1];
+
 /** `trickster update --from-chat <version>` */
 function main(args, { cwd = process.cwd(), out = console.log } = {}) {
   const version = args.find((arg) => /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(arg));
   if (!version) { out("trickster update --from-chat <version> (the version number, e.g. 0.1.4)"); return 1; }
-  try { return updateFromChat(cwd, { version, out }); } catch (error) { out(`trickster update: ${error.message}`); return 1; }
+  let on = version;
+  try {
+    const code = updateFromChat(cwd, { version, out, landed: (found) => { on = found; } });
+    if (code !== 0) return code;
+    const top = gitPaths(cwd).main, state = path.join(top, readJson(path.join(top, CONFIG_FILE), {})?.state?.dir ?? ".trickster");
+    const { needed, area } = reloadNeeded(state, loadedVersion(), on); // unknown: reload (#1466)
+    out(`Updated to ${on}: ${needed ? `type /reload-plugins (${area} changed)` : "no reload needed for this update"}`);
+    return 0;
+  } catch (error) { out(`trickster update: ${error.message}`); return 1; }
 }
 
 module.exports = { updateFromChat, main };

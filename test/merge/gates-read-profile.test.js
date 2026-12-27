@@ -28,7 +28,11 @@ function story(p, profile = "quick") {
   assert.equal(added.status, 0, added.stderr);
   routeOf(p, 1, "normal");
   if (profile) choose(p, profile);
-  p.approve = () => p.review("security-reviewer", { story: 1, branch: "feature/x", verdict: "APPROVED", sha: p.sha });
+  // #1307: strict asks the card-reviewer too; its verdict is a fact, so no hook starts an auto-ship
+  p.approve = () => {
+    p.review("security-reviewer", { story: 1, branch: "feature/x", verdict: "APPROVED", sha: p.sha });
+    fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story: 1, kind: "verdict", by: "hook", data: { role: "card-reviewer", verdict: "APPROVED", sha: p.sha } })}\n`);
+  };
   return p;
 }
 /** PR #1 on the local route; `base`: files on the base first; `files`: the PR's; `change(p)`: more commits */
@@ -104,7 +108,7 @@ test("no story and a risky file: refused with the text that names story add, sto
   refusedWith(p, `PR #1 touches ${HOOK} (strict): its security review needs a story. Run trickster story add "<title>", then trickster story set <id> --branch feature/x, then the security-reviewer`);
 });
 
-test("no story and no risky file merges as today, the clone's choice or the default (guard)", { timeout: 300000 }, (t) => {
+test("no story and no risky file merges as today under review none (guard)", { timeout: 300000 }, (t) => {
   const p = gating(t);
   p.commit("A/input.txt", "two");
   p.publish();

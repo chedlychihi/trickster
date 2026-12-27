@@ -1,15 +1,3 @@
 /* loading: the layout in grey blocks, still */
 .skeleton{display:flex;flex-direction:column;gap:20px}
 .sk{display:block;border-radius:var(--radius);background:var(--card);flex:none}
-.sk-needs{border-radius:var(--radius);background:var(--panel);padding:12px 6px 6px}
-.sk-needs b,.sk-strip b{color:var(--muted);font-size:var(--fs-6);font-weight:600}
-.sk-needs b{color:var(--you);margin:0 0 6px 10px;display:block}
-.sk-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.sk-strips{border-radius:var(--radius);background:var(--panel);overflow:hidden}
-.sk-strip{display:flex;align-items:center;gap:14px;height:46px;padding:0 16px 0 44px;border-top:1px solid var(--line)}
-.sk-strip:first-child{border-top:0}
-.sk-strip b{width:64px}
-.sk-cols{display:flex;gap:12px;align-items:flex-start}
-.sk-rail{width:var(--rail-w);height:140px}
-.sk-col{flex:1 1 0;display:flex;flex-direction:column;gap:16px;min-width:0}
-.sk-col>:first-child{margin-bottom:-8px}

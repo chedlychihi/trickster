@@ -1,6 +1,8 @@
 /* The new dashboard's sheet (docs/specs/new-dashboard.md; the drawing docs/specs/pictures/new-dashboard.html). Colours, sizes and times come
    by name from scripts/dashboard/tokens.js (the page's :root, then the project's theme): nothing here is a colour of its own. Dark only.
-   Nothing lasts over 0.2 s; reduce motion turns it all off (checked by test/unit/dashboard-new-look.test.js). */
+   Nothing lasts over 0.2 s but the mark's fading light; Motion off turns it all off (motion.css; checked by
+   test/unit/dashboard-new-look.test.js). */
+@font-face{font-family:Inter;src:url(/assets/inter-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:block}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--text);font:var(--fs-8)/1.45 Inter,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -16,4 +18,3 @@ a{color:inherit;text-decoration:none}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 [hidden]{display:none!important}
 
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

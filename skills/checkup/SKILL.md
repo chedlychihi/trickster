@@ -1,6 +1,7 @@
 ---
 name: checkup
-description: "Use when the user types /checkup, \"checkup\", \"check up\" or asks what is current, what is left or where the stories stand."
+description: "Use when the user says \"checkup\", \"check up\" or asks what is current, what is left or where the stories stand."
+user-invocable: false
 ---
 
 # Checkup
@@ -18,9 +19,8 @@ changes: no agent starts, nothing ships (skill `orchestrate` does that).
 3. The answer, every story as `#id (short name)`, empty sections left out:
    - **Running now**: the agents and what they do.
    - **In progress**: Spec, Tests, Building, Checks, Your look, each with its next step.
-   - **Next**: with a batch, its path left in order (`trickster story batch show`); without one, the top 5 of
-     `trickster story plan --path`.
+   - **Next**: the first 5 open stories of the plan, in order (`trickster story line`, `trickster story list`).
    - **Needs you**: each with what it needs.
    - **Merged today**: with their PR numbers.
-   - **Batch**: done and left (`trickster story batch show`).
+   - **The line**: done and left (`trickster story line`).
 4. End with "Say replan or sweep to plan again" (skill `orchestrate`, `list.md` "The sweep").

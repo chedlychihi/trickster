@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const CONFIG_FILE = "trickster.config.json";
-const FORMAT = 21; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
+const FORMAT = 25; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
 const MODES = ["Light", "Normal", "Turbo", "Away"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
@@ -13,7 +13,7 @@ const { stageRepair } = require("./stage-repair");
 const { isThemeToken, isThemeValue } = require("../dashboard/tokens"); const PLANNER = require("./config-planner");
 const Router = require("./config-router"); const TOOLS = require("./config-tools"); const KnownErrors = require("./known-errors-config"); // prGate.router (#300); tools, graph (#377); knownErrors (#378)
 const Workflow = require("./config-workflow"); const CI = require("./config-ci"); // prGate.ci (#644)
-const Profiles = require("./config-profiles"); const Work = require("./config-work"); // #813
+const Own = require("./own-agents"); const Profiles = require("./config-profiles"); const Work = require("./config-work"); // #813
 
 class ConfigError extends Error {
   constructor(message, errors = [message]) {
@@ -60,6 +60,7 @@ const EXTENSION = {
   lane: obj(LANE, ["name", "command", "files"]),
   agents: obj({ dir: str }, ["dir"]),
   skills: obj({ dir: str }, ["dir"]),
+  agent: Own.SCHEMA,
   stage: obj({ name: rule(str, plain, "must not be an Object.prototype name"), after: str, endsWith: str, line: str }, ["name", "after", "endsWith"]), // line: one plain-words line for the workflow map (#874)
   importer: obj({ name: str, module: str }, ["name", "module"]),
   kind: obj({ name: kindName, like: str }, ["name", "like"]), // a story kind behaving as `like` for the gates
@@ -85,7 +86,7 @@ const SCHEMA = obj({
   fallbackLane: str,
   releaseRunsAll: bool,
   agentsBand: bool, // #937: the band above the message box (hooks/band), top level; not under ui, which turns the picture gates on
-  heavySlots: int(1, 8), // the most heavy jobs at once (1 total under load; Light limits its own session to 1)
+  heavySlots: { ...int(1, 8), direction: "any" }, // the most heavy jobs at once (1 total under load; Light limits its own session to 1)
   load: obj({ minUsablePercent: int(0, 100), maxBusyPercent: int(1, 100), timeoutFactor: int(1, 10) }), // #714: when the machine counts as loaded
   env: obj({ pass: list(rule(str, (value) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value), "must be an environment variable name")) }),
   ui: obj({ screenshotLane: obj({ command: str, url: str, pages: { type: "custom", check: require("./config-pages").errors } }, ["command", "url"]), lookStep: bool, uxReviewer: bool, browser: str,
@@ -97,7 +98,7 @@ const SCHEMA = obj({
   lint: obj({ maxLines: int(0), specMarker: bool }), // #760, docs/specs/lint-settings.md
   docs: obj({ homes: list(rule(str, (value) => isInside(value), "must be a relative folder inside the repository")) }), // #910, docs/specs/docs-size-check.md
   tests: obj({ slowFileSeconds: int(1), onFinding: oneOf(["story", "report", "off"]) }), // #704, docs/specs/test-health.md
-  prGate: obj({ localCheck: str, status: str, redLogBytes: int(1), testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), router: Router.SCHEMA, profiles: Profiles.SCHEMA, ...CI.SCHEMA }),
+  prGate: obj({ localCheck: str, status: str, redLogBytes: int(1), testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), hotfixPaths: list(str), /* #1314: set, a hotfix's code file must match one */ router: Router.SCHEMA, profiles: Profiles.SCHEMA, ...CI.SCHEMA }),
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
   dashboard: obj({ port: { type: "nullable", item: int(1, 65535) }, /* null: derived per clone (#1065) */ wip: { type: "map", values: int(1, 99) },
     stageHints: { type: "map", values: rule(str, (value) => value.length <= 120, "must be at most 120 characters") } }),
@@ -151,15 +152,15 @@ function validateConfig(raw) {
   const folder = (dir) => path.posix.normalize(String(dir).replace(/\\/g, "/")).replace(/\/+$/, "").toLowerCase();
   const stateFolder = folder(raw.state?.dir ?? DEFAULTS.state.dir);
   if (raw.devEnv?.worktreeRoot !== undefined && `${folder(raw.devEnv.worktreeRoot)}/`.startsWith(`${stateFolder}/`)) errors.push(`devEnv.worktreeRoot: ${raw.devEnv.worktreeRoot} is inside the state folder ${raw.state?.dir ?? DEFAULTS.state.dir}: choose a folder outside it`);
-  // A kind or fact extension: never a core kind, never twice; a kind's like a core kind or a branch prefix; a stage
+  // A kind, fact or agent extension: never a core one, never twice; a kind's like a core kind or a branch prefix; a stage
   // ends with a core fact kind or a fact extension
-  const core = { kind: STORY_KINDS, fact: [...FACT_KINDS, ...STORYLESS] };
-  const named = { kind: new Set(), fact: new Set() };
+  const core = { kind: STORY_KINDS, fact: [...FACT_KINDS, ...STORYLESS], get agent() { return Own.takenNames(); } };
+  const named = { kind: new Set(), fact: new Set(), agent: new Set() };
   const likes = [...STORY_KINDS, ...(raw.branches?.prefixes || DEFAULTS.branches.prefixes)];
   (raw.extensions || []).forEach((item, index) => {
     if (!Object.hasOwn(core, item.kind)) return;
     const at = `extensions[${index}]`;
-    if (core[item.kind].includes(item.name)) errors.push(`${at}.name: ${item.name} is a core ${item.kind === "kind" ? "story" : "fact"} kind`);
+    if (core[item.kind].includes(item.name)) errors.push(`${at}.name: ${item.name} is a core ${{ kind: "story kind", fact: "fact kind", agent: "agent" }[item.kind]}`);
     else if (named[item.kind].has(item.name)) errors.push(`${at}.name: ${item.kind} extension ${item.name} twice`);
     named[item.kind].add(item.name);
     if (item.kind === "kind" && !likes.includes(item.like)) errors.push(`${at}.like: must be a core kind or a branch prefix (${likes.join(", ")})`);

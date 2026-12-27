@@ -1,6 +1,9 @@
 // #1181 (docs/specs/design-polish.md, Spec value 2): `trickster shot --breaks`. The page measures (`collect`, run in the browser),
 // a plain function judges (`judge`). A record is one thing the page found: { kind, path, text, w, h, intended? } plus the kind's facts.
+// The alignment finds (#1322) are in shot-align.js.
 // Page text is data only: cleaned and cut to 40 characters. Tests: test/unit/shot-breaks.test.js.
+
+const { alignLines } = require("./shot-align");
 
 const clean = (text, max) => [...String(text ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim()].slice(0, max).join("");
 
@@ -39,14 +42,16 @@ function judge(records, { known = [] } = {}) {
   const before = new Set(known.map((line) => line.trim().replace(/^old: /, "break: ")));
   const lines = new Set();
   for (const record of records) {
-    let level = RULES[record.kind]?.(record);
-    if (!level || record.w <= 2 || record.h <= 2) continue;
+    const font = record.kind === "font"; // a font has no box and no path
+    let level = font ? "break" : RULES[record.kind]?.(record);
+    if (!level || (!font && (record.w <= 2 || record.h <= 2))) continue;
     if (record.intended) level = "note";
-    let line = `${level}: ${record.kind} ${clean(record.path, 160)} "${clean(record.text, 40)}"`;
+    let line = font ? `${level}: font not loaded "${clean(record.text, 40)}"` : `${level}: ${record.kind} ${clean(record.path, 160)} "${clean(record.text, 40)}"`;
     if (record.intended) line += ` (intended: ${clean(record.intended, 80)})`;
     lines.add(before.has(line) ? line.replace(/^\w+: /, "old: ") : line);
   }
-  for (const line of changedParts(records)) lines.add(before.has(line) ? line.replace(/^\w+: /, "old: ") : line);
+  const align = alignLines(records, clean); // sign size wins over changed part
+  for (const line of [...align.lines, ...changedParts(records.filter((r) => !align.roles.has([r.part, r.state].filter(Boolean).join(" "))))]) lines.add(before.has(line) ? line.replace(/^\w+: /, "old: ") : line);
   return [...lines, `breaks: ${[...lines].filter((line) => line.startsWith("break: ")).length}`];
 }
 
@@ -147,6 +152,7 @@ function collect() {
       }
     }
   }
+  for (const face of document.fonts) if (face.status === "error") records.push({ kind: "font", text: face.family.replace(/^["']|["']$/g, "") });
   return records;
 }
 

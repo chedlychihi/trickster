@@ -92,9 +92,7 @@ function groupOf(item) {
 }
 
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id - b.id;
-// Next: a story whose wait is over first (the one ready longest on top), then by its order
-const byReady = (a, b) => (a.readyAt ? 0 : 1) - (b.readyAt ? 0 : 1) || (a.readyAt && b.readyAt ? Date.parse(a.readyAt) - Date.parse(b.readyAt) : 0) || byOrder(a, b);
-const sortedGroup = (items, id) => items.filter((item) => groupOf(item) === id).sort(id === "next" ? byReady : byOrder);
+const sortedGroup = (items, id) => items.filter((item) => groupOf(item) === id).sort(byOrder);
 
 /** The open stories by group in the list's order, [{ id, label, items }]; Next's items carry their rank 1…n */
 const statesOf = (items) => STATES.map((state) => {
@@ -110,11 +108,12 @@ const isTag = (value) => typeof value === "string" && /^[a-z0-9][a-z0-9-]{0,29}$
  * doing (its branch ahead of the base, no PR), else todo. view: { prs: { n: { state } }, branches: { b: { ahead } } }
  */
 function stageOf(item, view = {}, { merged = false } = {}) {
-  if (item.inbox) return "inbox";
+  if (item.inbox && !item.resolution) return "inbox"; // #1192: an ended idea is done, it keeps the flag (it never was in the order)
   if (item.hold) return "hold";
   const state = item.link?.pr ? view.prs?.[item.link.pr]?.state : undefined;
   const reopened = item.reopenedPr && item.reopenedPr === item.link?.pr; // a reopened story (story reopen, #993) is open although its old PR stays merged
-  if (item.resolution || ((merged || state === "MERGED") && !reopened)) return "done";
+  if (item.resolution || ((merged || (state === "MERGED" && item.specsPr !== item.link.pr)) && !reopened)) return "done"; // #1192: a specs-only PR ends nothing
+  if (item.back) return "building";
   if (require("./draft-prs").forStory(item, view)) return "building";
   if (state === "OPEN") return "merge";
   if (item.link?.branch && view.branches?.[item.link.branch]?.ahead > 0) return "doing";

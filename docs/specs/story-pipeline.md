@@ -1,5 +1,6 @@
 <!-- template: spec v4 -->
 # One story pipeline: the orchestrator keeps stories, plan and next in order (#1116)
+Replaced in part by `docs/specs/story-three-things.md` (#1192): no main stories, parts, triage or sweep.
 
 Goal: the owner talks about work; stories, plan and next stay clean by themselves, in every project.
 

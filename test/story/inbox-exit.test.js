@@ -69,25 +69,23 @@ test("a fact that is no work keeps the idea in the Inbox; its first built then t
   NOT_WORK.forEach(([name], at) => left(p, at + 1, name));
 });
 
-test("a hold fact keeps the idea in the Inbox, and a merge never closes a held one", T, (t) => {
+test("a hold fact keeps the idea in the Inbox, and a merge clears the hold and closes it (#1192 value 4)", T, (t) => {
   const p = inbox(t, [idea(1), idea(2)]);
   p.record(1, "hold", { reason: "waiting" });
   kept(p, 1, "hold");
   p.record(1, "merged", { pr: 4 });
   p.record(2, "merged", { pr: 5 });
-  assert.equal(p.item(1).hold.reason, "waiting");
-  assert.equal(p.item(1).resolution, undefined);
+  assert.deepEqual([p.item(1).hold, p.stage(1)], [undefined, "done"]);
   assert.equal(p.stage(2), "done", "the control idea closes");
 });
 
-test("another PR's facts, another clone's fact and a merge on a main story leave the idea alone", T, (t) => {
+test("another PR's facts and another clone's fact leave the idea alone", T, (t) => {
   const link = { pr: 7, branch: "chore/mine" };
-  const p = inbox(t, [idea(1, { link }), idea(2, { link }), idea(3), idea(4, { level: "main" })]);
+  const p = inbox(t, [idea(1, { link }), idea(2, { link }), idea(3)]);
   p.record(1, "pr", { pr: 8 });
   p.record(2, "merged", { pr: 8 });
   p.record("b-3", "merged", { pr: 9 }, { foreign: true });
-  p.record(4, "merged", { pr: 10 });
-  for (const [id, name] of [[1, "ignored pr"], [2, "ignored merge"], [3, "b-3's merge"], [4, "main story"]]) kept(p, id, name);
+  for (const [id, name] of [[1, "ignored pr"], [2, "ignored merge"], [3, "b-3's merge"]]) kept(p, id, name);
   p.record(2, "merged", { pr: 7 });
   assert.equal(p.stage(2), "done", "its own PR's merge closes it");
 });
@@ -146,15 +144,19 @@ test("an idea moved back to the Inbox after work stays there until new work", T,
   left(p, 1, "new work after the return");
 });
 
-test("work on a batch idea keeps the batch's list, and a sub-story under a Done main stays editable", T, (t) => {
+test("work on an idea leaves the line where it was, and a sub-story under a Done main stays editable", T, (t) => {
   const main = idea(3, { level: "main", inbox: undefined, expiresAt: undefined, doneAt: WORKED, resolution: { kind: "done", by: "you", at: WORKED } });
   const p = inbox(t, [idea(1, { filedInBatch: true, expiresAt: undefined }), idea(2, { inbox: undefined }), main, idea(4, { parent: 3 })],
-    { list: { batch: { name: "night", goal: null, ids: [2], at: WORKED } } });
+    {});
+  assert.equal(p.cli(["line", "after", "2", "--goal", "night"]).status, 0);
+  const drawn = p.saved().line;
   p.record(1, "agent-started", { role: "builder" });
   p.record(4, "built");
   left(p, 1, "batch idea");
   left(p, 4, "sub-story");
-  assert.deepEqual(p.saved().batch.ids, [2]);
+  const now = p.saved(), above = now.items.filter((one) => one.order < now.line.order).map((one) => one.id);
+  assert.deepEqual([now.line.goal, now.line.at], [drawn.goal, drawn.at]);
+  assert.ok(above.includes(2), "the planned story stays above the line");
   assert.equal(require("../../scripts/story/typed-set").typedSet(p.store(), 4, { title: "Renamed ü" }).error, undefined);
 });
 

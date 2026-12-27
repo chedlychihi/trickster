@@ -1,5 +1,5 @@
 <!-- template: spec v4 -->
-# Agents cannot close stories or edit story files (#1113, part of #689)
+# Agents cannot close stories or edit story files (#1113)
 
 Goal: the last part of `story-truth.md` part 0: a subagent never ends a story or writes trickster's own story files. No Allow prompts.
 

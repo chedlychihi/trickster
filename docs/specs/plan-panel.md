@@ -1,6 +1,8 @@
 <!-- template: spec v4 -->
 # Plan panel (#1096): headers, two columns and the four tiles
 
+Replaced in part (#965): the new board replaced values 2 and 4; see `docs/specs/board-sections.md`.
+
 Goal: the Board's Plan panel shows the plan the owner set, one header shape a section, and four tiles: what waits, drifted, joined and is finished.
 
 Targets: `docs/specs/pictures/plan-panel-polish.png@8842673` (owner confirmed); 22-12, "All, like the drawing", plus: the buttons of Needs you centred in their row. Before it: dash-35.png and tracks-open-1.png

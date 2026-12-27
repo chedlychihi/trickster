@@ -12,6 +12,7 @@ const { spawn } = require("node:child_process");
 const { gitIn } = require("../helpers/project");
 const { put, read } = require("../helpers/lanes");
 const { fixture } = require("../helpers/codex");
+const { commitHook } = require("../helpers/commit-hook");
 
 const LIVE = /running|alive|live/i;
 const jobOf = (p) => read(path.join(p.store.dir, "codex/1.json"));
@@ -64,6 +65,18 @@ test("collect --yes --partial on a done job counts the earlier wip commits of th
   assert.deepEqual(subjects(jobOf(p)), ["wip: #1 Codex run 2"]);
 });
 
+test("collect --partial in a strict project commits chore: wip and counts an earlier chore: wip run (#1307)", { timeout: 120000 }, (t) => {
+  const p = fixture(t, true, "dirty");
+  put(p.main, "notes.txt", "earlier partial\n");
+  p.git("add", "-A"); p.git("commit", "-qm", "chore: wip: #1 Codex run 1\n\nwip: #1 Codex run 1");
+  p.git("branch", "-f", "feature/a-1-value", "HEAD");
+  assert.equal(p.run(["run", "1"]).status, 0);
+  commitHook(p.main);
+  const done = p.run(["collect", "1", "--yes", "--partial"], 30000);
+  assert.equal(done.status, 0, done.stderr);
+  assert.deepEqual(subjects(jobOf(p)), ["chore: wip: #1 Codex run 2"]);
+});
+
 test("collect --partial on a job whose runner is alive is refused and changes nothing", { timeout: 120000 }, (t) => {
   const p = ran(t);
   saveJob(p, { state: "running", runnerPid: idle(t).pid });
@@ -104,6 +117,33 @@ for (const state of ["red", "done"]) {
     assert.ok(fs.readdirSync(dir).some((name) => /^1-report-replaced-.*\.md$/.test(name)), "its report kept aside");
     const aside = fs.readdirSync(path.dirname(job.worktree)).find((name) => name.startsWith(path.basename(job.worktree)) && name.includes("-replaced-"));
     assert.equal(gitIn(path.join(path.dirname(job.worktree), aside), "rev-parse", "HEAD").trim(), job.base, "nothing was applied");
+  });
+}
+
+// #1283: the printed paths are where things are now
+test("discard prints where the job clone and report are now", { timeout: 120000 }, (t) => {
+  const p = ran(t), { worktree } = jobOf(p);
+  const run = p.run(["discard", "1", "--yes"], 30000);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  const moved = (dir, start) => path.join(dir, fs.readdirSync(dir).find((name) => name.startsWith(start)));
+  const clone = moved(path.dirname(worktree), `${path.basename(worktree)}-replaced-`);
+  assert.ok(fs.existsSync(path.join(clone, "value.js")));
+  assert.ok(run.stdout.includes(clone), `names the clone ${clone}: ${run.stdout}`);
+  assert.ok(run.stdout.includes(moved(path.join(p.store.dir, "codex"), "1-report-replaced-")), `names the report: ${run.stdout}`);
+});
+
+// what is gone is not named
+for (const gone of ["report", "clone"]) {
+  test(`discard of a red job whose ${gone} is gone prints only what exists`, { timeout: 120000 }, (t) => {
+    const p = ran(t, "timeout");
+    const { worktree, report } = jobOf(p);
+    fs.rmSync(gone === "report" ? report : worktree, { recursive: true, force: true });
+    const done = p.run(["discard", "1", "--yes"], 30000);
+    assert.equal(done.status, 0, done.stderr);
+    const [dir, start] = gone === "report" ? [path.dirname(worktree), `${path.basename(worktree)}-replaced-`] : [path.dirname(report), "1-report-replaced-"];
+    const kept = path.join(dir, fs.readdirSync(dir).find((name) => name.startsWith(start)));
+    assert.ok(done.stdout.includes(kept), `names ${kept}: ${done.stdout}`);
+    assert.ok(!done.stdout.includes(gone === "report" ? "1-report" : path.basename(worktree)), `names no ${gone}: ${done.stdout}`);
   });
 }
 

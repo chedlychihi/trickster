@@ -1,4 +1,4 @@
-// `story idea` on the command line (story-pipeline R6, #1118): a why is required, close open stories are shown, the why becomes the details.
+// `story idea` on the command line (story-pipeline R6, #1118): close open stories are shown, a why becomes the details (optional since #1192).
 // Inbox.idea itself stays as it is for the dashboard, round cap, sweep and learn filers.
 const words = (text) => new Set(String(text).toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []);
 

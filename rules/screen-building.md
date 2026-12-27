@@ -3,7 +3,8 @@
 Read by whoever builds a screen. Answer each line for your screen: yes, no or not here; a no is fixed or named in the
 hand-off. On a built screen a reviewer's no is a proposal under its lens, never CHANGES by itself. The confirmed
 target, rule `web-design`, the project's `docs/rules/taste.md` and its own override of a screen rule win over a line
-here.
+here. A spec with `## Colours`, `## Motion` or `## Type`: build it as rules `colour-system`, `motion-system` and
+`screen-look` say.
 
 ## The list (named concepts)
 

@@ -77,12 +77,18 @@ test("a test-writer's line naming a branch that does not exist: the cause says b
   assert.match(texts(p), /branch feature\/gone not found/);
 });
 
-test("a test-writer's commit that is the branch's second commit: the cause names the commit, the first one and the branch", { timeout: 180000 }, (t) => {
+test("a test-writer's line naming the second qualifying Tests first commit is recorded too (#1307)", { timeout: 180000 }, (t) => {
   const p = gating(t);
-  const [first, second] = branchOf(p, "feature/t", [["A/first.test.js", "Tests first: first (failing)"], ["A/second.test.js", "Tests first: second (failing)"]]);
+  const [, second] = branchOf(p, "feature/t", [["A/first.test.js", "Tests first: first (failing)"], ["A/second.test.js", "Tests first: second (failing)"]]);
   written(p, "feature/t", `branch=feature/t commit=${second} failing=2`);
-  assert.equal(p.factsOf("tests-written").length, 0);
-  assert.match(texts(p), new RegExp(`commit ${short(second)}\\w* is not the first commit \\(${short(first)}\\w*\\) of feature/t`));
+  assert.equal(p.factsOf("tests-written").length, 1, texts(p));
+});
+
+test("a test-writer's commit whose body holds the Tests first: line is recorded (#1307)", { timeout: 180000 }, (t) => {
+  const p = gating(t);
+  const [sha] = branchOf(p, "feature/t", [["A/first.test.js", "test: cart\n\nWhy it fails today.\n\nTests first: cart (failing)"]]);
+  written(p, "feature/t", `branch=feature/t commit=${sha} failing=2`);
+  assert.equal(p.factsOf("tests-written").length, 1, texts(p));
 });
 
 test("a test-writer's first commit that is not Tests first: names its subject", { timeout: 180000 }, (t) => {
@@ -90,7 +96,7 @@ test("a test-writer's first commit that is not Tests first: names its subject", 
   const [sha] = branchOf(p, "feature/t", [["A/first.test.js", "Add cart tests"]]);
   written(p, "feature/t", `branch=feature/t commit=${sha} failing=2`);
   assert.equal(p.factsOf("tests-written").length, 0);
-  assert.match(texts(p), /first commit "Add cart tests" is not Tests first:/);
+  assert.match(texts(p), /Add cart tests[\s\S]*Tests first:|Tests first:[\s\S]*Add cart tests/); // #1307: the words are free
 });
 
 test("a test-writer's line with failing=0 is refused and says failing=0", { timeout: 180000 }, (t) => {

@@ -34,6 +34,8 @@ Leaving and off:
 - 1. The user sets `recap` to `ask` 2. nothing comes by itself, `/recap` still works. → test: recap
 
 ## Spec values
+Values 1, 2 and 5 changed with #1270: `docs/specs/recap-in-chat.md` (short names, the tables in the chat, columns in a terminal).
+
 1. **One recap line a story** (user-facing release note): `trickster story recap <id> new|better|fixed "<what is new>" "<what it does for the user>"`.
    - Each text is one sentence of at most 140 characters, in plain words. The command refuses only: a longer text, a line break, `#<number>`, `PR <number>`, a backslash, or a word with a slash that ends in a file extension (`a/b.js`). The rest is the skill's writing rule.
    - Written when the recap is made: `trickster story recap --next` first prints the write command for each story merged in its period without a line, or whose line is older than its newest merge (a second pull request); the main conversation writes them from `story show`, then runs it again. A story whose user is only the agent or the team is `fixed`.

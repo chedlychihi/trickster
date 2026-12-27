@@ -97,6 +97,7 @@ test("the PR that adds the first lane is proven by its own lane and env.pass: re
   assert.equal(merged.status, 0, p.say(merged));
   assert.equal(p.merged(), true);
   assert.equal(p.logs().at(-1).secret, true, "the lane got the head's env.pass");
+  assert.doesNotMatch(merged.stdout, /warning: lane/, "#1345: the PR's own lanes ran, so none is named as not run");
 });
 
 test("with only an own local check the merge runs it: refused unapproved or red, merged when green, a PR's first lane does not replace it", slow, (t) => {

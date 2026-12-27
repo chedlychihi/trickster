@@ -61,6 +61,7 @@ __STEPS__
         shell: bash
         env:
           TRICKSTER_CI_SYSTEMS: ${{ vars.TRICKSTER_CI_SYSTEMS }}
+          GH_TOKEN: ${{ github.token }}
         run: node ../pin/bin/trickster.js check --plan --all >> "$GITHUB_OUTPUT"
 
   lanes-ubuntu:

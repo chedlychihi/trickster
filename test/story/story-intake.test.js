@@ -1,6 +1,6 @@
 // docs/specs/story-pipeline.md part C (#1116): intake and upkeep. R6 `story idea` needs --why, lists up to 3 close open stories, then files;
-// the other filers (Inbox.idea itself) are unchanged. R8 `status` drift lists stories with no description. R10 a track never changes the plan's order.
-// Parts A and B already cover R7's attach (set --parent, undo, part of a part), R1-R5, R11; R9 is the orchestrator's behaviour, not a script's.
+// the other filers (Inbox.idea itself) are unchanged. R8 `status` drift lists stories with no description. R10 a track never changes the plan's order (since #1191: the list's).
+// Parts A and B already cover R1-R5 and R11 (R7's parts went with #1192); R9 is the orchestrator's behaviour, not a script's.
 // Choices of these tests (the spec leaves them open): the --why text is stored as the story's details; a close story is listed as a line
 // holding "#<id>" before the filed line; the drift line for a story without details says "no description". Temp project with spaces and accents.
 const test = require("node:test");
@@ -30,10 +30,10 @@ function project(t, items) {
   return p;
 }
 
-test("story idea without --why exits 1, names --why and files nothing", { timeout: 180000 }, (t) => {
-  const p = project(t, [story(1)]);
-  p.refuses(["idea", "Cart discount é"], /--why/);
-  p.refuses(["idea", "Cart discount é", "--why", ""], /--why/);
+test("story idea needs only its text: without --why it files; --why with no text files nothing", { timeout: 180000 }, (t) => {
+  const p = project(t, []);
+  p.refuses(["idea", "Cart discount é", "--why"], /--why/);
+  assert.equal(p.run("idea", "Cart discount é").status, 0);
 });
 
 test("story idea --why files the story in the Inbox with the why as its description", { timeout: 180000 }, (t) => {
@@ -85,12 +85,10 @@ test("drift lists the open stories with no description, not the described or fin
   assert.equal(lines.filter((line) => /#2\b|#3\b/.test(line)).length, 0, `#2 and #3 not listed: ${lines}`);
 });
 
-test("a track never changes the plan's order: the plan's stories lead next-list as the plan orders them", { timeout: 180000 }, (t) => {
+test("a track never changes the plan's order: the list reads in the order the stories were moved", { timeout: 180000 }, (t) => {
   const p = project(t, [1, 2, 3, 4].map((id) => story(id)));
-  fs.writeFileSync(path.join(p.state, "plan.json"), JSON.stringify({ version: 1, tracks: [{ id: "alpha", name: "alpha", direction: "Why", stories: [1, 2, 3, 4], retiredAt: null }], needs: [] }, null, 2));
-  p.ok("batch", "set", "Night é", "3", "1", "2");
-  const done = p.run("next-list");
-  assert.equal(done.status, 0, done.stderr);
-  const ids = done.stdout.split(/\r?\n/).filter((line) => /^\s*\d+\D.*#\d+/.test(line)).map((line) => Number(/#(\d+)/.exec(line)[1]));
-  assert.deepEqual(ids.slice(0, 3), [3, 1, 2]);
+  p.ok("track", "add", "Alpha", "1", "2", "3", "4", "--direction", "Why");
+  for (const args of [["2", "first"], ["1", "first"], ["3", "first"]]) p.ok("move", ...args);
+  const ids = p.ok("list").split(/\r?\n/).map((line) => Number(/\(#(\d+)\)|#(\d+)/.exec(line)?.slice(1).find(Boolean))).filter(Boolean);
+  assert.deepEqual(ids.slice(0, 4), [3, 1, 2, 4]);
 });

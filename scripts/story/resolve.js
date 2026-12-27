@@ -1,7 +1,7 @@
 // Resolution validation happens before recording anything. The fact is the replayable trail.
 const { refused } = require("./text");
 const M = require("./management");
-const KINDS = ["done", "moved", "duplicate", "wont-do", "parked"];
+const KINDS = ["done", "moved", "duplicate", "wont-do", "parked", "answered", "put into", "dropped"]; // the last three: ends.js (#1192)
 
 // #893: a `Root cause:` heading with no text before the next heading line (Improve:, Fix:) blocks closing
 function emptyRootCause(details) {
@@ -22,7 +22,7 @@ function resolve(list, ref, kind, fields = {}, { by = "you", now, agent = false,
   if (step && require("./steps").isRoundCap(step)) return refused(409, require("./steps").capRefusal(item.id, step));
   if (!KINDS.includes(kind)) return refused(400, `A resolution is one of: ${KINDS.join(", ")}`);
   if (away || (agent && kind === "wont-do")) return require("./inbox").proposal(list, item, `${kind}${step ? ` step ${step.id}` : ""}: ${fields.reason || item.title}`, { by, now });
-  const open = !step && M.openSteps(item);
+  const open = !step && kind !== "put into" && M.openSteps(item); // put: its open lines count in Y's line (#1192 value 3)
   if (open) return refused(409, open);
   const data = { kind, ...(step ? { step: step.id, stepType: step.type, serves: step.serves, stepText: step.text, ...(step.from !== undefined ? { stepFrom: step.from } : {}), ...(step.details ? { stepDetails: step.details } : {}), stepAddedAt: step.addedAt || step.at } : {}) };
   if (["moved", "duplicate"].includes(kind)) {
@@ -49,15 +49,15 @@ function resolve(list, ref, kind, fields = {}, { by = "you", now, agent = false,
       if (!String(fields.reason || "").trim()) return refused(400, "--no-pr needs a reason");
       data.reason = fields.reason;
     } else {
-      const merges = facts.filter((fact) => fact.kind === "merged" && require("./sync").localIdOf(fact, clone) === item.id);
+      const merges = facts.filter((fact) => require("./facts").isWork(fact) && require("./sync").localIdOf(fact, clone) === item.id);
       const merge = merges.at(-1);
       const pr = fields.pr === undefined ? merge?.data?.pr : Number(fields.pr);
       if (!merge || merge.data?.pr !== pr || (item.link?.pr && item.link.pr !== pr)) return refused(409, "Done needs the story's merge fact, or --no-pr --reason");
       data.pr = pr;
     }
   }
-  if (kind === "wont-do") {
-    if (!String(fields.reason || "").trim() || fields.reason.length > 200) return refused(400, "wont-do needs a reason, at most 200 characters");
+  if (kind === "wont-do" || kind === "dropped") {
+    if (!String(fields.reason || "").trim() || fields.reason.length > 200) return refused(400, `${kind} needs a reason, at most 200 characters`);
     data.reason = fields.reason;
   }
   if (kind === "parked" && step && fields.to !== undefined) {
@@ -73,4 +73,4 @@ function resolve(list, ref, kind, fields = {}, { by = "you", now, agent = false,
   return M.event(list, item, "resolved", data, { by, now });
 }
 
-module.exports = { KINDS, resolve };
+module.exports = { KINDS, resolve, emptyRootCause };

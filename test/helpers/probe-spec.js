@@ -29,7 +29,7 @@ const CASES = ["- A developer wants a spec when starting a feature → Spec valu
 const JOURNEYS = ["First and daily:", "- 1. Draft the spec 2. Answer round 1 → test: spec-flow", "Failure and recovery:", "- 1. The lint refuses 2. Fix the line → test: spec-flow",
   "Another person or machine: none: same as First and daily above", "Leaving and off: none: nothing is created at run time"].join("\n");
 function v4Parts(parts = {}) {
-  const body = { "Use cases": CASES, "User journeys": JOURNEYS, "Spec values": "1. A value.", Touches: "- `src/cart.js`", "Alternatives and non-goals": "- none", "Design probe": sectionOf().split("\n").slice(1).join("\n"),
+  const body = { "Use cases": CASES, "User journeys": JOURNEYS, "Spec values": "1. A value.", Touches: "- `src/cart.js`", "Alternatives and non-goals": "- none", "Design probe": [...sectionOf().split("\n").slice(1), "Loop: none: nothing here stays open"].join("\n"),
     Rollout: "None.", Contract: "None.", "Test plan": "Journey spec-flow (`test/unit/x.test.js`):\n  1. A step.", Status: "Draft.", ...parts };
   return ["Use cases", "User journeys", "Spec values", "Touches", "Alternatives and non-goals", "Design probe", "Rollout", "Contract", "Test plan", "Status"].filter((name) => body[name] !== null).map((name) => [name, body[name]]);
 }

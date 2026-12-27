@@ -30,10 +30,10 @@ function storyArea(root, config, ref) {
   const store = require("../story/store").openStore(root, { config });
   const parsed = require("../story/clone").parseRef(ref.replace(/^#/, ""));
   if (!parsed || (parsed.clone && parsed.clone !== store.clone())) throw new Error(`no local story ${JSON.stringify(ref)}`);
-  const stories = store.read().items;
-  const story = stories.find((one) => one.id === parsed.id);
-  if (!story) throw new Error(`no story ${JSON.stringify(ref)}`);
-  return stories.find((one) => one.id === story.parent)?.title ?? null;
+  const list = store.read();
+  if (!list.items.some((one) => one.id === parsed.id)) throw new Error(`no story ${JSON.stringify(ref)}`);
+  const { activeOf, planOf } = require("../story/tracks");
+  return activeOf(planOf(list)).find((track) => track.stories.includes(parsed.id))?.name ?? null;
 }
 
 function list(root, config, options, out) {

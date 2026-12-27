@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT, project } = require("../helpers/project");
+const { ROOT, project, copyTree } = require("../helpers/project");
 
 const T = { timeout: 120000 };
 const MIN = 60000;
@@ -54,9 +54,8 @@ function painted(raw) {
   return out;
 }
 const textOf = (chars) => chars.map((one) => one.ch).join("");
-/** The colour of the dot: the last non-blank character before the role */
-const dotColour = (raw, role) => { const chars = painted(raw); return chars.slice(0, textOf(chars).indexOf(role)).filter((one) => one.ch.trim()).at(-1)?.rgb; };
-const colourOf = (raw, word) => { const chars = painted(raw); return chars[textOf(chars).indexOf(word)]?.rgb; };
+/** The colour of a word's first letter */
+const colourOf = (raw, word) => { const chars = painted(raw); return chars[word instanceof RegExp ? textOf(chars).search(word) : textOf(chars).indexOf(word)]?.rgb; };
 
 test("the first line shows the repository folder, branch, context percent, lines added and removed, and model", T, (t) => {
   const p = project(t);
@@ -88,38 +87,39 @@ test("a value Claude Code does not send is left out, and the context reads --%",
   assert.doesNotMatch(text[0], /undefined|null|NaN|\+\d/);
 });
 
-test("a listed agent shows its role, story and age; a job without a story shows none", T, (t) => {
+test("a listed agent shows its role name, the job's words with the number once after them, and the time", T, (t) => {
   const p = listed(t, [agent("builder", 4, { job: "#785 Status line" }), agent("researcher", 64)]);
   const { text } = line(p.main);
   assert.equal(text.length, 3, text.join("\n"));
-  assert.match(text[1], /researcher.*\b1h04\b/);
+  assert.match(text[1], /^Researcher +no story here +1 ?h ?04/);
   assert.doesNotMatch(text[1], /#/);
-  assert.match(text[2], /builder.*#785.*\b4m\b/);
+  assert.match(text[2], /^Builder +Status line #785 +4 ?m/);
+  assert.equal(text[2].match(/#785/g).length, 1);
 });
 
 test("agents are listed oldest first", T, (t) => {
   const p = listed(t, [agent("builder", 2), agent("retro", 20), agent("tracker", 9)]);
-  assert.deepEqual(line(p.main).text.slice(1).map((one) => /builder|retro|tracker/.exec(one)?.[0]), ["retro", "tracker", "builder"]);
+  assert.deepEqual(line(p.main).text.slice(1).map((one) => /builder|retro|tracker/i.exec(one)?.[0].toLowerCase()), ["retro", "tracker", "builder"]);
 });
 
 test("an agent of the worktree session is read from the main checkout's list", T, (t) => {
   const p = listed(t, [agent("builder")]);
-  assert.match(line(p.wt).text[1] || "", /builder/);
+  assert.match(line(p.wt).text[1] || "", /^Builder /);
 });
 
 test("this session's agents and those with no session are shown, another session's and entries over 12 h are not", T, (t) => {
   const p = listed(t, [agent("builder", 4, { session_id: "s1" }), agent("retro", 4), agent("tracker", 4, { session_id: "s2" }), agent("researcher", 13 * 60)]);
   const shown = line(p.main).text.slice(1).join("\n");
-  assert.match(shown, /builder/);
-  assert.match(shown, /retro/);
-  assert.doesNotMatch(shown, /tracker|researcher/);
+  assert.match(shown, /Builder/);
+  assert.match(shown, /Retro/);
+  assert.doesNotMatch(shown, /tracker|researcher/i);
 });
 
-test("the dot takes the role's colour, and grey for a role with no agent file", T, (t) => {
+test("the role name takes the role's colour, and grey for a role the table does not know", T, (t) => {
   const p = listed(t, [agent("builder", 9), agent("security-reviewer", 8), agent("general-purpose", 7)]);
   const { raw } = line(p.main);
-  const [blue, red, grey] = [dotColour(raw[1], "builder"), dotColour(raw[2], "security-reviewer"), dotColour(raw[3], "general-purpose")];
-  assert.ok(blue && red && grey, "each dot has a 24-bit colour");
+  const [blue, red, grey] = [colourOf(raw[1], "Builder"), colourOf(raw[2], "Security reviewer"), colourOf(raw[3], "Helper")];
+  assert.ok(blue && red && grey, "each role name has a 24-bit colour");
   assert.ok(blue[2] > blue[0], `builder is blue: ${blue}`);
   assert.ok(red[0] > red[2] && red[0] > red[1], `security-reviewer is red: ${red}`);
   assert.ok(Math.max(...grey) - Math.min(...grey) <= 30, `unknown role is grey: ${grey}`);
@@ -129,51 +129,38 @@ test("a role that is not a plain name never reaches a file path", T, (t) => {
   const p = listed(t, [agent("../agents/builder")]);
   const { raw, text } = line(p.main);
   assert.match(text[1] || "", /\.\.\/agents\/builder/);
-  const dot = dotColour(raw[1], "../agents/builder");
+  const dot = colourOf(raw[1], "../agents/builder");
   assert.ok(dot && Math.max(...dot) - Math.min(...dot) <= 30, `grey, not builder's blue: ${dot}`);
 });
 
 test("the age is orange from 30 minutes and red from 60", T, (t) => {
   const p = listed(t, [agent("builder", 60), agent("retro", 30), agent("tracker", 29)]);
   const { raw } = line(p.main);
-  const [red, orange, fresh] = [colourOf(raw[1], "1h00"), colourOf(raw[2], "30m"), colourOf(raw[3], "29m")];
+  const [red, orange, fresh] = [colourOf(raw[1], /1 ?h ?00/), colourOf(raw[2], /30 ?m/), colourOf(raw[3], /29 ?m/)];
   assert.ok(orange && orange[0] > orange[1] && orange[1] > orange[2], `orange: ${orange}`);
   assert.ok(red && red[0] > red[1] && red[1] < orange[1], `red: ${red}`);
   assert.notDeepEqual(fresh, orange);
   assert.notDeepEqual(fresh, red);
 });
 
-test("columns are 30 cells, as many as COLUMNS fits, at least one, one when the width is unknown", T, (t) => {
-  const p = listed(t, ["builder", "retro01", "tracker"].map((role, at) => agent(role, 9 - at)));
-  const rows = (columns) => line(p.main, { columns }).text.slice(1);
-  assert.equal(rows(undefined).length, 3, "unknown width");
-  assert.equal(rows(10).length, 3, "narrower than a column");
-  assert.equal(rows(59).length, 3);
-  assert.equal(rows(60).length, 2);
-  const wide = rows(95);
-  assert.equal(wide.length, 1, wide.join("\n"));
-  const at = ["builder", "retro01", "tracker"].map((role) => wide[0].indexOf(role)).sort((a, b) => a - b);
-  assert.deepEqual([at[1] - at[0], at[2] - at[1]], [30, 30]);
-});
-
-test("at most 5 rows are shown, then +N more", T, (t) => {
-  const p = listed(t, Array.from({ length: 12 }, (_, at) => agent(`role-${at + 10}`, 20 - at)));
-  for (const [columns, shown] of [[undefined, 5], [60, 10]]) {
+test("one agent a row at any width, five rows, then +N more", T, (t) => {
+  const p = listed(t, Array.from({ length: 12 }, (_, at) => agent("builder", 20 - at, { job: `#${at + 10} Job ${at + 10}` })));
+  for (const columns of [undefined, 10, 60, 200]) {
     const rows = line(p.main, { columns }).text.slice(1);
-    assert.equal(rows.length, 6, rows.join("\n"));
-    assert.equal(rows.join(" ").match(/role-\d+/g).length, shown);
-    assert.match(rows[5], new RegExp(`\\+${12 - shown} more`));
+    assert.equal(rows.length, 6, `${columns}: ${rows.join("\n")}`);
+    assert.equal(rows.join(" ").match(/Job \d+/g).length, 5);
+    assert.match(rows[5], /\+7 more/);
   }
 });
 
-test("a long role is cut with an ellipsis and the next column stays in place", T, (t) => {
-  const long = `a${"very-long-role-".repeat(4)}end`;
-  const p = listed(t, [agent(long, 9), agent(long.replace(/^a/, "b"), 8)]);
-  const rows = line(p.main, { columns: 60 }).text.slice(1);
-  assert.equal(rows.length, 1, rows.join("\n"));
-  assert.match(rows[0], /avery-long.*(…|\.\.\.).*bvery-long.*(…|\.\.\.)/);
-  assert.doesNotMatch(rows[0], /-end/);
-  assert.equal(rows[0].indexOf("bvery") - rows[0].indexOf("avery"), 30);
+test("a role name of trickster is never cut, another plugin's longer one is, and the titles start in one column", T, (t) => {
+  const p = listed(t, [agent("security-reviewer", 9, { job: "First title" }), agent(`lab:a${"very-long-role-".repeat(4)}end`, 8, { job: "Second title" })]);
+  const rows = line(p.main, { columns: 120 }).text.slice(1);
+  assert.equal(rows.length, 2, rows.join("\n"));
+  assert.match(rows[0], /^Security reviewer +First title/);
+  assert.match(rows[1], /^Avery long.*(…|\.\.\.) +Second title/);
+  assert.doesNotMatch(rows[1], / end/);
+  assert.equal(rows[0].indexOf("First title"), rows[1].indexOf("Second title"));
 });
 
 test("control characters are removed from every shown text", T, (t) => {
@@ -221,4 +208,18 @@ test("the agents-status hook stores the session on the entry it lists, at a star
   assert.equal(resumed.status, 0, resumed.stderr);
   const entries = JSON.parse(fs.readFileSync(path.join(p.main, ".trickster", "agents-active.json"), "utf8"));
   assert.deepEqual(entries.map((one) => [one.role, one.session_id]), [["researcher", "s1"], ["retro", "s2"]]);
+});
+
+test("a role table that cannot be loaded leaves the raw role name", T, (t) => {
+  const p = listed(t, [agent("security-reviewer", 4, { job: "First title" })]);
+  // a copy of the program whose role table does not load; the checkout stays as it is
+  const copy = path.join(p.main, "..", "programme copié");
+  for (const dir of ["bin", "scripts", "hooks", "agents"]) copyTree(path.join(ROOT, dir), path.join(copy, dir));
+  fs.copyFileSync(path.join(ROOT, "package.json"), path.join(copy, "package.json"));
+  fs.writeFileSync(path.join(copy, "hooks", "band", "rows.mjs"), "this does not load(");
+  const ran = spawnSync(process.execPath, [path.join(copy, "bin", "trickster.js"), "hook", "statusline"],
+    { cwd: p.main, input: JSON.stringify(sent(p.main)), env: env(), encoding: "utf8", windowsHide: true, timeout: 60000 });
+  t.after(() => { try { fs.rmSync(copy, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
+  assert.equal(ran.status, 0, ran.stderr);
+  assert.match(ran.stdout.replace(SGR, "").split("\n")[1], /^security-reviewer +First title +4 ?m/);
 });

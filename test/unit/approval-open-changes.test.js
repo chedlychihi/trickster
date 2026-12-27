@@ -9,11 +9,19 @@ const { put } = require("../helpers/ship");
 const { openChanges } = require("../../scripts/ship/approval-carry");
 const T = { timeout: 300000 };
 
+test("an own agent's CHANGES is open only while the base has its stop entry", { timeout: 120000 }, () => {
+  const list = [verdict("command-tester", "CHANGES", OLD)];
+  const open_ = (extensions) => openChanges(list, ["1"], __dirname, HEAD, { config: { extensions } }).length;
+  assert.equal(open_([{ kind: "agent", name: "command-tester", result: "stop" }]), 1);
+  assert.equal(open_([]), 0);
+  assert.equal(open_([{ kind: "agent", name: "command-tester" }]), 0);
+});
+
 // ---------- note 13: openChanges
 
 const HEAD = "b".repeat(40), OLD = "a".repeat(40);
 const verdict = (role, value, sha) => ({ story: "1", kind: "verdict", by: "hook", via: "hook", data: { role, verdict: value, sha } });
-const later = (kind, via) => ({ story: "1", kind, by: "owner", via, data: {} });
+const later = (kind, via) => ({ story: "1", kind, by: "owner", via, data: { sha: HEAD } }); // #1307: an accept names its commit
 const open = (...rest) => openChanges([verdict("card-reviewer", "CHANGES", OLD), ...rest], ["1"], __dirname, HEAD);
 
 test("a card-reviewer CHANGES is released by a forced accept", () => {
@@ -35,7 +43,8 @@ test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
 /** risky story #1: card and security APPROVED at the first head, then one follow-up commit of `file`; p.stop runs a builder's stop as the hook runs it */
 function project(t, file) {
-  const p = reviewing(train(t, [{ story: { approved: false } }], { template: tpls }));
+  // #1265: the security approval stays only on a branch with a risky file
+  const p = reviewing(train(t, [{ files: { "app/hooks/guard.js": "// guard\n" }, story: { approved: false } }], { template: tpls }));
   routeOf(p, 1, "risky");
   for (const role of ["card-reviewer", "security-reviewer"]) p.fact(1, "verdict", "hook", { role, verdict: "APPROVED", sha: p.heads[0] });
   gitIn(p.wt, "checkout", "-q", "feature/pr1");

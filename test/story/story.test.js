@@ -136,7 +136,7 @@ test("card save (#326, #742: under planner.overlap=warn, the old default): a car
   assert.equal(done.status, 0, done.stderr);
   const warnings = done.stderr.split("\n").filter((line) => /declares /.test(line));
   assert.equal(warnings.length, 1, done.stderr);
-  assert.match(warnings[0], /\(#313\) declares rules\/stories\.md/,"README.md is shared; #300's branch is found by name");
+  assert.match(warnings[0], /\(#313\) has nothing built and declares rules\/stories\.md/, "README.md is shared; #300's branch is found by name");
   assert.match(done.stdout, /Card saved on .*\(#227\)/);
   assert.ok(fs.existsSync(path.join(p.state, "cards", "227.json")));
 });

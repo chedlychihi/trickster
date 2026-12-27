@@ -13,7 +13,8 @@ test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 const roles = ["card-reviewer", "security-reviewer"]; // #1092: isolation is part of the security review
 function risky(t, extra = {}) {
   const make = extra.prGate?.ci === "github" ? gtrain : train;
-  const p = make(t, [{ story: { approved: false } }], { ...extra, template: tpls });
+  // #1265: the security approval stays only on a branch with a risky file
+  const p = make(t, [{ files: { "app/hooks/guard.js": "// guard\n" }, story: { approved: false } }], { ...extra, template: tpls });
   routeOf(p, 1, "risky");
   for (const role of roles) p.fact(1, "verdict", "hook", { role, verdict: "APPROVED", sha: p.heads[0] });
   return p;

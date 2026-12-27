@@ -1,5 +1,6 @@
 <!-- template: spec v4 -->
 # A spec's parts become child stories (#993)
+Replaced in part by `docs/specs/story-three-things.md` (#1192): no main stories, parts, triage or sweep.
 
 Goal: a part after the first is a story of its own, filed with its spec, never a flat story with a one-line text.
 

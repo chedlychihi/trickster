@@ -11,7 +11,7 @@ function register(key, schema) {
 }
 for (const name of Work.NAMES) for (const [knob, schema] of Object.entries(Work.SCHEMA.keys.profiles.keys[name].keys)) register(`work.profiles.${name}.${knob}`, schema);
 // #1003: the weekly stop. A clone may also turn it off; the committed key may not.
-register("modes.usageCap", { type: "custom", check: (value, at) => (value === "off" || (Number.isInteger(value) && value >= 50 && value <= 100) ? [] : [`${at}: a whole number from 50 to 100, or off`]) });
+register("modes.usageCap", { type: "custom", direction: "any", check: (value, at) => (value === "off" || (Number.isInteger(value) && value >= 50 && value <= 100) ? [] : [`${at}: a whole number from 50 to 100, or off`]) });
 // Reuse the team's schema, including the heavySlots ceiling.
 const schemaOf = (key) => key === "heavySlots" ? require("./config").SCHEMA.keys.heavySlots : registry.get(key);
 const keys = () => [...registry.keys(), "heavySlots"];
@@ -92,9 +92,19 @@ function change(root, { key, value, clear = false, reset = false, agent, args = 
   return { key, value };
 }
 
+/** The owner's chat message (#1417): no agent call log, at most 3 s for the lock; only scripts/hooks/switch-chat.js may call it */
+function changeFromChat(root, { key, value }) {
+  require("./chat-hook").fromChat("sets a setting");
+  const bad = errors(key, value); // a full key, as scripts/settings/typed.js resolved it
+  if (bad.length) throw new Error(bad.join("; "));
+  Store.update(root, (entries) => { entries[key] = { value, at: new Date().toISOString(), by: "owner" }; }, { timeoutMs: 3000 });
+}
+
 function teamOf(root) {
   const { CONFIG_FILE, parseConfig } = require("./config");
-  const raw = JSON.parse(fs.readFileSync(path.join(root, CONFIG_FILE), "utf8").replace(/^\uFEFF/, ""));
+  const file = path.join(root, CONFIG_FILE);
+  if (!fs.existsSync(file)) throw new Error(`no ${CONFIG_FILE} on this branch: switch to ${require("../install/repo-state").defaultBase(root)}, or run /trickster:setup`);
+  const raw = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
   return { raw, config: parseConfig(JSON.stringify(raw)) };
 }
 
@@ -107,6 +117,8 @@ function valueOf(config, key) {
     const kinds = require("../codex/kinds");
     return knob === "codexNever" ? kinds.DEFAULT_NEVER : kinds.DEFAULT_PROMPTS;
   }
+  if (knob === "builderCheckOn") return "pc"; // #1260: not set is this PC
+  if (knob === "runTokens") return "off";
   if (knob === "lessonMin") return 2;
   if (knob === "handoffDir") return ".trickster/handoffs";
   if (knob.startsWith("docs")) return get({ docs: Work.docsOf({ default: name, profiles: config.work.profiles }) }, knob);
@@ -144,4 +156,4 @@ function notes(root) {
   } catch { return []; } // advisory: an invalid team config is reported by the normal config reader
 }
 
-module.exports = { parseValue, resolve, apply, change, details, lines, notes, readState: Store.readState };
+module.exports = { schemaOf, errors, changeFromChat, parseValue, valueOf, resolve, apply, change, teamOf, inspect, details, lines, notes, readState: Store.readState };

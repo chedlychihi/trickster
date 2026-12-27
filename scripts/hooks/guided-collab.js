@@ -35,30 +35,34 @@ const QA_CONTEXT = [
 ].join(" ");
 // An idea or a wish is discussed first (#1104): a line that opens like one, or a long message that is no plain command
 const IDEA = /(?:^|[.!?])[ \t]*(?:new idea\b|idea[ \t]*:|i have an idea\b|what if\b|i wish\b|it would be nice\b|we should (?!be\b|not be\b)\w+)/im;
+// #1435: "The helper should also review", "one more idea", never "it should work" or a question
+const WISH = /(?:^|[.!?\n])[ \t]*(?:(?:and|also|but|so|ok|then)[ \t,]+)*(?!(?:this|that|it|i|we|you|what|which|where|when|why|how)\b)(?:[\w'-]+[ \t]+){1,4}should[ \t]+(?!i\b|we\b|be\b|not be\b)\w+(?![^.!\n]*\?)|\b(?:i have an?|one more|another|a better)\b(?:(?!\bthe\b)[^.\n]){0,20}\bidea\b/i;
 const PLAIN_COMMAND = /^\s*(?:please\s+)?(?:fix|build|file|continue|ship|merge|run)\b/i;
 const LONG_MESSAGE = 600;
-const IDEA_CONTEXT = "An idea or wish: play it back as a table, ask with the question tool, and confirm spec now or save. Nothing is agreed, specced or built before the answer.";
+const IDEA_CONTEXT = "An idea or wish (an order for a feature or fix goes through skill feature-build, spec first; a bug, an answer or a plain question: ignore this line): play it back as a table and ask its 1-3 first questions, with spec now or save, in the same question-tool call; never only a yes or no. Nothing is agreed, specced or built before the answer.";
 // Whole phrases only (single words like gn or afk never count); a question about Away or its mode is no goodbye
 const LEAVING = /\b(?:i['’]?m afk|i am afk|going afk|going gaming|going to bed|good night|call it a day|done for today|see you tomorrow|how long should i wait)\b/i;
 const LEAVING_CONTEXT = [
   "The user is leaving: offer the attended block now (skill orchestrate, modes.md).",
   "Run trickster story orchestrate, say what needs them and what would run without them, then ask with the question tool: Do the block now / later / skip.",
-  "After the block (merges, morning steps and looks, triage, specs), ask: Night run until <clock> / Away for 1 h / 3 h / 5 h, with the plan; a night run starts with the owner's typed \"night run until HH:MM\", plus \"auto merge on\" if it should merge.",
+  "After the block (merges, morning steps and looks, triage, specs), ask: Night run until <clock> / Away for 1 h / 3 h / 5 h, with the plan; a night has its question round first (modes.md, \"Night run\"), and starts with the owner's typed \"night run until HH:MM\", plus \"auto merge on\" if it should merge.",
 ].join(" ");
 const ONLY_DELTA = "Tell them only what changed while away, as one short list (below); never mention the backlog.";
+// #1210: what a night or Away left open is asked, not listed
+const QUESTION_ROUND = "Then run skill `questions`, unasked, then what comes next (nothing open: only what comes next).";
 const BACK_CONTEXT = `Away ended: the user is back (only a whole-message "back", "stop away" or "normal mode" ends it). ${ONLY_DELTA}`;
 const DAY = 24 * 3600e3;
 const SYNC_CONTEXT = "The user typed the keyword sync: run skill sync now, nothing else.";
 const TOUR_CONTEXT = [
   "The user typed the keyword tour: give the 5-step tour now, one short paragraph per step, then ask if they want to try step 2:",
-  "1. /skills lists the commands they can type. 2. A story: tell Claude an idea in a few words; it lands on the story list.",
+  "1. The / menu holds the few commands they type; everything else they ask for in their own words. 2. A story: tell Claude an idea in a few words; it lands on the story list.",
   "3. Its spec Q&A: a few short question rounds, then the failing tests. 4. How it ships: tests first, the code, the local check, a PR.",
-  "5. The look (a project with a UI): screens come back as pictures; they say Look OK or what's off. More: /where.",
+  "5. The look (a project with a UI): screens come back as pictures; they say Look OK or what's off. More: they ask what they can do here.",
 ].join(" ");
 
 // An owner's correction (#395 Spec values): whole English words only; the orchestrator logs it in the same turn
 const CORRECTION = /^\s*(?:no|nope|wrong|stop)\b|\b(?:that['’]s wrong|that is wrong|not what i asked|i said|i told you|you should have|why did you|don['’]t do that|you forgot|that['’]s not right)\b/i;
-const CORRECTION_CONTEXT = 'Owner correction? In this turn fix the playbook line it ran on (rule playbook-loop) and tell them: "Playbook: <file> now says …"';
+const CORRECTION_CONTEXT = 'Owner correction? In this turn put the line in its home (rule playbook-homes) and tell them: "Playbook: <file> now says …"';
 // The user did not follow, or was not followed (#1179): whole phrases, ' or ’ or none; it takes the correction line's place
 const NOT_UNDERSTOOD = /\b(?:wdym|wym|what do you mean|what does that mean|not what i (?:mean|meant|wanted)|did you understand|you misunderstood|i don['’]?t get it|i (?:don|didn)['’]?t understand(?!\s+(?:why|how)\b))\b/i;
 const NOT_UNDERSTOOD_CONTEXT = 'Not understood? Only if it is about your last message: say it another way with one example of the result; two readings: show both, ask which. Start nothing new before the answer. Log it: trickster story retro log <id> --signal correction --subject understanding --cause "<what was misread>" --evidence "<their words>"';
@@ -97,11 +101,12 @@ function promptContext(prompt) {
   if (/^\s*sync\s*$/i.test(text)) return SYNC_CONTEXT;
   if (/^\s*tour\s*$/i.test(text)) return TOUR_CONTEXT;
   const skipped = REVIEW_REQUEST.test(text) || READ_ONLY_REQUEST.test(text) || DECLINED_REQUEST.test(text);
-  const idea = !skipped && (IDEA.test(text) || (text.length > LONG_MESSAGE && !PLAIN_COMMAND.test(text)));
+  const change = BUILD_REQUEST.test(text) || CHANGE_REQUEST.test(text);
+  const idea = !skipped && (IDEA.test(text) || (WISH.test(text) && !PLAIN_COMMAND.test(text) && !change) || (text.length > LONG_MESSAGE && !PLAIN_COMMAND.test(text)));
   if (LEAVING.test(text) && !(/\b(?:away|mode)\b/i.test(text) && (text.includes("?") || INFORMATION_REQUEST.test(text)))) return idea ? `${LEAVING_CONTEXT}\n${IDEA_CONTEXT}` : LEAVING_CONTEXT;
   if (skipped) return null;
+  const request = looksLikeBrief(text) || change;
   if (idea) return IDEA_CONTEXT;
-  const request = looksLikeBrief(text) || BUILD_REQUEST.test(text) || CHANGE_REQUEST.test(text);
   if (INFORMATION_REQUEST.test(text)) return null;
   return request ? QA_CONTEXT : null;
 }
@@ -117,7 +122,7 @@ function endedLine(settingsFor) {
     const at = mode.awayEndedAt(root, Date.now(), {}, settings);
     const from = at && settings.read("trickster.awayEndedFrom"); // read before the marker goes
     mode.clearEnded(root, settings);
-    return at ? `Away ended at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: the summary waited for you. Run ${mode.statusCommand(from)} and show it. ${ONLY_DELTA}\n${delta(root, from || at - DAY)}` : null;
+    return at ? `Away ended at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: the summary waited for you. Run ${mode.statusCommand(from)} and show it. ${ONLY_DELTA} ${QUESTION_ROUND}\n${delta(root, from || at - DAY)}` : null;
   } catch { return null; }
 }
 
@@ -135,7 +140,7 @@ function newsLine() {
     const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
     const config = require("../lib/config").loadConfig(root);
     const lines = config && require("../lib/workflow-mode").profileOf(root, config).messageLines;
-    return Number.isInteger(lines) && lines > 0 ? `News for the user? One table or sentence, at most ${lines} lines; a failure, a warning or a question in full. No news: reply with only ".", never repeat an earlier line.` : null;
+    return Number.isInteger(lines) && lines > 0 ? `News for the user? One table or sentence, at most ${lines} lines; a failure, a warning or a question in full. No news: reply with only ".", never repeat an earlier line or a question still open.` : null;
   } catch { return null; } // never blocks the prompt, never prints the message it read
 }
 
@@ -172,8 +177,35 @@ function endAway(prompt, settingsFor) {
     if (require("../lib/away-back").stillAway(prompt)) return null;
     const from = settings.read("trickster.awayStarted"); // read before the keys go
     mode.endAway(root, settings);
-    return `${BACK_CONTEXT} Run ${mode.statusCommand(from)} and show it.\n${delta(root, from || Date.now() - DAY)}`;
+    return `${BACK_CONTEXT} Run ${mode.statusCommand(from)} and show it. ${QUESTION_ROUND}\n${delta(root, from || Date.now() - DAY)}`;
   } catch { return null; } // never blocks the prompt
+}
+
+/** A night run ran out: the question round, with the owner's first message after it, once a night (#1210; marker <state>/night-over.json) */
+function nightOver() {
+  try {
+    const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+    const { get, nightOn } = require("../lib/switches");
+    const { entry } = get(root, "nightRun");
+    if (!entry || entry.value === "off" || nightOn(root) || Date.now() - Date.parse(entry.at) > 7 * DAY) return null;
+    const file = require("node:path").join(require("../lib/main-checkout").stateDir(root), "night-over.json");
+    let told = null;
+    try { told = JSON.parse(fs.readFileSync(file, "utf8")).night; } catch { told = null; } // best-effort marker: a lost one only repeats the round
+    if (told === entry.at) return null;
+    require("../lib/artifacts").writeJson(file, { night: entry.at });
+    return `The night run ended at ${entry.value}: do what this conversation has not done yet, repeat nothing: show its recap (skill recap). ${QUESTION_ROUND}`;
+  } catch { return null; } // never blocks the prompt
+}
+
+/** #1318: the preparation, after the owner's accepted night phrase (the switch hook ran first), else null */
+function nightStart(payload) {
+  try {
+    if (payload.agent_id) return null;
+    const [name, value, cap] = require("./switch-chat").wordsOf(payload.prompt) || [];
+    const Switches = require("../lib/switches");
+    if (name?.toLowerCase() !== "nightrun" || value === "off" || (cap !== undefined && !Switches.isNightCap(Number(/^(\d+)\s*%?$/.exec(cap)?.[1])))) return null;
+    return Switches.nightOn(process.env.CLAUDE_PROJECT_DIR || process.cwd()) ? require("../story/ready-list").PREPARATION : null;
+  } catch { return null; /* never blocks the prompt: the line is only advice */ }
 }
 
 function main(raw) {
@@ -185,7 +217,7 @@ function main(raw) {
   let read;
   const settingsFor = (root) => (read ||= require("../lib/workflow-mode").settingsOf(root)); // one settings read a prompt
   const report = typeof payload?.prompt === "string" && !user; // the frame of an agent's report (the text itself is never read further)
-  const additionalContext = [pluginLine(payload?.session_id), report ? newsLine() : null, user ? endedLine(settingsFor) : null, user ? endAway(payload?.prompt, settingsFor) : null, user ? promptContext(payload?.prompt) : null, user ? missLine(payload.prompt) : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
+  const additionalContext = [pluginLine(payload?.session_id), report ? newsLine() : null, user ? endedLine(settingsFor) : null, user ? endAway(payload?.prompt, settingsFor) : null, user ? nightOver() : null, user ? nightStart(payload) : null, user ? promptContext(payload?.prompt) : null, user ? missLine(payload.prompt) : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
   const systemMessage = setupLines(payload);
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
   return 0;

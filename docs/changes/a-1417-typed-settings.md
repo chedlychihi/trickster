@@ -1,0 +1,3 @@
+- Type `set <key> <value>` or `work <profile>` alone in chat and it applies at once, also in a night run; one that loosens a safety check still waits (#1417).
+- A night run now refuses the looser switches `localGate off`, `autoLook on` and `riskyMerge on`, as Away does (#1417).
+- `switch dashboardStart off` now also passes in Away: it is no safety check (#1417).

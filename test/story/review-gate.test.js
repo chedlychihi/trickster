@@ -75,6 +75,18 @@ test("a builder stop with no built fact: a brief branch other than its agent-sta
   assert.match(run.stderr, OTHER);
 });
 
+test("no built fact: the open pull request's branch counts before a later builder start on a helper branch (#1265)", T, (t) => {
+  const p = gating(t);
+  assert.equal(p.build({ fact: false }).status, 0);
+  const add = (kind, data) => require("../../scripts/story/facts").appendFact(path.join(p.state, "facts.jsonl"), { story: "1", kind, by: "hook", via: "tool", data });
+  add("pr", { pr: 1, branch: "feature/x" });
+  p.branch("feature/other");
+  add("agent-started", { role: "builder", branch: "feature/other" });
+  const run = p.start("card-reviewer", { branch: "feature/x" });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(p.start("card-reviewer", { branch: "feature/other" }).stderr, /brief names feature\/other, built fact says feature\/x/);
+});
+
 // ---------- base branch aliases (security review round 1, F1)
 
 for (const alias of ["refs/heads/main", "heads/main", "refs/heads/MAIN"]) {

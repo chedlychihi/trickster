@@ -13,15 +13,21 @@ const Status = require("../ship/status");
 const Cards = require("../story/cards");
 const { branchCommits, testsFirst } = require("../checks/feature-tests");
 const { couldNot } = require("../checks/files");
+const { unseen } = require("../lib/commit-words");
 const { context, readJob, saveJob, record } = require("./jobs");
-const { git, snapshot, sameTree, clone, checkGitSetup, jobHead, fastForward } = require("./tree");
+const { git, snapshot, sameTree, clone, checkGitSetup, jobHead, fastForward, freeOfAgents, bothText } = require("./tree");
+const { baselineOf, said } = require("./excused");
+const { movedOn, treeOn, follow, finish, interrupted } = require("./moved");
 const { acquireHeavy } = require("../lib/heavy-slot");
 const { currentMode } = require("../lib/workflow-mode");
 
 const names = (root) => git(root, ["diff", "--no-ext-diff", "--no-textconv", "--cached", "--name-only", "--no-renames", "-z"]).split("\0").filter(Boolean);
 const apply = (root, text) => { if (text.trim()) git(root, ["apply", "--index", "--binary", "--whitespace=nowarn", "-"], { input: text }); };
-const commit = (root, subject) => {
-  git(root, ["commit", "-m", subject, "-m", "Co-Authored-By: Codex <noreply@openai.com>"]);
+/** A commit in the job's stage, which has no hooks: the main checkout `repo` says its form */
+const commit = (root, subject, repo) => {
+  const words = unseen(repo, { subject, trailer: "Co-Authored-By: Codex <noreply@openai.com>" });
+  if (words.refused) console.log(`commit rule refused both forms, committed as chore: ${words.refused}`);
+  git(root, ["commit", "-m", words.message]);
   return git(root, ["rev-parse", "HEAD"]).trim();
 };
 /** A changed file whose base version is LF-only goes back to LF (a CRLF rewrite, as under core.autocrlf=true, would be a whole-file change); CRLF and new files keep their bytes */
@@ -36,12 +42,12 @@ function lfAtBase(stage, base) {
     if (!old.includes("\r") && !old.includes(0) && !bytes.includes(0)) fs.writeFileSync(file, bytes.toString("latin1").replace(/\r\n/g, "\n"), "latin1");
   }
 }
-/** `sha` is a "Tests first:" commit up to `base` (a `wip:` subject never counts) and, when the branch's own, one the merge gate accepts: before the first code commit */
+/** `sha` has a "Tests first:" line, is up to `base` and, when the branch's own, one the merge gate accepts: before the first code commit */
 function firstCommit(root, store, sha, base) {
   let full;
   try {
     git(root, ["merge-base", "--is-ancestor", sha, base]);
-    if (!/^Tests first:/i.test(git(root, ["log", "-1", "--format=%s", sha]))) return false;
+    if (!Cards.labelled(git(root, ["log", "-1", "--format=%B", sha]))) return false;
     full = git(root, ["rev-parse", `${sha}^{commit}`]).trim();
   } catch { return false; }
   const own = branchCommits(root, store, base);
@@ -86,21 +92,14 @@ function trustBase(stage, main, base) {
   git(stage, ["update-ref", remoteBase(base), git(stage, ["rev-parse", "FETCH_HEAD"]).trim()]);
 }
 
-/** The running agents; a list that cannot be read refuses (#1184) */
-function agentList(dir) {
-  const list = require("../story/worktree-below").agentsOf({ state: dir });
-  if (!list) throw new Error(`the agent list cannot be read: ${path.join(dir, "agents-active.json")}`);
-  return list;
-}
-
 /** `red`: tests must fail. Final selection follows the main checkout's knob; only full lane runs are reusable. */
-async function lanes(root, store, { red = false, trust, files = [], check = "all", changed = [] } = {}) {
+async function lanes(root, store, { red = false, trust, files = [], check = "all", changed = [], judge } = {}) {
   const config = stageConfig(root);
   const configured = config ? require("../lanes/plan").allLanes(config) : [];
   if (!red && check === "none") { console.log("builderCheck none: no final tests run"); return { lanes: [], complete: false }; }
   if (!configured.length) throw new Error("Cannot verify failing tests: configure an approved test lane");
   const picked = ["touched", "related"].includes(check) ? require("../lanes/plan").checkPlan(config, changed, { noPost: true, reach: require("../lanes/helper-reach").helperReach(root, configured),
-    configLanes: require("../lanes/unapproved").configChanges(root, config.branches.base, config) }).lanes : configured;
+    configLanes: require("../lanes/unapproved").configChanges(root, config.branches.base, config), baseConfig: require("../lanes/unapproved").configAtBase(root, config.branches.base) }).lanes : configured;
   const all = red || check === "new" ? configured : picked.map((lane) => expandLane(root, lane));
   const pass = config.env.pass;
   let only = {};
@@ -123,7 +122,8 @@ async function lanes(root, store, { red = false, trust, files = [], check = "all
     if (result.status === "red") Status.invalidate(ctx, sha, [lane], { keys });
     output.push(result.output || "");
     if (result.reason || result.error) throw Object.assign(new Error(`Lane ${lane.name}: ${result.reason || result.error}`), { output: output.join("\n") });
-    if (!red && result.status !== "green") throw Object.assign(redError(`Final tests failed: ${lane.name}`), { output: output.join("\n") });
+    if (red) judge?.saw(run, result);
+    if (!red && result.status !== "green" && !judge?.excuses(run, result)) throw Object.assign(redError(`Final tests failed: ${lane.name}`), { output: output.join("\n") });
     if (red && result.code !== 0 && result.failCount > 0) failing += result.failCount;
     if (!red && check !== "new" && all.includes(lane) && !only[lane.name] && result.status === "green") full.push(lane);
   }
@@ -151,21 +151,31 @@ async function collect(root, text, { env = process.env } = {}) {
     if (!job) throw new Error("No Codex job to collect");
     if (job.state === "collected") return job;
     if (!["done", "red"].includes(job.state)) throw new Error(`Cannot collect a ${job.state} job; review its report, then run it again (trickster codex run replaces a red job or one whose runner died)`);
+    const main = require("../lib/main-checkout").mainCheckout(root);
+    const finished = interrupted(root, main, store, job);
+    if (finished) return said(finished);
     release(); release = null;
     /** true when the job record is still the one read above (a second collect may have saved it meanwhile) */
     const unchanged = () => { const now = readJob(store, item.id); return now?.state === job.state && now.startedAt === job.startedAt; };
     slot = await acquireHeavy({ mode: currentMode(root, store.config), job: "codex-collect", story: item.id, heavySlots: store.config.heavySlots, root });
-    agentList(store.dir); // before any lane runs
     checkGitSetup(job);
-    const real = jobHead(job, store.config.branches.base, require("../lib/main-checkout").mainCheckout(root));
+    const real = jobHead(job, store.config.branches.base, main);
     if (git(job.worktree, ["branch", "--show-current"]).trim() !== job.branch) throw new Error("Job branch changed since start");
     const target = snapshot(job.worktree);
+    const on = movedOn(main, job, real, target), both = bothText(job.branch, on.tip, real);
+    freeOfAgents(root, store, item.id, both); // before any lane runs
     const stage = fs.mkdtempSync(path.join(path.dirname(job.worktree), `collect-${job.id}-`));
     try {
       clone(job.worktree, stage, job.base, job.branch, real);
-      const supplied = patches(job);
+      const tree = treeOn(stage, main, job, on, target), trust = trustDir(root);
+      let ci;
+      try { ci = require("../lib/config-base").loadBaseConfig(main).prGate.ci; } catch { ci = null; } // retain the full local check
+      trustBase(stage, main, store.config.branches.base);
+      const judge = await baselineOf(stage, { tests: job.tests, ci, tree, trust, branchFiles: require("../lanes/plan").changedFiles(stage, store.config.branches.base) });
+      // on a moved branch the saved patches may not apply: the job's files are laid over the tip instead
+      const supplied = on.base === job.base ? patches(job) : null;
       if (supplied) apply(stage, supplied[0]);
-      else materialize(stage, target, true);
+      else materialize(stage, tree, true);
       const tests = names(stage);
       if (tests.some((file) => !Cards.isTest(file))) throw new Error("The tests-only patch contains implementation files");
       const required = Cards.needsTests(item, store.config);
@@ -173,27 +183,23 @@ async function collect(root, text, { env = process.env } = {}) {
       if (required && !tests.length) {
         // A builder can start from the test-writer's existing failing commit.
         const written = Cards.testsWrittenOf(store, item.id);
-        // #438 Fix 9d: the recorded commit may sit anywhere below the job's base, before the branch's first code commit
-        if (!written || !firstCommit(root, store, written.data.commit, job.base)) throw new Error("No tests-first patch or existing Tests first: commit before the branch's first code commit");
+        // #438 Fix 9d: the recorded commit may sit anywhere below the base, before the branch's first code commit
+        if (!written || !firstCommit(root, store, written.data.commit, on.base)) throw new Error('No tests-first patch or existing commit with a "Tests first:" line before the branch\'s first code commit');
         existing = written.data.commit;
       }
-      const trust = trustDir(root);
-      // from an existing Tests first: commit, the job's test files are the ones that commit changed
+      // from an existing tests-first commit, the job's test files are the ones that commit changed
       const files = testFiles(stage, existing ? git(stage, ["diff-tree", "--root", "--no-commit-id", "--name-only", "--no-renames", "-r", "-z", existing]).split("\0") : tests);
       if ((required || tests.length) && !files.length) throw redError(`The tests-only patch has no *.test.js file${tests.length ? `: ${tests.join(", ")}` : ""}`);
-      const { failing } = files.length ? await lanes(stage, store, { red: true, trust, files }) : { failing: 0 };
-      const testsCommit = tests.length ? commit(stage, `Tests first: #${item.id} ${item.title}`) : existing || job.base;
+      const { failing } = files.length ? await lanes(stage, store, { red: true, trust, files, judge }) : { failing: 0 };
+      const testsCommit = tests.length ? commit(stage, `Tests first: #${item.id} ${item.title}`, main) : existing || on.base;
       if (supplied) apply(stage, supplied[1]);
-      else materialize(stage, target, false);
+      else materialize(stage, tree, false);
       if (names(stage).some(Cards.isTest)) throw new Error("The implementation patch changes tests; put all tests in tests-first.patch");
-      sameTree(target, snapshot(stage));
+      sameTree(tree, snapshot(stage));
       const changed = names(stage);
       if (!changed.length) throw new Error("No implementation changes to collect");
-      const main = require("../lib/main-checkout").mainCheckout(root);
       const check = require("../story/builder-check").builderCheckOf(main, loadConfig(main));
       if (check.note) console.log(check.note);
-      let ci;
-      try { ci = require("../lib/config-base").loadBaseConfig(main).prGate.ci; } catch { ci = null; } // retain the full local check
       trustBase(stage, main, store.config.branches.base);
       const branchFiles = require("../lanes/plan").changedFiles(stage, store.config.branches.base);
       const finalFiles = [...new Set([...files, ...testFiles(stage, branchFiles)])];
@@ -202,25 +208,25 @@ async function collect(root, text, { env = process.env } = {}) {
       if (why) { console.log(`builderCheck new acts as touched: ${why}`); value = "touched"; }
       // no test and no lane: nothing to run
       const checked = required || tests.length || stageConfig(stage)?.lanes.length
-        ? await lanes(stage, store, { trust, files: finalFiles, check: value, changed: branchFiles }) : { lanes: [] };
+        ? await lanes(stage, store, { trust, files: finalFiles, check: value, changed: branchFiles, judge }) : { lanes: [] };
       // Commands can alter files. Compare again before committing or changing the job branch.
-      sameTree(target, snapshot(stage));
-      lfAtBase(stage, job.base);
+      sameTree(tree, snapshot(stage));
+      lfAtBase(stage, on.base);
       git(stage, ["add", "-A"]);
-      const head = commit(stage, `Codex: #${item.id} ${item.title}`);
+      const head = commit(stage, `Codex: #${item.id} ${item.title}`, main);
       release = await lock();
       if (!unchanged()) throw new Error("The Codex job changed while its lanes ran; run trickster codex collect again");
       // the lanes ran the job's code unsandboxed: it could have changed the job clone's git setup meanwhile
       checkGitSetup(job);
       sameTree(target, snapshot(job.worktree));
-      fastForward(main, job.branch, stage, head, real, agentList(store.dir), item.id);
-      git(job.worktree, ["fetch", "--no-tags", "--", stage, job.branch]);
-      git(job.worktree, ["update-ref", `refs/heads/${job.branch}`, head, real]);
-      git(job.worktree, ["reset", "--mixed", head]);
-      const done = { ...job, state: "collected", testsCommit, head, failing, collectedAt: new Date().toISOString() };
-      saveJob(store, done);
-      if (required || tests.length) record(store, job, "tests-written", { commit: testsCommit, failing });
-      record(store, job, "built", { commit: head, report: job.report });
+      if (jobHead(job, store.config.branches.base, main) !== real) throw new Error("Job HEAD moved while the lanes ran; run trickster codex collect again");
+      const excused = judge.list(), kept = excused.length ? { ...job, excused } : job; // #1283: a build with excused files never ships by itself
+      const held = require("../story/fact-lines").heldByFile(job.report, () => checked.lanes.length > 0) || excused.length > 0;
+      const made = { head, real, paths: on.paths, testsCommit, failing, tests: Boolean(required || tests.length), held };
+      // saved right before the move: a collect stopped after it is finished by the next one
+      fastForward(main, job.branch, stage, head, real, item.id, { tip: on.tip, before: () => { freeOfAgents(root, store, item.id, both); saveJob(store, { ...kept, publishing: made }); } });
+      follow(job, stage, made);
+      const done = said(finish(root, store, kept, made));
       // A job that changed the config gets no saved status: its lanes need their own check.
       if (!changed.includes(CONFIG_FILE) && checked.lanes.length) Status.save({ trust, config: stageConfig(stage) }, head, checked.lanes, { root: stage, complete: checked.complete });
       return done;
@@ -235,7 +241,7 @@ async function collect(root, text, { env = process.env } = {}) {
         }
       }
       // a red job with nothing collectable: say how a red job goes on
-      if (job.state === "red" && !error.red) error.message += `; the job is red: review its report, then run it again (trickster codex run replaces a red job)`;
+      if (job.state === "red" && !error.red && !error.wayOut) error.message += `; the job is red: review its report, then run it again (trickster codex run replaces a red job)`;
       throw error;
     } finally {
       // Only the newly created, resolved sibling clone is removed. A published job and its patches are retained.

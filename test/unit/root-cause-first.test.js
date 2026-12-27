@@ -19,10 +19,9 @@ test("rule story-writing: a problem story starts Root cause, Improve, Fix", { ti
   assert.match(text("rules", "story-writing.md"), /Root cause:.{0,200}Improve:.{0,200}Fix:/);
 });
 
-test("the lesson goes where agents read it, in rule playbook-loop, the one home of the words", { timeout: 120000 }, () => {
-  for (const f of [["rules", "playbook-loop.md"]]) {
-    assert.match(text(...f), /the lesson goes where agents read it: a line in the project's team playbook \(or the owner playbook\), or a trap that stops the mistake.{0,120}in the same PR as the fix/i, f.join("/"));
-  }
+test("the lesson goes where agents read it: rule playbook-loop points at rule playbook-homes, in the fix's PR", { timeout: 120000 }, () => {
+  assert.match(text("rules", "playbook-loop.md"), /(lesson goes|root cause is fixed).{0,300}playbook-homes/i);
+  assert.match(text("rules", "playbook-loop.md"), /in the same PR as the fix/i);
 });
 
 test("skill and story-writing rule each point at playbook-loop and name the four topics", { timeout: 120000 }, () => {
@@ -47,8 +46,8 @@ test("order: a blocker gets the smallest unblock now; its story stays open until
   each(/smallest unblock now.{0,300}stays open until the root cause is found, improved and the lesson (is )?recorded/i);
 });
 
-test("lesson home: a trap if a script can detect it, else one playbook line; the owner says yes", { timeout: 120000 }, () => {
-  each(/(script can detect|detectable by a script).{0,200}trap.{0,200}(else|otherwise|anything else).{0,100}(one )?playbook line.{0,300}owner('s)? (yes|says yes|approves)/i);
+test("lesson home: rule playbook-homes; the owner says yes", { timeout: 120000 }, () => {
+  each(/lesson home:.{0,300}playbook-homes.{0,300}owner('s)? (yes|says yes|approves)/i);
 });
 
 test("one Q&A round before the test-writer for every new story or behaviour change", { timeout: 120000 }, () => {
@@ -59,15 +58,15 @@ test("story shape: Root cause, Improve (names the rule, gate, prompt or code and
   assert.match(text("rules", "story-writing.md"), /Improve.{0,200}(rule, gate, prompt or code).{0,200}lesson'?s? home.{0,300}(does not close|never closes|cannot close).{0,80}Root cause.{0,40}empty/i);
 });
 
-test("close guard: story resolve done on a problem story with an empty Root cause is refused, naming the heading", { timeout: 120000 }, (t) => {
+test("close guard: story end answered on a problem story with an empty Root cause is refused, naming the heading", { timeout: 120000 }, (t) => {
   const { storyProject } = require("../helpers/story-mgmt");
   const p = storyProject(t);
   const shape = (cause) => `Root cause: ${cause}\nImprove: the playbook-loop rule\nFix: unblock the gate`;
   p.ok("add", "Gate held work up", "--details", shape(""));
-  const empty = p.run("resolve", String(p.id("Gate held work up")), "done", "--no-pr", "--reason", "docs only");
+  const empty = p.run("end", String(p.id("Gate held work up")), "answered", "--why", "docs only");
   assert.equal(empty.status, 1, `expected a refusal: ${empty.stdout}`);
   assert.match(empty.stderr, /Root cause/);
   assert.equal(p.item(p.id("Gate held work up")).stage === "done", false, "the story stays open");
   p.ok("add", "Gate held work up again", "--details", shape("the gate read a stale file"));
-  p.ok("resolve", String(p.id("Gate held work up again")), "done", "--no-pr", "--reason", "docs only");
+  p.ok("end", String(p.id("Gate held work up again")), "answered", "--why", "docs only");
 });

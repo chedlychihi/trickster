@@ -54,7 +54,8 @@ test("back after Away shows the merge, the waiting PR, the new question and the 
   const shown = p.back();
 
   assert.doesNotMatch(shown, BACKLOG);
-  assert.match(shown, /Recap since [^]*Faster login/, "the merge while away");
+  assert.match(shown, /\n\r?\n\*\*New since [^]*Faster login/, "the merge while away, after a blank line");
+  assert.match(shown, /\| (\*\*)?Faster login(\*\*)? \| *\|\r?\n\r?\n[^]*#42\b/, "a blank line between the recap and the waiting PR");
   assert.match(shown, /#42\b/, "the PR waiting for the owner");
   assert.match(shown, /Which colour for the badge|Badge colour|#7\b/, "the new question");
   assert.match(shown, /Upload retry|#9\b/, "the new failure");
@@ -81,7 +82,7 @@ test("the first prompt after Away's time ran out shows what changed while away",
   const shown = p.back();
 
   assert.doesNotMatch(shown, BACKLOG);
-  assert.match(shown, /Recap since [^]*Add the search feature/, "the merge while away");
+  assert.match(shown, /\*\*New since [^]*Add the search feature/, "the merge while away");
   assert.doesNotMatch(shown, /#30\b|Which old colour/);
 });
 

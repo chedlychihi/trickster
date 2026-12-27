@@ -33,9 +33,11 @@ const REPO = "acme/shop";
 const HIDDEN = new RegExp("[\\u0000-\\u0008\\u000b-\\u001f\\u007f-\\u009f\\u200b-\\u200f\\u2028-\\u202e\\u2066-\\u2069\\ufeff]");
 const judged = (checks, extra = {}) => G().judge({ sha: SHA, repo: REPO, required: NAMES, checks, headBefore: SHA, headAfter: SHA, ...extra });
 
-test("the setting: clone beats profile beats pc; github counts only on the github route, else pc with the reason", () => {
+test("the setting: clone beats profile beats the base's route; github counts only on the github route, else pc with the reason", () => {
   const s = (input) => G().settingOf(input);
-  assert.deepEqual({ ...s({ ci: "github" }) }, { value: "pc", set: "pc", from: "default" });
+  assert.deepEqual({ ...s({ ci: "github" }) }, { value: "pc", set: "pc", from: "default" }); // #1260: asked, never assumed
+  assert.deepEqual({ ...s({ ci: "local" }) }, { value: "pc", set: "pc", from: "default" });
+  assert.equal(s({ profile: "pc", ci: "github" }).value, "pc");
   assert.equal(s({ profile: "github", ci: "github" }).value, "github");
   assert.equal(s({ profile: "github", ci: "github" }).from, "profile");
   assert.equal(s({ profile: "github", clone: "pc", ci: "github" }).value, "pc");
@@ -80,6 +82,7 @@ test("a label changes only when it differs; the draft's title names the story an
   assert.deepEqual(G().labelChanges(["feature", "risk: low"], ["feature", "risk: low"]), { add: [], remove: [] });
   assert.deepEqual(G().labelChanges(["feature", "risk: low"], ["feature", "risk: high"]), { add: ["risk: high"], remove: ["risk: low"] });
   assert.equal(G().draftTitle("a-956", "A builder's check"), "#a-956: A builder's check (draft)");
+  assert.equal(G().draftTitle("a-956", "feat: a check"), "feat: a check (a-956)"); // #1307 value 9
 });
 
 test("the check refuses a protected branch, a branch that is not the story's and a dirty tree; a clean story branch passes", () => {
@@ -95,9 +98,9 @@ test("the train skips a draft", () => {
   assert.deepEqual(lib("scripts", "ship", "train.js").pick(prs, { max: 5, batch: [] }), [2]);
 });
 
-test("builderCheckOn accepts pc or github, defaults to pc in every profile, and rejects other values", () => {
+test("builderCheckOn accepts pc or github, no profile holds a default, and rejects other values", () => {
   const { withDefaults, validateConfig, FORMAT } = lib("scripts", "lib", "config.js");
-  for (const profile of Object.values(withDefaults({}).work.profiles)) assert.equal(profile.builderCheckOn, "pc");
+  for (const profile of Object.values(withDefaults({}).work.profiles)) assert.equal(profile.builderCheckOn, undefined); // #1260: no default, so setup and the settings skill can ask
   for (const value of ["pc", "github"]) {
     assert.deepEqual(validateConfig({ version: FORMAT, work: { profiles: { normal: { builderCheckOn: value } } } }), []);
   }

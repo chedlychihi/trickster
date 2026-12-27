@@ -12,6 +12,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { runGates, GATES } = require("../../scripts/hooks/shell-gates");
 const { refusal: trustRefusal } = require("../../scripts/hooks/fact-guard");
+const { clock } = require("../../scripts/hooks/git-flags-parse");
 
 const TOOLS = ["Bash", "PowerShell"];
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster é rtk guard "));
@@ -21,7 +22,10 @@ fs.mkdirSync(path.join(dir, ".github"));
 fs.writeFileSync(path.join(dir, ".github", "pull_request_template.md"), "## What changed\n- what changed, in one line each\n\n## How it was tested\n- the commands and their counts\n");
 
 /** The exit code the four shell gates give a command */
-const judge = (tool_name, command, extra = {}, io = { err() {}, out() {} }) => runGates({ hook_event_name: "PreToolUse", tool_name, cwd: dir, tool_input: { command }, ...extra }, GATES, io);
+const judge = (tool_name, command, extra = {}, io = { err() {}, out() {} }) => {
+  clock.start = performance.now(); // each real hook is a new process: git-flags counts its time budget from then
+  return runGates({ hook_event_name: "PreToolUse", tool_name, cwd: dir, tool_input: { command }, ...extra }, GATES, io);
+};
 
 // each way to put rtk in front of a command text (a quoted text: its inner double quotes are single quotes in the table)
 const FRONTS = {
@@ -76,7 +80,7 @@ test("refuses `trickster setup` from an agent behind rtk in every form, and stil
   for (const tool of TOOLS) {
     assert.equal(judge(tool, "trickster setup", agent), 2, `${tool}: refused without rtk`);
     for (const [front, put] of Object.entries(FRONTS)) if (judge(tool, put("trickster setup"), agent) !== 2) wrong.push(`${tool} ${front}`);
-    assert.equal(judge(tool, "trickster setup --answers a.json"), 0, `${tool}: the main conversation may run setup`);
+    assert.equal(judge(tool, "trickster setup --allow"), 0, `${tool}: the main conversation may run setup`);
   }
   assert.deepEqual(wrong, []);
 });

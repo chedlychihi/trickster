@@ -3,7 +3,7 @@
 // Build, prints `#<id> route <route>: <reason>` and stores it (`{ path, by, why }`) unless the owner picked one; a
 // tiny card needs no tests-written fact and its builder records it; a risky card needs ## First real run. The story CLI
 // in a temp project (spaces, non-ASCII letters, helpers/story-mgmt.js); no gh, no codex.
-// CLI choices of this test (not fixed by the spec): the triage pick is `story triage <id> accept --main <m> --route <r>`;
+// CLI choices of this test (not fixed by the spec): an idea is taken in with `story accept <id>`;
 // `story show` names the route's word.
 // Not here: journey 7's "the round cap still applies" (the round cap is Part 3, after #313 part 3); journeys 8-9's
 // update steps are in test/install/update.test.js.
@@ -82,15 +82,16 @@ test("journey 4: the Build's 12 and 20 changed lines route tiny, 21 normal; conf
   });
 });
 
-test("journey 5: an owner's triage pick is kept by card save; routing a risky card down needs the owner's decision entry", T, (t) => {
+test("journey 5: an owner's route pick is kept by the next card save; routing a risky card down needs the owner's decision entry", T, (t) => {
   const p = setup(t);
-  p.ok("main", "add", "Area é");
   p.ok("idea", "Docs idea ü", "--why", "Why and what");
-  const [main, idea] = [p.id("Area é"), p.id("Docs idea ü")];
-  p.ok("triage", String(idea), "accept", "--main", String(main), "--route", "normal");
-  assert.deepEqual([p.item(idea).route?.path, p.item(idea).route?.by], ["normal", "owner"], "the triage pick stored by owner");
+  const idea = p.id("Docs idea ü");
+  p.ok("accept", String(idea));
   p.testsWritten(idea);
-  assert.match(saved(p.run("card", "save", String(idea), p.card("docs", cardOf(["docs/guide.md"])))), new RegExp(`[^\\n]*\\(#${idea}\\) route normal\\b`));
+  const docs = p.card("docs", cardOf(["docs/guide.md"]));
+  saved(p.run("card", "save", String(idea), docs, "--route", "normal"));
+  assert.deepEqual([p.item(idea).route?.path, p.item(idea).route?.by], ["normal", "owner"], "the pick stored by owner");
+  assert.match(saved(p.run("card", "save", String(idea), docs)), new RegExp(`[^\\n]*\\(#${idea}\\) route normal\\b`));
   assert.deepEqual([p.item(idea).route?.path, p.item(idea).route?.by], ["normal", "owner"], "card save keeps the owner's pick");
 
   p.ok("add", "Ship change ü", "--kind", "chore");
@@ -117,23 +118,6 @@ test("journey 6: refused: --route or --path light from an agent (TRICKSTER_AGENT
     assert.deepEqual([JSON.stringify(p.item(1).route), JSON.stringify(p.cardJson(1))], before, `${flags.join(" ")}: nothing changed`);
   }
   assert.equal(p.item(1).route?.path, "tiny");
-});
-
-test("journey 6b: refused: triage --route from an agent, on a non-accept exit, or an unknown route; the idea stays in the Inbox unrouted", T, (t) => {
-  const p = setup(t);
-  p.ok("main", "add", "Area é");
-  p.ok("idea", "Docs idea ü", "--why", "Why and what");
-  const [main, idea] = [String(p.id("Area é")), String(p.id("Docs idea ü"))];
-  const tries = [
-    [p.as("builder", "triage", idea, "accept", "--main", main, "--route", "tiny"), `Docs idea ü (#${idea}): only the main conversation picks a route (--route)`],
-    [p.run("triage", idea, "snooze", "--until", "2099-01-01", "--route", "tiny"), "--route tiny|normal|risky goes with accept"],
-    [p.run("triage", idea, "accept", "--main", main, "--route", "fast"), "--route tiny|normal|risky goes with accept"],
-  ];
-  for (const [done, refusal] of tries) {
-    assert.equal(done.status, 1, done.stdout);
-    assert.ok(done.stderr.includes(refusal), done.stderr);
-  }
-  assert.deepEqual([p.item(idea).stage, p.item(idea).route], ["inbox", undefined], "nothing changed");
 });
 
 test("journey 7: prGate.router false routes every card normal, a risky path's too", T, (t) => {

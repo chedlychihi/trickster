@@ -12,11 +12,12 @@ const { lib, serve, ask, json } = require("../helpers/dashboard-live");
 const { fixture: codexFixture } = require("../helpers/codex");
 const { addDone } = require("../helpers/light");
 const { gitPrint } = require("../../scripts/codex/tree");
+const { writeText } = require("../../scripts/lib/artifacts");
 
 const OPEN = 100;
 const WITH_SPEC = [1, 2, 3, 4, 5], PLAIN_BRANCH = 6, JOBS = { changed: 7, unchanged: 8, unsaved: 9 };
 const branchOf = (id) => `feature/a-${id}-work`;
-const put = (file, body) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, body); };
+const put = (file, body) => writeText(file, body); // by rename, as the product writes records (#1412)
 const rename = (store, title) => {
   const result = store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === 50 ? { ...one, title } : one)) } }), { why: "fixture" });
   assert.equal(result.status, 200, JSON.stringify(result.error));
@@ -81,18 +82,19 @@ const work = (starts) => {
 };
 const codexRows = (data) => data.status.needsList.filter((one) => one.kind === "codex").map((one) => one.id).sort((a, b) => a - b);
 
-test("the first read starts 1 branch listing, 1 search per branch, 1 read per spec and clones only the job without a saved answer; after a change only the listing", { timeout: 120000 }, (t) => {
+test("the first read lists and reads no spec (the To do order is the list's, #965) and clones only the job without a saved answer; a change starts nothing", { timeout: 120000 }, (t) => {
   const where = weight(t, { done: 20, git: true, records: 0, facts: 200 });
   const at = Date.now();
   t.mock.method(Date, "now", () => at); // a loaded PC must not spend the planner's 2 s git budget: the counts are of work, never of time
   const first = counted(() => draw(where));
   assert.deepEqual(codexRows(first.value), [JOBS.changed, JOBS.unsaved], "Needs: the jobs with changes");
-  assert.deepEqual(work(first.starts), { listings: 1, searches: WITH_SPEC.length + 2, reads: WITH_SPEC.length, clones: 1 }, "five spec branches, the plain one and main");
+  assert.deepEqual(work(first.starts), { listings: 0, searches: 0, reads: 0, clones: 1 }, "the board reads no spec branch");
 
   rename(where.store, "Renamed");
   const second = counted(() => draw(where));
-  assert.deepEqual(work(second.starts), { listings: 1, searches: 0, reads: 0, clones: 0 }, "no new commit");
-  assert.deepEqual([second.value.plan.todo, codexRows(second.value)], [first.value.plan.todo, codexRows(first.value)], "To do order and Needs as before");
+  assert.deepEqual(work(second.starts), { listings: 0, searches: 0, reads: 0, clones: 0 }, "nothing new");
+  const todo = (data) => Object.entries(data.views).filter(([, one]) => one.stage === "todo").map(([id, one]) => [id, one.group, one.place]);
+  assert.deepEqual([todo(second.value), codexRows(second.value)], [todo(first.value), codexRows(first.value)], "To do order and Needs as before");
 
   where.git("switch", "-q", branchOf(1));
   put(path.join(where.main, "docs/specs/s1.md"), "# Feature spec: s (#1)\n\n## Touches\n\n- `scripts/other.js`\n");
@@ -100,7 +102,7 @@ test("the first read starts 1 branch listing, 1 search per branch, 1 read per sp
   where.git("switch", "-q", "main");
   rename(where.store, "Renamed again");
   const third = counted(() => draw(where));
-  assert.deepEqual(work(third.starts), { listings: 1, searches: 1, reads: 1, clones: 0 }, "only the new commit is read");
+  assert.deepEqual(work(third.starts), { listings: 0, searches: 0, reads: 0, clones: 0 }, "a commit to a spec is not the board's to read");
 });
 
 test("/api/state is at most 120 KB, and one /api/done answer at most 30 KB", { timeout: 120000 }, async (t) => {
@@ -109,9 +111,9 @@ test("/api/state is at most 120 KB, and one /api/done answer at most 30 KB", { t
   const state = await ask(dashboard, "/api/state");
   assert.equal(state.status, 200);
   assert.ok(Buffer.byteLength(state.body) <= 120 * 1024, `/api/state: ${Math.round(Buffer.byteLength(state.body) / 1024)} KB`);
-  const done = await ask(dashboard, "/api/done?since=0");
+  const done = await ask(dashboard, "/api/done?list=closed&since=0"); // the fixture's finished stories were closed without a merge (#1194)
   assert.equal(done.status, 200);
-  assert.equal(json(done).rows.length, 30);
+  assert.equal(json(done).rows.length, 20);
   assert.ok(Buffer.byteLength(done.body) <= 30 * 1024, `/api/done: ${Math.round(Buffer.byteLength(done.body) / 1024)} KB`);
 });
 
@@ -192,4 +194,52 @@ test("a finished job with no change saves that; one whose changes cannot be read
   assert.deepEqual([none.state, none.changed], ["done", false]);
   const tampered = codexThat(t, "require('node:child_process').execFileSync('git', ['config', 'x.y', 'z']);");
   assert.deepEqual([tampered.state, "changed" in tampered], ["done", false], "the diff is refused: Needs still reads this job");
+});
+
+test("a tick on an unchanged state costs the same with 20 and 200 records: one look per report, no git start", { timeout: 120000 }, (t) => {
+  const where = weight(t, { done: 0, records: 0, facts: 0 });
+  const { readState } = lib("dashboard", "data.js"), { createStateCache } = lib("dashboard", "state-cache.js");
+  for (const name of ["one", "two", "three"]) put(path.join(where.main, ".trickster", "handoffs", `${name}.md`), "# Report\n");
+  let at = Date.now(), built = 0;
+  t.mock.method(Date, "now", () => at); // the clock moves instead of a wait
+  const cache = createStateCache({ root: where.main, now: () => at, build: () => { built += 1; return readState(where.main); } });
+  const tick = () => { at += 5000; return cache.get({ timer: true }); };
+  const costWith = (from, to) => {
+    for (let n = from; n < to; n++) {
+      const folder = ["checks", "codex", "cards", "handoffs"][n % 4];
+      put(path.join(where.store.dir, folder, folder === "checks" ? `${1000 + n}-run.json` : `${n + 1}.json`), JSON.stringify({ id: n + 1, state: "done", at: new Date(at).toISOString(), lanes: [] }));
+    }
+    cache.drop();
+    cache.get();
+    tick(); // the first tick may still fill what is kept
+    built = 0;
+    const stat = fs.statSync, lstat = fs.lstatSync;
+    let stats = 0, reports = 0;
+    fs.statSync = (...args) => { stats += 1; return stat(...args); };
+    fs.lstatSync = (file, ...rest) => { if (/\.md$/.test(String(file))) reports += 1; return lstat(file, ...rest); };
+    let starts;
+    try { starts = counted(tick).starts; } finally { fs.statSync = stat; fs.lstatSync = lstat; }
+    assert.equal(built, 0, "nothing changed: no rebuild");
+    return { stats, reports, starts };
+  };
+  const small = costWith(0, 20), large = costWith(20, 200);
+  assert.deepEqual({ moreStats: large.stats - small.stats, reports: large.reports, git: large.starts }, { moreStats: 0, reports: 3, git: [] });
+});
+
+test("one Plan rebuild reads the story list, the facts and the check records no extra time", { timeout: 120000 }, (t) => {
+  const where = weight(t, { done: 5, records: 3, facts: 200 });
+  const { readState } = lib("dashboard", "data.js"), { planData } = lib("dashboard", "status-band.js");
+  const state = readState(where.main);
+  const read = fs.readFileSync, list = fs.readdirSync;
+  const reads = { stories: 0, facts: 0, checks: 0 };
+  const note = (target) => {
+    const file = String(target);
+    if (/[\\/]stories\.json$/.test(file)) reads.stories += 1;
+    if (/[\\/]facts\.jsonl$/.test(file)) reads.facts += 1;
+    if (/[\\/]checks([\\/][^\\/]+\.json)?$/.test(file)) reads.checks += 1; // a listing of the folder reads the records too
+  };
+  fs.readFileSync = (file, ...rest) => { note(file); return read(file, ...rest); };
+  fs.readdirSync = (folder, ...rest) => { note(folder); return list(folder, ...rest); };
+  try { planData(state); } finally { fs.readFileSync = read; fs.readdirSync = list; }
+  assert.deepEqual(reads, { stories: 0, facts: 0, checks: 0 });
 });

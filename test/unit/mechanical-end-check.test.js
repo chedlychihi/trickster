@@ -33,6 +33,7 @@ test("a mechanical red is a red end check: fix line printed, no lane started, no
   const run = p.check();
   assert.equal(run.status, 1, run.out);
   assert.match(run.out, FIX);
+  assert.match(run.out, /^Check stopped: End check red before any lane: .*stub problem docs/m, "no lane ran: stopped, not red"); // #1246
   assert.deepEqual(lanesRun(p), [], "no lane started");
   assert.ok(!greenAtHead(p), "the hand-back finds no green row");
   fs.rmSync(`${p.wt}/RED-docs`);

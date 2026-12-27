@@ -1,3 +1,4 @@
+// early: checks project helper reach
 // #710 (docs/specs/helper-lanes.md, Test plan "Rule tests in helper-reach"): which lanes reach a changed helper.
 // Interface chosen by these tests: `helperReach(root, lanes, { now })` in scripts/lanes/helper-reach.js (`lanes` as in the
 // config; each lane's tests are read with expandLane, from the tracked tree at `root`) returns `reach(file)`:

@@ -9,5 +9,5 @@ export function keepFold(details) {
   seen.add(details);
   const key = keyOf(details.getAttribute("data-fold"));
   try { const kept = localStorage.getItem(key); if (kept !== null) details.open = kept === "1"; } catch { /* no storage: it starts as drawn */ }
-  details.addEventListener("toggle", () => { try { localStorage.setItem(key, details.open ? "1" : "0"); } catch { /* the choice lasts until the page closes */ } });
+  details.addEventListener("toggle", () => { try { localStorage.setItem(key, (details.hasAttribute("data-opener") ? details.hasAttribute("data-open") : details.open) ? "1" : "0"); } catch { /* the choice lasts until the page closes */ } });
 }

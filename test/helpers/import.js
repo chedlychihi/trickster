@@ -52,7 +52,7 @@ function ok(ran) { require("node:assert/strict").equal(ran.status, 0, ran.stderr
 function openImportedPr(p) {
   // a project without a lane merges nothing (#1193): one lane on the base, approved in this clone
   const lane = { name: "unit", command: "node --version", files: ["**"] };
-  put(path.join(p.main, "trickster.config.json"), { ...read(path.join(p.main, "trickster.config.json")), lanes: [lane] });
+  put(path.join(p.main, "trickster.config.json"), { ...read(path.join(p.main, "trickster.config.json")), lanes: [lane], prGate: { ...read(path.join(p.main, "trickster.config.json")).prGate, profiles: { standard: { review: "none" } } } }); // #1307: about the import, not the review
   p.git("commit", "-qm", "a lane", "trickster.config.json");
   record(trustDir(p.main), lane.command);
   const remote = path.join(p.dir, "remote.git");

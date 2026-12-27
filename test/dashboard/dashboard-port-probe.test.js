@@ -5,7 +5,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { minimalConfig, saveCopy } = require("../helpers/project");
-const { freeBase, hold, recordOf, until, start, run, env, clone: cloneOf, atCleanup } = require("../helpers/dashboard-port");
+const { freeBase, hold, holdFree, recordOf, until, start, run, env, clone: cloneOf, atCleanup } = require("../helpers/dashboard-port");
 
 const clone = (t, extra = {}) => cloneOf(t, minimalConfig({ project: { name: "shop", owner: "alice" }, ...extra }));
 const NO_FREE = /trickster dashboard: no free port in \d+-\d+ \(20 tried\): --port <N> or dashboard\.port in trickster\.config\.json/;
@@ -52,9 +52,8 @@ test("span 1 makes every clone collide: the second probes on to another port and
 });
 
 test("20 taken ports refuse with the exact line and exit 1, starting nothing", { timeout: 90000 }, async (t) => {
-  const base = await freeBase(40);
   const a = clone(t);
-  await hold(t, Array.from({ length: 40 }, (_, at) => base + at));
+  const base = await holdFree(t, 40);
   const done = run(a, [], { base, span: 1 });
   assert.equal(done.status, 1, done.out);
   assert.match(done.out, NO_FREE);
@@ -64,10 +63,10 @@ test("20 taken ports refuse with the exact line and exit 1, starting nothing", {
 test("--port N taken is refused as today and no other port is tried", { timeout: 90000 }, async (t) => {
   const base = await freeBase();
   const a = clone(t);
-  await hold(t, [base + 5]);
-  const done = run(a, ["--port", String(base + 5)], { base });
+  const port = await holdFree(t);
+  const done = run(a, ["--port", String(port)], { base });
   assert.equal(done.status, 1);
-  assert.ok(done.out.includes(`port ${base + 5} is taken by another program`), done.out);
+  assert.ok(done.out.includes(`port ${port} is taken by another program`), done.out);
   assert.equal(recordOf(a), null, "nothing started on another port");
 });
 
@@ -86,10 +85,11 @@ test("a dashboard.port in the config is honoured and never probed: taken, it ref
   const free = start(t, a, [], { base });
   assert.equal(await free.up(), base + 7);
   await free.stop();
-  await hold(t, [base + 7]);
-  const done = run(a, [], { base });
+  const port = await holdFree(t); // chosen and held in one step: the freed base + 7 could be grabbed in between
+  const b = clone(t, { dashboard: { port } });
+  const done = run(b, [], { base });
   assert.equal(done.status, 1);
-  assert.ok(done.out.includes(`port ${base + 7} is taken by another program`) && recordOf(a)?.port !== base + 8, done.out);
+  assert.ok(done.out.includes(`port ${port} is taken by another program`) && recordOf(b) === null, done.out);
 });
 
 test("another clone's dashboard on the derived port is never stopped or adopted, and this clone starts on another port", { timeout: 90000 }, async (t) => {
@@ -115,6 +115,17 @@ test("a foreign program answering /api/ping on a probed port is skipped and neve
   assert.ok(!again.output().includes("already running"), again.output());
   assert.ok(seen.every((one) => one.token === undefined), `a request carried the key: ${JSON.stringify(seen)}`);
   assert.ok(seen.every((one) => one.url.startsWith("/api/ping")), "only GET /api/ping was sent");
+});
+
+test("a held block whose first pick is taken is picked again, and nothing of the failed try stays held", async (t) => {
+  const taken = await holdFree(t);
+  const picks = [taken - 1, await freeBase(3)]; // the first block's second port is held
+  const answer = () => "held by this test";
+  const got = await holdFree(t, 3, { answer, pick: () => picks.shift() ?? 20000 + Math.floor(Math.random() * 20000) });
+  assert.equal(picks.length, 0, "the first pick was taken, so it picked again");
+  assert.notEqual(got, taken - 1);
+  const text = await fetch(`http://127.0.0.1:${taken - 1}/`).then((res) => res.text(), () => "refused");
+  assert.notEqual(text, answer(), "the failed try released its first port");
 });
 
 // Spec value 7 / R4: an orphan of this clone (no pid file) on the legacy port (the base under the knob) is found by ensure.decide through the lookup
@@ -161,8 +172,7 @@ test("--restart that cannot prove the port owner refuses and starts no second da
   const victim = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { windowsHide: true, stdio: "ignore" });
   const victimGone = new Promise((resolve) => victim.on("exit", resolve));
   t.after(async () => { try { victim.kill(); } catch { /* gone */ } await victimGone; });
-  const port = base + 4;
-  await hold(t, [port], { answer: () => ({ app: "trickster-dashboard", pid: victim.pid, main: a.main }) });
+  const port = await holdFree(t, 1, { answer: () => ({ app: "trickster-dashboard", pid: victim.pid, main: a.main }) });
   fs.mkdirSync(path.join(a.main, ".trickster"), { recursive: true });
   const file = path.join(a.main, ".trickster", "dashboard.json");
   fs.writeFileSync(file, JSON.stringify({ pid: victim.pid, port, url: `http://127.0.0.1:${port}/` })); // a pid file naming a live process that vouches

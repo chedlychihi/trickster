@@ -1,17 +1,20 @@
-// The project of the Plan panel tests (docs/specs/dashboard-complete.md, Part B, #974): a goal started two days ago with five stored steps
-// (three merged stories, one building with PR 413, one waiting), a track "Dashboard" of three of them and a track "Tests" of fifteen open
+// The project of the Plan panel tests (docs/specs/dashboard-complete.md, Part B, #974): a line with a goal, its stretch begun two days ago, over
+// five stories (three merged, one building with PR 413, one waiting), a track "Dashboard" of three of them and a track "Tests" of fifteen open
 // stories, the first with a long title and no short. A folder with spaces and non-ASCII letters (fixture of dashboard-live.js).
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const { fixture, patch, add, ago, legacyMove, lib } = require("./new-board-sample");
+const { drawLine } = require("./dashboard-live");
 
 const GOAL = "Safer guards and clearer docs <img src=x onerror=alert(1)>";
 const LONG = "A very long technical name for a story that goes on and on and on past sixty characters";
 const DAY = 86400000;
 
 const change = (where, apply) => assert.equal(where.store.change((list) => ({ status: 200, list: apply(list) }), { placement: { agent: false } }).status, 200); // bulk owner filings while no track is active: no General, which holds 60
-const writePlan = (where, plan) => fs.writeFileSync(path.join(where.dir, "plan.json"), JSON.stringify({ version: 1, tracks: [], needs: [], ...plan }));
+/** The list's tracks and notes; each story of a track names it (#1191) */
+const writePlan = (where, { tracks = [], needs = [] }) => change(where, (list) => ({ ...list, needs, tracks: tracks.map(({ stories, ...one }) => one),
+  items: list.items.map(({ track: _, ...item }) => { const home = tracks.find((one) => one.stories.includes(item.id)); return home ? { ...item, track: home.id } : item; }) }));
 const track = (id, name, stories) => ({ id, name, direction: `Why ${name}`, stories, retiredAt: null });
 
 function planSample(t, { goal = true } = {}) {
@@ -31,12 +34,9 @@ function planSample(t, { goal = true } = {}) {
   many.forEach((id) => patch(where, id, { hold: { reason: "later", at: new Date().toISOString() } }));
   const ids = [...done, building, waiting], texts = ["First step", "Second step", "Third step", "Temp folders", "Shared structures"];
   const startedAt = ago(2 * DAY);
-  if (goal) change(where, (list) => ({ ...list, batch: { name: "Round two", goal: GOAL, ids, at: startedAt } }));
-  const steps = ids.map((story, at) => ({ n: at + 1, text: texts[at], story, pr: null, state: "", done: false }));
-  writePlan(where, {
-    tracks: [track("dashboard", "Dashboard", [done[0], building, waiting]), track("tests", "Tests", many)],
-    ...(goal ? { goal: { batch: "Round two", next: 6, steps } } : {}),
-  });
+  ids.forEach((id) => patch(where, id, { level: "main" })); // main stories: the line's stretch has its own table and steps
+  writePlan(where, { tracks: [track("dashboard", "Dashboard", [done[0], building, waiting]), track("tests", "Tests", many)] });
+  if (goal) drawLine(where.store, ids, { name: "Round two", goal: GOAL, at: startedAt });
   return { where, done, building, waiting, many, texts, startedAt };
 }
 

@@ -13,8 +13,8 @@ const SHA = "a".repeat(40);
 const WORK = [line(1, "agent-started", { role: "builder" }), line(1, "built"), line(1, "merged", { pr: 11, at: MERGED }, MERGED), line(2, "built")];
 /** #1 merged and #2 built, both stuck; #3 only reviewed */
 const stuck = (t, options = {}) => inbox(t, [idea(1), idea(2), idea(3)], { facts: [...WORK, line(3, "agent-started", { role: "card-reviewer" })], ...options });
-/** a stored story with the defaults any write adds */
-const filled = (item) => JSON.parse(JSON.stringify(require("../../scripts/story/stories").normalize({ items: [item] }).items[0]));
+/** a stored story with the defaults any write adds; an idea has no place in the list (#1191) */
+const filled = (item) => { const full = JSON.parse(JSON.stringify(require("../../scripts/story/stories").normalize({ items: [item] }).items[0])); if (full.inbox) delete full.order; return full; };
 const inInbox = (p) => p.saved().items.filter((one) => one.inbox).map((one) => one.id);
 const moves = (p, id) => (p.item(id).log || []).filter((entry) => entry.type === "stage-move").length;
 const repaired = (p) => { assert.deepEqual(inInbox(p), [3]); assert.equal(p.stage(1), "done"); };
@@ -56,7 +56,7 @@ test("a story the owner returns to the Inbox after the repair stays through late
   assert.equal(p.item(2).inbox, true);
 });
 
-test("the repair counts only this clone's facts, bare or lettered, and leaves decided and held stories", T, (t) => {
+test("the repair counts only this clone's facts, bare or lettered, leaves decided stories and closes a merged held one", T, (t) => {
   const declined = idea(4, { inbox: undefined, expiresAt: undefined, doneAt: WORKED, resolution: { kind: "wont-do", reason: "no", by: "you", at: WORKED } });
   const foreign = [{ ref: "b-1", title: "Theirs é", pr: 40, branch: null, mergedAt: MERGED }];
   const p = inbox(t, [idea(1), idea(2), idea(3), declined, idea(5, { hold: { reason: "waiting" } })], {
@@ -67,8 +67,7 @@ test("the repair counts only this clone's facts, bare or lettered, and leaves de
   p.store().reconcile();
   assert.deepEqual([p.item(1).inbox, p.item(2).inbox, p.item(3).inbox], [true, undefined, undefined]);
   assert.deepEqual(p.item(4), filled(before));
-  assert.equal(p.item(5).hold.reason, "waiting");
-  assert.equal(p.item(5).resolution, undefined);
+  assert.deepEqual([p.item(5).hold, p.item(5).resolution?.pr], [undefined, 42]);
   assert.deepEqual(p.saved().foreign, foreign);
 });
 

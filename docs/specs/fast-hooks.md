@@ -84,7 +84,7 @@ Leaving and off: none: no setting; rolling back an update restores the old route
    - A refusal is recorded for the retro and the causes as today, under its own hook's name.
 4. **The full hash stays**: all files of the copy against its record, once per event.
 5. **A hook that throws**, at load, while it runs or in an async error, stops no other hook:
-   - safety hook (`fact-guard`, `shell-gates`, `references-write`; one list in the stub): fails closed as in #824. A commit, push or PR merge is refused, also when only the raw input names it; any other call passes with `the <hook> hook crashed, so this call was not checked`. Another hook's refusal still counts;
+   - safety hook (`fact-guard`, `shell-gates`, `references-write`; one list in the stub): fails closed as in #824. A commit, push or PR merge is refused, also when only the raw input names it; any other call passes with `the <hook> hook crashed, so this call was not checked`. Another hook's refusal still counts. Since #1204 the line names the cause, and a subagent's shell calls and writes are refused too (`docs/specs/crashed-guard.md`);
    - status hook (all others): never blocks, the commit neither; one line says so.
    - The stub keeps the list of safety hooks that answered. A `process.on('exit')` guard reads it: one missing on a commit, push or merge sets exit 2, also after `process.exit(0)` or an uncaught error (tried on node 24).
 6. **An answer that is known arrives in time.** After a refusal, or after a hook took the owner's words, the hooks behind it run in one own process, stopped at the deadline of value 1; then the stub sends what it has. So a slow neighbour loses neither the refusal nor the words' line, and the words are recorded before it starts.

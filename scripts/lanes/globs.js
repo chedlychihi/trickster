@@ -27,6 +27,8 @@ function expandLane(root, lane) {
     const problem = entries.some((one) => one.file === file && one.mode === "120000") ? "link" : pathProblem(root, file, tracked);
     if (problem) throw new Error(`${lane.name}: testGlob ${file}: ${problem}`);
   }
+  // #1269: the number of parts may come from an older main with more files
+  if (lane.part?.n > paths.length) throw new Error(`${lane.part.lane} has ${paths.length} test files, no part ${lane.part.i} of ${lane.part.n}`);
   const head = testParts(lane.command)?.head || lane.command;
   const command = [head, ...paths].join(" ");
   if (!testParts(command)) throw new Error(`${lane.name}: testGlob needs a test runner with --test --test-timeout=N`);

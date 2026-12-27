@@ -4,6 +4,7 @@
 // with "…" (`story show`, the panel's step row), the store never does; `story check` invariant 5 (a text stored cut at
 // 120 with its whole in `details`) is clean on a whole step. The story CLI runs in a temp project (spaces, non-ASCII).
 const test = require("node:test");
+const { commitFor } = require("../helpers/tick");
 const assert = require("node:assert/strict");
 const { storyProject } = require("../helpers/story-mgmt");
 const { sample, patch, serve, openPage, words } = require("../helpers/new-board-sample");
@@ -32,7 +33,7 @@ test("a 2000-code-point step with emoji and accents reads back whole: text compl
 test("a whole step survives tick and untick unchanged, and `story check` reports no invariant 5 break", (t) => {
   const p = setup(t);
   p.ok("step", "add", "1", "task", WHOLE, "--serves", "1");
-  p.ok("tick", "1", "1");
+  p.ok("tick", "1.1", commitFor(p.wt, 1));
   p.ok("untick", "1", "1");
   assert.equal(p.item(1).steps[0].text, WHOLE);
   const run = p.run("check", "--json");
@@ -68,7 +69,7 @@ test("the shortening of a long step never splits an emoji into a lone surrogate"
 
 test("the story window shows a long step whole (#681)", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
-  patch(where, 1, { steps: [{ id: 1, type: "todo", text: WHOLE, done: false }] });
+  patch(where, 1, { steps: [{ id: 1, type: "task", text: WHOLE, done: false }] });
   const page = await openPage(t, await serve(t, where.main), "/story/1");
   await page.until(() => page.$('[data-story-window="1"]'), 6000, "the story");
   assert.ok(words(page.$('[data-story-window="1"]')).includes(WHOLE));

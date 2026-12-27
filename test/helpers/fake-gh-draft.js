@@ -2,6 +2,7 @@
 // The fake gh of test/merge/builder-check-github.test.js (#956): test/helpers/fake-gh.js plus what a draft PR and a
 // failed run need. `pr create --draft` marks the PR a draft (isDraft); `pr edit <n> --title/--body-file` changes it;
 // `run view <id> --log-failed` prints FAKE_GH_FILE.log (GitHub's log of the failed jobs). Every call is logged as ever.
+// FAKE_GH_READY_DOWN: `pr ready` is refused (#1282).
 const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
 const path = require("node:path");
@@ -11,7 +12,10 @@ const file = process.env.FAKE_GH_FILE;
 const option = (name) => { const at = args.indexOf(name); return at < 0 ? undefined : args[at + 1]; };
 const log = () => fs.appendFileSync(`${file}.calls`, `${JSON.stringify(args)}\n`);
 
-if (args[0] === "run" && args[1] === "view" && args.includes("--log-failed")) {
+if (process.env.FAKE_GH_READY_DOWN && args[0] === "pr" && args[1] === "ready") {
+  log();
+  process.stderr.write("fake gh: HTTP 502\n"); process.exitCode = 1;
+} else if (args[0] === "run" && args[1] === "view" && args.includes("--log-failed")) {
   log();
   process.stdout.write(fs.existsSync(`${file}.log`) ? fs.readFileSync(`${file}.log`, "utf8") : "");
 } else if (args[0] === "pr" && args[1] === "edit" && (option("--title") !== undefined || option("--body-file") !== undefined || option("--body") !== undefined)) {

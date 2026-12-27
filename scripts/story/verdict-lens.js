@@ -63,6 +63,7 @@ function ask(store, id, proposals, now) {
   if (!proposals.length) return {};
   const { withItem } = require("./stories");
   const { makeStep, askLine } = require("./steps");
+  const quiet = require("../lib/switches").get(store.root, "autoLook").value === "on"; // #1328 value 8: no wait
   return store.change((list) => withItem(list, String(id), (item) => {
     let next = item;
     for (const { lens, text } of proposals) {
@@ -70,7 +71,7 @@ function ask(store, id, proposals, now) {
       if ((next.steps || []).some((step) => step.type === "question" && step.text === line)) continue;
       const stepId = next.nextStep || Math.max(1, ...(next.steps || []).map((step) => step.id + 1));
       const step = { ...makeStep(stepId, line, { now, type: "question" }), by: "hook" };
-      next = { ...next, steps: [...(next.steps || []), step], nextStep: stepId + 1, needs: [next.needs, `${askLine(stepId)} ${clip(line, 160)}`].filter(Boolean).join("\n"), updatedAt: new Date(now).toISOString() };
+      next = { ...next, steps: [...(next.steps || []), step], nextStep: stepId + 1, needs: quiet ? next.needs : [next.needs, `${askLine(stepId)} ${clip(line, 160)}`].filter(Boolean).join("\n"), updatedAt: new Date(now).toISOString() };
     }
     return { item: next };
   }, { now }), { lockMs: 40000 });

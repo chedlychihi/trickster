@@ -12,7 +12,7 @@ const errors = (agents) => validateConfig({ version: FORMAT, trickster: PIN, wor
 
 // value 1: kind → [model, effort]
 const SHIPPED = Object.fromEntries([
-  ["sonnet", "medium", ["builder", "test-writer", "card-reviewer", "ci-fixer", "pr-shipper", "screens-checker", "module-reviewer"]],
+  ["sonnet", "medium", ["builder", "test-writer", "card-reviewer", "ci-fixer", "pr-shipper", "screens-checker", "module-reviewer", "spec-writer"]],
   ["opus", "medium", ["security-reviewer", "spec-reviewer", "ux-reviewer"]],
   ["sonnet", "low", ["docs-checker", "researcher", "retro"]],
   ["haiku", "low", ["explore-cheap", "prompt-reader", "qa-runner", "tracker"]],
@@ -41,6 +41,10 @@ test("an unknown kind, model or effort is refused with the list; builder.most is
   assert.match(said({ researcher: { model: "gpt" } }), /haiku.*sonnet.*opus.*fable/);
   assert.match(said({ researcher: { effort: "high" } }), /low.*medium/);
   assert.match(said({ builder: { most: 3 } }), /builders/);
+});
+
+test("three spec writers run at once", { timeout: 120000 }, () => {
+  assert.equal(require(path.join(ROOT, "scripts", "hooks", "agent-slots")).SEVERAL["spec-writer"], 3);
 });
 
 test("a profile with no builder gets no idle slot, also when Away", { timeout: 120000 }, () => {

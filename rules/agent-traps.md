@@ -24,6 +24,7 @@ project keeps its own traps in an override of this rule (`trickster doctor` list
   link them (skill `worktree`).
 - `gh` (blocked): the PR hook wants the template's headings filled and `MSYS_NO_PATHCONV=1` before gh when a title
   starts with `/` (skill `pr-format`).
+- `glued change` (refused): read settings with `trickster show` (it never asks); run a change as its own command.
 - `paths` (wrong): comparing paths as strings fails on an 8.3 short temp folder: compare `fs.realpathSync.native`.
 - `permission` (blocked): the permission system denied it: use the dedicated tool (Read, Grep, Edit) or a plainer
   command.
@@ -38,7 +39,7 @@ project keeps its own traps in an override of this rule (`trickster doctor` list
   owner's screen: never start a browser yourself; use `trickster shot <url> <out.png> [--width N] [--height N]`
   (headless, full page unless --height, temp profile removed, stopped by pid). No Chrome or Edge: report "screens not checked".
 - `shared machine` (timeouts): a full `npm test` while other agents test gives spawn timeouts that pass alone: run only
-  the files you changed; the full suite runs once, in the ship check. Name a load-only failure as such; never edit
+  the files you changed; the full suite runs once, in the ship check (where GitHub checks, a hook refuses a whole run here). Name a load-only failure as such; never edit
   the test or re-run it to green.
 - `new test file` (missing lane): a new test file goes into its area lane's `files` and `command` in the same commit,
   or no split lane runs it and the merge gate's audit stops it.
@@ -50,3 +51,10 @@ project keeps its own traps in an override of this rule (`trickster doctor` list
   the failing one; a reviewer's "same gap elsewhere" is must-fix in that PR, never later.
 - `merge from a branch`: a PR merged with a branch's own `bin/trickster.js` was judged by gate code older than the
   base's: run `trickster merge` with the pinned CLI (`.trickster/pkg/<version>/bin/trickster.js` of the main checkout).
+- `slash argument` (mangled): Git Bash turns an argument starting with "/" into a Windows path, also in
+  `git show origin/<base>:path`: put `MSYS_NO_PATHCONV=1` before the command, or use PowerShell.
+- `CRLF` (no match): a `\n\n` match fails on a CRLF file: normalise first, or use the Edit tool.
+- `$var:` (PowerShell): `"$var:"` in a string is a drive reference; write `"${var}:"`.
+- `backslash` (`node -e`): in Bash, backslashes inside single quotes reach JS: use forward slashes in paths.
+- `npm` (blocked): PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`.
+- `junction` (data loss): a recursive delete of a folder junction empties the real folder: unlink it (skill `worktree`).

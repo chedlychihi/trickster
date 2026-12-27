@@ -127,7 +127,7 @@ test("problemOf: configured fact kinds are accepted, core kinds unchanged", () =
 test("a stage extension ending with a fact extension: recording that fact ends the stage", (t) => {
   const p = setup(t);
   p.ok("add", "Ship the page", "--kind", "screens");
-  p.ok("done", "1");
+  p.ok("end", "1", "answered", "--why", "built é");
   const store = lib("story", "store.js").openStore(p.main);
   const { loadRegistry, waitingIn } = lib("dashboard", "registry.js");
   const { stages, problems } = loadRegistry(p.main, store.config);

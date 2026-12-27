@@ -124,8 +124,9 @@ test("a guarded git word in a lost worktree is refused by the hook itself, which
 test("a command without a guarded git word looks at no file of the project and starts no program, in a lost worktree too", { timeout: 120000 }, (t) => {
   const p = copy(t), folder = lostWithWork(p);
   assert.ok(hookRun(p, "git commit -m x", folder).reads.length > 0, "the probe works: a guarded word does look");
+  assert.equal(hookRun(p, "npm test", folder).run.status, 0, "a whole run passes without GitHub checks (#1208 value 7 reads to know it)");
   const seen = [];
-  for (const command of ["ls -la", "git status", "git log --oneline -3", "git diff", "npm test", "echo commit"]) {
+  for (const command of ["ls -la", "git status", "git log --oneline -3", "git diff", "npm run lint", "echo commit"]) {
     const one = hookRun(p, command, folder);
     seen.push({ command, status: one.run.status, reads: one.reads, starts: one.starts });
   }

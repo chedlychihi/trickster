@@ -1,0 +1,142 @@
+<!-- template: spec -->
+# Story window and Checks page: data, rules, limits (#1186)
+
+Belongs to `story-window-checks.md` (agreement, values, build). "Record" is the board's one record a story, `viewsOf` of `board-cards.md` (#965).
+
+## Spec values
+
+None here: `story-window-checks.md`.
+
+## Threat model
+
+| Can go wrong | Held by |
+|---|---|
+| "Nothing to do" while you are waited for; "passed" without a check | the record and `needsList`, never a second rule in the window |
+| Red shown as grey or green | results count per part, "A part" |
+| Old GitHub data shown as now | `readAt` and "GitHub not read"; "All green" needs a read |
+| A page that waits for GitHub | a request reads the file only |
+| Text run as markup (details, reports, GitHub's names and lines) | page nodes, never an HTML string; links only `https:`, GitHub addresses only `https://github.com/` |
+| A read outside its folder | spec: the name must be `docs/specs/<name>.md`, the branch comes from the story, never from the request; other reports: today's check of the listed files |
+| A branch or file name read as an option | git and `gh` get argument arrays and full refs (`refs/heads/…`) |
+| A huge file or answer | every read stops at 200 KB and says that it was cut |
+
+## Where each value comes from
+
+| Shown | Source |
+|---|---|
+| Stage, track, place, risk, agents, check, `merging` | record |
+| Named stages | `columns` of `/api/state` without Ideas, To do, Done |
+| Order of what waits | `needsList` (`scripts/dashboard/needs.js`), then record `merging` and `check`, then the hold |
+| Proposals | `openProposals` (`scripts/story/needs-you.js`), text and `at` |
+| Hold | `hold.reason`, `hold.at`; it ends when a story or pull request is merged (`after`), on a day (`hold.until`), or when you say so (`hold.ask`: "asks you again on 29-12") |
+| How it ended | `resolution`: done, answered, put into (`to`), dropped (`reason`) |
+| From other stories | stories with `resolution.kind` "put into" and `to` this one, their text from the store, archived too; also the "Merged from #n: …" blocks an older version wrote into `details`, which then leave the details |
+| Checklist | `steps` of type task; `done`, `doneBy`, `commit`, `from`, `movedTo`; count: record `steps`; "the merge waits for n": record `open` (only in Merge, none for a pull request of only specs) |
+| Agent on a line | the job card's title ("parts B and D"), as `trickster story show` reads it |
+| Last check | record `check`; ended story: the newest kept try of its branch |
+| Codex change | `scripts/dashboard/story-codex.js`; "Full change" is `/codex/<id>/changes` |
+| Note | `note` |
+| History | `log`, the listed facts, agent runs. Main points: types decision and stage-move, a report with a verdict, hold and resume. A decision is yours, "You decided", unless its `source` or `by` begins with `orchestrator`: then "Decided" |
+| Documents | `allDocuments` (`scripts/dashboard/documents.js`), the hand-off folder. State: spec from its fact `spec-agreed`, review from that role's newest `verdict`, hand-off its first sentence; else none |
+
+## On a sheet, but no data gives it
+
+Left out, never guessed.
+
+| Sheet | Drawn | Built |
+|---|---|---|
+| top | a clock time for a hold | the day: a hold keeps only its day |
+| lists | who ticked an old line | nothing; only a commit or "by you" is said |
+| documents | a report's "from what", links on red parts | when it was made; `#<id>` and `https:` links only. The report itself: #844 |
+| story | who wrote the note | the note and its time |
+| story | "Full change on GitHub" | the page of the change on this PC |
+| checks | `trickster approve` with one piece of a split lane | the lane's own name, the only one the command takes |
+
+## What opens and what closes
+
+| Thing | Opened by | Closed by | Who notices when it stays open |
+|---|---|---|---|
+| Question, look, blocker, round cap | an agent or a tool | your answer | Needs you on the board, in the same words |
+| Proposal | an agent's log entry | an answer in the chat (`answer <n>`) | Needs you; "waits n days" here |
+| Merge waits for you | an open pull request in Merge: its check is not red, no line is open | `trickster merge`, a red check, a line open again | Needs you |
+| Checklist line | the spec or "Add" | a commit, your tick, moved, dropped | at the merge the card and the window say "n lines still open"; the merge refuses and names them |
+| Merge queued | the queue or lock file | the merge, or the lock's program is gone | the record: a dead lock does not count |
+| Hold | `trickster story hold` | `after`, `until`, or your yes | with `ask` the workflow asks again; without an end the block says so |
+| Red check | a red part | a newer try of the same part, from the same place and system | Now, until then |
+| Red of this PC in Now | a red run at the branch's head | that newer try, or a newer commit: it moves to Earlier, marked "older commit", never as passed | Now, until then |
+| GitHub not read | a failed read | the next good read, tried each 60 s | the note with its time, on Checks |
+| Hole in the kept runs | more than 500 runs since the last read | it gets older than the kept runs | the note "from <time> to <time>" |
+| Running try | the start of a check | its end; after 12 hours "lost" (this PC); GitHub's own state | a lost one shows as no result |
+
+## Contract
+
+| New or changed | Shape |
+|---|---|
+| `GET /api/checks?from=<n>` | read, no key: `now`, `groups` (4), `often`, `main` (as Done's), `github: { readAt, failed, holes: [{ from, to }] }` or none |
+| `GET /api/state?checks=all` | goes; the board's `checks` stay |
+| `GET /api/state/story/<id>` | adds `view` (the board's record; an ended story has none in `views`, it is made on this read), `proposals`, `others`, `documents`; `facts` no longer cut at 50; `runs[].line` |
+| `GET /api/reports/spec/<name>?text&story=<id>` | reads the branch of that story too; only `docs/specs/<name>.md`. `known`: the story numbers in the text that exist. Without `?text`: goes |
+| `check` of the board's record | gains `run`, the id `/checks?run=` takes |
+| `/checks?run=` | takes a PC check id or `gh-<run id>`; opens the row that holds it, reading older groups when needed |
+| agent row of `<state>/runs.jsonl` | gains `line` |
+
+## Rules of the Checks page
+
+A run of GitHub (value 10):
+
+- A round is two lists: the newest 50 of main, as #1194 reads them, and the newest 100 of all branches (of 100 only 20 were main's). Running ones are shown, not kept. For a finished run whose id and attempt are not held, one read of its jobs, at most 20 runs a round, newest first.
+- When the oldest run read of all branches is newer than the newest kept one, 500 are read once. Still none in common: the time between is a hole, kept and said until it is older than the kept runs.
+- Failing lines: one log read a red job, at most 5 a round, kept by job id and shared with `prChecks` (#965): a job is never read twice. Until then: "Open on GitHub".
+- "GitHub not read": the last read failed, or no good one in the last 2 minutes. A read stops after 10 seconds.
+- Kept are the newest 500 runs and always the newest 50 of main, none older than `state.retentionDays` (30). A broken file or another repository: starts empty.
+- The file holds the repository, `readAt`, and per run: id, attempt, event, branch, pull request, commit, workflow, result, times, address, parts (name, system, result, seconds); per red part the first failing test with its lines, at most 20 lines of 200 characters.
+- Result: success is passed; failure, timed out and startup failure are red; anything else is stopped. Red wins over stopped.
+- No run and no part is left out. A part that `kindOf` (`scripts/lib/config-ci.js`) calls non-required is shown and counts, with "not required for a merge".
+- Skipped jobs are no parts. `plan` and the closing `check (…)` job are none when lane jobs really ran; otherwise each job is a part.
+- A red run is never green: when no part is red, its red job is shown as the red part.
+- A run whose jobs cannot be read is not kept; the next round tries again. The first read makes no hole.
+- A new `readAt` alone does not build the state again: the file is in no signature of `state-cache.js`.
+
+A part (value 13):
+
+- A try is one check record of this PC, or all GitHub runs of one commit. Skipped, reused, cached, stopped, lost or not run is no newer result.
+- `lane <name> (<system>)` on GitHub is part `<name>`; the system is kept. Only a run on the same system clears it.
+- A run on this PC clears only this PC's parts, and GitHub only its own: a part red on GitHub stays red until GitHub runs it again. The row says where it is red.
+- A piece of a split lane (`unit.3of4`) is a part. When the split has changed, it is cleared once all pieces of the newer split passed; the lane unsplit counts the same.
+- `lane _all`: the whole run in one job. Passed, it clears every part of its system.
+- Main's runs check everything: a newer green one clears a part of its system that no longer exists.
+
+A row (values 12, 13):
+
+- The header, "n of m passed since <day>", sums all groups read.
+- The group line counts its rows: stories, then branches without a story. Main is no row of a night; its line in Now says since when it is red.
+- Main is `branches.base` in a run that is no pull request run. A pull request's run is listed under its pull request, found by commit, then by branch: a fork's branch may be called main too.
+- Red now takes only the choice of branches from `redChecks` (`scripts/dashboard/needs.js`: main, or the branch of an open story) and adds branches with an open pull request. Not its rule for "fixed"; an agent at work hides nothing here.
+- A red run of this PC stands in Now only while its commit is the branch's head (`branch-heads.js`, as "Check a story" in `board-cards.md`); for main: main's head. Head not known: it stays in Now.
+- Until part F, main's GitHub state is `main` of #1194's reader; "All green" needs its answer. No github.com origin: this PC alone decides.
+- Now and Failed look only at the story's newest row.
+
+## Limits
+
+- Checklist: the list's own order while nothing is folded; once lines fold, open first. Up to 6 open lines, then "n more open"; up to 3 done lines stay, more fold into "n done"; a line just ticked stays until the window closes.
+- History: 8 entries a day, then "n more on this day".
+- Codex change: 5 files, then "n more files".
+
+## Test plan
+
+`story-window-checks-tests.md`.
+
+## Status
+
+In `story-window-checks.md`.
+
+## Reasons
+
+A part's reason in words (value 15): `unapproved` "waits for your yes" with `trickster approve <part>`; `timeout` "Ran out of time after n min" with the rerun command and Full log; `reused green of <sha>` "This code passed before"; none "failed and kept no reason"; any other as it is written.
+
+## Outside the dashboard
+
+| File | Change | Why there |
+|---|---|---|
+| `scripts/lib/agent-runs.js` | `appendAgentRun` also saves `line`; its caller hands the text over already | the report's words are gone when the page asks |
+| `scripts/story/print.js` | the line that reads a job card's parts is exported | one rule for "who works on this line" |

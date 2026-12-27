@@ -36,10 +36,10 @@ test("clean: the accepted line is printed once, names the PR files and the base 
   assert.equal(call[call.indexOf("--match-head-commit") + 1], p.sha, "no merge-in: the PR's own head merges");
 });
 
-test("clean: an overlapping path (a clean merge) is refused with today's text, nothing merges", { timeout: 240000 }, (t) => {
+test("clean: an overlapping path (a clean merge) is refused, the line says why, nothing merges", { timeout: 240000 }, (t) => {
   const p = hosted(t, { ...clean, ...shared });
   p.onBase("A/shared.txt", lines("line").replace("line 20\n", "line 20 by main\n"));
-  refused(p, p.merge(), BEHIND);
+  refused(p, p.merge(), /behind main: merge it in, CI runs again \(main also changes A\/shared\.txt\)/); // smoother-work.md value 9
 });
 
 // #756 value 4 (a spec miss of its Touches): off, a clean behind PR is no longer refused: the merge brings main in itself

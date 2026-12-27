@@ -103,17 +103,25 @@ test("--unattended answers no other question step", { timeout: 120000 }, (t) => 
   refused(p, unattended(p, "more", other), other);
 });
 
-test("--unattended is refused over an open security-reviewer CHANGES", { timeout: 120000 }, (t) => {
+// #1289 part C: a night run may give one more round over a security finding; Away may not
+test("over an open security-reviewer CHANGES --unattended allows more in a night run only, never accept or split, once", { timeout: 120000 }, (t) => {
   const p = asking(t);
   night(p);
-  for (const word of ["more", "accept", "split"]) refused(p, unattended(p, word));
+  away(p);
+  refused(p, unattended(p, "more")); // Away, the night run still on
+  p.git("config", "--local", "--unset", "trickster.mode");
+  p.git("config", "--local", "--unset", "trickster.awayUntil");
+  for (const word of ["accept", "split"]) refused(p, unattended(p, word));
+  byOrchestrator(p, unattended(p, "more"), "more");
+  assert.equal(p.factsOf("approved").length, 0, "no approval is written");
 });
 
-test("--unattended is refused over an open CHANGES of a security lens", { timeout: 120000 }, (t) => {
+test("in a night run --unattended allows more over an open CHANGES of a security lens", { timeout: 120000 }, (t) => {
   const p = capped(t);
   p.verdict("security-reviewer", "CHANGES", { lens: "permissions", findings: ["src/p.js:1 too open"] });
   night(p);
-  refused(p, unattended(p, "more"));
+  for (const word of ["accept", "split"]) refused(p, unattended(p, word));
+  byOrchestrator(p, unattended(p, "more"), "more");
 });
 
 test("with an open ux-reviewer CHANGES --unattended refuses accept and split and allows more", { timeout: 120000 }, (t) => {

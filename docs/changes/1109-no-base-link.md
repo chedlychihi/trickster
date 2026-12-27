@@ -1,0 +1,1 @@
+- A story is never linked to a protected branch (main, the base, the config's list): a typed `--branch main` is refused with the reason, a fact keeps the rest and links nothing (#1109).

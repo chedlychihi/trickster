@@ -5,17 +5,17 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { simplify, story, main } = require("../helpers/simplify");
+const { simplify, story } = require("../helpers/simplify");
 const { viaCommand } = require("../helpers/verdict-command");
 const { ROOT, gitIn } = require("../helpers/project");
 
 const T = { timeout: 180000 };
 const HOOK = path.join(ROOT, "scripts", "hooks", "agents-status.js");
-const chore = (id, fields) => story(id, { kind: "chore", parent: 1, ...fields });
+const chore = (id, fields) => story(id, { kind: "chore", ...fields });
 
-/** two stories in flight under main #1, each branch one rule line; start() is a builder's start on story #4 */
+/** two stories in flight, the cap full with them, each branch one rule line; start() is a builder's start on story #4 */
 function full(t) {
-  const p = simplify(t);
+  const p = simplify(t, { stories: { caps: { inFlight: 2 } }, work: { profiles: { night: { stories: 2 } } } });
   const branches = {};
   for (const name of ["feature/a", "feature/b"]) {
     p.git("checkout", "-q", "-b", name, "main");
@@ -25,13 +25,13 @@ function full(t) {
     branches[name] = { head: gitIn(p.main, "rev-parse", "HEAD").trim(), ahead: 1 };
     p.git("checkout", "-q", "main");
   }
-  p.seed([main(1), chore(2, { link: { pr: null, branch: "feature/a" } }), chore(3, { link: { pr: null, branch: "feature/b" } }), chore(4, { link: null })]);
+  p.seed([chore(2, { link: { pr: null, branch: "feature/a" } }), chore(3, { link: { pr: null, branch: "feature/b" } }), chore(4, { link: null })]);
   p.view({ branches });
   p.start = () => {
     const input = viaCommand(p, { hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "trickster:builder", prompt: "Job card on story #4, branch feature/x. Read it with: trickster story card show 4" } });
     return spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ cwd: p.main, ...input }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, ...p.env, CLAUDE_PROJECT_DIR: p.main } });
   };
-  p.held = () => { const done = p.start(); assert.equal(done.status, 2, done.stdout + done.stderr); assert.match(done.stderr, /inFlightPerMain/); };
+  p.held = () => { const done = p.start(); assert.equal(done.status, 2, done.stdout + done.stderr); assert.match(done.stderr, /2\/2 in flight \(#2, #3/); };
   return p;
 }
 

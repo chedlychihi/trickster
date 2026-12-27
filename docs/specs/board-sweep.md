@@ -1,5 +1,6 @@
 <!-- template: spec -->
 # Feature spec: the board sweep (story #283; owner Q&A 28-11, 4 rounds incl. the spec review's)
+Replaced in part by `docs/specs/story-three-things.md` (#1192): no main stories, parts, triage or sweep.
 
 Feature: one pass over the whole story list that proposes, in one question round, every triage exit, every home for
   buried work, the quick wins and the path. It wraps the planner (`docs/specs/planner.md`, #87) and takes over the

@@ -1,14 +1,13 @@
-// The code map's three questions (story #314): `parts`, `uses`, `touches`, each read fresh from the files.
-// ask(root, ["parts"|"uses"|"touches", ...args], { now, budgetMs }) -> { lines, data }. The text formats are in test/unit/code-map-journey.test.js.
+// The code map's questions (story #314): `parts`, `uses`, `touches`, `unused` (unused.js), each read fresh from the files.
+// ask(root, ["parts"|"uses"|"touches"|"unused", ...args], { now, budgetMs }) -> { lines, data }. The text formats are in test/unit/code-map-journey.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { readProject } = require("./read");
+const { readProject, isTest } = require("./read");
 
-const QUESTIONS = ["parts", "uses", "touches"];
+const QUESTIONS = ["parts", "uses", "touches", "unused"];
 const PLAIN = /^[a-z][a-z0-9]*$/;
 const MAX_LINES = 400, MIN_USERS = 3, MIN_NAME = 3, NOTE_FILES = 10;
-const isTest = (file) => /(^|\/)tests?\//.test(file) || /(^|\/)(?:[^/]*\.test\.[^/]*|[^/]*_test\.[^/]*|test_[^/]*)$/.test(file);
 const number = (n) => n.toLocaleString("en-US");
 const slashes = (text) => String(text).replace(/\\/g, "/").replace(/^\.\//, "");
 const cap = (list, more = NOTE_FILES) => list.slice(0, more).join(", ") + (list.length > more ? ` and ${list.length - more} more` : "");
@@ -185,11 +184,11 @@ function storiesOn(root, files, extra) {
   try {
     const Overlap = require("../story/overlap");
     const store = require("../story/store").openStore(root);
-    const declared = Overlap.scan(store, 0, files, { exact: true, declaredOnly: true }).hits;
-    const all = Overlap.scan(store, 0, files, { exact: true }).hits;
+    const declared = Overlap.scan(store, 0, files, { exact: true, declaredOnly: true });
+    const all = Overlap.scan(store, 0, files, { exact: true });
     const found = Object.create(null), seen = new Set(); // a file may be called "constructor"
-    for (const [how, hits] of [["declares", declared], ["changes", all]]) {
-      for (const hit of hits) {
+    for (const [how, foundScan] of [["declares", declared], ["changes", all]]) {
+      for (const hit of [...foundScan.hits, ...foundScan.drafts]) {
         const key = `${hit.other}|${hit.file}`;
         if (seen.has(key)) continue;
         seen.add(key);
@@ -215,7 +214,8 @@ function touches(map, args, extra) {
 function ask(root, argv, options = {}) {
   const [question, ...args] = argv;
   if (!question) throw new Error(`usage: trickster map ${QUESTIONS.join("|")} [<folder, file or name>] [--json]`);
-  if (!QUESTIONS.includes(question)) throw new Error(`unknown question "${question}": ask parts, uses or touches`);
+  if (!QUESTIONS.includes(question)) throw new Error(`unknown question "${question}": ask parts, uses, touches or unused`);
+  if (question === "unused") return require("./unused").unused(root, options);
   const map = readProject(root, options), extra = [];
   const answer = { parts, uses, touches }[question](map, args, extra);
   const docs = answer.files ? docsNaming(map, answer.files) : 0;

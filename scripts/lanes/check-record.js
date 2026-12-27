@@ -6,6 +6,7 @@ const { writeJson, readJson } = require("../lib/artifacts");
 const { openStore } = require("../story/store");
 const { git } = require("../ship/context");
 const { scrub } = require("../checks/secrets");
+const { heartbeat } = require("./heartbeat");
 function checkRecord(ctx, plan) {
   const id = `${Date.now()}-${randomUUID()}`, file = path.join(ctx.state, "checks", `${id}.json`), request = path.join(ctx.state, "checks", `${id}.stop`);
   const sha = git(ctx.root, "rev-parse", "HEAD"), branch = ctx.branch || sha.slice(0, 7);
@@ -30,13 +31,14 @@ function checkRecord(ctx, plan) {
     controller.abort();
   };
   write();
-  const timer = setInterval(poll, 500);
+  const beat = heartbeat(ctx.state); // #1274: ends with this timer, also after a crash
+  const timer = setInterval(() => { poll(); beat.tick(); }, 500);
   const logFile = (index) => path.join(ctx.state, "checks", `${id}.${index}.log`); // the part's live log (log-writer.js)
   return { record, signal: controller.signal, poll, logFile,
-    start(index, batch) { record.lanes[index] = { ...record.lanes[index], status: "running", startedAt: new Date().toISOString(), ...(batch === undefined ? {} : { batch }) }; write(); },
+    start(index, batch) { beat.start(index, record.lanes[index].name); record.lanes[index] = { ...record.lanes[index], status: "running", startedAt: new Date().toISOString(), ...(batch === undefined ? {} : { batch }) }; write(); },
     // the lane's live tail (its last lines) while it runs; the worker throttles it to once a second
-    tail(index, lines) { if (record.lanes[index]?.status !== "running") return; record.lanes[index] = { ...record.lanes[index], tail: lines.map(String) }; write(); },
-    end(index, result) { record.lanes[index] = { ...record.lanes[index], ...result }; write(); },
+    tail(index, lines) { if (record.lanes[index]?.status !== "running") return; beat.tail(index, lines); record.lanes[index] = { ...record.lanes[index], tail: lines.map(String) }; write(); },
+    end(index, result) { beat.end(index); record.lanes[index] = { ...record.lanes[index], ...result }; write(); },
     close() {
       clearInterval(timer);
       if (controller.signal.aborted) {

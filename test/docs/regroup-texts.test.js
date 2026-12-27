@@ -34,10 +34,10 @@ test("the skill names its three triggers, once per area, every open story read i
   assert.match(text, /subagent never/i);
 });
 
-test("the skill's proposal is one table with at most 7 parts and one question; nothing moves before the yes", { timeout: 120000 }, () => {
+test("the skill's proposal is one table with at most 7 stories and one question; nothing moves before the yes", { timeout: 120000 }, () => {
   const text = flat(read(...SKILL));
   assert.match(text, /one table/i);
-  assert.match(text, /at most 7 parts/i);
+  assert.match(text, /at most 7 stories/i);
   assert.match(text, /already solved|solved/i);
   assert.match(text, /yes, or what should change/i);
   assert.match(text, /nothing (is )?moved? before the yes/i);
@@ -46,10 +46,10 @@ test("the skill's proposal is one table with at most 7 parts and one question; n
   assert.match(text, /renamed, never copied|never copied/i);
 });
 
-test("after the yes the order is: main story and parts, the owner's words, open steps, the old stories closed, a last look; a story in progress is never closed", { timeout: 120000 }, () => {
+test("after the yes the order is: the stories, the owner's words, open steps, the old stories closed, a last look; a story in progress is never closed", { timeout: 120000 }, () => {
   const text = read(...SKILL);
   let at = 0;
-  for (const marker of ["story add", "accept", "--main", "decision", "moved --to", "dropped", "last look"]) {
+  for (const marker of ["story add", "accept", "decision", "step move", "dropped", "last look"]) {
     const found = text.indexOf(marker, at);
     assert.ok(found >= 0, `${marker} comes in the order`);
     at = found + marker.length;
@@ -58,7 +58,6 @@ test("after the yes the order is: main story and parts, the owner's words, open 
   assert.match(flat(text), /200 characters/i);
 });
 
-test("skills/orchestrate/list.md and the skills list name the skill", { timeout: 120000 }, () => {
+test("skills/orchestrate/list.md names the skill", { timeout: 120000 }, () => {
   assert.match(read("skills", "orchestrate", "list.md"), /regroup/);
-  assert.match(read("skills", "skills", "SKILL.md"), /regroup/);
 });

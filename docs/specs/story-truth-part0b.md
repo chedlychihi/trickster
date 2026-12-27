@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Story truth, part 0b: ask verbs and the plain-form guard (story #689)
+# Story truth, part 0b: ask verbs and the plain-form guard
 
 Replaced by `story-agent-guard.md` (#1113): no ask rules; a subagent is blocked instead.
 

@@ -5,17 +5,15 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
-const { simplify, story, main, AT, ROOT, CLI } = require("../helpers/simplify");
+const { simplify, story, CLI } = require("../helpers/simplify");
 const { smallCard } = require("../helpers/card");
-
-const DONE = { kind: "done", by: "you", at: AT };
 
 // ---------- Spec value 11: a reopened story takes its own work
 
-/** story #5 made main with `items` under it; save() saves a job card on #5 */
-function parent(t, fields, items) {
+/** story #5 with `fields`; save() saves a job card on #5 */
+function reopened(t, fields) {
   const p = simplify(t);
-  p.seed([main(5, { kind: "chore", ...fields }), ...items.map(([id, more]) => story(id, { parent: 5, kind: "chore", ...more }))]);
+  p.seed([story(5, { kind: "chore", ...fields })]);
   p.view({ prs: { 7: { state: "MERGED", branch: "feature/old" } } });
   p.save = () => {
     const card = path.join(p.dir, "card é.md");
@@ -25,25 +23,10 @@ function parent(t, fields, items) {
   return p;
 }
 
-test("reopened: a reopened story whose old PR is merged takes its card while a sub-story is open", { timeout: 180000 }, (t) => {
-  const p = parent(t, { link: { pr: 7, branch: "feature/old" }, reopenedPr: 7, reopened: 1 }, [[6, {}]]);
+test("reopened: a reopened story whose old PR is merged takes its card", { timeout: 180000 }, (t) => {
+  const p = reopened(t, { link: { pr: 7, branch: "feature/old" }, reopenedPr: 7, reopened: 1 });
   const saved = p.save();
   assert.equal(saved.status, 0, `${saved.stdout}${saved.stderr}`);
-});
-
-test("reopened: a plain main story with an open sub-story still takes no card", { timeout: 180000 }, (t) => {
-  const p = parent(t, {}, [[6, {}]]);
-  const saved = p.save();
-  assert.equal(saved.status, 1, saved.stdout);
-  assert.match(saved.stderr, /main story[^\n]*#6\b/);
-});
-
-test("reopened: the main-story refusal names only sub-stories that are neither done nor in the Inbox", { timeout: 180000 }, (t) => {
-  const p = parent(t, {}, [[6, {}], [7, { resolution: DONE, doneAt: AT }], [8, { inbox: true }]]);
-  const saved = p.save();
-  assert.equal(saved.status, 1, saved.stdout);
-  assert.match(saved.stderr, /#6\b/);
-  assert.doesNotMatch(saved.stderr, /#[78]\b/);
 });
 
 // ---------- Spec value 12: a damaged list is restored
@@ -106,7 +89,7 @@ function start(t, p, preload) {
 test("damaged list: a list of zeros is restored from a copy, with the stories added after it and not a deleted one", { timeout: 180000 }, (t) => {
   const p = listed(t);
   p.ok("add", "Gone é");
-  p.ok("delete", String(p.id("Gone é")));
+  require("../../scripts/story/store").openStore(p.main).change((list) => require("../../scripts/story/stories").removeStory(list, String(p.id("Gone é"))));
   zero(p);
   const done = p.run("restore", p.copy);
   assert.equal(done.status, 0, `${done.stdout}${done.stderr}`);

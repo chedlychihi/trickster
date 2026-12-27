@@ -185,10 +185,10 @@ test("agents-status: a reviewer needs no fact; bad input and a reviewer's prompt
 
 // ---------- #707: which roles the hook gates (docs/specs/brief-names-story.md)
 
-test("gatedRoles: the reviewers of reviewersOf plus spec-reviewer, test-writer, builder and codex; a non-string entry dropped", () => {
+test("gatedRoles: the reviewers of reviewersOf plus spec-reviewer, test-writer, builder and codex; a `report` agent is none", () => {
   const { gatedRoles, reviewersOf } = lib("hooks", "agent-gates.js");
-  const config = { review: { reviewers: ["perf-reviewer", 7, null, { a: 1 }] } };
-  const all = ["card-reviewer", "security-reviewer", "ux-reviewer", "perf-reviewer", "spec-reviewer", "test-writer", "builder", "codex"];
+  const config = { extensions: [{ kind: "agent", name: "perf-reviewer", result: "stop" }, { kind: "agent", name: "notes-writer" }] };
+  const all = ["card-reviewer", "security-reviewer", "ux-reviewer", "perf-reviewer", "spec-writer", "spec-reviewer", "test-writer", "builder", "codex"];
   assert.deepEqual(gatedRoles(config).slice().sort(), all.slice().sort());
   assert.deepEqual(gatedRoles({}).slice().sort(), all.filter((role) => role !== "perf-reviewer").sort());
   for (const role of reviewersOf(config)) assert.ok(gatedRoles(config).includes(role), role);

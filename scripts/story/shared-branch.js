@@ -8,6 +8,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { sharedBranch } = require("./links");
 const { branchName, refOf } = require("./clone");
+const { unseen } = require("../lib/commit-words");
 
 /** One git call (argument array); throws the first line of its error */
 function git(root, args, { env, input } = {}) {
@@ -26,18 +27,22 @@ function moveOwn(store, item) {
   if (!from || !cut) throw new Error(`the shared branch ${shared} or the base ${base} is not readable here`);
   const own = branchName(item, store.clone(), store.config.branches.prefixes, store.kinds);
   if (!exists(root, own)) {
-    const files = new Set();
+    const files = new Set(), seen = new Set();
     for (const line of git(root, ["grep", "-n", "-z", "-E", "^# ", from, "--", "docs/specs/"]).split("\n")) {
       const [name, , text] = line.split("\0");
       const file = name?.startsWith(`${from}:`) ? name.slice(from.length + 1) : null;
-      if (file && /^docs\/specs\/[^/]+\.md$/.test(file) && new RegExp(`#${item.id}(?!\\d)`).test(text || "") && !files.has(file)) files.add(file);
+      if (!file || !/^docs\/specs\/[^/]+\.md$/.test(file) || seen.has(file)) continue;
+      seen.add(file);
+      if (require("./specs").ownersOf(text).includes(item.id)) files.add(file);
     }
     if (!files.size) throw new Error(`${shared} holds no spec headed with #${item.id}`);
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-own-branch-")), env = { GIT_INDEX_FILE: path.join(dir, "index") };
     try {
       git(root, ["read-tree", cut], { env });
       for (const file of files) git(root, ["update-index", "--add", "--cacheinfo", `100644,${git(root, ["rev-parse", `${from}:${file}`])},${file}`], { env });
-      const commit = git(root, ["commit-tree", git(root, ["write-tree"], { env }), "-p", cut, "-m", `Spec: ${item.title} (${refOf(item.id, store.clone())})`]);
+      const words = unseen(require("../lib/main-checkout").mainCheckout(root), { subject: `Spec: ${item.title} (${refOf(item.id, store.clone())})` });
+      if (words.refused) console.log(`commit rule refused both forms, committed as chore: ${words.refused}`);
+      const commit = git(root, ["commit-tree", git(root, ["write-tree"], { env }), "-p", cut, "-m", words.message]);
       git(root, ["update-ref", `refs/heads/${own}`, commit, ""]);
     } finally { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); }
   }

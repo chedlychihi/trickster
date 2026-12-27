@@ -52,7 +52,7 @@ test("--as is refused when the newest line with that text is another caller's", 
 });
 
 test("quoted text is never a call of its own", () => {
-  assert.equal(storyText('echo "trickster story log 1 --kind note x"'), null);
+  assert.equal(storyText('echo "trickster story log 1 --kind decision --source chat x"'), null);
   assert.equal(storyText("grep 'x; trickster story undo 3' log"), null);
 });
 
@@ -90,7 +90,7 @@ test("trickster next prints the open round-cap question first", { timeout: 12000
 });
 
 // Value 8: the hook's logged call. Real fact-guard logs it; the story CLI and call-log.js read who asked.
-const LOST = "your own call was not recognised: type it as one plain command";
+const LOST = "your own call was not recognised (a variable or a loop?): run each one as a plain command with the literal number";
 const BUILDER = { agent_id: "builder-1", agent_type: "trickster:builder" };
 /** the main conversation types `command` while a builder runs */
 function typed(t, command) {
@@ -133,7 +133,7 @@ const UNSEEN = {
   "a call over 30 s into its chain": (p) => loggedCmd(p, null, 40000, "story answer 1.1 more"),
 };
 for (const [name, main] of Object.entries(UNSEEN)) {
-  test(`beside a running agent, ${name} stays refused and says to type one plain command`, { timeout: 120000 }, (t) => {
+  test(`beside a running agent, ${name} stays refused and says to run each as a plain command`, { timeout: 120000 }, (t) => {
     const p = setup(t);
     main(p);
     assert.equal(guard(p, "npm test", BUILDER).status, 0);
@@ -172,10 +172,10 @@ const SHELL_TEXT = [
   ["PowerShell", "a path ending in a backslash", `cd "C:\\x\\"; ${MERGE}; echo "done"`],
 ];
 for (const [tool, name, command] of SHELL_TEXT) {
-  test(`${tool}: ${name} hides no later call`, () => assert.deepEqual(storyText(command, undefined, null, tool), ["merge 603 --auto"]));
+  test(`${tool}: ${name} hides no later call`, () => assert.deepEqual(storyText(command, null, tool), ["merge 603 --auto"]));
 }
 
 test("a comment or here-document body is never a call", () => {
-  for (const tool of ["Bash", "PowerShell"]) assert.equal(storyText(`ls # ; ${MERGE}`, undefined, null, tool), null, tool);
-  assert.equal(storyText(`cat <<EOF\n${MERGE}\nEOF`, undefined, null, "Bash"), null);
+  for (const tool of ["Bash", "PowerShell"]) assert.equal(storyText(`ls # ; ${MERGE}`, null, tool), null, tool);
+  assert.equal(storyText(`cat <<EOF\n${MERGE}\nEOF`, null, "Bash"), null);
 });

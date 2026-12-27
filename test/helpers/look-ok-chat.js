@@ -15,8 +15,8 @@ const { readFacts } = require("../../scripts/story/facts");
 const HOOK = path.join(ROOT, "scripts", "hooks", "look-ok-chat.js");
 
 /** Story #1 (other: no tests-first with code, #973; branch feature/x) with an open PR #1 that touches web/page.html, ui.lookStep on (`ui` overrides) */
-function lookProject(t, ui = {}, before, { template } = {}) { // template: a templateSet, the file's fixture built once (#711)
-  const p = shipping(t, { ...(template ? { template } : {}), ui: { lookStep: true, files: ["web/**"], uxReviewer: false, ...ui } }); // #1181: the design gate has its own tests
+function lookProject(t, ui = {}, before, { template, config } = {}) { // template: a templateSet, the file's fixture built once (#711); config: more config keys
+  const p = shipping(t, { ...config, ...(template ? { template } : {}), ui: { lookStep: true, files: ["web/**"], uxReviewer: false, ...ui } }); // #1181: the design gate has its own tests
   delete p.env.TRICKSTER_AGENT;
   p.store = openStore(p.wt);
   p.store.change((list) => addStory(list, { title: "A change", kind: "other", branch: "feature/x" }));

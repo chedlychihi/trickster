@@ -13,12 +13,18 @@ const nodeParts = (command) => { const found = /^(.*? --test(?: --\S+)*) (\S.*)$
 const plain = (text) => scrub(String(text)).replace(/[^\P{C}]/gu, "?").slice(0, 200); // text from code under test is data
 const inconclusive = (why) => ({ verdict: "inconclusive", why });
 
-/** { verdict: "redOnBase" | "red" | "inconclusive", sha, files, why } for one red lane result; `run` is the lane runner */
-async function replayRed(ctx, lane, result, { base, run = runLane, env = process.env, signal } = {}) {
+/** The failing files of a red result when its list of them is complete, else null (also #1283: what a collect may excuse) */
+function completeRed(lane, result) {
   const parts = nodeParts(lane.command), failed = result.failed;
   const files = (failed || []).map((one) => one.file);
-  if (!parts || result.reason || result.error || typeof result.code !== "number" || failed?.whole !== true || !files.length
-    || !files.every((file) => parts.paths.includes(file))) return inconclusive("no complete list of failing files");
+  return parts && !result.reason && !result.error && typeof result.code === "number" && failed?.whole === true && files.length
+    && files.every((file) => parts.paths.includes(file)) ? files : null;
+}
+
+/** { verdict: "redOnBase" | "red" | "inconclusive", sha, files, why } for one red lane result; `run` is the lane runner */
+async function replayRed(ctx, lane, result, { base, run = runLane, env = process.env, signal } = {}) {
+  const parts = nodeParts(lane.command), files = completeRed(lane, result);
+  if (!files) return inconclusive("no complete list of failing files");
   let sha;
   try { sha = mergeBase(ctx.root, base).trim(); } catch { return inconclusive("replay failed to start"); }
   let replay;
@@ -63,4 +69,4 @@ async function replayReds(ctx, run, plan, { base, signal, sha, dirty, full } = {
 const postNote = (ctx) => (ctx.redOnBase?.length
   ? `Local checks passed; already red on main: ${ctx.redOnBase.map((one) => `${one.lane} (base ${one.sha.slice(0, 9)})`).join(", ")}` : undefined);
 
-module.exports = { replayRed, replayReds, nodeParts, postNote };
+module.exports = { replayRed, replayReds, completeRed, nodeParts, postNote };

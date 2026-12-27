@@ -48,6 +48,9 @@ test("story list still reads a missing stories.json as an empty list", T, (t) =>
 test("story track list refuses a plan.json that does not parse, with a cause, and leaves the file", T, (t) => {
   const p = storyProject(t);
   p.ok("add", "first story");
+  // plan.json is only read beside a list of format 3 (#1191): a newer list ignores a left-over one
+  const listFile = path.join(p.state, "stories.json");
+  fs.writeFileSync(listFile, JSON.stringify({ ...JSON.parse(fs.readFileSync(listFile, "utf8")), version: 3 }));
   fs.writeFileSync(path.join(p.state, "plan.json"), BAD);
   assertRefused(p, p.run("track", "list"), "plan.json");
 });

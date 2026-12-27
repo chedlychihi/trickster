@@ -2,7 +2,7 @@
 // answered: the row folds to one line, the count goes down on every page, Undo stands for 8 s and only then one write goes out (at once when
 // the page closes); a refused answer names its reason and the row stays; a connection gone and back; a page without the key reads all.
 // The sample, the page and the hooks (`data-` names) are in test/helpers/new-board-sample.js; the clock is the fake page's (`advance`).
-// The file new-board.test.js is the data journey of #911 and stays; the rest of the Board is in new-board-view.test.js and new-board-done.test.js.
+// The file new-board.test.js is the data journey of #911 and stays; the rest of the Board is in new-board-view.test.js and done-section*.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { sample, board, row, count, words, stateOf, openRow, answerQuestion, patch, serve, keyed, type } = require("../helpers/new-board-sample");
@@ -21,6 +21,17 @@ test("two things wait: the head, the menu and the tab's title say two, each row 
   assert.match(words(page.$("[data-sub]")), /2 things need you/);
   assert.match(page.doc.title, /\b2\b/, "the tab's title carries the number");
   assert.equal(page.$$("[data-needs] [data-count=\"needs\"]").every((one) => words(one) === "2"), true, "the same number in the section's head");
+});
+
+test("a click in the middle of a row opens its answer; title and number are its only links, and the row takes the keyboard", { timeout: 120000 }, async (t) => {
+  const { where } = sample(t);
+  const page = await board(t, await serve(t, where.main));
+  const head = row(page, 2).querySelector("summary");
+  assert.deepEqual(head.querySelectorAll("a").map((a) => a.getAttribute("href")), ["/story/2", "/story/2"]);
+  assert.equal(words(head.querySelectorAll("a")[1]), "#2");
+  assert.notEqual(head.getAttribute("tabindex"), "-1", "Tab reaches the row");
+  head.querySelector(".need-what").click();
+  assert.equal(row(page, 2).hasAttribute("open"), true);
 });
 
 test("an answer folds the row, the count goes down on every page, nothing is sent for 8 seconds, then one write goes out", { timeout: 120000 }, async (t) => {

@@ -22,6 +22,12 @@ test("the text layer refuses a subagent's story refact and names the main conver
   assert.match(refusal("cd x && trickster story re''fact 7") || "", /refact/i);
 });
 
+test("the dashboard-key refusal names the real record file only, not a file whose name ends in it (#1191)", { timeout: 60000 }, () => {
+  const file = ["dashboard", "json"].join(".");
+  assert.match(refusal(`cat .trickster/${file}`) || "", /start token/);
+  assert.equal(refusal(`cat test/fixtures/one-list-${file}`), null);
+});
+
 test("the hook refuses a subagent's story refact (exit 2) and logs the main conversation's", { timeout: 120000 }, (t) => {
   const p = setup(t);
   const agent = guard(p, "trickster story refact 1", { agent_id: "tw-1", agent_type: "trickster:test-writer" });

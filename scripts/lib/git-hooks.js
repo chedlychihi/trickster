@@ -73,6 +73,7 @@ async function installGitHooks(root, { chain = false, out = console.log } = {}) 
   const settings = readSettings(plan.settingsFile);
   const kept = readJson(path.join(plan.dir, "chain.json"), null)?.path || null;
   if (plan.own.path && !chain) throw new Error(`core.hooksPath would replace the project's own hooks in ${plan.own.path} (${plan.own.names.join(", ")}): run trickster doctor --git-hooks --chain to run them after trickster's`);
+  require("./shelf").ignorePictures(plan.top); // #1252: a new drawing is never committed
   const linked = plan.own.path || kept;
   const ownNames = linked ? (plan.own.path ? plan.own.names : readJson(path.join(plan.dir, "chain.json"), {}).names || []) : [];
   fs.mkdirSync(plan.dir, { recursive: true });
@@ -91,4 +92,20 @@ async function installGitHooks(root, { chain = false, out = console.log } = {}) 
   return true;
 }
 
-module.exports = { shPath, HOOKS, planInstall, installGitHooks, ownHooks };
+/** An install (husky) pointed core.hooksPath back to the chained folder: trickster's run first again (#1212, value 6).
+ * Only the agreed folder and a whole install; never installs. Returns the folder it was on, else null. */
+function chainAgain(top) {
+  const dir = path.join(require("./main-checkout").stateDir(top), "githooks");
+  const agreed = readJson(path.join(dir, "chain.json"), null)?.path;
+  const now = agreed && gitOut(top, ["config", "--get", "core.hooksPath"]);
+  if (!now || !same(path.resolve(top, now), path.resolve(top, agreed))) return null;
+  if (![...HOOKS, "pinned.js"].every((name) => fs.existsSync(path.join(dir, name)))) return null;
+  // a hook the user added since setup would stop running: its pass-through first, then the switch
+  const { names } = ownHooks(top, dir);
+  for (const hook of names.filter((name) => !HOOKS.includes(name))) fs.writeFileSync(path.join(dir, hook), passThrough(hook, agreed), { mode: 0o755 });
+  writeJson(path.join(dir, "chain.json"), { path: agreed, names });
+  execFileSync("git", ["config", "--local", "core.hooksPath", dir.split(path.sep).join("/")], { cwd: top, windowsHide: true, stdio: "ignore" });
+  return now;
+}
+
+module.exports = { shPath, HOOKS, planInstall, installGitHooks, ownHooks, chainAgain };

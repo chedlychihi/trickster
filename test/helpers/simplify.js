@@ -10,7 +10,7 @@ const { ROOT } = require("./project");
 const { storyProject, CLI } = require("./story-mgmt");
 const { openStore } = require("../../scripts/story/store");
 
-const AT = "2026-11-20T10:00:00.000Z";
+const AT = new Date().toISOString(); // today: an older open story has points due (#689)
 /** A story as the new model stores it: no `stage`, no `stageLog`; a step is { id, type, text, serves?, done, at, addedAt } */
 const story = (id, fields = {}) => ({ id, title: `Story ${id} é`, details: "", kind: "feature", level: "story", needs: null, agent: null, link: null, steps: [], nextStep: 1,
   order: id, by: "you", addedAt: AT, updatedAt: AT, touchedAt: AT, doneAt: null, doneWhen: ["it works"], log: [], ...fields });

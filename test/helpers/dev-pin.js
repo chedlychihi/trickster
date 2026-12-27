@@ -23,6 +23,8 @@ function devAfter(version) {
   return n ? `${major}.${minor}.${patch}-dev.${Number(n) + 1}` : `${major}.${minor}.${Number(patch) + 1}-dev.1`;
 }
 const NEWER = devAfter(PIN);
+/** The dev version before this package: N-1 of a dev version, else its own -dev.1 (the release check runs the tests at a release number) */
+const PRIOR = /-dev\.\d+$/.test(PIN) ? PIN.replace(/\d+$/, (n) => Number(n) - 1) : `${PIN}-dev.1`;
 
 /** A temp folder with spaces and non-ASCII letters, removed after the test (never throws) */
 function temp(t, prefix = "trickster dev é ") {
@@ -154,4 +156,4 @@ function devMerge(t, claudeOptions = {}, { gate = {}, base = {}, ...extra } = {}
   return p;
 }
 
-module.exports = { laneLock, NEWER, devAfter, temp, packageAt, saveVersion, setCurrent, currentOf, devPackage, tagRepo, claudeHome, VERSION_FILES, devMerge, VERSION, BEFORE };
+module.exports = { laneLock, NEWER, PRIOR, devAfter, temp, packageAt, saveVersion, setCurrent, currentOf, devPackage, tagRepo, claudeHome, VERSION_FILES, devMerge, VERSION, BEFORE };
