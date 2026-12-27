@@ -192,7 +192,7 @@ Critic: spec-reviewer 27-12 at 52a19efb4, 6 findings
 - 4: `open` finds the story by branch and says why it holds; the last tick opens the draft, also with autoMerge off → Spec value 3
 - 5: the count form of the split hint only under 2 part rows → Spec value 4
 - 6: Touches and Old tests gain the profile-setting places; no migration step; the estimate's line named → Spec value 4
-Owner: recommended answers, unattended 27-12, values 1c5d8861, main a7fdb5902
+Owner: recommended answers, unattended 27-12, values 1c5d8861, main 50da02319
 
 ## Status
 Done: spec, critique, builder's read (one answer `partState`). Next: the owner's yes. Replaces "one card review, one security review" (`one-pr-per-story.md`).
