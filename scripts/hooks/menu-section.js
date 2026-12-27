@@ -23,7 +23,7 @@ function state(root) {
     repo: attempt(() => githubRepo(root), null),
     titles: attempt(() => Object.fromEntries(list.items.map((item) => [item.id, shortOf(item)])), {}),
     prs: attempt(() => prsOf(list.items), {}),
-    questions: attempt(() => questionsOf(store, list, attempt(() => get(root, "autoMerge").value === "on", false)), null),
+    questions: attempt(() => questionsOf(store, list), null),
   };
 }
 
@@ -37,13 +37,14 @@ function prsOf(items) {
   return Object.fromEntries([...found].filter(([, id]) => id));
 }
 
-/** How many are open (value 5): the lines of needsLines, the plan's open notes and the due holds; merge lines only with auto
- * merge off, because Claude does those itself. Throws on a part it cannot read */
-function questionsOf(store, list, autoMerge) {
-  const { needsLines } = require("../story/needs-you");
+/** How many are open (value 5): the owner-filtered needs lines, the plan's open notes and the due holds.
+ * Throws on a part it cannot read */
+function questionsOf(store, list) {
+  const { needsLines, mergeNeedsUser } = require("../story/needs-you");
   const { localFacts } = require("../story/tracks");
   const { due, waitDaysOf } = require("../story/waits");
-  const lines = needsLines(list, localFacts(store)).filter((line) => !(autoMerge && line.source === "merge"));
+  const facts = localFacts(store);
+  const lines = needsLines(list, facts, { mergeNeedsUser: (item) => mergeNeedsUser(store, item, facts) });
   return lines.length + (list.needs || []).length + due(list, { now: store.now(), waitDays: waitDaysOf(store) }).length;
 }
 

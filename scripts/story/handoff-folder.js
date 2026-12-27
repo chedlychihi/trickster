@@ -17,14 +17,9 @@ function realFolder(folder) {
   }
 }
 
-// profileName reads the repository's settings (two process spawns, ~75 ms); the dashboard asks every few seconds
-const names = new Map();
 function profile(root, config) {
-  const old = names.get(root), at = Date.now();
-  if (old && at - old.at < 2000 && old.default === config.work.default) return old.name;
-  const name = require("../lib/workflow-mode").profileName(root, config);
-  names.set(root, { at, name, default: config.work.default });
-  return name;
+  const { profileName, keptSettings } = require("../lib/workflow-mode");
+  return profileName(root, config, keptSettings(root));
 }
 
 function handoffDir(root, config) {

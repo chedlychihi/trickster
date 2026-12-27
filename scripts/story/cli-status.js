@@ -47,18 +47,19 @@ function build(store, { since = null, specBudget = SPEC_BUDGET_MS, deadline = In
     return empty;
   };
   const list = snapshot.list || store.read();
-  let read; // this clone's settings: one git call for both readers below, none when neither reads
+  let read = snapshot.settings; // this clone's settings: one git call for both readers below, none when neither reads
   const settings = () => (read ||= require("../lib/workflow-mode").settingsOf(store.root));
-  const facts = timed("facts", () => T.localFacts(store), []);
+  const facts = snapshot.facts ? T.factsForClone(snapshot.facts, store.clone()) : timed("facts", () => T.localFacts(store), []);
   const plan = snapshot.plan || timed("plan.json", () => T.readPlan(store.dir), {});
   const view = snapshot.view || timed("PR and branch states", () => readView(store.dir), {});
-  const checks = Date.now() < deadline ? readChecks(store.dir) : null; // never throws; null is named by the model
+  const checks = snapshot.checks !== undefined ? snapshot.checks : Date.now() < deadline ? readChecks(store.dir) : null; // never throws; null is named by the model
   // Spec presence (rows 16-17) only for the To do stories that print a row
   const todo = specStories(list, plan);
   const specs = todo.length ? require("./specs").specSources(store, todo, { budgetMs: Math.max(0, Math.min(specBudget, deadline - Date.now())), memo: snapshot.memo }) : new Map();
   const notes = timed("session hand-off", () => notesOf(store.dir, skipped), "");
   const pointsDays = modelOnly ? 0 : require("./points").everyOf(store, settings()); // #689
-  const model = statusModel({ pointsDays, list, facts, view, plan, checks, specs, config: store.config, now: store.now(), since: since ?? awaySince(store, settings()), skipped, withStates: modelOnly, drift: snapshot.drift, clone: store.clone(), waitDays: modelOnly ? 0 : require("./waits").waitDaysOf(store, settings()) });
+  const mergeNeedsUser = (item) => require("./needs-you").mergeNeedsUser(store, item, facts);
+  const model = statusModel({ pointsDays, list, facts, view, plan, checks, specs, config: store.config, now: store.now(), since: since ?? awaySince(store, settings()), skipped, withStates: modelOnly, drift: snapshot.drift, clone: store.clone(), waitDays: modelOnly ? 0 : require("./waits").waitDaysOf(store, settings()), mergeNeedsUser });
   if (modelOnly) return { model }; // the dashboard draws its own text: no print, no switch-line read
   const due = Date.now() < deadline ? require("./roles-due").dueLine(store) : null; // #1190: with or without a line set
   // the switch lines and the Notes end the text, so the file and the print stay one text (test/story/status.test.js)
