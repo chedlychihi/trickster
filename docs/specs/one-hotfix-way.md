@@ -7,7 +7,7 @@ Concepts: design single source of truth; code merge gate.
 What it is: a fix ships with no spec and no planned story, and git alone shows that the test came first.
 Why: a separate record must say today what git already shows.
 How it works for you: commit the test, commit the fix, ship.
-What changes: no record and no size rule in code.
+What changes: merge and ship no longer require the record, and no size rule stays in code; the card and Codex gates still read the test-writer's.
 Who: everyone who fixes a bug.
 Use case: a fix built without an agent ships.
 Flow:
@@ -29,16 +29,21 @@ Leaving and off: none: nothing new to switch off
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| 1 | git order is the proof, ship makes the story | 5 |
+| 1 | git order is the proof, ship makes the story | 3 |
 ## Touches
-**Files and callers** (paths under `scripts/`):
-- Record gone: its checks in `checks/feature-tests.js`, `recordTestsWritten` (`checks/tool-facts.js`, `checks/cheap-gates.js`), `testsLineAsk` (`hooks/fact-refusals.js`), the builder's record line; `story/cards.js` `testsRefusal` reads `testsFirst`. Codex, next steps and history still read an old record.
-- Delete `checks/hotfix.js`, its tests and helper; in `story/overlap.js` its two lines go (a fix already passes a clean trial merge there, so only the refusal's "Not a hotfix" words are lost).
-- `ship/story.js` makes the story (`by: "ship"`), called from `ship/ship.js`.
-- Limit: asked only at an agent's start and for `next`'s places, so the made story never meets it; it would count against others while its PR is open. Fix: `story/one-list.js` `inFlight` skips `by: "ship"`; `story/stories.js` `BY` gains `ship`.
-- Texts: `skills/orchestrate/notice.md` holds value 3; `CLAUDE.md` and the owner playbook point to it (gaps: accepted and moved up at once); `agents/card-reviewer.md`: "Run or read the test at the tests-first commit and say that it failed."
+**Files and callers** (paths under `scripts/` unless they start with another folder):
+1. Git order at the gate:
+   - `checks/feature-tests.js`: the record, hotfix and end-check branches go; `testsFirst` is called by file names only (`{ runtime: config.runtime }`, as `exempt` does), so a lane pattern makes no file a test. A project whose tests are known only by a lane pattern needs test-like file names.
+   - `recordTestsWritten` (`checks/tool-facts.js`) and `testsLineAsk` (`hooks/fact-refusals.js`) go; Light's "spec not ready" warning moves to `checks/cheap-gates.js`.
+   - `agents/builder.md`, `rules/agent-reports.md:25-26`, `skills/feature-build/SKILL.md:48`, `rules/feature-spec.md:44-45` stop asking for the removed record.
+   - `agents/card-reviewer.md`: "Run or read the test at the tests-first commit and say that it failed."
+2. Size rule gone: delete `checks/hotfix.js`; its two lines in `story/overlap.js` go (a fix already passes a clean trial merge there).
+3. Ship's story:
+   - `ship/story.js` makes it (kind `fix` whatever the title, `by: "ship"`), called from `ship/ship.js`.
+   - Limit: `story/one-list.js` `inFlight` skips `by: "ship"`; `story/stories.js` `BY` gains `ship`.
+   - `skills/orchestrate/notice.md` holds value 3; `CLAUDE.md` and the owner playbook point to it (gaps: accepted and moved up at once).
 
-**Gone or changed**: gone `missing tests-written fact` (1); gone `Not a hotfix` (1). **Lanes**: not tried. **Build items**: 5. **In flight**: not checked.
+**Gone or changed**: gone `missing tests-written fact` (1); gone `Not a hotfix` (1). **Lanes**: not tried. **Build items**: 3. **In flight**: not checked.
 **Old tests**:
 
 | Test file | Do | What, or into which test | Part |
@@ -49,7 +54,10 @@ Leaving and off: none: nothing new to switch off
 | `test/helpers/hotfix-scene.js` | drop | helper of the dropped tests | |
 | `test/story/overlap-draft.test.js` | update | line 176: the `hotfixOf` stub goes | |
 | `test/unit/end-check-tests-fact.test.js` | drop | lines 21-90: only the record | |
-| `test/story/story-facts-by-check.test.js` | update | line 49: Normal mode passes with test first | |
+| `test/story/story-facts-by-check.test.js` | update | lines 25-59: no tests-written recorded; test first passes in every mode | |
+| `test/story/spec-ready-light.test.js` | update | lines 17-18: the recorded line goes, the warning stays | |
+| `test/merge/ship-merge-test-only.test.js` | update | lines 61, 75: new wording; 46, 68, 85, 94: code before the test; 51, 56: no `Tests first:` label | |
+| `test/story/extensions-review.test.js` | update | line 205: new refusal wording | |
 | `test/unit/tests-first-test-only-security.test.js` | update | line 94: drop the record assertions | |
 | `test/unit/tests-first-test-only.test.js` | update | lines 100, 173: drop the record assertions | |
 | `test/merge/gates-read-profile-line.test.js` | update | line 92: another red tests-first line | |
@@ -73,9 +81,16 @@ No mechanical small-fix limit remains; what guards (paths under `scripts/`):
 - Green checks: `ship/merge.js:66`.
 ## Test plan
 Journey small fix (`test/ship/one-hotfix-way.test.js`):
-  1. No story, three files: ship makes one; merge passes after review; it holds no start.
-  2. Refused: code before the test; a risky file without the security approval.
+  1. No story, three files, a title without "fix": ship makes a story of kind `fix`; merge passes after review; it holds no start.
+  2. Refused: code before the test; a test known only by a lane pattern; a risky file without the security approval.
 
 Test files: `test/ship/one-hotfix-way.test.js`.
+## Critique
+Critic: spec-reviewer 27-12 at 6acfd3cf4, 5 findings
+- 1: the card and Codex gates must keep the record → Spec value 2
+- 2: a lane pattern could pass a docs file as a test → Spec value 2
+- 3: the made story's kind must not depend on the title → Spec value 1
+- 4: old tests and Light's warning were missing → Spec value 2
+- 5: texts still ask for the removed record → Spec value 2
 ## Status
 Draft, not tried. The build changes the merge gate: security review.
