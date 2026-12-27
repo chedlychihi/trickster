@@ -142,7 +142,7 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   return lines.length ? ["While you were away:", ...lines] : ["Nothing happened while you were away."];
 }
 
-/** The weekly stop (this clone's) and the night run with its night cap, read fresh before each job (#1003) */
+/** The weekly stop (this clone's) and the night run, read fresh before each job (#1003, #1417) */
 function limitLines(store, cwd) {
   const stop = store.config.modes.usageCap;
   return [`weekly stop: ${stop === "off" ? "off" : `${stop}%`} (modes.usageCap)`, require("../lib/switches").switchLine(cwd, "nightRun")];

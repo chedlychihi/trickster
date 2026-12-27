@@ -7,8 +7,8 @@
 > Note (#1417, [typed-setting-at-night.md](typed-setting-at-night.md)): in Away and a night run a typed setting, profile or switch that
 > loosens no safety check applies; a looser one waits.
 
-> Note (#1003, [usage-cap-profile-knob.md](usage-cap-profile-knob.md)): the night run takes a night cap again (`, cap N%`, ends with the run);
-> a clone can set or turn off the weekly stop `modes.usageCap`; the hand-off lines are `paused: night cap N% reached` and `paused: weekly stop N% reached`.
+> Usage rule (#1417, [typed-setting-at-night.md, Part B](typed-setting-at-night.md#part-b-one-usage-limit)): `modes.usageCap` is the one limit, day and night; the phrase's `cap <50-100|off>` sets it for the clone and it stays after the run.
+> Old stored caps are ignored without migration; the hand-off line is `paused: weekly stop N% reached`, and the day estimate never stops work.
 
 Goal: "night" means one thing and a night merges. A night is a kind of Away (same holds) with a longer timer (until 12:00) and a weekly
 usage cap. Starting Away or night asks one question, "auto merge on?"; the answer lapses when that Away or night ends; the owner's typed
