@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// UserPromptSubmit (#998): the owner's whole message sets one switch.
+// UserPromptSubmit (#998, #1417): the owner's whole message sets one switch, setting or work profile.
 const TIME = "(?:[01]\\d|2[0-3]):[0-5]\\d";
 const PHRASES = [[/^auto merge (on|off)$/i, (m) => ["autoMerge", m[1]]], [new RegExp(`^night run (?:until (${TIME})(?:(?:\\s*,\\s*|\\s+)cap(.*))?|(off))$`, "i"), (m) => ["nightRun", m[1] || m[3], m[2]]],
+  [/^(?:trickster\s+)?work (light|normal|turbo|night)$/i, (m) => ["typed work", m[1]]],
+  [/^(?:trickster\s+)?set (\S+) (\S+)$/i, (m) => ["typed set", m[1], m[2]]], // the space: no `switch <name>` can spell these
   [/^risky merge (on|off)$/i, (m) => ["riskyMerge", m[1]]],
   [/^auto look (on|off)$/i, (m) => ["autoLook", m[1]]],
   [/^end the session and the night run$/i, () => ["nightRun", "off"]], // #1197: End session's words while a night is on
@@ -9,11 +11,12 @@ const PHRASES = [[/^auto merge (on|off)$/i, (m) => ["autoMerge", m[1]]], [new Re
 
 function wordsOf(prompt) {
   const text = prompt.trim().replace(/[.!]$/, "").trim();
-  for (const [pattern, take] of PHRASES) { const match = pattern.exec(text); if (match) return take(match).filter((word) => word !== undefined).map((word, at) => (at ? word.trim().toLowerCase() : word)); } // an empty word after "cap" stays, to be refused
+  for (const [pattern, take] of PHRASES) { const match = pattern.exec(text); if (match) return take(match).filter((word) => word !== undefined).map((word, at, all) => (at && all[0] !== "typed set" ? word.trim().toLowerCase() : word)); } // `set` keeps its case // an empty word after "cap" stays, to be refused
   return null;
 }
 
 function answer(top, [typed, word, capWord]) {
+  if (typed.startsWith("typed ")) return require("../settings/typed").reply(top, [typed.slice(6), word, capWord].filter((one) => one !== undefined));
   const Switches = require("../lib/switches");
   const config = require("../lib/config").loadConfig(top);
   if (!config) return null; // not a trickster project
@@ -24,7 +27,10 @@ function answer(top, [typed, word, capWord]) {
   try { value = clear ? undefined : Switches.parseValue(row, word); } catch (error) { return `Switch not set: ${require("../lib/error-line")(error)}`; }
   const cap = capWord === undefined ? undefined : Number(/^(\d+)\s*%?$/.exec(capWord)?.[1]);
   if (capWord !== undefined && !Switches.isNightCap(cap)) return "Switch not set: the night cap is a whole number from 1 to 100";
-  const held = !clear && value !== row.default && !row.stricter && !row.awayOk && require("../lib/workflow-mode").awayHold(top, config, "switch");  if (held) return `Nothing set: ${held}`;
+  const looser = !clear && value !== row.default && !row.stricter && !row.awayOk;
+  const why = looser && require("../settings/typed").held(top, config);
+  if (why === "night") return `Nothing set: a night run never loosens a switch. Type "night run off", or send it again after ${require("../settings/typed").nightEnd(top)}.`;
+  if (why) return `Nothing set: ${require("../lib/workflow-mode").awayHold(top, config, "switch")}`;
   try {
     const { to } = Switches.changeFromChat(top, { name: row.name, value, clear, cap });
     const stop = config.modes.usageCap; // this clone's own setting applied; "off" is never below a cap
