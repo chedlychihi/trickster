@@ -21,13 +21,13 @@ fs.appendFileSync(here("calls"), JSON.stringify(args) + "\\n");
 const read = (name, none) => { try { return JSON.parse(fs.readFileSync(here(name))); } catch { return none; } };
 const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
 const out = (value) => process.stdout.write(JSON.stringify(value));
-while (fs.existsSync(here("hold"))) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); // a slow answer, then the real one
 if (fs.existsSync(here("down"))) process.exitCode = 1;
 else if (fs.existsSync(here("hang"))) { const end = Date.now() + 15000, wait = setInterval(() => { if (Date.now() > end || !fs.existsSync(here("hang"))) { clearInterval(wait); process.exitCode = 1; } }, 50); }
 else if (args[0] === "pr" && args[1] === "list") out(read("prs.json", []));
 else if (args[0] === "run" && args[1] === "list") out(read("runs.json", []).filter((run) => !flag("--branch") || run.headBranch === flag("--branch")).slice(0, Number(flag("--limit") || flag("-L") || 20)));
 else if (args[0] === "run" && args[1] === "view" && flag("--job")) process.stdout.write(read("logs.json", {})[flag("--job")] || "check\\tunit\\t2026-01-01T00:00:00Z not ok 1 - cart total\\ncheck\\tunit\\t2026-01-01T00:00:00Z   expected 3\\ncheck\\tunit\\t2026-01-01T00:00:00Z ok 2 - a passing test\\n");
 else if (args[0] === "run" && args[1] === "view") {
+  while (fs.existsSync(here("hold"))) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); // until the test releases the job read
   const id = args.slice(2).find((one) => /^\\d+$/.test(one));
   if (read("unreadable.json", []).includes(Number(id))) process.exitCode = 1;
   else out({ ...read("runs.json", []).find((run) => String(run.databaseId) === id), jobs: read("jobs.json", {})[id] || [] });

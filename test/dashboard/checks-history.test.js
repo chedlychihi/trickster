@@ -176,13 +176,14 @@ test("part F: main red then green: the Done section's words and Now say the same
 
 test("part F: a closed server starts no further gh, so a slow round never reaches the next test's GitHub", { timeout: 120000 }, async (t) => {
   const w = world(t);
-  const gh = github(t, w, [green(1, 30)], jobsOf([green(1, 30)]));
+  const runs = Array.from({ length: 6 }, (_, n) => run(n + 1, "failure", 10 + n)); // one more than are read at once
+  const gh = github(t, w, runs, jobsOf(runs, "failure"));
   gh.hold();
   const dashboard = await watching(t, w);
-  await poll(() => gh.lists().length >= 1 && gh.calls().some((args) => args[0] === "pr"), "the round's first reads");
+  await poll(() => gh.calls().filter((args) => args.includes("jobs")).length === 5, "the first five job reads", 30000);
   await dashboard.close();
   const before = gh.calls().length;
   gh.hold(false);
-  await new Promise((resolve) => setTimeout(resolve, 3000)); // nothing to wait for: a slower machine can only pass
+  await poll(() => ids(w).length >= 5, "the round's end: it writes the kept runs last", 30000);
   assert.deepEqual(gh.calls().slice(before), []);
 });
