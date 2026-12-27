@@ -7,7 +7,7 @@ const headOf = (el) => el.hasAttribute("aria-expanded") && el.parentElement?.has
 
 /** Installs the layout for one test → { size, narrow, heightOf(box) } */
 function drawn(t) {
-  const layout = { narrow: false, size: { row: 80, result: 80, kid: 40, open: 100, group: 30 } };
+  const layout = { narrow: false, size: { row: 80, result: 80, kid: 40, open: 100, group: 30, note: 40 } };
   const sum = (el) => el.children.reduce((all, one) => all + height(one), 0);
   /** The largest height the box has: its own style, else what done.css gives it */
   const limit = (el) => {
@@ -26,6 +26,7 @@ function drawn(t) {
     if (el.hasAttribute("data-of")) return size.result; // a story of a Done half
     if (has(el, "prow") || (el.hasAttribute("data-agent") && !el.hasAttribute("data-opener"))) return size.row;
     if (has(el, "gl")) return size.group;
+    if (has(el, "p-refused")) return size.note;
     return Math.min(sum(el), limit(el));
   }
   const place = (el) => {

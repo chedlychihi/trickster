@@ -8,6 +8,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { ROOT } = require("../helpers/project");
 const { drawn, boxOf } = require("../helpers/drawn-heights");
+const { driftSample, panel } = require("../helpers/plan-tiles-sample");
+const { make } = require("../helpers/plan-panel-sample");
 
 const { world, open, need, section, words, ago, HOUR, DAY, S } = h;
 
@@ -54,6 +56,26 @@ test("A: an expanded list counts the rows below from where they stand, not from 
   scrollTo(page, box(), 70); // not one row further: rows 13 and 14 are still under the edge
   page.resize();
   await page.until(() => /2 more, scroll/.test(foot(page, '[data-section="needs"]')), 6000, `2 more below, not: ${foot(page, '[data-section="needs"]')}`);
+});
+
+test("A: a list scrolled while small and then expanded counts the rows below as they stand", { timeout: 120000 }, async (t) => {
+  const { layout, page, box } = await needs(t, 14);
+  await high(page, layout, box, 400, "five rows");
+  scrollTo(page, box(), 70);
+  need(page, '[data-section="needs"] [data-list-foot] button').click();
+  await high(page, layout, box, 960, "twelve rows");
+  await page.until(() => /2 more, scroll/.test(foot(page, '[data-section="needs"]')), 6000, `2 more below, not: ${foot(page, '[data-section="needs"]')}`);
+});
+
+test("A: a refused copy in Drift adds its own height and cuts no row", { timeout: 120000 }, async (t) => {
+  const layout = drawn(t), s = driftSample(t);
+  for (let i = 0; i < 6; i += 1) make(s.where, `Wordless ${i}`, { details: "" });
+  const { page } = await panel(t, s.where); // the fake page has no clipboard: every copy is refused
+  const first = () => need(page, '[data-list="drift"] [data-gap]'), box = () => boxOf(first());
+  await high(page, layout, box, 400, "five rows");
+  first().querySelector(".p-copy").click();
+  await page.until(() => page.$('[data-list="drift"] .p-refused'), 6000, "the refusal");
+  await high(page, layout, box, 440, "five rows and the refusal");
 });
 
 test("A: the Agents list is whole rows, grows by exactly the opened agent and keeps that height scrolled", { timeout: 120000 }, async (t) => {
@@ -120,6 +142,14 @@ test("A2: each Done half keeps its own seven rows; the taller one does not stret
     6000, `the feet: ${foot(page, `${S} [data-half="left"]`)} / ${foot(page, `${S} [data-half="right"]`)}`);
   const grip = () => need(page, `${S} [role="separator"][aria-orientation="horizontal"]`);
   await page.until(() => grip().getAttribute("aria-valuemax") === "20", 6000, `the grip to stop at 20 rows, not ${grip().getAttribute("aria-valuemax")}`);
+});
+
+test("A2: the Done grip says its rows, not a height of 51 px rows", { timeout: 120000 }, async (t) => {
+  const { page } = await done(t, { results: 25, opened: 1 });
+  const grip = () => need(page, `${S} [role="separator"][aria-orientation="horizontal"]`);
+  grip().dispatchEvent(new page.doc.defaultView.Event("pointerdown"));
+  await page.until(() => words(grip()), 6000, "the grip to say its size");
+  assert.equal(words(grip()), "7 rows in each half");
 });
 
 test("A2: an opened Done day grows its half by exactly its stories; the other half and scrolling change nothing", { timeout: 120000 }, async (t) => {
