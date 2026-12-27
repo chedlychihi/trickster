@@ -12,6 +12,7 @@ const { spawnSync } = require("node:child_process");
 const { ROOT, PIN, project } = require("../helpers/project");
 const { NEWER, packageAt, temp, setCurrent, claudeHome, tagRepo } = require("../helpers/dev-pin");
 const { storyProject } = require("../helpers/story-mgmt");
+const { scene, real, PRIOR } = require("../helpers/update-finishes");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts)); // inside each test: a missing module fails its test only
 const put = (root, file, text) => { fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true }); fs.writeFileSync(path.join(root, file), text); };
@@ -156,6 +157,25 @@ test("update --latest: a scripts-only update says no reload needed for this upda
   };
   assert.equal(go(null), `Updated to ${NEWER}: no reload needed for this update`);
   assert.equal(go(addSkill), `Updated to ${NEWER}: type /reload-plugins (skills changed)`);
+});
+
+/** The PATH of a session that loaded plugin `version` (none given: a terminal without the plugin) */
+const session = (version) => ({ PATH: [...process.env.PATH.split(path.delimiter).filter((one) => !/[\\/]plugins[\\/]cache[\\/]trickster[\\/]/.test(one)),
+  ...(version ? [path.join(os.homedir(), ".claude", "plugins", "cache", "trickster", "trickster", version, "bin")] : [])].join(path.delimiter) });
+
+test("the update from the chat ends by saying whether the loaded plugin needs a reload", { timeout: 240000 }, (t) => {
+  const last = (ran) => { assert.equal(ran.status, 0, ran.text); return ran.lines.filter((line) => line.trim()).at(-1); };
+  const same = real(t);
+  assert.equal(last(same.update(["--from-chat", PIN], session(PIN))), `Updated to ${PIN}: no reload needed for this update`);
+  const behind = real(t); // the command's own code is PIN already (the PATH shim runs the pinned copy), the session loaded PRIOR
+  save(behind.main, PRIOR, addSkill);
+  assert.equal(last(behind.update(["--from-chat", PIN], session(PRIOR))), `Updated to ${PIN}: type /reload-plugins (skills changed)`);
+  assert.equal(last(real(t).update(["--from-chat", PIN], session())), `Updated to ${PIN}: type /reload-plugins (unknown changed)`, "no loaded plugin found: never 'no reload needed'");
+  const late = scene(t, { to: "0.3.0-dev.3" }); // newer than the one asked for
+  assert.match(last(late.update(["--from-chat", "0.3.0-dev.2"])), /^Updated to 0\.3\.0-dev\.3: /);
+  const failed = scene(t, { moves: false, extra: { FAKE_CLAUDE_FAIL: "install" } }).update(["--from-chat", "0.3.0-dev.2"]);
+  assert.equal(failed.status, 1, failed.text);
+  assert.doesNotMatch(failed.text, /^Updated to /m);
 });
 
 test("update --rollback compares the current copy to the previous one the same way", { timeout: 240000 }, (t) => {

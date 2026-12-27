@@ -5,6 +5,7 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { rowsOf } = require("./workflow-map-events");
 const { isWork } = require("./facts");
+const { remoteBase } = require("../lib/branches");
 const { localIdOf } = require("./sync");
 
 /** This story's ship rows newer than the fact (an older row counts by its branch) → { done: the latest that contains
@@ -49,8 +50,8 @@ const tipOf = (root, contains) => (branch, built) => [`refs/heads/${branch}`, `r
 }, built);
 
 /** The story's own keys { route, head?, built?, ship?, pr? }, or null for a closed story. `facts`: this story's, in the
- * log's order; `runs`: the run log; `contains(head, sha)`: the commit `sha` is or contains `head` */
-function snapshotOf(item, facts, runs, { now, retentionDays = 30, contains, tip }) {
+ * log's order; `runs`: the run log; `contains(head, sha)`: the commit `sha` is or contains `head`; `base`: the base's ref */
+function snapshotOf(item, facts, runs, { now, retentionDays = 30, contains, tip, base }) {
   if (item.stage === "done" || item.stage === "hold" || item.hold || item.inbox || item.resolution) return null;
   const at = facts.findLastIndex((fact) => fact.kind === "built");
   const fact = facts[at];
@@ -62,6 +63,7 @@ function snapshotOf(item, facts, runs, { now, retentionDays = 30, contains, tip 
   const built = String(fact.data?.commit || "");
   const branch = fact.data?.branch || item.link?.branch;
   const { done, last } = shipsOf(item.id, firstOf(facts, fact), branch, built, runs, contains);
+  if (!done && base && contains(built, base)) return null; // merged with no fact here: on GitHub's page, or by another clone (#1462)
   return { ...story, head: tip?.(branch, built) || built, built: { head: built, concerns: fact.data?.concerns === true }, ...(last ? { ship: { head: done ? built : last.sha, status: last.status } } : {}) };
 }
 
@@ -82,7 +84,7 @@ function openSteps(store, { list = store.read(), more = () => ({}) } = {}) {
   const tip = tipOf(root, contains);
   return list.items.flatMap((item) => {
     const facts = byId.get(item.id) || [];
-    const own = snapshotOf(item, facts, runs, { now: store.now(), retentionDays: config.state.retentionDays, contains, tip });
+    const own = snapshotOf(item, facts, runs, { now: store.now(), retentionDays: config.state.retentionDays, contains, tip, base: remoteBase(config.branches.base) });
     if (!own) return [];
     const story = { ...all, ...own };
     Object.assign(story, more(item, story, facts));
