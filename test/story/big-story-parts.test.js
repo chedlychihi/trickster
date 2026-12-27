@@ -221,6 +221,7 @@ test("a part is ticked only when it is built, approved and shipped; never two on
 
 test("a story from before the part letter finishes on one approval at the head", T, (t) => {
   const p = parts(built(t), { old: true });
+  p.fact(1, "built", { branch: "feature/x", commit: p.head() }); // after the steps opened, naming no part
   refusedTick(p, 1);
   ship(p, "B");
   approve(p);

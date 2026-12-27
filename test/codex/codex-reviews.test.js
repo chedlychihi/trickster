@@ -251,3 +251,10 @@ Facts.appendFact = (file, fact, ...rest) => { if (fact.kind === "low" && fs.exis
   assert.equal(p.facts().length, 1);
   assert.deepEqual(p.facts("low").map((x) => x.data.file), ["src/other.js"]);
 });
+
+test("a part built again at the same head gets a new Codex verdict", { timeout: 120000 }, (t) => {
+  const p = fixture(t);
+  p.store.change((list) => require("../../scripts/story/stories").withItem(list, "1", (item) => ({ item: { ...item, steps: [{ id: 1, type: "task", text: "Part A: x", done: false }] } })));
+  for (const _ of [1, 2]) { p.store.record({ story: 1, kind: "built", by: "codex", data: { branch: "feature/x", commit: p.head(), part: "A" } }); p.run("--role", "card"); }
+  assert.equal(p.facts().length, 2);
+});
