@@ -73,7 +73,7 @@ const exempt = (commits, config = {}, net) => {
 /** #973: a docs or chore story may grow code: where fixes are tested first, it counts as a fix */
 const codeLike = (story, config) => ["docs", "chore"].includes(story.kind) && (config.prGate?.testsFirst || []).includes("fix");
 /** Whether the branch's commits must be read to know if tests come first */
-const mayNeedTests = (story, config) => needsTests(story, config) || codeLike(story, config);
+const mayNeedTests = (story, config) => Boolean(story.repair) || needsTests(story, config) || codeLike(story, config);
 
 // Commits are the branch's own (first-parent), oldest first: { hash, subject, message?, files, added?, merge? }. `added` lists
 // the added or modified files (default: files); a merge brings the base's work in, so it is never "first code".
@@ -159,6 +159,8 @@ function inspectFeatureTests(root, store, story, { factBranch, endCheck = false 
     try { factCommit = git(root, "rev-parse", "--verify", `${fact.data.commit}^{commit}`).trim(); } catch { /* absent commits refuse below */ }
   }
   const ref = story.link?.branch || fact?.data?.branch || "HEAD";
+  // #1288: the mark spares the tests only for work of after its red, merged at any time
+  if (story.repair && !["new", "none"].includes(require("../ship/main-red").repairOf(store, story, ref))) story = { ...story, repair: undefined };
   const problems = checkFeatureTests({ story, config: store.config, commits: branchCommits(root, store, ref), fact, factCommit, branch: named, net: netFiles(root, store, ref) });
   // #1314: a hotfix needs no stored fact, and only while its diff at this ref still fits: a branch that grew is judged again
   if (problems.length && !fact && require("./hotfix").hotfixOf(root, store, story, ref).fits) return [];

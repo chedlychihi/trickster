@@ -19,6 +19,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const S = require("./new-board-sample");
 const { gitPrint } = require("../../scripts/codex/tree");
+const { writeText } = require("../../scripts/lib/artifacts");
 const { project } = require("./project");
 
 const { ask, json, lib, words } = S;
@@ -48,7 +49,7 @@ function codexJob(t, where, { id = 1, state = "done", change = true, extra = {} 
     put("long.txt", "line\n".repeat(3000));
   }
   fs.mkdirSync(path.join(where.dir, "codex"), { recursive: true });
-  const save = (more = {}) => fs.writeFileSync(path.join(where.dir, "codex", `${id}.json`), JSON.stringify({ ...job, ...more }));
+  const save = (more = {}) => writeText(path.join(where.dir, "codex", `${id}.json`), JSON.stringify({ ...job, ...more }));
   save();
   return { p, job, save, put };
 }

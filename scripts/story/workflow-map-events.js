@@ -39,7 +39,7 @@ const ROWS = [
   ["approved", (s) => approved(s) && !s.refusal && ((local(s) && !shipDone(s)) || s.autoMerge ? "trickster" : "main")],
   ["merge-refused", (s) => s.refusal && !s.merged && (s.refusal === "conflict" ? "pr-shipper" : "main")],
   ["merged", (s) => s.merged && !s.merged.recap && !s.merged.retro && "main"],
-  ["base-red", (s) => baseRed(s, true) && "ci-fixer"],
+  ["base-red", (s) => baseRed(s, true) && "main"], // #1288: the main conversation calls the repair
   ["base-red-optional", (s) => baseRed(s, false) && "ci-fixer"],
 ];
 const LIGHT = ["test-writer", "builder", "pr-shipper", "ci-fixer"]; // builders 0: these, and the ship, are the main conversation's
@@ -51,7 +51,7 @@ function rowsOf(story) {
     let who = next(story);
     if (!who) return [];
     if (story.builders === 0 && (LIGHT.includes(who) || (who === "trickster" && !shipDone(story)))) who = "main";
-    return [{ row, who, ...(story.reviewers && (row === "built" || row === "shipped") && who.endsWith("-reviewer") ? { missing: due(story) } : {}), ...(row === "approved" && story.waitingOnUser ? { waits: story.waitingOnUser } : {}) }];
+    return [{ row, who, ...(story.reviewers && (row === "built" || row === "shipped") && who.endsWith("-reviewer") ? { missing: due(story) } : {}), ...(row === "approved" && (story.waitingOnUser || story.mainRed) ? { waits: story.waitingOnUser || story.mainRed } : {}) }];
   }).sort((a, b) => lens(a) - lens(b));
 }
 

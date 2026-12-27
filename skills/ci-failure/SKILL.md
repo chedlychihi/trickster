@@ -24,6 +24,9 @@ the cause, the fix.
   else the lane's own runner (`pytest <file>`, …). Exit 4 (stopped) is no failing test.
 - A whole-project test red after a push gets its `early:` comment and reason in the same fix round (rule `test-quality`).
 
+An outage on a red main (the call prints `gh run rerun <run> --failed`: no check step failed) is rerun with that command.
+It is no flaky test.
+
 ## 3. Name the cause
 
 What fails PRs most:
