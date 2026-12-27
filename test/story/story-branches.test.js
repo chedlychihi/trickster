@@ -1,10 +1,10 @@
 // #408 story branches, part 1 (docs/specs/story-branches.md Test plan: rules 1, 2 and 7 of the story part; the gate
 // rules are in test/ship/story-branch-gates.test.js, the opening journey in test/story/story-branches-journey.test.js).
-// The rule (`storyBranchOf(story, cards, config)` in scripts/story/extras.js, pure), the owner's switch
+// The rule (`storyBranchOf(story)` in scripts/story/extras.js, pure), the owner's switch
 // (`story set --story-branch on|off|auto`), `story show`'s line, the freeze at the first merge, and the `story/` name
 // test `isStoryBranch` (scripts/lib/branches.js).
 // Only the owner's switch opens one (docs/specs/tidy-once.md, value 5).
-// Choices of this file (not fixed by the spec): `storyBranchOf` returns { on, why } with why "owner"; `cards` is the list of the story's saved card texts; the rule's result is kept at each card save.
+// Choices of this file (not fixed by the spec): `storyBranchOf` returns { on, why } with why "owner" or "linked"; the rule's result is kept at each card save.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

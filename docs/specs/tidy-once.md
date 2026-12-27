@@ -123,4 +123,4 @@ Critic: spec-reviewer 27-12 at b15b57770, 6 findings
 Owner: agreed 28-12, values 9421520e, main 1b8c84812
 
 ## Status
-Cut to one part and agreed in chat 28-12; no Owner mark yet. Nothing built, nothing deleted. tests first: the "Tests first: tidy once" commit.
+Built: the three items (tip in the base goes, the dry run names folders and branches, only `on` opens). Nothing deleted: the dry run and your yes come before the merge.

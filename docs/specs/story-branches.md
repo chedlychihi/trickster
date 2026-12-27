@@ -129,7 +129,7 @@ on a story branch by hand; agents never toggle the setting.
 
 ## Config keys
 
-None. The rule's inputs are existing keys (`ui.files`, `branches.base`); the 30 days are `state.retentionDays`
+None. The existing key `branches.base` is read; the 30 days are `state.retentionDays`
 (default 30). Story fields `storyBranch` and `link.storyBranch` are optional (absent: the rule, no branch), so no
 config or state migration step; this repo's `trickster.config.json` is unchanged. New fact kinds (`story-branch`,
 `synced`, `sync-conflict`, `story-branch-dropped`) join `KINDS` in `scripts/story/facts.js`.
@@ -143,8 +143,6 @@ config or state migration step; this repo's `trickster.config.json` is unchanged
 - Tests-first: `branchCommits` / `testsFirst` / `checkFeatureTests` (`scripts/checks/feature-tests.js`) with the
   fork point taken from the PR's base instead of `branches.base` (one parameter); `testOnly`; #353's docs-only rule.
 - Parts: `parts`, `mergedPrs`, `notePartial`, `stillOpen` (`scripts/story/extras.js`).
-- Rule: the screen-file matcher of `scripts/lib/ui-targets.js` and the card Files reader of the route rule
-  (`scripts/story/route.js`).
 - Guard: a new name test `isStoryBranch` beside `branches()` (`scripts/lib/branches.js`), used by
   `scripts/git-guard.js` and `ship.js`; not added to `isProtected` (gates G14 writes the Version commit by API).
 - Retention: `state.retentionDays` and `scripts/lib/retention.js`'s age test; cleanup in skill `project-cleanup`.
@@ -196,7 +194,7 @@ kinds), `scripts/story/orchestrate.js` and the sweep (dropped branches, conflict
 - Branch names: story `story/<ref>-<slug>` (`<slug>` from `trickster story pr-name`, `[a-z0-9-]`, at most 40);
   spec branch the story's `link.branch`; parts `<prefix>/<ref>-<slug>-part-<n>`; sync `chore/<ref>-sync-<n>`.
 - Setting: `trickster story set <id> --story-branch on|off|auto`; field `storyBranch: "on" | "off"`, absent = rule.
-- Rule: kind `feature` and size `L`, or a card file matching `ui.files`; frozen at the first part's merge.
+- Rule: only the owner's `on` opens; `off`, absent and screen files do not; frozen at the first part's merge.
 - Hand-by-hand sync: `trickster story branch <id> --sync`; `trickster story branch <id>` prints the branch, parts
   merged of total, commits behind the base, the last sync.
 - Sync message: `Sync <base> into <story branch>`. Conflict: at most 2 card-reviewer rounds, then one needs-you line.
@@ -205,8 +203,7 @@ kinds), `scripts/story/orchestrate.js` and the sweep (dropped branches, conflict
 ## Test plan
 
 Rules, `test/story-branches.test.js` (failing first: the module and fields are missing):
-1. Rule: feature L → on; feature M with a card file matching `ui.files` → on; feature M, no screen file → off; no
-   `ui` → only the size; an owner `off` beats the rule; frozen after a `merged` fact.
+1. Rule: owner `on` → on; `off`, absent and screen files → off; frozen after a `merged` fact.
 2. Switch: `story set --story-branch on` before any merge → saved; after a part's `merged` → refused with the message
    of Behaviour 2; from an agent → a proposal, nothing changed.
 3. Base pick: ship's default base is `link.storyBranch` for a part, `branches.base` for a normal story.
