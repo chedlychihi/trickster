@@ -37,6 +37,17 @@ test("merge: a branch whose own files are all test files merges with no code to 
   assert.equal(run.status, 0, run.stdout + run.stderr);
 });
 
+test("merge: a base sync holding the branch's own code, before the test, is refused", (t) => {
+  const p = branch(t, (q) => { sync(q, () => put(q.wt, "src/smuggled.js", "evil\n")); add(q, "test/gate.test.js", "Tests first: gate (failing)"); });
+  refused(merge(p));
+});
+
+test("merge: a clean base sync before the test is no code commit", (t) => {
+  const p = branch(t, (q) => { sync(q, () => {}); add(q, "test/gate.test.js", "Tests first: gate (failing)"); add(q, "src/gate.js", "code"); });
+  const run = merge(p);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+});
+
 test("merge: a test-only branch with a base sync that only brings the base's work merges", (t) => {
   const p = branch(t, (q) => { add(q, "test/gate.test.js", "Tests first: gate (failing)"); sync(q, () => {}); });
   const run = merge(p);

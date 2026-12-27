@@ -63,6 +63,16 @@ for (const [name, commits] of [
   assert.equal(p.merged(), false);
 });
 
+test("small fix: in Light mode the story ship made is asked for no spec", T, (t) => {
+  const p = scene(t);
+  p.git("config", "trickster.mode", "Light");
+  p.tests();
+  p.code();
+  const ship = p.ship();
+  assert.equal(ship.status, 0, p.say(ship));
+  assert.doesNotMatch(p.say(ship), /spec is not ready/);
+});
+
 test("refused: a risky file without the security approval", T, (t) => {
   const p = scene(t);
   p.tests();
