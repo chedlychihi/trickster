@@ -115,10 +115,7 @@ function runFileCachedLane(root, lane, parts, { cache, noCache, rerun, only, ...
 }
 
 /** Lookup and publication share the runner's lock. options carries the check's AbortSignal through the cache. */
-async function runCachedLane(root, lane, { cache, noCache, rerun: mode, only, fresh, ...options }) {
-  // Reader inputs lie outside the cache key; neither lane nor file evidence covers them.
-  if (fresh?.length) return require("./runner").runLane(root, lane, { ...options,
-    reuse: only && (() => subset(lane, testParts(lane.command), only)) });
+async function runCachedLane(root, lane, { cache, noCache, rerun: mode, only, ...options }) {
   // #700: check and ship only; a narrowed run (#677) neither uses nor rewrites the whole lane's failed-files record
   const rerun = only ? null : rerunFor(root, lane, { trust: options.trust, pass: options.pass, mode });
   const parts = lane.cache && testParts(lane.command);
@@ -139,4 +136,4 @@ async function runCachedLane(root, lane, { cache, noCache, rerun: mode, only, fr
   });
 }
 
-module.exports = { fingerprint, cacheFor, runCachedLane, subset };
+module.exports = { fingerprint, cacheFor, runCachedLane, shared, subset };

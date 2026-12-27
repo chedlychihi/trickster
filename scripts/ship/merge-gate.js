@@ -215,7 +215,7 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom, proof = gate.p
         for (const lane of [...lanes.filter((one) => !reused.includes(one)), ...readers]) {
           console.log(`${lane.name}: running ${lane.readerFiles ? `${lane.readerFiles.length} reader files: ${lane.readerFiles.join(" ")}` : lane.command}`);
           const result = lane.readerFiles ? await require("../lanes/runner").runLane(dir, lane, { trust, pass, reuse: () => subset(lane, testParts(lane.command), lane.readerFiles) })
-            : await runCachedLane(dir, lane, { trust, pass, cache, fresh: plan.readers?.[lane.name], noCache: full || plan.forced?.includes(lane.name) || !lane.files?.length });
+            : await runCachedLane(dir, lane, { trust, pass, cache, noCache: full || plan.forced?.includes(lane.name) || !lane.files?.length });
           console.log(`${lane.name}: ${result.status}${result.reason ? ` ${result.reason}` : ""}`);
           if (result.status === "red") {
             Status.invalidate(certified, commit, [lane], { root: dir, keys });

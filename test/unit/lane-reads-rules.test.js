@@ -72,6 +72,33 @@ test("a scan over 20 seconds reads nothing and says so", T, (t) => {
   assert.match(reachLines(plan).join("\n"), /reads not scanned: .*20 seconds/);
 });
 
+const NESTED = "a/b.md";
+for (const [form, text] of [["a __dirname chain of parts", 'path.join(__dirname, "..", "..", "a", "b.md");'],
+  ["a __dirname chain as one string", 'path.join(__dirname, "../../a/b.md");'],
+  ["a ${__dirname} template", 'require("node:fs").readFileSync(`${__dirname}/../../a/b.md`);']]) {
+  test(`${form} reads a file in a folder`, T, (t) => {
+    assert.deepEqual(read(t, { form: text, other: 'path.join(__dirname, "a", "c.md");' }, NESTED, { [NESTED]: "x" }), ["form"]);
+  });
+}
+
+test("a require of a JSON file reads it", T, (t) => {
+  assert.deepEqual(read(t, { form: 'require("../../hooks/hooks.json");', other: 'require("./hooks.json");' }, "hooks/hooks.json",
+    { "hooks/hooks.json": "{}" }), ["form"]);
+});
+
+test("on this repository a __dirname chain and a required JSON file are readers", T, () => {
+  for (const [changed, file] of [["dashboard-src/board/done/done.css", "test/dashboard/done-section.test.js"],
+    ["hooks/hooks.json", "test/unit/secret-read-gate.test.js"]])
+    assert.ok(Object.values(real(changed).readers).flat().includes(file), `${file} is not selected for ${changed}`);
+});
+
+test("a lane left to GitHub CI as unapproved takes its readers with it", T, () => {
+  const { leaveOut } = require("../../scripts/lanes/end-check");
+  const plan = { lanes: [], readers: { lib: ["test/lib/a.test.js"] } };
+  assert.deepEqual(leaveOut({ config: { prGate: { ci: "github" } } }, { noPost: true, story: "1" }, plan, [{ name: "lib" }]), ["lib"]);
+  assert.deepEqual(plan.readers, {});
+});
+
 // The two changes that turned main red (PR 718, PR 716), on this repository's own tree
 const real = (file, options) => {
   const config = JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8"));
@@ -142,7 +169,7 @@ test("one reader scan reads each file and lists each folder once, with one track
       duplicates: Object.fromEntries(Object.entries(counts).map(([method, seen]) => [method, [...seen].filter(([, n]) => n > 1).slice(0, 5)])) }));
   `;
   const run = require("node:child_process").spawnSync(process.execPath, ["-e", probe, ROOT], {
-    cwd: ROOT, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, NODE_OPTIONS: "" },
+    cwd: os.tmpdir(), encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, NODE_OPTIONS: "" },
   });
   assert.equal(run.status, 0, run.stderr);
   const measured = JSON.parse(run.stdout);

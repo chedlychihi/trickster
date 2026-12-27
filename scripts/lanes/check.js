@@ -46,8 +46,8 @@ async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map
       console.log(`${lane.name}: running ${files ? `${files.length} affected files: ${files.join(" ")}` : lane.command}`);
       const rerun = all ? null : plan.forced?.includes(lane.name) ? "order" : "use"; // #700
       const options = { trust, pass, env, side, signal, onTail: (lines) => run.tail(index, lines), log: run.logFile(index) };
-      const cached = { ...options, watch: health?.watch(lane), cache, rerun, only: files, fresh: plan.readers?.[lane.name], noCache: plan.noCache || plan.forced?.includes(lane.name) || !lane.files?.length };
-      result = noPost || lane.readerFiles || (files && plan.readers?.[lane.name]?.length) ? await runLane(root, lane, { ...options, reuse: files && (() => subset(lane, testParts(lane.command), files)) })
+      const cached = { ...options, watch: health?.watch(lane), cache, rerun, only: files, noCache: plan.noCache || plan.forced?.includes(lane.name) || !lane.files?.length };
+      result = noPost || lane.readerFiles ? await runLane(root, lane, { ...options, reuse: files && (() => subset(lane, testParts(lane.command), files)) })
         : await runCachedLane(root, lane, cached);
     }
     const rawReason = result.reason;

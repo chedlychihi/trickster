@@ -8,10 +8,12 @@ const { scan } = require("./import-map");
 const { expandLane } = require("./globs");
 const { testParts } = require("./approval");
 const { VERSION_FILES } = require("../lib/source");
+const { shared } = require("./cache");
 const { mergeBase, matches } = require("./plan");
 
 const helper = (file) => /(?:^|\/)helpers\//.test(file);
-const normal = (name) => path.posix.normalize(name.replace(/\\/g, "/")).replace(/\/$/, "");
+// most literals are no path at all: only the ones normalize would change pay for it
+const normal = (name) => /\\|\/\/|\/$|(^|\/)\.\.?(\/|$)|^$/.test(name) ? path.posix.normalize(name.replace(/\\/g, "/")).replace(/\/$/, "") : name;
 const git = (root, ...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", timeout: 5000,
   maxBuffer: 64 * 1024 * 1024, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
 
@@ -79,10 +81,14 @@ function readersOf(root, lanes, { now = Date.now, base = "main" } = {}) {
           else roots.delete(name);
         }
       };
-      for (const run of scan(text).runs) {
+      const parsed = scan(text);
+      // a required JSON file is a read; required code is the lane globs' and the import map's
+      for (const spec of parsed.requires) if (spec.endsWith(".json")) result.anchored.add(path.posix.join(roots.get("__dirname"), spec));
+      for (const run of parsed.runs) {
         bindDefaults(run.start);
         const before = text.slice(Math.max(0, run.start - 300), run.start);
-        const anchor = /([\w$]+)\s*,\s*$/.exec(before)?.[1];
+        const head = before.trimEnd(); // the lookbehind: without it this scan is quadratic in every word
+        const anchor = head.endsWith(",") ? /(?<![\w$])[\w$]+$/.exec(head.slice(0, -1).trimEnd())?.[0] : undefined;
         const parts = run.parts.map((part) => part.replace(/\\/g, "/"));
         parts.forEach((part) => { result.names.add(part); result.paths.add(normal(part)); });
         result.paths.add(normal(parts.join("/")));
@@ -110,12 +116,13 @@ function readersOf(root, lanes, { now = Date.now, base = "main" } = {}) {
     const listed = lanes.map((lane) => {
       withinTime();
       // Execution still expands and validates paths; discovery shares this one tracked snapshot.
-      const paths = lane.testGlob ? tracked.filter((file) => matches(file, [].concat(lane.testGlob))) : null;
+      // a file deleted and not yet staged is still tracked: it is no test
+      const paths = lane.testGlob ? tracked.filter((file) => matches(file, [].concat(lane.testGlob)) && isFile(file)) : null;
       const tests = testParts(paths ? [testParts(lane.command)?.head || lane.command, ...paths].join(" ") : lane.command)?.paths;
-      return { name: lane.name, tests: tests && !tests.some((file) => /[*?[{]/.test(file)) ? [...new Set(tests)].sort() : null };
+      return { name: lane.name, files: lane.files || [], tests: tests && !tests.some((file) => /[*?[{]/.test(file)) ? [...new Set(tests)].sort() : null };
     });
     for (const lane of listed) for (const file of lane.tests || []) inspect(file);
-    const helpers = tracked.filter((file) => helper(file) && /\.[cm]?js$/.test(file));
+    const helpers = tracked.filter((file) => helper(file) && /\.[cm]?js$/.test(file) && isFile(file));
     helpers.forEach(inspect);
     withinTime();
     return { listed, known, helpers };
@@ -124,9 +131,10 @@ function readersOf(root, lanes, { now = Date.now, base = "main" } = {}) {
     if (!files.length) return { readers: {}, readLines: [] };
     try {
       if (!state) state = build();
+      const outside = new Set(); // lanes reading a changed file their own saved green does not cover
       const readers = {}, readLines = state.listed.filter((lane) => !lane.tests).map((lane) => `readers unknown: ${lane.name}`);
       const reads = (one, file) => file.includes("/")
-        ? one.paths.has(file) || (one.paths.has(path.posix.dirname(file)) && one.names.has(path.posix.basename(file)))
+        ? one.anchored.has(file) || one.paths.has(file) || (one.paths.has(path.posix.dirname(file)) && one.names.has(path.posix.basename(file)))
         : one.anchored.has(file);
       const may = (one, file) => one.paths.has(file) || (file.includes("/") && one.paths.has(path.posix.dirname(file)));
       for (const file of files) {
@@ -135,29 +143,36 @@ function readersOf(root, lanes, { now = Date.now, base = "main" } = {}) {
         const unsure = new Set();
         for (const lane of state.listed) for (const test of lane.tests || []) {
           const one = state.known.get(test);
-          if (reads(one, file)) (readers[lane.name] ||= new Set()).add(test);
-          else if (may(one, file)) unsure.add(test);
+          if (reads(one, file)) {
+            (readers[lane.name] ||= new Set()).add(test);
+            // a listed test is left out of a cached lane's file key
+            if (!shared(file) && (lane.tests.includes(file) || !matches(file, lane.files))) outside.add(lane.name);
+          } else if (may(one, file)) unsure.add(test);
         }
         if (unsure.size) readLines.push(`may read ${file}: ${unsure.size} test files ${file.includes("/") ? `build paths under ${path.posix.dirname(file)}/` : "name it without a proven repository root"} (${[...unsure].slice(0, 3).join(", ")})`);
         const helped = state.helpers.filter((test) => reads(state.known.get(test), file) || may(state.known.get(test), file));
         if (helped.length) readLines.push(`may read ${file}: ${helped.length} test helper files name it (${helped.slice(0, 3).join(", ")})`);
       }
-      return { readers: Object.fromEntries(Object.entries(readers).map(([name, tests]) => [name, [...tests].sort()])), readLines };
+      return { readers: Object.fromEntries(Object.entries(readers).map(([name, tests]) => [name, [...tests].sort()])), readLines, outside: [...outside] };
     } catch (error) {
-      return { readers: {}, readLines: [`reads not scanned: ${String(error.message).split("\n")[0]}`] };
+      // unread: the plan stands, and every run of it is red (readerRuns)
+      const unread = `reads not scanned: ${String(error.message).split("\n")[0]}`;
+      return { readers: {}, readLines: [unread], unread };
     }
   };
 }
 
 /** Extra runs retain their own approved command; profile subsets keep both sets of files. */
 function readerRuns(root, plan, available, only = {}) {
+  if (plan.unread) throw new Error(`${plan.unread}; which tests read the change is unknown, so no lane ran. Run it again, or trickster check --all`);
   const extras = [];
   for (const [name, files] of Object.entries(plan.readers || {})) {
     if (!files.length) continue;
     if (plan.lanes.some((lane) => lane.name === name)) {
-      // A lane key covers its globs, not the changed text its readers name.
-      plan.forced = [...new Set([...(plan.forced || []), name])];
       if (only[name]) only[name] = [...new Set([...only[name], ...files])].sort();
+      // A lane key covers its globs: only a text outside them forbids an older green.
+      if (plan.outside?.includes(name)) plan.forced = [...new Set([...(plan.forced || []), name])];
+      else delete plan.readers[name];
     } else extras.push({ ...expandLane(root, available.find((lane) => lane.name === name)), readerFiles: files });
   }
   return extras;

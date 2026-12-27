@@ -52,7 +52,7 @@ function planLine(ctx, opts = {}) {
   }
   // #1269: the times are read only for a plan that has jobs
   const lanes = serial ? ["_all"] : require("./lane-times").jobNames(root, plan.lanes, { configured: allLanes(config), systems, base, pr, partMinutes: table[table.default].ci.partMinutes });
-  if (!serial && Object.entries(plan.readers || {}).some(([name, files]) => files.length && !plan.lanes.some((lane) => lane.name === name))) lanes.push("_reads");
+  if (!serial && (plan.unread || Object.entries(plan.readers || {}).some(([name, files]) => files.length && !plan.lanes.some((lane) => lane.name === name)))) lanes.push("_reads");
   return `lanes=${JSON.stringify(lanes)}\nsystems=${JSON.stringify(systems)}`;
 }
 

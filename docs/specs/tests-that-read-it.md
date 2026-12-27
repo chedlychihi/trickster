@@ -30,15 +30,15 @@ Leaving and off: none: no setting, `check --all` unchanged
 ## Behaviour
 New `scripts/lanes/readers.js`, over `scan` (`scripts/lanes/import-map.js`) of each `testGlob` or listed test file.
 - **Reads:** a test names a changed file when:
-  - a quoted or comma-joined path equals it, or the text after `${NAME}/` in a template string does (`scan` drops those);
+  - a quoted or comma-joined path equals it, also from `__dirname` or a root built from it, or a required `.json` file, or the text after `${NAME}/` in a template string does (`scan` drops those);
   - or it builds a path under the file's exact folder and quotes its base name (`read("modes.md")` in `test/lib/night-start.test.js`).
   - A root-level file (no `/`) counts only when the path starts from `__dirname` or a constant built from it, also one imported from a test helper.
 - **Plan:** `makePlan` returns them in `readers` (`{ lane: files }`), never in `lanes`: an entry there makes `--lane` throw `no lane reads` and `jobNames` run whole lanes.
 - **Run:** `check` runs each unplanned lane's readers under that lane's own command, so approval holds.
-- **Two kinds of narrowing:** readers never make the run narrowed: it stays complete and posts, on any route, also when `profile` is null (`ship`, plain `check`). A reader run saves no green and reuses none. Only the profile's `only` map does what it does today; where it narrows a planned lane, that lane's readers are merged into it.
-- **CI:** `plan-line.js` adds one job `_reads` after `jobNames`; `check --lane _reads` rebuilds the plan from the diff. The name is reserved as `_all` is. It is never split (largest measured: 137 files, 365 s).
-- **Red is safe:** if the scan fails only inside that job, nothing runs and `check` fails with `no lane ran`.
-- **Printed, not run:** `may read <file>: <n> test files build paths under <folder>/ (first 3)`; the same for a test helper that names it, and for a root-level name not proven to be the repository's. A lane without a test list: `readers unknown: <lane>`. A scan error or over 20 seconds: `reads not scanned: <why>`.
+- **Two kinds of narrowing:** readers never make the run narrowed: it stays complete and posts, on any route, also when `profile` is null (`ship`, plain `check`). A reader run saves no green and reuses none. A planned lane whose tests read a changed file outside its globs is forced (no older green); inside them its own key covers the file. Only the profile's `only` map does what it does today; where it narrows a planned lane, that lane's readers are merged into it.
+- **CI:** `plan-line.js` adds one job `_reads` after `jobNames`; `check --lane _reads` rebuilds the plan from the diff. The name is reserved as `_all` is. It is never split. Largest today: a change of `bin/trickster.js` selects 185 files, about 8 minutes. Over the last 30 merges: median 1 extra file, p90 39 files (about 105 s).
+- **Red is safe:** a scan that fails or takes over 20 seconds, or a listed test it cannot read, plans `_reads`; every `check` and the merge gate then fail before any lane, with the reason and `no lane ran`. `check --all` does not scan.
+- **Printed, not run:** `may read <file>: <n> test files build paths under <folder>/ (first 3)`; the same for a test helper that names it, and for a root-level name not proven to be the repository's. A lane without a test list: `readers unknown: <lane>`. A scan error or over 20 seconds: `reads not scanned: <why>`, and the check is red.
 - A version file whose only change is the version string has no readers.
 
 ## Measured

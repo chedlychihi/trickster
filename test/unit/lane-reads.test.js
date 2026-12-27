@@ -120,18 +120,20 @@ test("a folder walk and a helper read are printed, not run, and a lane without a
   assert.match(out, /readers unknown: tool/);
 });
 
-test("a scan error is printed and keeps today's lanes; inside the _reads job it runs nothing and fails", T, (t) => {
+test("a scan error is printed, plans the _reads job, and no check ends green: nothing runs", T, (t) => {
   // a listed test path that is a folder: reading it fails
   const lanes = [{ ...LANES[0], command: `${LANES[0].command} test/docs/broken.test.js` }, ...LANES.slice(1)];
   const p = project(t, { lanes, more: () => ({ "test/docs/broken.test.js/inside.txt": "x" }) });
   p.change(NEW_TEXT);
   const { lanes: planned, out } = p.plan();
-  assert.deepEqual(planned, ["docs"], out);
+  assert.deepEqual(planned, ["docs", "_reads"], out);
   assert.match(out, /reads not scanned: /);
-  const run = p.check("--lane", "_reads");
-  assert.notEqual(run.status, 0, run.out);
-  assert.match(run.out, /no lane ran/);
-  assert.deepEqual(p.took(), [], run.out);
+  for (const args of [["--lane", "_reads"], []]) {
+    const run = p.check(...args);
+    assert.notEqual(run.status, 0, run.out);
+    assert.match(run.out, /reads not scanned: [^]*no lane ran/);
+    assert.deepEqual(p.took(), [], run.out);
+  }
 });
 
 test("a version file whose only change is the version has no readers; another change of it has", T, (t) => {

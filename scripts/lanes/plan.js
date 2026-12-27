@@ -21,7 +21,8 @@ function glob(raw) {
   }
   return new RegExp(`${source}$`);
 }
-const matches = (file, patterns) => patterns.some((pattern) => glob(pattern).test(file));
+const globs = new Map(); // compiled once: the reader scan asks for every tracked file
+const matches = (file, patterns) => patterns.some((pattern) => (globs.get(pattern) || globs.set(pattern, glob(pattern)).get(pattern)).test(file));
 
 // Files that steer agents are never "docs", wherever they sit.
 const STEERING = /^(?:CLAUDE\.md|AGENTS\.md)$|(?:^|\/)(?:CLAUDE|AGENTS)\.md$|^(?:\.claude|agents|skills|rules)\//;
@@ -133,7 +134,7 @@ function checkPlan(config, files, opts) {
   if ((opts.noPost || (plan.leftOut?.length && !config.fallbackLane)) && !opts.all && !opts.lane && !plan.lanes.length) {
     const full = makePlan(config, files, { all: true });
     const out = fullOnly(config, opts.baseConfig), lanes = full.lanes.filter((lane) => !out.has(lane.name));
-    return { ...(plan.readers ? { readers: plan.readers, readLines: plan.readLines } : {}), lanes, leftOut: [...out], noCache: false, forced: lanes.map((lane) => lane.name) };
+    return { ...(plan.readers ? { readers: plan.readers, readLines: plan.readLines, unread: plan.unread, outside: plan.outside } : {}), lanes, leftOut: [...out], noCache: false, forced: lanes.map((lane) => lane.name) };
   }
   if (opts.noPost && opts.all) plan.noCache = true;
   return plan;
