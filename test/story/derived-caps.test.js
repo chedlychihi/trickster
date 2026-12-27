@@ -19,6 +19,8 @@ const capped = (t) => simplify(t, { stories: { caps: { inFlight: 2 } } });
 const HELD = /2\/2 in flight \(#2, #3; profile normal: stories\.caps\.inFlight\)/;
 const doing = (id, name) => chore(id, { link: { pr: null, branch: name } });
 const ahead = (...names) => Object.fromEntries(names.map((name) => [name, { head: SHA, ahead: 2 }]));
+/** Work began on these stories: without such a fact a branch is only prepared (#1415) */
+const worked = (p, ...ids) => ids.forEach((id) => assert.equal(p.record(id, "tests-written", { branch: "feature/x", commit: SHA, failing: 1 }).error, undefined));
 const send = (p, raw) => { const input = viaCommand(p, raw); return spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ cwd: p.main, ...input }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, ...p.env, CLAUDE_PROJECT_DIR: p.main } }); };
 const start = (p, id, role = "builder") => send(p, { hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: `trickster:${role}`, prompt: `Job card on story #${id}, branch feature/x. Read it with: trickster story card show ${id}` } });
 
@@ -26,6 +28,7 @@ test("two stories doing hold a third builder start, naming the inFlight cap and 
   const p = capped(t);
   p.seed([doing(2, "feature/a"), doing(3, "feature/b"), chore(4, { link: null })]);
   p.view({ branches: ahead("feature/a", "feature/b") });
+  worked(p, 2, 3);
   const done = start(p, 4);
   assert.equal(done.status, 2, done.stdout + done.stderr);
   assert.match(done.stderr, HELD);
@@ -35,15 +38,36 @@ test("a story with an open PR counts as in flight", T, (t) => {
   const p = capped(t);
   p.seed([doing(2, "feature/a"), chore(3, { link: { pr: 5, branch: "feature/b" } }), chore(4, { link: null })]);
   p.view({ prs: { 5: { state: "OPEN", branch: "feature/b" } }, branches: ahead("feature/a", "feature/b") });
+  worked(p, 2, 3);
   const done = start(p, 4);
   assert.equal(done.status, 2, done.stdout + done.stderr);
   assert.match(done.stderr, HELD);
+});
+
+test("a prepared story takes no place: with one story in work a second builder starts beside it", T, (t) => {
+  const p = capped(t);
+  p.seed([doing(2, "feature/a"), doing(3, "feature/b"), chore(4, { link: null })]);
+  p.view({ branches: ahead("feature/a", "feature/b") });
+  worked(p, 3);
+  const done = start(p, 4);
+  assert.equal(done.status, 0, done.stdout + done.stderr);
+});
+
+test("a prepared story is held like any new one when the cap is full", T, (t) => {
+  const p = capped(t);
+  p.seed([doing(2, "feature/a"), doing(3, "feature/b"), doing(4, "feature/c")]);
+  p.view({ branches: ahead("feature/a", "feature/b", "feature/c") });
+  worked(p, 3, 4);
+  const done = start(p, 2);
+  assert.equal(done.status, 2, done.stdout + done.stderr);
+  assert.match(done.stderr, /2\/2 in flight \(#3, #4;/);
 });
 
 test("a done story counts for no cap: one doing and one merged leave room for a third", T, (t) => {
   const p = capped(t);
   p.seed([doing(2, "feature/a"), chore(3, { link: { pr: 5, branch: "feature/b" }, resolution: { kind: "done", by: "trickster", at: AT } }), chore(4, { link: null })]);
   p.view({ prs: { 5: { state: "MERGED", branch: "feature/b" } }, branches: ahead("feature/a") });
+  worked(p, 2);
   const done = start(p, 4);
   assert.equal(done.status, 0, done.stdout + done.stderr);
 });

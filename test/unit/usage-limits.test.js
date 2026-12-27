@@ -8,7 +8,6 @@ const path = require("node:path");
 const { gitIn } = require("../helpers/project");
 const { chatProject } = require("../helpers/switch-chat");
 const { cli, entry, ghEnv } = require("../helpers/switch");
-const { fixClock } = require("../helpers/fixed-clock");
 
 const said = (p, prompt) => { const done = p.say(prompt); assert.equal(done.status, 0, `${prompt}: ${done.stderr}`); return done.context; };
 const trickster = (p, args, cwd = p.wt, env = {}) => cli(args, cwd, { TRICKSTER_AGENT: "", ...ghEnv(p.dir), ...env });
@@ -19,7 +18,6 @@ const set = (p, ...args) => { const run = trickster(p, ["set", ...args]); assert
 const STOP = (value) => `weekly stop: ${value} (modes.usageCap)`;
 
 test("a night run takes a night cap, --limits prints it, a cap over the weekly stop never applies, a new phrase without one drops it", { timeout: 180000 }, (t) => {
-  fixClock(t, 8); // near the night's end --limits also prints the wrap-up line (#1415)
   const p = chatProject(t);
   const reply = said(p, "night run until 12:00, cap 75%");
   assert.match(reply, /night run: until 12:00, night cap 75%/);

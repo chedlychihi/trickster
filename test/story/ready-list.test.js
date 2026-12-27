@@ -58,7 +58,7 @@ test("--ready lists the stories above the line in line order, the counts last, n
   assert.doesNotMatch(lines.at(-1), /#\d/, "the counts are no row");
 });
 
-test("--ready reads left out before a missing spec: on hold, risky route, too big", T, (t) => {
+test("--ready reads left out before a missing spec: on hold, too big; risky is not left out by day", T, (t) => {
   const p = day(t);
   add(p, "feature", "Held é", "Risky é", "Big é");
   p.ok("line", "after", "3");
@@ -68,7 +68,7 @@ test("--ready reads left out before a missing spec: on hold, risky route, too bi
   patch(p, 3, { route: { path: "normal", tooBig: true } });
   const lines = listed(p);
   reads(lines, 1, /left out: on hold/);
-  reads(lines, 2, /left out: risky route/);
+  reads(lines, 2, /needs your answer: questions wait for you$/); // by day a risky story is not left out
   reads(lines, 3, /left out: too big/);
 });
 
@@ -182,7 +182,7 @@ test("--ready without a line still reads starts after and waits for a place", T,
   reads(lines, 4, /ready, waits for a place/);
 });
 
-test("--ready names both reasons of an unstarted risky or too big story with an open question", T, (t) => {
+test("--ready names both reasons of an unstarted too big story with an open question, a risky one only asks", T, (t) => {
   const p = day(t);
   add(p, "feature", "Asked risky é", "Proposed big é");
   p.ok("line", "after", "2");
@@ -190,7 +190,7 @@ test("--ready names both reasons of an unstarted risky or too big story with an 
   patch(p, 1, { route: { path: "risky" } });
   patch(p, 2, { route: { path: "normal", tooBig: true }, log: [{ type: "proposal", kind: "later", text: "Drop the old view é?", at: new Date().toISOString() }] });
   const lines = listed(p);
-  reads(lines, 1, /needs your answer: a token é.*left out: risky route/);
+  reads(lines, 1, /needs your answer: a token é$/); // risky: no reason to leave it out by day
   reads(lines, 2, /needs your answer: Drop the old view é\?.*left out: too big/);
 });
 
