@@ -21,6 +21,7 @@ fs.appendFileSync(here("calls"), JSON.stringify(args) + "\\n");
 const read = (name, none) => { try { return JSON.parse(fs.readFileSync(here(name))); } catch { return none; } };
 const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
 const out = (value) => process.stdout.write(JSON.stringify(value));
+while (fs.existsSync(here("hold"))) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); // a slow answer, then the real one
 if (fs.existsSync(here("down"))) process.exitCode = 1;
 else if (fs.existsSync(here("hang"))) { const end = Date.now() + 15000, wait = setInterval(() => { if (Date.now() > end || !fs.existsSync(here("hang"))) { clearInterval(wait); process.exitCode = 1; } }, 50); }
 else if (args[0] === "pr" && args[1] === "list") out(read("prs.json", []));
@@ -47,7 +48,7 @@ const jobs = (id, list) => list.map(([name, conclusion], at) => ({ databaseId: i
 /** One lane job a system: [["unit", "failure", "windows"]] */
 const lanes = (id, list) => jobs(id, list.map(([name, conclusion, system = "ubuntu"]) => [`lane ${name} (${system}-latest)`, conclusion]));
 
-/** GitHub for `w` → { set(runs, jobsById), prs(list), unreadable(ids), down(on), hang(on), calls(), lists(), logs() } */
+/** GitHub for `w` → { set(runs, jobsById), prs(list), unreadable(ids), down(on), hang(on), hold(on), calls(), lists(), logs() } */
 function github(t, w, runs = [], failed = {}) {
   const dir = path.join(w.dir, "fake gh runs");
   fs.mkdirSync(dir, { recursive: true });
@@ -59,9 +60,9 @@ function github(t, w, runs = [], failed = {}) {
   w.git("config", "remote.origin.url", "https://github.com/o/shop.git");
   const before = process.env.TRICKSTER_GH;
   process.env.TRICKSTER_GH = path.join(dir, "gh.js");
-  t.after(() => { mark("hang")(false); if (before === undefined) delete process.env.TRICKSTER_GH; else process.env.TRICKSTER_GH = before; });
+  t.after(() => { mark("hang")(false); mark("hold")(false); if (before === undefined) delete process.env.TRICKSTER_GH; else process.env.TRICKSTER_GH = before; });
   const calls = () => (fs.existsSync(path.join(dir, "calls")) ? fs.readFileSync(path.join(dir, "calls"), "utf8").trim().split("\n").map((line) => JSON.parse(line)) : []);
-  return { set, calls, prs: (list) => file("prs.json", list), unreadable: (ids) => file("unreadable.json", ids), down: mark("down"), hang: mark("hang"),
+  return { set, calls, prs: (list) => file("prs.json", list), unreadable: (ids) => file("unreadable.json", ids), down: mark("down"), hang: mark("hang"), hold: mark("hold"),
     lists: () => calls().filter((args) => args[0] === "run" && args[1] === "list"), logs: () => calls().filter((args) => args.includes("--log-failed")).map((args) => args[args.indexOf("--job") + 1]) };
 }
 
