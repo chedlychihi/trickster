@@ -44,10 +44,13 @@ test("only the owner starts it, and only the items they pick become story ideas"
   has(skill(), [/only the owner starts/i, /one multi-select/i, /pick[^.]*`trickster story idea`/i]);
 });
 
-test("feature-build suggests assess in the spec Q&A for a costly-to-undo design choice, never starts it, once per story", () => {
+test("every story's first question round ends with the assess question; a yes starts assess before the build or after it (#1406)", () => {
+  const bullet = read("rules/feature-spec.md").split(/\n(?=- )/).find((one) => one.startsWith("- **Assess**")) || "";
+  has(flat(bullet), [/every story's first question round ends with/i, /"Should this story be assessed\?"/, /approach, finished screen or result, no/i,
+    /recommended one first with its reason/i, /yes or no/i, /(Away|night)[^.]*take/i, /yes starts skill `assess`/i, /approach before the build/i, /screen or result after it/i]);
   const step = flat(/\n1\. \*\*Spec Q&A\*\*[\s\S]*?(?=\n2\. )/.exec(read("skills/feature-build/SKILL.md"))[0]);
-  has(step, [/suggest[^.]*`assess`/i, /two[^.]*designs/i, /costly to undo/i, /shared structure/i, /config format/i, /safety gate/i,
-    /(not|never)[^.]*(small|tiny)/i, /never starts? it/i, /once per story/i]);
+  has(step, [/assess question/i, /story step add <id> task "Assess the result"/]);
+  assert.doesNotMatch(step, /costly to undo/i, "no longer only for costly choices");
 });
 
 test("orchestrate suggests assess when the same class of finding keeps coming back, never starts it, once per story", () => {
