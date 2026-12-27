@@ -31,7 +31,8 @@ test("the listing command of audit.md finds rule files and docs, not specs, chan
 
 test("trickster audit reaches audit.md: by config and branch in the setup skill, and from the clean-up rule", T, () => {
   const way = /`trickster audit` asked.{0,250}/.exec(flat(read("skills", "setup", "SKILL.md")))?.[0] ?? "";
-  for (const name of ["trickster.config.json", "chore/trickster-takeover", "takeover.md", "audit.md"]) assert.ok(way.includes(name), `${name} in: ${way}`);
+  for (const name of ["trickster.config.json", "chore/trickster-takeover", "takeover.md", "skill `audit`"]) assert.ok(way.includes(name), `${name} in: ${way}`);
+  assert.match(flat(read("skills", "audit", "SKILL.md")), /setup\/audit\.md/);
   assert.match(read("rules", "playbook-homes.md"), /setup[\/ ]audit|audit\.md/);
 });
 
