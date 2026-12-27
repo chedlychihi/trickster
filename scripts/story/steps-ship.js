@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { snapshotOf, firstOf, shipsOf, containsIn } = require("./open-steps");
 const { isWork } = require("./facts");
+const { remoteBase } = require("../lib/branches");
 const { readHandoff } = require("./handoffs");
 
 /** #1265: an unanswered call for a security look ends the story's `approved` fact too, as the merge gate reads it */
@@ -112,6 +113,7 @@ function triggerOf(store, item, facts) {
   const built = facts.findLast((one) => one.kind === "built");
   const head = String((local ? fact.data?.sha : fact.data?.commit) || "");
   const branch = fact.data?.branch || built?.data?.branch || item.link?.branch || readHandoff(store.dir, item.id)?.branch || "";
+  if (containsIn(store.root)(head, remoteBase(store.config.branches.base))) return null; // already merged (#1462)
   return head ? { fact: firstOf(facts, fact), head, branch, concerns: built?.data?.concerns === true } : null;
 }
 
