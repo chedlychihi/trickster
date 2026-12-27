@@ -7,7 +7,7 @@ Rules every session of trickster's development follows, for every person, clone 
 - A story is written `#<id> (<short title>)`, a pull request `PR #<n>`, never a bare number, also in lists and questions.
 - Every document (spec, card, hand-off, report, note) is structured: the answer first, a table for two or more attributes, else bullets or numbered steps, no paragraph over two sentences, each fact once (owner 21-12).
 - A status line starts with a bold state and names the story; no commit shas or agent ids.
-- The dashboard is desktop only: no narrow or mobile drafts, shots, CSS or tests.
+- The dashboard is for desktop only: no phone or touch states in drawings, specs or tests; the narrow desktop width stays (owner 26-12).
 - Screen work: measure against the section sheets and the layout note side by side (a whole-page target: against it), settle each difference in one Q&A round, then build once.
 - A visual-only fix (CSS, layout, colour) is checked by its screenshot against the target, not CSS unit tests; one agent builds, one review.
 

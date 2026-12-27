@@ -89,6 +89,8 @@ test("own start: queued, then asked by the main conversation: one queued run, ju
 test("own start: refused by day, it merges the same head once when a night run starts and another story has an event", T, async (t) => {
   const p = ready(t, { risky: "files" });
   p.add("Second", "--branch", "feature/y");
+  // #1406: a build under a night run waits for the owner's first round
+  p.story("log", "2", "--kind", "decision", "--first-round", "--source", "a second story", "first round answered");
   p.approveIt();
   await ended(p);
   assert.equal(merges(p).length, 0);

@@ -90,7 +90,7 @@ test("trickster next prints the open round-cap question first", { timeout: 12000
 });
 
 // Value 8: the hook's logged call. Real fact-guard logs it; the story CLI and call-log.js read who asked.
-const LOST = "your own call was not recognised: type it as one plain command";
+const LOST = "your own call was not recognised (a variable or a loop?): run each one as a plain command with the literal number";
 const BUILDER = { agent_id: "builder-1", agent_type: "trickster:builder" };
 /** the main conversation types `command` while a builder runs */
 function typed(t, command) {
@@ -133,7 +133,7 @@ const UNSEEN = {
   "a call over 30 s into its chain": (p) => loggedCmd(p, null, 40000, "story answer 1.1 more"),
 };
 for (const [name, main] of Object.entries(UNSEEN)) {
-  test(`beside a running agent, ${name} stays refused and says to type one plain command`, { timeout: 120000 }, (t) => {
+  test(`beside a running agent, ${name} stays refused and says to run each as a plain command`, { timeout: 120000 }, (t) => {
     const p = setup(t);
     main(p);
     assert.equal(guard(p, "npm test", BUILDER).status, 0);

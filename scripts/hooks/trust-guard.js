@@ -19,7 +19,7 @@ const GIT_READS = new Set(["diff", "log", "show", "status", "commit"]);
 const SKIP = new Set(["sudo", "env", "time", "call"]);
 const SHELLS = new Set(["cmd", "powershell", "pwsh", "bash", "sh"]);
 const WRITING = /^(?:--(?:output|pre|ext-diff|textconv|no-index|exec-path|open-files-in-pager)(?:=.*)?|-OutFile)$/i;
-const WHY = (name) => `${name} is the owner's (profile, approvals, switches, trust folder): a subagent never writes it; ask the owner. A read passes as a plain call to cat, head, tail, rg or ls`;
+const WHY = (name) => `${name} is the owner's (profile, approvals, switches, trust folder): a subagent never writes it; ask the owner. A read passes as a plain call to cat, head, tail, rg or ls. To edit a file that only names it, use the Edit tool`;
 const named = (call) => (NAME.exec(plain(call)) || NAME.exec(call) || ["a trust file"])[0];
 
 /** Statements → { raw, stages: [{ words, redirects: [{ op, word }] }] }; quotes join into the word, a quoted | ; & > never splits */
@@ -79,6 +79,17 @@ function stageOk({ word, args, viaRtk }) {
   return true;
 }
 
+/** Chat hooks must stay readers across the whole call: a copied hook could otherwise run in another statement. */
+function readersOnly(command) {
+  const text = String(command || "");
+  if (UNMODELLED.test(text) || text.includes(">")) return false;
+  const statements = parse(text);
+  return !statements.broken && statements.every(({ stages }) => stages.every((stage) => {
+    const run = commandOf(stage.words);
+    return !("inner" in run) && stageOk(run);
+  }));
+}
+
 /** true when the text breaks the rule (a statement mentions a name and is not only readers); wrappers are judged by what they run */
 function judge(text) {
   const statements = parse(text);
@@ -101,4 +112,4 @@ function refusal(command) {
   return judge(call.replace(/\\\r?\n/g, " ")) ? WHY(named(call)) : null;
 }
 
-module.exports = { refusal, parse, commandOf };
+module.exports = { refusal, parse, commandOf, readersOnly };

@@ -45,8 +45,8 @@
 .checks-often meter::-webkit-meter-bar{background:var(--line2);border:0;height:4px}
 .checks-often meter::-webkit-meter-optimum-value{background:var(--red)}
 .checks-often meter::-moz-meter-bar{background:var(--red)}
-.checks-loading{display:flex;flex-direction:column;gap:12px}
-.checks-loading .sk{height:120px}
+[data-wait=checks]{display:flex;flex-direction:column;gap:12px}
+[data-wait=checks] .sk{height:120px;border:0}
 .checks-log-window{width:920px;border-radius:var(--r-frame)}
 .checks-log-head{display:flex;gap:8px;align-items:center;margin-bottom:14px}
 .checks-log-head h2{font-size:var(--fs-12);margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

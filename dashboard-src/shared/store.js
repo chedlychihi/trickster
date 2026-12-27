@@ -11,7 +11,11 @@ const asks = (was, row) => (was?.needs ?? null) !== (row.needs ?? null) || was?.
 export function createStore({ since = 0 } = {}) {
   let state = { ready: false, boot: null, seq: 0, rows: {}, meta: {}, age: "", lastAt: null, retryIn: 0, now: Date.now() };
   const subs = new Set();
-  const set = (patch) => { state = { ...state, ...patch }; for (const fn of subs) fn(state); };
+  const set = (patch) => {
+    state = { ...state, ...patch };
+    globalThis.document?.dispatchEvent(new Event("trickster-update")); // the page is still the old one here (stay.js)
+    for (const fn of subs) fn(state);
+  };
   const startedAt = Date.now();
   let lastAt = null, goneSince = null, current = null, loadedAt = 0, nextTry = 0, queue = [], soonTimer = null;
 
