@@ -71,7 +71,7 @@ test("retry-waits: a marked row with an open question or a new CHANGES starts no
   p.story("set", "1", "--needs", "");
   p.fact(1, "verdict", { role: "card-reviewer", verdict: "CHANGES", sha: p.head() }, 0, "card-reviewer");
   assert.equal(await again(t, p), 0, "a new CHANGES");
-  assert.equal(rowOf(p).risky, true, "the mark is kept");
+  assert.equal(rowOf(p).held, "risky", "the mark is kept");
   p.fact(1, "verdict", { role: "card-reviewer", verdict: "APPROVED", sha: p.head() }, 0, "card-reviewer");
   assert.equal(await again(t, p), 1, "nothing left to wait for");
   await until(() => merges(p).length > 0);
@@ -108,11 +108,11 @@ test("mark-own-only: an agent's by-day ask and a retried row get no mark, the ow
   const p = approved(t, { riskyMerge: false });
   const refused = async (run) => { const done = await run.done; assert.match(done.output, /is risky/, done.output); };
   await refused(startAs(t, p, (pid) => ({ head: p.git("rev-parse", "main").trim(), pid, pr: 1 }))); // another head: an agent's ask
-  assert.equal(rowOf(p).risky, undefined, "an agent's ask marks nothing");
+  assert.equal(rowOf(p).held, undefined, "an agent's ask marks nothing");
   await refused(own(t, p, { again: true }));
-  assert.equal(rowOf(p).risky, undefined, "a row that was retried is never marked");
+  assert.equal(rowOf(p).held, undefined, "a row that was retried is never marked");
   await refused(own(t, p));
-  assert.deepEqual([rowOf(p).risky, rowOf(p).pr, rowOf(p).head], [true, 1, p.head()]);
+  assert.deepEqual([rowOf(p).held, rowOf(p).pr, rowOf(p).head], ["risky", 1, p.head()]);
   p.owner("riskyMerge", "on");
   assert.equal(await again(t, p, 2), 1, "two events, one start");
   await until(() => merges(p).length > 0);
@@ -125,7 +125,7 @@ test("retry-not-in-away: marked, Away in a night run: no start, the mark kept; A
   marked(p);
   away(p, true);
   assert.equal(await again(t, p), 0, "Away");
-  assert.equal(rowOf(p).risky, true, "the mark is kept");
+  assert.equal(rowOf(p).held, "risky", "the mark is kept");
   away(p, false);
   assert.equal(await again(t, p), 1, "Away over, night run on");
   await until(() => merges(p).length > 0);
@@ -154,6 +154,7 @@ test("refused-after-push: refused after the merge's own Version commit, the stor
   const pushed = p.remoteGit("rev-parse", "refs/heads/feature/pr1");
   assert.notEqual(pushed, head, "the merge pushed its own commit");
   assert.equal(rowOf(p).head, pushed, "the row follows the merge's own push");
+  assert.equal(rowOf(p).from, head, "the head it started at stays"); // #1412
   put(p.state, "auto-merge-1.log", done.output); // where trickster's start writes its output
   const next = p.run("next", []);
   assert.match(next.stdout, /merge refused: risky: waits for you, type "risky merge on".*trickster merge 1 --auto/, `${next.stdout}${next.stderr}`);

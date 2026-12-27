@@ -113,9 +113,9 @@ function mergeNeedsUser(store, item, facts = []) {
     const head = item.link?.branch && require("../dashboard/branch-heads").headOf(root, item.link.branch);
     if (!head) return true;
     if ((start.from || start.head) === head) { // `head` follows the merge's own pushes, `from` stays
-      if (start.risky) risky = true; // also by the check profile; its refusal marks owner, the switches decide it
+      if (start.held === "risky") risky = true; // also by the check profile; its refusal marks owner, the switches decide it
       // no second start at this head: a refusal of any reason leaves the merge to the owner
-      if ((!start.risky || start.again) && (start.owner || Steps.keysOf(store, item, start.head, item.link?.pr).refusal)) return !Steps.running(store, item.id, start.head, { mergeState: state });
+      if ((start.held !== "risky" || start.again) && (start.owner || Steps.keysOf(store, item, start.head, item.link?.pr).refusal)) return !Steps.running(store, item.id, start.head, { mergeState: state });
     }
   }
   if (require("./one-list").blocker(item) && (away || risky || Switches.nightOn(root))) return true;

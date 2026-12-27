@@ -14,6 +14,8 @@ findings the builder gets both in one brief); your new head gets a delta review.
 
 - First `gh pr view <n> --json state,author,headRefName,statusCheckRollup` and `gh api user --jq .login`: the PR is
   OPEN and this account is its author, else stop and report.
+- The repair of a red main (a story added with `--repair`) has no open PR: do not stop. Fix main's failing test on the
+  story's branch; it needs no new failing test and keeps its review; `trickster ship` opens the PR.
 - A red `check (...)` run that `prGate.requiredChecks` does not list never blocks a merge: it is no failure to fix first.
 - Reproduce one failing test file in your own worktree of the PR's branch (skill `worktree`); heed `.claude/rules/*.md` whose `paths:` match.
 - An infrastructure failure: report it, never patch around it; never weaken a test.
