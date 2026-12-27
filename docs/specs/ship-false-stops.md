@@ -58,6 +58,7 @@ Leaving and off: none: nothing is switched on or left behind
 3. The trial merge is the one short changes and hotfixes use (`mergesCleanly`): local branch and origin's copy, each where present, must merge cleanly. No `gh` call added.
 4. A fix on the risky route passes too; its card review and security review stay.
 5. An area page, `docs/features/*.md`, passes on a clean trial merge for every kind of story, also when the own spec lists it (the user, 27-12). This reverses that part of `docs/specs/first-try.md` value 13.
+6. Copied work is refused: "Refuse it" (the user, 27-12), asked about a fix that holds the other story's unfinished work, for example by a cherry-pick. It holds for every pass: fix, short change, hotfix, area page.
 
 ## Who passes
 
@@ -68,6 +69,8 @@ A clash passes when every row holds; else it is refused as today.
 | Story kind | `fix`, or a kind like it; any kind for `docs/features/*.md` | the story; `likeOf` |
 | Other side | its branch has commits, with or without a pull request: `changedOn` lists at least one file for the local branch or origin's copy; null on a copy that exists → refused; a commit with only a spec or tests counts | `changedOn`, on each copy `mergesCleanly` finds |
 | Trial merge | clean; not clean when `git merge-base --all HEAD <copy>` fails or gives a commit that `origin/<base>` lacks (the fix branch holds the other branch's work, so git has nothing left to merge) | `mergesCleanly`; the same test as `proof` in `scripts/story/on-top.js` |
+| Copied work | not clean when the clashing file is the same in HEAD and on a copy of the other branch (local or origin) but differs from `origin/<base>` (local base when that is absent); absent on both and present in the base counts as the same (a copied deletion); a failed read is not clean | `mergesCleanly`, `git diff --quiet` on that file |
+| Which files clash | every changed file of this story that a claim matches, not only the first: a folder or glob claim can match an area page and a second file | `scan` with `exact` |
 | File on a later part of this story's own spec | refused, except `docs/features/*.md` | `listed`, as today |
 
 - Short change and hotfix passes: same conditions; the `mergesCleanly` fix applies to them too (only stricter).
@@ -83,10 +86,11 @@ A clash passes when every row holds; else it is refused as today.
 | File | Change | Callers |
 |---|---|---|
 | `scripts/story/overlap.js` `undeclaredChanges` | the fix and area page conditions; the warning's `declared by` / `changed by` | `scripts/ship/ship.js`; `scripts/lanes/end-check.js` `staticGreen` (builder end check): same pass in both |
-| `scripts/story/overlap.js` `mergesCleanly` | a failed `rev-parse` other than exit 1 is not clean; a shared commit the base lacks, or a failed `merge-base`, is not clean | `undeclaredChanges` only |
+| `scripts/story/overlap.js` `mergesCleanly` | a failed `rev-parse` other than exit 1 is not clean; a shared commit the base lacks, or a failed `merge-base`, is not clean; the copied-work row | `undeclaredChanges` only |
+| `scripts/story/overlap.js` `scan` | with `exact`, one hit for each matching file of mine | `undeclaredChanges`; `scripts/map/answers.js` and `scripts/ship/base-sync.js` read the story or their file, so their output is as before |
 | `docs/specs/first-try.md` value 13 (about line 101) and journey 13 (about line 194) | note the `docs/features/*.md` exception to "a clean trial merge does not lift a listed file" | none |
 
-**Gone or changed**: changed `function mergesCleanly` (1); changed `function undeclaredChanges` (1)
+**Gone or changed**: changed `function mergesCleanly` (1); changed `function undeclaredChanges` (1); changed `function scan` (1)
 
 **Old tests**:
 
@@ -150,13 +154,21 @@ Journey area page (same file):
   1. a feature and a fix each change a claimed `docs/features/*.md`, clean → warning, pushed; also when the own spec lists it
   2. Refused: that page with a conflict → exit 2
   3. Refused: a feature changes a claimed area page, a claimed code file and a claimed `docs/features/sub/x.md`, all clean → exit 2 naming the code file and the sub-folder file; the page only warns
+  4. Refused: the other story claims `docs/**`; a feature changes a claimed area page and `docs/features/sub/x.md` → exit 2 naming the sub-folder file; the page only warns
+  5. Refused: `planner.overlapGranularity: folder`, the other story declares the page; a feature changes it and `docs/features/x.js` → exit 2 naming `x.js`
+Journey copied work (same file):
+  1. Refused: a cherry-pick of the other story's commit; `git checkout <other> -- <file>`; a copied area page; a copied deletion → exit 2, nothing pushed
+  2. both branches changed the same file differently and merge cleanly → warning, pushed (journey clean fix 1)
 Part files (`test/story/part-files.test.js`):
   1. Refused: a fix changes a code file of its own later part, clean → exit 2
+  2. Refused: one `docs/**` claim over a listed area page and a listed code file of a later part → exit 2 naming the code file
 Rules (fake git, `test/story/overlap-draft.test.js`):
   1. the other branch is listed but its `diff` fails → refused (removing the branch cannot show this at ship: `branchOf` gives null and `scan` skips the story)
   2. `rev-parse` on a copy exits 1 → absent; times out or exits otherwise → not clean, for a fix, a short change and a hotfix
   3. a warning for a file the other story only changed says `changed by`
   4. `merge-base` fails → not clean, for a fix, a short change and a hotfix
+  5. the read of the file fails, on the copy or on the base; only origin's copy holds the same file → refused, for a fix, a short change and a hotfix
+  6. `origin/<base>` absent: a shared commit in the local base passes, one outside it is refused
 Test files: `test/ship/ship-undeclared-touches.test.js`, `test/ship/hotfix.test.js`, `test/story/overlap-draft.test.js`, `test/story/part-files.test.js`
 
 ## Critique
@@ -177,6 +189,7 @@ Owner: agreed 27-12, values 6b51ed2f, main 7f41a6d8b
 |---|---|
 | Planning | Done: draft, critic (8 findings), both questions answered yes by the user on 27-12, last read as builder (6 points, 5 cases, taken) |
 | Implementation | Built: fix kinds and area pages pass clean trial merges; unreadable copies, missing changes and shared commits outside the base refuse |
+| Fix round 1 | Security review said changes: copied work and a page hiding a second claimed file; spec and failing tests written, not built |
 | Tests first | The supplied tests reproduced all 24 expected failures before implementation; test files unchanged |
 | Verification | Passed: 86/86 in the four affected test files, plus 1/1 existing short-change shipping journey; syntax and whitespace checks passed; audit reports no findings from this branch |
 | Not tried | Later gates for an area page with `planner.overlap=warn`; full suite and GitHub CI |
