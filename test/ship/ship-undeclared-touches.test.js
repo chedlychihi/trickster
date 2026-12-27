@@ -228,15 +228,21 @@ for (const [name, files, beside, extra] of [
   assert.ok(run.stderr.includes(clean(PAGE)), p.say(run));
 });
 
-// Copied work (the owner, 27-12: "Refuse it"): the file is the same on both branches, so git merges it cleanly
+// Copied work (the owner, 27-12: "Refuse it"): git merges it cleanly, also beside other edits of the same file
 const APART = { "A/other.js": code(3, "w"), "A/more.js": code(3, "m") }; // story 1's own two code files
 const pick = (p, id) => gitIn(p.wt, "cherry-pick", p.head(id));
 const take = (p, id, file) => { gitIn(p.wt, "checkout", OTHER, "--", file); gitIn(p.wt, "commit", "-qm", "taken"); };
+const BOTH = `const near = 2;\n${FAR.slice(code(1).length)}`;
+const again = (p, id, file) => { put(path.join(p.trees[id], file), FAR.replace("v20 = 1", "v20 = 2")); gitIn(p.trees[id], "commit", "-qam", "again"); };
 for (const [how, kind, file, copy, gone] of [
   ["a cherry-pick", "fix", "A/input.js", pick],
   ["git checkout of the file", "fix", "A/input.js", take],
   ["a cherry-picked area page", "feature", PAGE, pick],
   ["a cherry-picked deletion", "fix", "A/input.js", pick, true],
+  ["a cherry-pick with an own edit after it", "fix", "A/input.js", (p, id, file) => { pick(p, id); p.commit(file, BOTH); }],
+  ["a cherry-pick with an own edit before it", "fix", "A/input.js", (p, id, file) => { p.commit(file, NEAR); pick(p, id); }],
+  ["a cherry-pick of a file the other story then changes again", "fix", "A/input.js", (p, id, file) => { pick(p, id); again(p, id, file); }],
+  ["a cherry-pick beside a sibling the name matches as a pattern", "fix", "app/[id]/p.js", (p, id) => { pick(p, id); p.commit("app/i/p.js", code(1)); }],
 ]) test(`refused: the other story's work copied by ${how}`, { timeout: 120000 }, (t) => {
   const p = built(t, { kind, mine: APART });
   const id = claim(p, { file, theirs: gone ? null : FAR });
