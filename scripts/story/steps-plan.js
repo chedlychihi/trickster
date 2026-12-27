@@ -4,7 +4,7 @@
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { openSteps } = require("./open-steps");
-const { shipMore } = require("./steps-ship");
+const { shipMore, partText } = require("./steps-ship");
 const { localIdOf } = require("./sync");
 const { isAbove } = require("./one-list");
 const { oneLine } = require("./text");
@@ -29,17 +29,16 @@ function specOf(store, list, item, facts, sources) {
   const found = [...(sources.get(item.id)?.sources || [])].filter((one) => !one.key.startsWith("card:") && one.ids.includes(item.id));
   const texts = found.map((one) => ({ key: one.key, ref: one.ref, text: String(spawnSync("git", ["show", `${one.ref}:${one.key}`], { cwd: store.root, encoding: "utf8", windowsHide: true, timeout: 10000 }).stdout || "").replace(/\r\n?/g, "\n") }));
   const own = texts.filter((one) => one.text && !/^(?:Belongs to|Replaced by) \S/m.test(one.text));
-  if (!own.length) return texts.length ? { side: true } : agreedFact ? { critiqued: true, agreed: true, findings: 0, answered: 0, buildItems: 0 } : undefined;
+  if (!own.length) return texts.length ? { side: true } : agreedFact ? { critiqued: true, agreed: true, findings: 0, answered: 0 } : undefined;
   const read = own.map((one) => {
     const critique = Ready.critiqueOf(one.text);
     const fact = facts.findLast((each) => each.kind === "critiqued" && each.data?.spec === one.key && each.data.pass !== "builder");
-    const items = (require("./ready-check").partsOf(Ready.sectionOf(one.text, "Parts")) || []).reduce((sum, row) => sum + row.items, 0);
-    return { ...one, critiqued: Boolean(fact || critique?.at), findings: Number(fact ? fact.data.findings : critique?.count) || 0, answered: critique?.lines ?? 0, items, agreed: critique?.owner?.hash === Ready.valuesHash(one.text) };
+    return { ...one, critiqued: Boolean(fact || critique?.at), findings: Number(fact ? fact.data.findings : critique?.count) || 0, answered: critique?.lines ?? 0, agreed: critique?.owner?.hash === Ready.valuesHash(one.text) };
   });
   const open = read.find((one) => !one.agreed) || read[0]; // one spec at a time: the first the owner has not agreed
   return {
-    file: open.key, ref: open.ref, critiqued: open.critiqued, findings: open.findings, answered: open.answered, buildItems: open.items, agreed: open.agreed,
-    readAsBuilder: !Ready.readRefusal(store, item), aboveLine: isAbove(list, item),
+    file: open.key, ref: open.ref, critiqued: open.critiqued, findings: open.findings, answered: open.answered, agreed: open.agreed,
+    readAsBuilder: !Ready.readRefusal(store, item), unroutedRisky: !item.route && Ready.riskySpec(store, undefined, open.text), aboveLine: isAbove(list, item),
   };
 }
 
@@ -55,16 +54,18 @@ function planMore(store, list, { sources = new Map(), seen = {}, unread = new Se
     const card = Cards.readCard(store.dir, item.id);
     const starts = facts.filter((one) => one.kind === "agent-started");
     const head = story.head || (starts.length ? headOf(store, branch) : ""); // git only where a start is compared with it (1000 stories)
+    const counted = require("./steps-ship").sinceBuilt(item, facts);
     const agents = [...new Set(starts.map((one) => (one.data.lens ? `${one.data.role}/${one.data.lens}` : one.data.role)))].flatMap((key) => {
       const [role, lens = ""] = key.split("/");
       const busy = running.some((one) => one.role === role && (one.lens || "") === lens);
-      return busy || resultAt(facts, key, head) ? [{ role: key, head }] : []; // a lens's result is its own verdict
+      const seen = /-reviewer\b/.test(role) && role !== "spec-reviewer" ? counted : facts; // the others' results are no verdicts
+      return busy || resultAt(seen, key, head) ? [{ role: key, head }] : []; // a lens's result is its own verdict
     });
     const more = { head, branch, agents, running, unattended: story.unattended || unattended, roundCap: Boolean(require("./round-cap").openOf(item)) };
     Object.assign(more, card && { card: true }, facts.some((one) => one.kind === "tests-written" && (!branch || one.data?.branch === branch)) && { testsWritten: true });
     if (!built && !story.pr && !starts.some((one) => one.data.role === "builder")) more.spec = specOf(store, list, item, facts, sources);
     if (!built) return more;
-    const { needed, called } = Review.reviewersFor(store, item, story, facts, head, named), review = Review.reviewOf(store, facts, head, needed, running);
+    const { needed, called } = Review.reviewersFor(store, item, story, facts, head, named), review = Review.reviewOf(store, counted, head, needed, running);
     more.reviewers = called;
     // shortcut: every shipped pull request has its turn (reviewers start beside the run); a merge order, when one exists, decides here
     Object.assign(more, review && { review }, { mergeTurn: true });
@@ -137,12 +138,13 @@ function textOf(store, { item, story, row, who, missing }, facts, session) {
     const gaps = require("./gap-place").takeLines(store, item).map((line) => `. ${line}`).join(""); // #1190: taken before the round starts
     return (stopped && by && by === session ? `${failing ? "run red and changes" : "changes"}. Message the builder (agent ${stopped}): "${brief}"` : `${failing ? "run red and changes" : "changes"}. ${start("builder", `${card()} ${brief}`)}`) + gaps;
   };
-  const review = () => Review.startLines(missing, card(), start);
+  const review = () => Review.startLines(missing, card(), start, item, store, story.head);
   switch (row) {
     case "spec-committed": return `spec committed, no critique. ${start("spec-reviewer", `Story #${id}: read ${spec} on ${story.branch}`)}`;
     case "spec-critiqued": return `main conversation: answer the findings in ${spec}'s Critique`;
     case "spec-unread": return `not read as its builder. ${start("spec-reviewer", `Story #${id}: read ${spec} on ${story.branch}. Pass: builder`)}`;
-    case "spec-answered": return who === "owner" ? `waits for your yes to ${spec}` : `no owner here: trickster story spec-ready ${id} --unattended`;
+    case "spec-answered": return who === "owner" ? `waits for your yes to ${spec}`
+      : require("./spec-ready").firstRound(store, item, { night: true }) ? "needs your answer: questions wait for you" : `no owner here: trickster story spec-ready ${id} --unattended`;
     case "spec-ready": return who === "test-writer" ? `spec agreed. ${start("test-writer", card())}` : `spec agreed: save its job card (trickster story card save ${id} <file>)`;
     case "tests-written": return `tests written: save its job card (trickster story card save ${id} <file>)`;
     case "card-saved": {
@@ -151,12 +153,13 @@ function textOf(store, { item, story, row, who, missing }, facts, session) {
       return codex ? `card saved: trickster codex run ${id}` : `card saved. ${start("builder", card())}`;
     }
     case "built": return who === "trickster" ? `built: trickster ships it` : who === "main" ? `built: ship it (trickster ship --story ${id})` : `built. ${review()}`;
-    case "built-open": return `built with ${story.built.concerns ? "concerns: read the builder's report" : "a part still open"}, then ship it (trickster ship --story ${id})`;
+    case "built-open": return `built with concerns: read the builder's report, then ship it (trickster ship --story ${id})`;
+    case "part-build": case "part-tick": return partText(story.part, id, story.head);
     case "ship-stopped": { const why = story.ship.reason ? `: ${oneLine(story.ship.reason)}` : ""; return who === "main" ? `ship stopped${why}. Ship it yourself (trickster ship --story ${id})` : `ship stopped. ${shipperCall(id, story.branch, why)}`; }
     case "shipped": return `shipped, PR #${story.pr}. ${review()}`;
     case "round-due": {
-      const called = Review.callRound(store, facts, story.head);
-      return called ? `no fix round: a card-reviewer called for a security look. ${Review.startLines(called, card(), start)}` : builder();
+      const called = Review.callRound(store, require("./steps-ship").sinceBuilt(item, facts), story.head);
+      return called ? `no fix round: a card-reviewer called for a security look. ${Review.startLines(called, card(), start, item, store, story.head)}` : builder();
     }
     case "run-red": return `run red, PR #${story.pr}. ${who === "main" ? `Fix it yourself: ${red}` : start("ci-fixer", `${card()} ${red}`)}`;
     case "round-cap": return `round cap reached: your answer (trickster next ${id})`;

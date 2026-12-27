@@ -1,5 +1,6 @@
 // The Checks page (docs/specs/story-window-checks.md, values 12 to 16): what is red or runs now, then what ran before by night and day.
 // It reads GET /api/checks, again with every new state and every few seconds: a read of GitHub changes no state.
+import { Waiting } from "../shared/Skeleton.jsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Opener } from "../shared/Opener.jsx";
 import { Foot } from "../shared/Foot.jsx";
@@ -128,8 +129,8 @@ export function Checks({ state, store }) {
     {tab === "failed" && data && <span class="sub">{failedRows} ended red{oldest ? ` since ${oldest}` : ""}</span>}</>;
 
   return <Frame state={state} store={store} title="Checks" sub={sub} tools={tools} lostNote={state.age ? "Stop waits until the connection is back" : undefined}
-    loading={<div class="checks-loading" data-skeleton><i class="sk" /><i class="sk" /></div>}>
-    {!data ? <div class="checks-loading" data-skeleton><i class="sk" /><i class="sk" /></div> : <div class="checks k-checks" data-checks>
+    loading={<Waiting rows={2} data-skeleton data-wait="checks" />}>
+    {!data ? <Waiting rows={2} data-skeleton data-wait="checks" /> : <div class="checks k-checks" data-checks>
       {note(github)}
       <Opener class="s4" data-now defaultOpen head={<Head title="Now" sign="shield" answer={answer} say={who || (data.main?.state === "green" ? "main passes again" : undefined)} tones={now.length ? now.map((row) => (row.running ? "work" : "red")) : unread || !data.any ? [] : ["green"]} />}>
         {now.length > 0 && <div class="s-body">{now.map((row) => rowOf(row, null))}</div>}

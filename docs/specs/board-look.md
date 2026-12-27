@@ -150,13 +150,13 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 | Rule | Text |
 |---|---|
 | Footer | "n more" when rows are cut (n = rows not in view below); a click scrolls on by one view, focus to the first new row; at the end "Back to top". All in view: none. Never hides one single row: that row is shown |
-| Height | as high as its content up to its rows, then the list scrolls inside; whole rows only |
+| Height | as high as its first rows as drawn plus what is open, then it holds more: the wheel scrolls the page, and the list only after a click or Tab into it (`one-list-behaviour.md`, #1413) |
 | Rows | Checks, Reports 5; Agents 600 px |
 | Scrolled | 10 px shade under the header |
 | Live update | scrolled or a row open: order stays, only counts change |
 | Open rows | one day in Done, checks and tracks as many as opened; open sections and rows survive a reload |
 | Titles | whole in the HTML, CSS cuts them; whole on hover and focus |
-| Loading | grey blocks of the part, no motion. Not read: one line with "Try again", what was shown stays |
+| Loading | grey rows in the part's room, no motion. Not read: one line with "Try again", what was shown stays |
 | Focus | 2 px accent outline |
 
 ## Open check and lines view

@@ -198,6 +198,8 @@ test("ask: in a night run or Away a change waits, only the way out still asks", 
     start(p);
     for (const words of CHANGES) for (const tool of ["Bash", "PowerShell"]) refused(p.main, `trickster ${words}`, WAIT(word), { tool });
     for (const words of ["switch nightRun off", "switch nightRun --clear", "work --away off"]) assert.ok(asked(p.main, `trickster ${words}`), words);
+    if (word !== "back") refused(p.main, "trickster set work.builders 1", /then ask again\.\s+A setting: the user sends that line alone in chat\./); // a line the chat hook applies (#1417)
+    assert.doesNotMatch(judge(p.main, "trickster set work.builderCheck none").err, /A setting:/);
   }
 });
 

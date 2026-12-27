@@ -22,7 +22,7 @@ const shipped = { built, ship: ship(), pr: 34 };
 const ROWS = [
   ["spec-committed", "spec-reviewer", { spec: { ...spec, critiqued: false } }, { spec }, [{ spec: { ...spec, critiqued: false, working: true } }, { spec: { ...spec, critiqued: false, side: true } }, { spec: { ...spec, critiqued: false, aboveLine: false } }]],
   ["spec-critiqued", "main", { spec: { ...spec, answered: 7 } }, { spec }, [{ spec: { ...spec, findings: 0, answered: 0 } }]],
-  ["spec-unread", "spec-reviewer", { route: "risky", spec }, { route: "risky", spec: { ...spec, readAsBuilder: true } }, [{ spec: { ...spec, buildItems: 3 } }]],
+  ["spec-unread", "spec-reviewer", { route: "risky", spec }, { route: "risky", spec: { ...spec, readAsBuilder: true } }, [{ spec: { ...spec, buildItems: 4 } }]],
   ["spec-answered", "owner", { spec }, { spec: agreed }, []],
   ["spec-ready", "test-writer", { route: "risky", spec: { ...agreed, readAsBuilder: true } }, { route: "risky", spec: { ...agreed, readAsBuilder: true }, testsWritten: true }, []],
   ["spec-ready", "main", { spec: agreed }, { spec: agreed, card: true }, []],
@@ -31,7 +31,6 @@ const ROWS = [
   ["built", "trickster", { built }, { built, ship: ship() }, []],
   ["built", "trickster", { built: { ...built, head: N }, head: N, ship: ship(), pr: 34 }, { built, ship: ship(), pr: 34 }, []],
   ["built-open", "main", { built: { ...built, concerns: true } }, { built: { ...built, head: N }, head: N }, []],
-  ["built-open", "main", { built: { ...built, openPart: true } }, { built }, []],
   ["ship-stopped", "pr-shipper", { built, ship: ship("red") }, { built, ship: ship() }, []],
   ["shipped", "card-reviewer", { ...shipped, run: run("open"), mergeTurn: true }, { ...shipped, run: run("open"), mergeTurn: true, agents: [{ role: "card-reviewer", head: H }] }, [{ ...shipped, run: run("open"), mergeTurn: false }]],
   ["round-due", "builder", { ...shipped, run: run("red"), review: "CHANGES" }, { ...shipped, built: { ...built, head: N }, head: N, review: "CHANGES" }, [{ ...shipped, run: run("red"), review: "running" }, { ...shipped, run: run("open"), review: "CHANGES" }]],
@@ -41,7 +40,7 @@ const ROWS = [
   ["approved", "trickster", { ...shipped, run: run("green"), review: "APPROVED" }, { ...shipped, run: run("green"), review: "APPROVED", merged: { recap: true } }, [{ ...shipped, run: run("green"), review: "APPROVED", refusal: "conflict" }]],
   ["merge-refused", "pr-shipper", { ...shipped, run: run("green"), review: "APPROVED", refusal: "conflict" }, { ...shipped, run: run("green"), review: "APPROVED" }, []],
   ["merged", "main", { merged: { recap: false } }, { merged: { recap: true } }, [{ merged: { recap: false, retro: true } }]],
-  ["base-red", "ci-fixer", { merged: { recap: true }, baseRun: { required: true, state: "red" } }, { merged: { recap: true }, baseRun: { required: true, state: "green" } }, [{ merged: { recap: true }, baseRun: { required: true, state: "red", superseded: true } }]],
+  ["base-red", "main", { merged: { recap: true }, baseRun: { required: true, state: "red" } }, { merged: { recap: true }, baseRun: { required: true, state: "green" } }, [{ merged: { recap: true }, baseRun: { required: true, state: "red", superseded: true } }]],
   ["base-red-optional", "ci-fixer", { merged: { recap: true }, baseRun: { required: false, state: "red" } }, { merged: { recap: true }, baseRun: { required: false, state: "red", answered: true } }, []],
 ];
 
@@ -68,6 +67,30 @@ test("on the local route built calls the reviewer, approved ships, and GitHub ro
   assert.equal(local({ built, review: "CHANGES" }, "round-due"), "builder");
   for (const row of ["run-red", "run-missing"]) assert.equal(local({ ...shipped, run: run("red"), review: "APPROVED" }, row), undefined, row);
   assert.equal(local({ merged: { recap: true }, baseRun: { required: true, state: "red" } }, "base-red"), undefined);
+});
+
+// #1427: `part` is what partState answers ({ state: build|review|ship|tick, part, step }), left out when no part step is
+// open. Choice of this test (the spec leaves the names): the rows "part-build" and "part-tick", both the main conversation's.
+const PART = (state) => ({ part: { state, part: "B", step: 2 } });
+const approvedRun = { ...shipped, run: run("green"), review: "APPROVED" };
+const PARTS = [
+  // [what, snapshot, the rows as "row who"]
+  ["GitHub, build: the build row only", { ...approvedRun, ...PART("build") }, ["part-build main"]],
+  ["GitHub, build with no run yet", { ...shipped, run: run("none"), ...PART("build") }, ["part-build main"]],
+  ["local, build", { ci: "local", built, review: "APPROVED", ...PART("build") }, ["part-build main"]],
+  ["GitHub, tick in place of approved", { ...approvedRun, mergeTurn: false, ...PART("tick") }, ["part-tick main"]],
+  ["local, tick in place of approved", { ci: "local", built, ship: ship(), review: "APPROVED", ...PART("tick") }, ["part-tick main"]],
+  ["GitHub, ship: no approved row", { ...approvedRun, ship: { head: N, status: "green" }, ...PART("ship") }, ["built trickster"]],
+  ["local, ship: approved still ships", { ci: "local", built, review: "APPROVED", ...PART("ship") }, ["approved trickster"]],
+  ["GitHub, review: no approved row", { ...approvedRun, mergeTurn: false, ...PART("review") }, []],
+  ["local, review", { ci: "local", built, ...PART("review") }, ["built card-reviewer"]],
+  ["a part no longer makes built-open", { built: { ...built, openPart: true } }, ["built trickster"]],
+];
+
+test("each part state has its own rows, on the local and the GitHub route", { timeout: 120000 }, () => {
+  const rowsOf = rows();
+  const got = PARTS.map(([what, state]) => [what, rowsOf({ ...base, ...state }).map((one) => `${one.row} ${one.who}`)]);
+  assert.deepEqual(got, PARTS.map(([what, , want]) => [what, want]));
 });
 
 test("in Light (builders 0) every agent call and the ship go to the main conversation", () => {

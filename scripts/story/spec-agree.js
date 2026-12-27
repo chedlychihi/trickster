@@ -6,8 +6,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { assess, valuesHash } = require("./spec-ready");
+const { assess, valuesHash, firstRound } = require("./spec-ready");
 const Stale = require("./stale-specs");
+const { ownersAnswer } = require("./log-types");
 const { worktreeOf } = require("./ready-check");
 const Words = require("../lib/commit-words");
 
@@ -53,6 +54,12 @@ function dropTrials(store, id, worktree, out) {
       for (const name of fs.readdirSync(folder)) if (/^trial-.*\.html$/i.test(name)) { fs.rmSync(path.join(folder, name), { force: true }); out(`trial page deleted: ${path.join(folder, name)}`); }
     } catch (error) { if (error.code !== "ENOENT") throw error; }
   }
+}
+
+/** #1406: the owner's own recorded answer, newer than the critic's read (no fact here: its commit's time) */
+function answered(item, { fact, critique }, worktree) {
+  const read = fact ? Date.parse(fact.ts) : Date.parse(git(worktree, ["show", "-s", "--format=%cI", critique?.at || "HEAD"]).stdout.trim());
+  return (item.log || []).some((entry) => ownersAnswer(entry) && entry.source && !/^(orchestrator|unattended:)/i.test(entry.source) && !(Date.parse(entry.at) < read));
 }
 
 /** A text set by hand stays; absent, repeated-title and earlier agreed descriptions follow the spec. */
@@ -112,6 +119,11 @@ function run(rest, { store, env, out, err, local, caller }) {
   const done = assess(store, item, { owner: mode === "still-right", exempt: false, stale: false });
   for (const one of done.warnings || []) out(`warning: ${one}`);
   if (done.line) return fail(done.line);
+  const unattended = mode !== "still-right" && require("./round-cap").unattendedSince(store.root, store.config, store.now()) !== null;
+  const unasked = unattended && mode === "unattended" && firstRound(store, item, { night: true });
+  if (unasked) return fail(unasked);
+  if (unattended && mode === "agreed" && !answered(item, done.spec, worktree))
+    return fail(`#${item.id}: unattended and no answer of yours is recorded since the critic read this spec: record it (trickster story log ${item.id} --kind decision --source "<their words>" "<what>"), or use --unattended`);
   const { key, text } = done.spec;
   // #1192 value 3: a story the spec takes in (its `Grouped in:` line) never stands alone beside it after the yes
   const grouped = mode === "still-right" ? [] : [...(/^Grouped in:(.*)$/m.exec(text)?.[1] || "").matchAll(/#(\d+)/g)].map((one) => Number(one[1]));

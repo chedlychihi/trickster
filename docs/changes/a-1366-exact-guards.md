@@ -1,0 +1,1 @@
+The setup guard and the sleep guard judge what a command does, not the words in it. A note written with `cat`, a search pattern, a plain read of a chat hook and a script run no longer stop the call for a word in their text. Text that cannot be read with certainty is judged as before (#1366).

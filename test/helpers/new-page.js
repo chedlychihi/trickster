@@ -4,7 +4,7 @@
 // another host is refused and recorded), timers run on a clock the test moves (`advance`), `until` polls with a deadline for what the real
 // socket delivers, `storage` is the browser's local storage (one Map a test may keep for the next page, as a browser does), and `hold`
 // keeps one address waiting until the test lets it go; `page.fail` (paths) answers 500; nothing is in view until
-// the test says so with `page.see(element)` (the IntersectionObservers of that element or one inside it are told); `clipboard` is the browser's (none: a copy is refused). THE CONTRACT the built file is held to:
+// the test says so with `page.see(element)` (the IntersectionObservers of that element or one inside it are told); a ResizeObserver hears only of `page.resize()`; `clipboard` is the browser's (none: a copy is refused). THE CONTRACT the built file is held to:
 //   - a classic script (no import or export) that finds `#app` and draws into it; it needs only what is made here;
 //   - data through `fetch("/api/state")` and `new EventSource("/api/events")` (events `hello`, `rows`, `changed`, and `error`);
 //   - time through `Date.now()`, `setTimeout` and `setInterval` only; keeps through `localStorage` only.
@@ -31,7 +31,7 @@ async function openPage(t, dashboard, name, { port = dashboard.address().port, s
   if (served.status !== 200) throw new Error(`GET ${name} answered ${served.status}: the address does not exist yet`);
   const clock = { t: Date.now(), timers: [], next: 1 };
   const page = { served, clock, storage, requests: [], outside: [], events: [], errors: [], es: [], lastEventAt: null, dropRows: 0, closed: false, fail: new Set() };
-  const observers = new Set();
+  const observers = new Set(), sizes = new Set();
   const doc = new Document();
   doc.head.innerHTML = inner(served.html, "head");
   doc.body.innerHTML = inner(served.html, "body");
@@ -123,6 +123,9 @@ async function openPage(t, dashboard, name, { port = dashboard.address().port, s
     disconnect() { this.seen.clear(); }
     takeRecords() { return []; }
   }
+  class Sized extends InView {
+    constructor(tell) { super(tell); observers.delete(this); sizes.add(this); }
+  }
   const sandbox = {
     document: doc, Node, Element, HTMLElement: Element, SVGElement: Element, Text, Comment, DocumentFragment, HTMLTemplateElement: Element,
     Event: FakeEvent, CustomEvent: FakeEvent, KeyboardEvent: FakeEvent, MouseEvent: FakeEvent, EventSource, fetch: fetchFake, Date: FDate,
@@ -136,7 +139,7 @@ async function openPage(t, dashboard, name, { port = dashboard.address().port, s
     addEventListener: (type, fn) => { (windowListeners[type] ||= []).push(fn); }, removeEventListener: (type, fn) => { windowListeners[type] = (windowListeners[type] || []).filter((f) => f !== fn); },
     dispatchEvent: (event) => { for (const fn of [...(windowListeners[event.type] || [])]) fn.call(sandbox, event); return true; },
     getComputedStyle: () => ({ getPropertyValue: () => "" }), matchMedia: (query) => ({ matches: reducedMotion && /reduced-motion:\s*reduce/.test(query), addEventListener() {}, removeEventListener() {}, addListener() {} }),
-    customElements: { get: () => undefined, define() {} }, ResizeObserver: noop, IntersectionObserver: InView, MutationObserver: noop, localStorage: memory(storage), sessionStorage: memory(new Map()),
+    customElements: { get: () => undefined, define() {} }, ResizeObserver: Sized, IntersectionObserver: InView, MutationObserver: noop, localStorage: memory(storage), sessionStorage: memory(new Map()),
     innerWidth: 1600, innerHeight: 1000, devicePixelRatio: 1, CSS: { supports: () => false, escape: (s) => s },
   };
   sandbox.window = sandbox.self = sandbox;
@@ -181,6 +184,13 @@ async function openPage(t, dashboard, name, { port = dashboard.address().port, s
   page.touched = (el) => doc.log.some((node) => el.contains(node));
   page.see = (el) => {
     for (const one of observers) for (const target of one.seen) if (el.contains(target) || target.contains(el)) one.tell([{ target, isIntersecting: true, intersectionRatio: 1 }], one);
+  };
+  /** Tells every ResizeObserver that what it watches may have a new size */
+  page.resize = () => {
+    for (const one of sizes) {
+      const entries = [...one.seen].map((target) => { const box = target.getBoundingClientRect(); return { target, contentRect: box, borderBoxSize: [{ blockSize: box.height, inlineSize: box.width }] }; });
+      if (entries.length) one.tell(entries, one);
+    }
   };
   page.drop = (count = 1) => { page.dropRows = count; };
   page.pending = () => pending;

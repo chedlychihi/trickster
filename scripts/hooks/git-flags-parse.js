@@ -129,7 +129,10 @@ function rawRefusal(command, agent, powershell = false) {
     const script = PACKAGE_RUNNERS.has(name) ? rest.findIndex((word) => /trickster/i.test(word)) : -1;
     if (!agent || !(LAUNCHER.test(name) || script >= 0)) continue;
     const tail = rest.slice(script + 1).filter((one) => one !== "--"), [word] = tail;
-    const only = call.includes("--%") || (word !== undefined && !/^[a-z][a-z-]*$/.test(word)) ? SETUP : mainOnly(tail);
+    const first = String(rest[0] || "").replace(/["']/g, "");
+    const otherScript = name === "node" && /^[\w./:\\ -]+$/.test(first) && !first.startsWith("-")
+      && first !== "inspect" && !LAUNCHER.test(program(first)) && /[\\/]/.test(rest[script] || "");
+    const only = call.includes("--%") || (!otherScript && word !== undefined && !/^[a-z][a-z-]*$/.test(word)) ? SETUP : mainOnly(tail);
     if (only) return only;
   }
   return null;

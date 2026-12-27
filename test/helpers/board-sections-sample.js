@@ -18,6 +18,7 @@ const { drawLine, lib, serve, ask, json, sleep, EVIL } = require("./dashboard-li
 const { openPage } = require("./new-page");
 const { legacyMove } = require("./stage-moves");
 const { put } = require("./status-band");
+const { writeText } = require("../../scripts/lib/artifacts");
 require("./fake-dom").Element.prototype.focus = function focus() { this.ownerDocument.activeElement = this; }; // the focus is asked about (Quick look)
 
 const ago = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
@@ -44,7 +45,7 @@ function world(t, { config = {} } = {}) {
     appendFact(store.factsFile, stamp({ story: refOf(id, store.clone()), kind, by: "hook", via: "hook", ts: ago(minutes), data }), Date.now() - minutes * 60000);
   };
   w.view = (more) => lib("story", "view.js").writeView(w.dir, { at: ago(0), prs: {}, branches: {}, ...more });
-  w.write = (name, value) => { const file = path.join(w.dir, ...name.split("/")); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, typeof value === "string" ? value : JSON.stringify(value)); };
+  w.write = (name, value) => writeText(path.join(w.dir, ...name.split("/")), typeof value === "string" ? value : JSON.stringify(value)); // by rename (#1412)
   w.agents = (list) => w.write("agents-active.json", list);
   w.check = (name, record) => w.write(`checks/${name}.json`, { at: ago(2), lanes: [{ name: "unit", status: "green", seconds: 3 }], ...record });
   /** A branch with one empty commit a message, ahead of main → its head sha */

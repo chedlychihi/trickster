@@ -12,6 +12,8 @@ const { saveCard } = require("../../scripts/story/cards");
 const { trustDir } = require("../../scripts/lib/main-checkout");
 
 const T = { timeout: 120000 };
+/** The owner's first-round answers as the log holds them (#1406) */
+const mark = (source = "their words é") => ({ at: new Date().toISOString(), by: "claude", type: "decision", kind: "decision", source, text: "what é", firstRound: true });
 
 /** A project with no night run */
 function day(t, config = {}) {
@@ -24,9 +26,13 @@ function day(t, config = {}) {
 function night(t, config = {}) {
   const p = day(t, config);
   seedState(trustDir(p.main), { nightRun: entry("12:00") });
+  p.marks = true; // add() records each story's first round, else a night run only says its questions wait
   return p;
 }
-const add = (p, kind, ...titles) => titles.forEach((title) => p.ok("add", title, "--kind", kind));
+const add = (p, kind, ...titles) => titles.forEach((title) => {
+  p.ok("add", title, "--kind", kind);
+  if (p.marks) patch(p, JSON.parse(fs.readFileSync(path.join(p.state, "stories.json"), "utf8")).items.at(-1).id, { log: [mark()] });
+});
 /** Fields no command types (route, agent, link, log), written as the list holds them */
 function patch(p, id, fields) {
   const file = path.join(p.state, "stories.json"), list = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -35,7 +41,9 @@ function patch(p, id, fields) {
 const spec = (p, id, options = {}) => readySpec(p, id, { parts: { Touches: `- \`src/s${id}.js\`` }, ...options });
 const listed = (p) => p.ok("orchestrate", "--ready").trimEnd().split("\n");
 /** The row of story `id`: the line whose first story number is it */
-const row = (lines, id) => lines.find((line) => /#(\d+)/.exec(line)?.[1] === String(id)) || "";
+const full = (lines, id) => lines.find((line) => /#(\d+)/.exec(line)?.[1] === String(id)) || "";
+/** Without the quoted words, which the journey first-round-night checks */
+const row = (lines, id) => full(lines, id).replace(/[\s;,.·()—–-]*your words: ".*$/, "");
 const reads = (lines, id, pattern) => assert.match(row(lines, id), pattern, `#${id} in:\n${lines.join("\n")}`);
 
 test("--ready lists the stories above the line in line order, the counts last, none below the line", T, (t) => {
@@ -129,6 +137,7 @@ test("--ready never reads ready for a story the spec check or the builder's read
   spec(p, 2, { critique: false });
   spec(p, 3, { findings: [], count: 2 }); // any other line of assess
   spec(p, 4, { parts: { Touches: "- `src/s4.js`", Parts: "| Part | One concern | Build items |\n|---|---|---|\n| A | The change | 4 |" } }); // readRefusal
+  patch(p, 4, { route: { path: "risky", by: "owner", why: "test" } });
   const lines = listed(p);
   reads(lines, 1, /trickster writes its spec first/);
   reads(lines, 2, /trickster writes its spec first/);
@@ -211,4 +220,36 @@ test("--ready in a night run reads a risky story's spec: needs your answer, spec
   reads(lines, 1, /needs your answer: .*docs\/specs\/ready-1\.md/);
   reads(lines, 2, /needs your answer: risky: its spec needs your yes/);
   reads(lines, 3, /trickster writes its spec first/);
+});
+
+// #1406, journey first-round-night
+test("first-round-night: without a first round a night run only says the questions wait; with it the row goes on and quotes the words", { timeout: 120000 }, (t) => {
+  const p = night(t);
+  p.marks = false;
+  add(p, "docs", "Chore é");
+  add(p, "feature", "Critiqued é");
+  p.ok("line", "after", "2");
+  spec(p, 2, { owner: null });
+  const waits = /needs your answer: questions wait for you/;
+  for (const id of [1, 2]) reads(listed(p), id, waits);
+  const long = `build the totals é ${"and the badge ".repeat(8)}END`;
+  patch(p, 1, { log: [mark(long)] });
+  patch(p, 2, { log: [mark()] });
+  const lines = listed(p);
+  reads(lines, 1, /ready, no spec needed/);
+  assert.ok(full(lines, 1).includes(`your words: "${long.slice(0, 70)}`), lines.join("\n"));
+  assert.doesNotMatch(full(lines, 1), /END/, "clipped");
+  reads(lines, 2, /needs your answer: .*docs\/specs\/ready-2\.md/);
+  assert.match(full(lines, 2), /your words: "their words é"$/);
+});
+
+test("first-round by day: a story with no spec or no critic waits for its questions", { timeout: 120000 }, (t) => {
+  const p = day(t);
+  add(p, "feature", "No spec é", "No critic é", "Critiqued é");
+  p.ok("line", "after", "3");
+  spec(p, 2, { critique: false });
+  spec(p, 3, { owner: null });
+  const lines = listed(p);
+  for (const id of [1, 2]) reads(lines, id, /needs your answer: questions wait for you/);
+  reads(lines, 3, /needs your answer: .*docs\/specs\/ready-3\.md/);
 });

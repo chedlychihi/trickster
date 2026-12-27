@@ -48,10 +48,8 @@ function fold(list, plan) {
 }
 
 /** The facts with their story as this clone's number (a string); another clone's are left out */
-const localFacts = (store) => {
-  const clone = store.clone();
-  return readFacts(store.factsFile).facts.map((fact) => ({ ...fact, story: localIdOf(fact, clone) })).filter((fact) => fact.story !== null).map((fact) => ({ ...fact, story: String(fact.story) }));
-};
+const factsForClone = (facts, clone) => facts.map((fact) => ({ ...fact, story: localIdOf(fact, clone) })).filter((fact) => fact.story !== null).map((fact) => ({ ...fact, story: String(fact.story) }));
+const localFacts = (store) => factsForClone(readFacts(store.factsFile).facts, store.clone());
 
 /** The active tracks as read: removed and ended stories leave; one merged into another is replaced by it, when that is in no track */
 function cleanTracks(tracks, list, facts) {
@@ -218,4 +216,4 @@ const NEEDS = {
   },
 };
 
-module.exports = { pick, fold, planOf, MAX, readPlan, localFacts, activeOf, cleanTracks, fillAccepted, write, lineProblem, VERBS, NEEDS };
+module.exports = { pick, fold, planOf, MAX, readPlan, factsForClone, localFacts, activeOf, cleanTracks, fillAccepted, write, lineProblem, VERBS, NEEDS };

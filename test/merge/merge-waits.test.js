@@ -75,6 +75,11 @@ test("journey merge-waits: a tick needs a commit of the story's branch, a line r
     assert.equal(step("A").done, false, args.join(" "));
   }
   const head = gitIn(p.wt, "rev-parse", "HEAD").trim();
+  // #1427: a part is ticked once approved and shipped; builts naming no part share one approval at the head
+  const { appendFact } = require("../../scripts/story/facts"), state = (name) => path.join(p.main, ".trickster", name);
+  appendFact(state("facts.jsonl"), { story: "1", kind: "built", by: "hook", data: { branch: "feature/x", commit: head } }, Date.now()); // after the part steps opened
+  appendFact(state("facts.jsonl"), { story: "1", kind: "approved", by: "hook", data: { sha: head } }, Date.now());
+  fs.appendFileSync(state("runs.jsonl"), `${JSON.stringify({ kind: "ship", story: "1", branch: "feature/x", sha: head, status: "green", lanes: [], seconds: 1, at: new Date(Date.now() + 1000).toISOString() })}\n`); // later than the built, never the same millisecond
   for (const letter of ["A", "B", "C"]) p.ok("tick", `1.${step(letter).id}`, head);
   const removed = step("C").id;
 

@@ -57,7 +57,7 @@ function reconciled(item, rows, now) {
     const text = require("./text").clean(`Part ${row.part}: ${row.concern}`);
     if (!gone && text === step.text) return step;
     const { doneAt, doneBy, commit, resolution: old, ...open } = step;
-    return { ...open, text, done: false };
+    return { ...open, text, done: false, openedAt: iso(now) };
   }) };
 }
 
@@ -102,4 +102,4 @@ function steps(store, item, { text }) {
 /** A night run holds a story as too big by its card's items, but never one with part steps: its parts are built one after the other (story #1164 R5) */
 const heldBig = (item) => Boolean(item.route?.tooBig) && !partSteps(item).length;
 
-module.exports = { heldBig, steps, partsLine, partSteps };
+module.exports = { heldBig, steps, partsLine, partSteps, partLetter };

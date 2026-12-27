@@ -15,7 +15,7 @@ const { ownersOf, mentionsOf, mentionReason } = require("./spec-heading");
 
 const TIMEOUT = 10000;
 const byCommit = new Map(); // repository folder -> Map(sha -> { first, texts }): a commit's specs never change (#1175)
-const listings = new WeakMap(); // one draw's `memo` -> its branch listing, so Plan and To do order share it
+const listings = new WeakMap(); // caller's `memo` -> its branch listing; the dashboard keeps it until heads change or 60 s pass
 const SKIPPED = ["Test plan", "Status"];
 const DEPENDS = /^(\s*)(?:[-*]\s+)?(?:\*\*)?Depends on\b/;
 const SPEC_FILE = /^docs\/specs\/[^/]+\.md$/;

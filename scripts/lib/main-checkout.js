@@ -98,7 +98,7 @@ const cloneSettings = (() => {
     if (!states.has(file)) states.set(file, readFile(file));
     return states.get(file);
   }
-  function update(root, change, { reset = false, after } = {}) {
+  function update(root, change, { reset = false, after, timeoutMs } = {}) {
     const file = fileOf(root);
     if (!file) throw new Error("not in a git checkout");
     const { withLock, writeJson } = require("./artifacts");
@@ -111,7 +111,7 @@ const cloneSettings = (() => {
       states.set(file, { entries, why: null });
       after?.(); // still inside the lock: two ready sets at once never mix values and profile (#1211)
       return entries;
-    });
+    }, timeoutMs ? { timeoutMs } : undefined);
   }
   const forget = (root) => states.delete(fileOf(root)); // after a restore rewrote the file
   return { fileOf, forget, readState, update, object };

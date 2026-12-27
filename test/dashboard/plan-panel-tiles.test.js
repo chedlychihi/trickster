@@ -8,6 +8,7 @@ const assert = require("node:assert/strict");
 const { board, words, count, serve, patch, stateOf, ago, keyed, openPage, openRow, answerQuestion, type, row, legacyMove, EVIL } = require("../helpers/new-board-sample");
 const { placeAll } = require("../helpers/dashboard-live");
 const S = require("../helpers/plan-panel-sample");
+const { drawn } = require("../helpers/drawn-heights");
 const { intoTrack, waitingSample, driftSample, batchSample, shortSample, panel, LONG_ASK, NAME } = require("../helpers/plan-tiles-sample");
 
 const { bare, make, finish, planOf, rowWith, openPlan, writePlan, track, DAY } = S;
@@ -196,17 +197,18 @@ test("#1346 A: in the order Now, Needs you, Drift, Done, Detours, Next, Detours 
   assert.ok([...tile(page, "done").querySelectorAll("a")].some((one) => /612/.test(words(one))), "the PR number is a link");
 });
 
-/** How many rows a short list shows, by its height, and what its footer says */
-const shown = (page, name) => Number(/calc\((\d+)px/.exec(tile(page, name).querySelector(".scroll").style.maxHeight)[1]) / 51;
+/** How many rows a short list shows, by its height over rows drawn 80 px high, and what its footer says */
+const shown = (page, name) => Number(/(\d+)px/.exec(tile(page, name).querySelector(".scroll").style.maxHeight)[1]) / 80;
 const foot = (page, name) => words(tile(page, name).querySelector("[data-list-foot]"));
 const more = (page, name) => tile(page, name).querySelector("[data-list-foot] button").click();
-const becomes = (page, name, rows, said) => page.until(() => shown(page, name) === rows && said.test(foot(page, name)), 6000, `${name}: ${rows} rows, ${said}`);
+const becomes = (page, name, rows, said) => page.until(() => { page.resize(); return shown(page, name) === rows && said.test(foot(page, name)); }, 6000, `${name}: ${rows} rows, ${said}`);
 
 test("#1346 A: 'n more' grows a list of the Plan to 12, 'Show less' goes back and counts the rows below; 6 rows show all, no 'Back to top'", { timeout: 120000 }, async (t) => {
+  drawn(t);
   const { page } = await panel(t, shortSample(t, { done: 6, detours: 31 }).where);
   await page.until(() => tile(page, "done") && tile(page, "detours"), 6000, "the lists");
   await becomes(page, "detours", 5, /^26 more$/);
-  assert.deepEqual([shown(page, "done"), foot(page, "done")], [6, ""], "one row is never hidden");
+  await becomes(page, "done", 6, /^$/); // one row is never hidden
   for (const [rows, said] of [[12, /^Show less ?19 more, scroll$/], [5, /^26 more$/]]) {
     more(page, "detours");
     await becomes(page, "detours", rows, said);
