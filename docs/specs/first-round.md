@@ -207,4 +207,4 @@ Done: spec, critic, your yes; a builder's read at 30fe260aa (6 findings, all tak
 Tests first: the branch's `Tests first: first round` commit; 18 tests fail until the code.
 Built: A, B, C and the fix round for those 4 findings on the branch.
 Next: review.
-Open: the `Owner:` line still carries the values hash from before value 9.
+Open: nothing.
