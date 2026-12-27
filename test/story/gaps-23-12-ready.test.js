@@ -18,6 +18,7 @@ const FINDING = ["a gap → Spec value 1"];
 function agreed(t, { sheet = BIG, config } = {}) {
   const p = storyProject(t, config);
   p.ok("add", "Cart é", "--kind", "fix");
+  p.ok("log", "1", "--kind", "decision", "--first-round", "--source", "their words é", "what they want é"); // #1406: a critic starts after the first round
   const draft = readySpec(p, 1, { critique: false, parts: sheet });
   assert.equal(critic(p, draft, { findings: 1 }).status, 0);
   p.spec = (more = {}) => readySpec(p, 1, { at: draft.sha.slice(0, 9), findings: FINDING, parts: sheet, ...more });
@@ -81,6 +82,7 @@ for (const [knob, blocked] of [["always", true], ["ask", true], ["never", false]
 test("ready: a builder's read never stands in for the critic", { timeout: 240000 }, (t) => {
   const p = storyProject(t);
   p.ok("add", "Cart é", "--kind", "fix");
+  p.ok("log", "1", "--kind", "decision", "--first-round", "--source", "their words é", "what they want é"); // #1406: a critic starts after the first round
   const draft = readySpec(p, 1, { critique: false, parts: BIG });
   builderRead(p, { made: draft });
   held(p, /no critique/, "only a builder's read");
