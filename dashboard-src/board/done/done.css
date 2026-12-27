@@ -20,7 +20,6 @@
 /* a row */
 .done-r{position:relative;box-sizing:border-box;padding:0 8px 0 24px;border-top:1px solid var(--line)}
 .gl+.done-r,.gl+[data-done-result]>.done-r,.gl+.done-day>.done-day-head,.gl+.done-closed>.done-r:first-child{border-top-color:transparent}
-.done-r:has(.sline,.done-open):hover{background:var(--card-h)}
 .done-r .sline{box-sizing:border-box;min-height:50px;padding:6px 0}
 .done-tick{width:16px;margin:0}
 .done-row .b{grid-template-rows:auto auto}
@@ -56,12 +55,13 @@
 .done-day[data-open]>:last-child{margin-bottom:24px}
 /* text stays off the scrollbar */
 .done-scroll,.done-half>.scroll{padding-right:8px}
-.done-wait{display:grid;gap:6px;padding:12px 24px}
-.done-wait .sk{height:38px}
+/* waiting: the real parts' classes hold their room; an open day's rows are one line */
+.done-cols[data-waiting] .wait-row{margin-inline:24px}
+.done-cols[data-waiting] .went-b>.wait-row{flex:1;height:50px;margin:0}
+.done-day .wait-row{height:36px}
 /* how it went: what is not finished and main, 51 px with their line; the sign and the text stand as in the rows */
 .went-b{position:relative;display:flex;min-width:0;align-items:center;gap:14px;min-height:50px;padding:0 12px 0 24px}
 .done-report{border-bottom:1px solid var(--line)}
-.went-b:hover{background:var(--card-h)}
 .went-sign{display:grid;place-items:center;flex:none;width:16px;color:var(--c,var(--muted))}
 .went-sign>.x-m{margin:0}
 .went-b .b{display:flex;flex-direction:column;min-width:0;text-align:left;font-size:12px;line-height:18px;color:var(--muted)}
@@ -81,5 +81,5 @@
 
 .done-open>[data-chevron]{position:absolute;left:1px;top:50%;margin-top:-7px}
 .done-open>[data-chevron] svg{width:14px}
-.done-half>.scroll{transition:max-height var(--t-open) var(--ease)}
+.done-half>.scroll[data-grow]{transition:max-height var(--t-open) var(--ease)}
 .went-b .done-open>[data-chevron]{position:static;margin:0}

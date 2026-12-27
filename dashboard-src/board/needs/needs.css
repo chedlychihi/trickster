@@ -1,7 +1,7 @@
 /* the Board's section: one row a thing (docs/specs/pictures/board-cards.css, "rows") */
 .needs>.why{display:block;margin:6px 8px 6px 24px;color:var(--text)}
 .s4 .s-body.k-needs{padding:0 16px}
-.k-needs .need-in{padding:4px 14px 14px 54px}
+.k-needs .need-in{padding:10px 8px 14px 54px}
 .k-needs .need>summary{display:block;min-height:0;padding:0;border-radius:0}
 .k-needs .need>summary>.sline{display:grid;grid-template-columns:16px minmax(0,1fr) 380px 224px;column-gap:40px;height:50px;padding:0 8px 0 24px}
 /* the hint's holder is never shown here and took a column: the button wrapped under the line, and the head shifted on open (#1316) */
@@ -13,7 +13,6 @@
 @container (max-width:1000px){.k-needs .need>summary>.sline{grid-template-columns:16px minmax(0,1fr) 190px 120px;column-gap:20px}.k-needs .sline>.b:nth-child(2){margin-left:-6px}}
 .need>summary{display:grid;grid-template-columns:8px 1fr auto;column-gap:12px;align-items:center;min-height:55px;padding:8px 10px;border-radius:var(--r-6);cursor:pointer;list-style:none;transition:background var(--t-fast)}
 .need>summary::-webkit-details-marker{display:none}
-.need>summary:hover{background:var(--card-h)}
 .need-t{min-width:0}
 .need-t b{font-weight:550}
 .need-t .n{font:var(--fs-6) var(--mono);color:var(--muted);margin-left:8px;font-style:normal}
