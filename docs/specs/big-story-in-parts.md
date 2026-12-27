@@ -19,7 +19,7 @@ Settings: `partLines`, default 150, 0 off, work profile (beside `partItems`).
 Notifications: none.
 Reuse: `partSteps` (`spec-parts.js`), `steps-ship.js` `openPart` (grows into `partState`), `shipParts`, `openPart`, `opens-green.js` `open`, `auto-next.startMerge`, `ready-check.js`.
 Not included: `reads since` lines naming a part's files for the reviewers (a later step); part branches or PRs; a change to the merge gate, carry or overlap check; a refusal by size; parts for a shared spec (no steps there); the status word in `story status` and the dashboard while a part is open.
-Open questions: see Status.
+Open questions: should the story status view and the dashboard also stop saying "waiting merge" while a part is open (local route)? Recommended: later, the words start nothing.
 
 ## Use cases
 - Wants to hear a story is big before the build → Spec value 4
