@@ -72,7 +72,9 @@ function refresh(root, config) {
     if (!next) return undefined;
     return change(dir, (state) => {
       const newer = state.main && (state.main.id > next.id || (state.main.id === next.id && state.main.attempt > next.attempt));
-      if (!newer) state.main = { ...next, busy: Boolean(runs[0]) && runs[0].status !== "completed" };
+      const busy = runs.some((run) => run.status !== "completed"
+        && (run.databaseId > next.id || (run.databaseId === next.id && run.attempt > next.attempt)));
+      if (!newer) state.main = { ...next, busy };
       return state.main;
     });
   } catch (error) {
@@ -84,11 +86,32 @@ function refresh(root, config) {
 /** The saved verdict while it is red, else null (GitHub not read) */
 const redOf = (dir) => { const main = read(dir).main; return main?.state === "red" ? main : null; };
 
+/** A repair mark applies only to its original, unfinished fix, including while main is green */
+const activeRepair = (item) => Boolean(item?.repair && item.kind === "fix" && item.stage !== "done" && !item.resolution
+  && !item.reopened && !item.reopenedAt && !item.reopenedPr);
+
 /** Is `item` the repair of this red: marked, and nothing of it built before the red */
 function counts(store, item, main) {
-  if (!item?.repair) return false;
+  if (!activeRepair(item)) return false;
   const since = Date.parse(main.redSince), refs = [String(item.id), refOf(item.id, store.clone())];
-  return !readFacts(store.factsFile).facts.some((one) => ["built", "pr"].includes(one.kind) && refs.includes(String(one.story)) && Date.parse(one.ts) < since);
+  if (!Number.isFinite(since) || readFacts(store.factsFile).facts.some((one) => ["built", "pr"].includes(one.kind)
+    && refs.includes(String(one.story)) && !(Date.parse(one.ts) >= since))) return false;
+  try {
+    const branch = item.link?.branch;
+    if (branch) {
+      if (require("../story/links").takenBranch([], { id: item.id }, branch, store.config)) return false;
+      const base = require("../lib/branches").remoteBase(store.config.branches.base);
+      const ref = branch.startsWith("refs/heads/") ? branch : `refs/heads/${branch}`;
+      // Excluding the base dates only this branch's work, in one git read while main is red.
+      const log = require("./context").gitWith(10000)(store.root, "log", "--format=%cI", "--end-of-options", `${base}..${ref}`, "--");
+      return Boolean(log) && log.split(/\r?\n/).every((at) => Date.parse(at) >= since);
+    }
+    if (!item.link?.pr) return false;
+    const repo = require("./context").originRepo(store.root);
+    if (!repo) return false;
+    const pr = ghJson(["pr", "view", String(item.link.pr), "--repo", repo, "--json", "createdAt"], { cwd: store.root, timeout: 15000 });
+    return Date.parse(pr?.createdAt) >= since;
+  } catch { return false; }
 }
 
 /** The repairs of this red: one not done yet, or one that carries the fix of this very commit; a dropped one is none */
@@ -154,8 +177,8 @@ function callLines(store) {
   if (main.outage) lines.push(`${at} (${what}): an outage, no check step failed: gh run rerun ${main.id} --failed; main stays held until that run ends`);
   else if (!repairs.length) lines.push(`${at} (${what}, test "${testOf(main)}"): start its repair: trickster story add "Main is green again: ${testOf(main)}" --kind fix --repair`);
   else if (abandoned) lines.push(`${at} (${what}): its repair #${abandoned.id} ended without a PR: start it again (trickster next ${abandoned.id})`);
-  if (!repairs.length && minutes >= 60) lines.push(`needs you: ${at} for ${minutes} minutes and no repair is open`);
+  if (!repairs.length && minutes >= 60) lines.push(`needs you: ${at} and no repair is open`);
   return lines;
 }
 
-module.exports = { verdictOf, testsOf, isOutage, detailsOf, refresh, redOf, counts, holdLine, gate, repairsOf, testOf, addRepair, callLines };
+module.exports = { verdictOf, testsOf, isOutage, detailsOf, refresh, redOf, activeRepair, counts, holdLine, gate, repairsOf, testOf, addRepair, callLines };

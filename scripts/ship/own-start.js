@@ -47,7 +47,7 @@ function onRow(ctx, fn) {
 
 /** The merge pushed `head` itself (the base merged in, the Version commit): the row follows it */
 function moved(ctx, head) {
-  onRow(ctx, (row) => { row.head = head; });
+  onRow(ctx, (row) => { row.from ||= row.head; row.head = head; }); // `from`: where it started, for the board (#1412)
   if (ctx.ownStart) ctx.ownCause.at = head;
 }
 

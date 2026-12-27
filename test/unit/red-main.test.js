@@ -120,7 +120,7 @@ test("repair age fails closed without readable own commits and ignores the base'
   fs.writeFileSync(path.join(p.wt, "fix.js"), "module.exports = 1;\n");
   require("../helpers/project").gitIn(p.wt, "add", "fix.js");
   require("../helpers/project").gitIn(p.wt, "commit", "-qm", "new repair");
-  p.git("update-ref", "refs/remotes/origin/main", p.git("rev-parse", "main").trim());
+  p.git("update-ref", `refs/remotes/origin/${store.config.branches.base}`, p.git("rev-parse", "main").trim());
   assert.equal(counts(store, repair, main), true, "only the branch's own work is dated");
   assert.equal(counts(store, repair, { redSince: "unreadable" }), false);
 });

@@ -154,6 +154,7 @@ test("refused-after-push: refused after the merge's own Version commit, the stor
   const pushed = p.remoteGit("rev-parse", "refs/heads/feature/pr1");
   assert.notEqual(pushed, head, "the merge pushed its own commit");
   assert.equal(rowOf(p).head, pushed, "the row follows the merge's own push");
+  assert.equal(rowOf(p).from, head, "the head it started at stays"); // #1412
   put(p.state, "auto-merge-1.log", done.output); // where trickster's start writes its output
   const next = p.run("next", []);
   assert.match(next.stdout, /merge refused: risky: waits for you, type "risky merge on".*trickster merge 1 --auto/, `${next.stdout}${next.stderr}`);
