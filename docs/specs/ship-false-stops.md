@@ -67,7 +67,7 @@ A clash passes when every row holds; else it is refused as today.
 |---|---|---|
 | Story kind | `fix`, or a kind like it; any kind for `docs/features/*.md` | the story; `likeOf` |
 | Other side | its branch has commits, with or without a pull request: `changedOn` lists at least one file for the local branch or origin's copy; null on a copy that exists → refused; a commit with only a spec or tests counts | `changedOn`, on each copy `mergesCleanly` finds |
-| Trial merge | clean | `mergesCleanly` |
+| Trial merge | clean; not clean when `git merge-base --all HEAD <copy>` fails or gives a commit that `origin/<base>` lacks (the fix branch holds the other branch's work, so git has nothing left to merge) | `mergesCleanly`; the same test as `proof` in `scripts/story/on-top.js` |
 | File on a later part of this story's own spec | refused, except `docs/features/*.md` | `listed`, as today |
 
 - Short change and hotfix passes: same conditions; the `mergesCleanly` fix applies to them too (only stricter).
@@ -83,7 +83,7 @@ A clash passes when every row holds; else it is refused as today.
 | File | Change | Callers |
 |---|---|---|
 | `scripts/story/overlap.js` `undeclaredChanges` | the fix and area page conditions; the warning's `declared by` / `changed by` | `scripts/ship/ship.js`; `scripts/lanes/end-check.js` `staticGreen` (builder end check): same pass in both |
-| `scripts/story/overlap.js` `mergesCleanly` | a failed `rev-parse` other than exit 1 is not clean | `undeclaredChanges` only |
+| `scripts/story/overlap.js` `mergesCleanly` | a failed `rev-parse` other than exit 1 is not clean; a shared commit the base lacks, or a failed `merge-base`, is not clean | `undeclaredChanges` only |
 | `docs/specs/first-try.md` value 13 (about line 101) and journey 13 (about line 194) | note the `docs/features/*.md` exception to "a clean trial merge does not lift a listed file" | none |
 
 **Gone or changed**: changed `function mergesCleanly` (1); changed `function undeclaredChanges` (1)
@@ -141,6 +141,7 @@ Journey refused fix (same file):
   1. Refused: conflict; conflict only in an unpushed local commit → exit 2, nothing pushed
   2. Refused: the same clean case on a feature → exit 2
   3. Refused: two other stories claim the file, one clean and one conflicting → exit 2, nothing pushed
+  4. Refused: the clean case passes the end check; then the other story's branch is merged into the fix branch, no `--after` mark → exit 2, nothing pushed
 Journey other side without a pull request (same file):
   1. a fix; the other branch has commits, no pull request, clean → warning, pushed
   2. the other story's local branch has no commit, origin's copy has commits that merge cleanly → warning, pushed
@@ -148,12 +149,14 @@ Journey other side without a pull request (same file):
 Journey area page (same file):
   1. a feature and a fix each change a claimed `docs/features/*.md`, clean → warning, pushed; also when the own spec lists it
   2. Refused: that page with a conflict → exit 2
+  3. Refused: a feature changes a claimed area page, a claimed code file and a claimed `docs/features/sub/x.md`, all clean → exit 2 naming the code file and the sub-folder file; the page only warns
 Part files (`test/story/part-files.test.js`):
   1. Refused: a fix changes a code file of its own later part, clean → exit 2
 Rules (fake git, `test/story/overlap-draft.test.js`):
   1. the other branch is listed but its `diff` fails → refused (removing the branch cannot show this at ship: `branchOf` gives null and `scan` skips the story)
   2. `rev-parse` on a copy exits 1 → absent; times out or exits otherwise → not clean, for a fix, a short change and a hotfix
   3. a warning for a file the other story only changed says `changed by`
+  4. `merge-base` fails → not clean, for a fix, a short change and a hotfix
 Test files: `test/ship/ship-undeclared-touches.test.js`, `test/ship/hotfix.test.js`, `test/story/overlap-draft.test.js`, `test/story/part-files.test.js`
 
 ## Critique
