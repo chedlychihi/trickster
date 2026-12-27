@@ -255,4 +255,4 @@ None.
 
 ## Status
 Done: spec, critique, builder's reads (last one done), the owner's usage cap answer.
-Next: part A is built; then part B (its tests first).
+Next: part A is built; part B's tests first are in, then its build.
