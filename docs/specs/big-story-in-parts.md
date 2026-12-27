@@ -193,6 +193,7 @@ Critic: spec-reviewer 27-12 at 52a19efb4, 6 findings
 - 5: the count form of the split hint only under 2 part rows → Spec value 4
 - 6: Touches and Old tests gain the profile-setting places; no migration step; the estimate's line named → Spec value 4
 Owner: recommended answers, unattended 27-12, values 1c5d8861, main 50da02319
+Checked: 27-12 at main a05307caa, #1288 and #1401 change no behaviour of this spec; line places hold; check-github.js added as an openPart caller
 
 ## Status
 Done: spec, critique, builder's read (one answer `partState`). Next: the owner's yes. Replaces "one card review, one security review" (`one-pr-per-story.md`).
