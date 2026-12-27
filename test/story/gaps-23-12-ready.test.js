@@ -1,9 +1,10 @@
-// Workflow gaps run 23-12 (#1189), Spec values 5 and 6: a big or risky story waits for a read of its spec as its builder
+// Workflow gaps run 23-12 (#1189), Spec values 5 and 6: a risky story waits for a read of its spec as its builder
 // (`critiqued` fact with `pass=builder`), and every spec of a story must pass. Real CLI and hook in a temp project.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { storyProject } = require("../helpers/story-mgmt");
-const { readySpec, specText, critic, start, written, kinds, VALUES } = require("../helpers/spec-ready");
+const { spawnSync } = require("node:child_process");
+const { storyProject, CLI } = require("../helpers/story-mgmt");
+const { readySpec, specText, critic, start, written, kinds, VALUES, hash8 } = require("../helpers/spec-ready");
 const { commitSpec } = require("../helpers/probe-spec");
 const { scene, land } = require("../helpers/stale-specs");
 const Cards = require("../../scripts/story/cards");
@@ -32,11 +33,30 @@ function builderRead(p, { findings = 0, made = p.made } = {}) {
   assert.equal(kinds(p, "critiqued").at(-1).data.commit, made.sha, "the read is recorded");
 }
 const writer = (p) => start(p, "test-writer", 1);
+/** puts story #1 on the risky route */
+function risky(p) {
+  const changed = openStore(p.main).change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => ({ ...one, route: { path: "risky", by: "owner", why: "test" } })) } }));
+  assert.equal(changed.error, undefined);
+  return p;
+}
 const free = (p, why) => { const answer = writer(p); assert.equal(answer.blocked, false, `${why}: ${answer.text}`); return answer; };
 const held = (p, pattern, why) => { const answer = writer(p); assert.equal(answer.blocked, true, why); assert.match(answer.text, pattern, why); return answer; };
 
-test("ready: a story of more than 3 build items is refused with the command of the builder's read, and starts after it", { timeout: 240000 }, (t) => {
-  const p = agreed(t);
+// no card was accepted yet, so no route is stored: the spec itself says it is risky
+for (const [what, extra] of [["a risky path in Touches", { Touches: "- `hooks/guard.js`" }], ["a Threat model line", { Status: "Threat model: a sloppy agent." }]]) {
+  test(`ready: with no stored route, a spec with ${what} waits for the builder's read and asks the critic on changed values`, { timeout: 240000 }, (t) => {
+    const p = agreed(t, { sheet: { ...BIG, ...extra } });
+    held(p, /Pass: builder/, "unrouted and risky");
+    p.spec({ values: values(3), hash: hash8(VALUES) });
+    const asked = p.run("spec-ready", "1");
+    assert.match(asked.stdout + asked.stderr, /ask the critic to read the change first/);
+    const next = spawnSync(process.execPath, [CLI, "next"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000 });
+    assert.match(next.stdout, /not read as its builder/, next.stderr);
+  });
+}
+
+test("ready: a risky story is refused with the command of the builder's read, and starts after it", { timeout: 240000 }, (t) => {
+  const p = risky(agreed(t));
   const answer = held(p, /spec-reviewer/, "no builder's read");
   assert.match(answer.text, /pass[=:]\s*builder/i);
   const store = openStore(p.main);
@@ -46,16 +66,14 @@ test("ready: a story of more than 3 build items is refused with the command of t
   free(p, "read as its builder: its 4 findings ask for no lines of the critic's section");
 });
 
-test("ready: a small story on the risky route waits for the builder's read too; a small story on another route does not", { timeout: 240000 }, (t) => {
-  const p = agreed(t, { sheet: { Parts: parts(3) } });
-  free(p, "3 build items");
-  const changed = openStore(p.main).change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => ({ ...one, route: { path: "risky", by: "owner", why: "test" } })) } }));
-  assert.equal(changed.error, undefined);
-  held(p, /spec-reviewer/, "risky");
+test("ready: a normal story of more than 3 build items starts with no builder's read; on the risky route it waits", { timeout: 240000 }, (t) => {
+  const p = agreed(t);
+  free(p, "4 build items on the normal route");
+  held(risky(p), /spec-reviewer/, "risky");
 });
 
 test("ready: a builder's read is too old once 3 values were added or changed since its commit, not at 2", { timeout: 240000 }, (t) => {
-  const p = agreed(t);
+  const p = risky(agreed(t));
   builderRead(p);
   p.spec({ values: values(4) });
   free(p, "2 values added");
@@ -64,7 +82,7 @@ test("ready: a builder's read is too old once 3 values were added or changed sin
 });
 
 test("ready: work with a tests-written fact goes on with no builder's read", { timeout: 240000 }, (t) => {
-  const p = agreed(t);
+  const p = risky(agreed(t));
   assert.equal(written(p).status, 0);
   const answer = start(p, "builder", 1);
   assert.equal(answer.blocked, false, answer.text);
@@ -72,7 +90,7 @@ test("ready: work with a tests-written fact goes on with no builder's read", { t
 
 for (const [knob, blocked] of [["always", true], ["ask", true], ["never", false]]) {
   test(`ready: refinement ${knob} ${blocked ? "refuses" : "warns and starts"} with no builder's read`, { timeout: 240000 }, (t) => {
-    const p = agreed(t, { config: { work: { default: "normal", profiles: { normal: { refinement: knob } } } } });
+    const p = risky(agreed(t, { config: { work: { default: "normal", profiles: { normal: { refinement: knob } } } } }));
     const answer = writer(p);
     assert.equal(answer.blocked, blocked, answer.text);
     assert.match(answer.text, /spec-reviewer/);
