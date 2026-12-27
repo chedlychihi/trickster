@@ -200,3 +200,4 @@ Done: spec, critique, builder's read (one answer `partState`). Next: the owner's
 Tried by the critic (temp project): A built and ticked, B open: `card save`, `can-start --as builder` and `card brief` for B exit 0, normal and risky route. Not tried: a real agent start through the hook, a GitHub run.
 Taken: auto-ship ships the parts; `partLines` is a setting; security reads its whole list on the last part.
 A part's card review gets its commits from the brief, written by the main conversation; printing them in `next` is the later step.
+Tests first: the branch's `Tests first:` commit of 27-12 (parts A and B).
