@@ -9,6 +9,7 @@
 .row-grid .scroll{padding-right:8px;overflow-x:hidden}
 .row-grid [data-more-below]{mask-image:linear-gradient(to top,transparent,rgb(0 0 0/40%) 7px,#000 24px)}
 .row-grid [data-more-below]::after{content:none}
+.row-grid [data-more-below][data-wheel-ring]:focus-visible{mask-image:none}
 .row-grid .lf{grid-column:1/-1;padding-left:0}
 .grid-row{align-items:center;min-height:51px;border-top:1px solid var(--line);font-size:13px}
 .grid-row:first-child{border-top-color:transparent}

@@ -78,4 +78,5 @@
 .kc:has(>[data-expanded]){max-height:calc(200vh - 40px)}
 .kl{scrollbar-gutter:stable}
 .kl[data-more-below]::after{flex:none;bottom:-8px;margin:-32px -8px -8px} /* over the column's gap and inner space */
+.kl[data-wheel-ring]:focus-visible::after{bottom:-6px;margin:-32px -6px -6px}
 .kl[data-long]{max-height:calc(200vh - 112px);flex:none}

@@ -86,7 +86,7 @@ function Column({ column, now, held, line }) {
     if(!el.scrollTop) capacity.current=el.clientHeight ? count : Math.min(STEP,count);
     setSeen(`${count}:${el.scrollTop > 0 ? 1 : 0}`);
   };
-  useWheel(list, "[data-card], [data-idea]"); // before the count below reads the height
+  useWheel(list, "[data-card], [data-idea]", measure); // before the count below reads the height; counts again when the window changes
   useLayoutEffect(measure);
   useLayoutEffect(() => {
     const last = items().at(-1);

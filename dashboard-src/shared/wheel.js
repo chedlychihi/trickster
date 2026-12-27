@@ -10,6 +10,7 @@ const flag = (box, name, on) => { if (box.hasAttribute(name) !== on) box.toggleA
 /** `data-wheel`: holds more than it shows. `data-more-below`: rows are below. And the two numbers of the painted bar of a resting box */
 export function mark(box) {
   if (!box) return;
+  if (!box.scrollTop) box.removeAttribute("data-more-below"); // measured without the fade: its own strip must not count as more below
   const more = box.scrollHeight - box.clientHeight, holds = more > 1, had = box.hasAttribute("data-wheel"), top = box.scrollTop || 0;
   flag(box, "data-wheel", holds);
   flag(box, "data-more-below", holds && more - top > 1);
@@ -43,13 +44,14 @@ function whole(box, rows) {
   box.scrollTop = top;
 }
 
-/** Keeps the marks of the box in `ref` as it and its rows change; `rows`: the selector of a fixed-height box's rows */
-export function useWheel(ref, rows) {
+/** Keeps the marks of the box in `ref` as it, its rows and the window change; `rows`: the selector of a fixed-height box's rows; `then`:
+ *  what the owner counts from the new height */
+export function useWheel(ref, rows, then) {
   useLayoutEffect(() => {
     const box = ref.current;
     if (!box) return undefined;
     const drawn = () => [...box.querySelectorAll(rows)];
-    const fit = () => { whole(box, drawn()); mark(box); };
+    const fit = () => { box.removeAttribute("data-more-below"); whole(box, drawn()); mark(box); then?.(); };
     fit();
     const unwatch = watch(drawn(), fit);
     globalThis.addEventListener?.("resize", fit);
@@ -63,15 +65,26 @@ const over = () => live('[data-look],[data-dialog],[role="menu"],[data-dragging]
 const boxOf = (el) => el?.closest?.("[data-wheel]") || null;
 const on = (type, run) => globalThis.document?.addEventListener(type, run, true);
 let tab = false;
+// the focus ring is for a list reached by Tab: a click followed by an arrow key or Esc would draw it too
+const unring = (not) => { for (const one of document.querySelectorAll("[data-wheel-ring]")) if (one !== not) one.removeAttribute("data-wheel-ring"); };
 on("pointerdown", (event) => {
   tab = false;
+  unring();
   if (!event.target.closest?.(OVER) && !live("[data-dialog]")) give(boxOf(event.target));
 });
 on("keydown", (event) => {
   tab = event.key === "Tab";
+  if (event.key === "Escape") unring();
   if (event.key === "Escape" && !over()) give(null);
 });
 on("keyup", () => { tab = false; });
-on("focusin", (event) => { if (tab && !over()) give(boxOf(event.target)); });
-on("focusout", (event) => { if (tab && !event.relatedTarget && !over()) give(null); });
+on("focusin", (event) => {
+  const box = boxOf(event.target);
+  if (tab) { unring(box); if (box) flag(box, "data-wheel-ring", true); }
+  if (tab && !over()) give(box);
+});
+on("focusout", (event) => {
+  if (tab) unring(boxOf(event.relatedTarget));
+  if (tab && !event.relatedTarget && !over()) give(null);
+});
 on("scroll", (event) => { if (event.target.hasAttribute?.("data-wheel")) mark(event.target); });
