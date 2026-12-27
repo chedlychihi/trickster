@@ -169,12 +169,14 @@ test("ship and end check: a file only a draft declares is one bare warning namin
 const STOPPED = /^Undeclared change: src\/a\.js is declared by #1; #9 did not declare it/;
 const CLEAN = "Undeclared change: src/a.js is declared by #1; a trial merge of feature/a-1-draft is clean";
 /** story #9 changes the file #1 declares; `copies`: what rev-parse says of the local and origin's copy (both there by default) */
-function atShip(t, how, { copies = {}, one = {}, diff } = {}) {
+function atShip(t, how, { copies = {}, one = {}, diff, mergeBase } = {}) {
   t.mock.method(require("../../scripts/checks/short-path"), "pathOf", () => ({ path: how === "short change" ? "short" : "normal" }));
   t.mock.method(require("../../scripts/checks/hotfix"), "hotfixOf", () => (how === "hotfix" ? { fits: true } : { fits: false, why: "this story is stubbed" }));
   const answer = (command, args) => {
     if (command === "rev-parse") return copies[args.at(-1).startsWith("origin/") ? "origin" : "local"] || ok("x\n");
     if (command === "merge-tree") return ok();
+    // the one shared commit is in the base
+    if (command === "merge-base") return args.includes("--is-ancestor") ? ok() : mergeBase || ok("x\n");
     return command === "diff" ? diff : undefined;
   };
   const s = scene(t, [{ card: true, ...one }], { answer, kind: how === "short change" ? "chore" : "fix" });
@@ -193,6 +195,7 @@ for (const how of ["fix", "short change", "hotfix"]) {
   for (const [name, world] of [
     ["a rev-parse that times out", { copies: { origin: { status: null, stdout: "", stderr: "", error: new Error("ETIMEDOUT") } } }],
     ["a rev-parse that exits 128", { copies: { origin: failed } }],
+    ["a merge-base that fails", { mergeBase: failed }],
     ["a branch whose diff fails", { diff: failed }],
     ["origin's copy whose diff fails", { one: { pushed: "unread" } }],
   ]) test(`refused: a ${how} past ${name}`, { timeout: 120000 }, (t) => stops(atShip(t, how, world)));

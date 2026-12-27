@@ -66,13 +66,14 @@ const FAR = `${code(39)}const far = 2;\n`; // merges cleanly with NEAR
 const CLASH = `const theirs = 3;\n${REST}`; // conflicts with NEAR
 const OTHER = "feature/a-2-other";
 const PAGE = "docs/features/cart.md";
+const SUB = "docs/features/sub/x.md"; // below the folder: no area page
 const FIX = { "A/input.js": NEAR, "A/other.js": code(3, "w") }; // two code files: no hotfix
 const PAGED = { [PAGE]: NEAR, "A/other.js": code(3, "w") };
 
 /** story #1 on feature/x: its failing test, then `mine`, and the tests-written fact */
 function built(t, { kind = "fix", mine = FIX, extra } = {}) {
   const p = parallel(t, extra);
-  for (const [file, text] of Object.entries({ "A/input.js": code(40), "A/other.js": code(3), [PAGE]: code(40) })) put(path.join(p.main, file), text);
+  for (const [file, text] of Object.entries({ "A/input.js": code(40), "A/other.js": code(3), [PAGE]: code(40), [SUB]: code(40) })) put(path.join(p.main, file), text);
   p.git("add", "-A"); p.git("commit", "-qm", "base code"); p.git("push", "-q", "origin", "main");
   gitIn(p.wt, "merge", "-q", "--ff-only", "main");
   p.story({ branch: "feature/x", tree: false, kind });
@@ -161,6 +162,17 @@ test("refused fix: of two other stories on the file one merges cleanly and one c
   assert.equal(p.pushed(), false, "stopped before the push");
 });
 
+// git has nothing left to merge here, so only the shared commit tells; the end check first shows the pass it takes away
+test("refused fix: the other story's branch is merged into the fix branch", { timeout: 120000 }, (t) => {
+  const p = built(t);
+  claim(p);
+  const check = p.endCheck();
+  assert.equal(check.status, 0, p.say(check));
+  assert.ok(check.stderr.includes(clean()), p.say(check));
+  gitIn(p.wt, "merge", "-q", "--no-edit", OTHER);
+  refuses(p);
+});
+
 test("other side: a branch with commits and no pull request passes", { timeout: 120000 }, (t) => {
   const p = built(t);
   claim(p, { pr: false });
@@ -193,4 +205,14 @@ test("refused: an area page with a conflicting trial merge", { timeout: 120000 }
   const p = built(t, { kind: "feature", mine: PAGED });
   claim(p, { file: PAGE, theirs: CLASH });
   refuses(p, PAGE);
+});
+
+test("refused: a claimed area page passes alone, not the code file or sub-folder page claimed beside it", { timeout: 120000 }, (t) => {
+  const p = built(t, { kind: "feature", mine: { ...PAGED, [SUB]: NEAR } });
+  p.story({ files: [PAGE, "A/other.js", SUB], branch: OTHER, changed: { [PAGE]: FAR }, pr: {} });
+  const run = p.ship();
+  assert.equal(run.status, 2, p.say(run));
+  for (const file of ["A/other.js", SUB]) assert.ok(run.stderr.includes(`Undeclared change: ${file} is declared by #2; #1 did not declare it`), p.say(run));
+  assert.ok(run.stderr.includes(clean(PAGE)), p.say(run));
+  assert.equal(p.pushed(), false, "stopped before the push");
 });
