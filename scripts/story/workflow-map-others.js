@@ -24,11 +24,12 @@ const SKILL_STARTS = {
   "ci-failure": some("agents/ci-fixer.md"), codex: some("skills/orchestrate/job-card.md"), references: some("skills/feature-build/SKILL.md"),
   regroup: some("skills/orchestrate/list.md"), "ux-research": some("skills/feature-build/SKILL.md"),
   retro: due, "docs-check": due,
-  assess: request, "test-audit": request, checkup: request, where: request, extend: request, "project-cleanup": request,
+  assess: request, "test-audit": request, checkup: request, where: request, extend: request, "project-cleanup": request, audit: request,
 };
 
 module.exports = { STARTS, SKILL_STARTS, OTHERS: [
   skill("assess", "judges one part from both sides on the owner's word"),
+  skill("audit", "finds what is left over, one table, only ticked rows change, on request"),
   skill("ci-failure", "reads a red PR check before anything is re-run"),
   skill("recap", "tells the user what is new and what it does for them"),
   skill("docs-check", "keeps CLAUDE.md, the docs and the skills current after merges"),

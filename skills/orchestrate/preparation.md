@@ -1,6 +1,7 @@
 # preparation (read from modes.md)
 
-After the night phrase or `trickster work --away <time>` (their line says it), for a night run and an Away block, in this order:
+After the night phrase or `trickster work --away <time>` (their line says it), for a night run and an Away block, in this order.
+Before the night phrase: first questions of every planned story, then specs and critiques, then ONE answer session.
 
 1. `trickster story orchestrate --ready`, shown as it is.
 2. One message (never the question tool: it blocks) with every open question, each with a recommendation. Read them only for rows that
@@ -8,7 +9,8 @@ After the night phrase or `trickster work --away <time>` (their line says it), f
    questions, if not answered yet, join it. After a finished Away block with its question round: the table only.
 3. Start what is ready at once, and the spec and critic of the "spec first" rows. Only a story with an open question waits. With nothing
    ready the run still starts and says so.
-4. Start a background timer of 10 minutes; at its end, at "skip" or at any later wake-up, take the recommended answers, said in the recap:
+4. Start a background timer of 10 minutes; at its end, at "skip" or at any later wake-up, take the recommended answers (a night run: screens and hard
+   decisions too), never for a first round that was not answered and never for loosening a safety check; said in the recap:
    - only the owner's yes missing: add the story's worktree, then `trickster story spec-ready <id> --unattended`;
    - a round cap: `--unattended`; the owner cannot answer it from chat while the run is on, so the message gives their terminal
      command `trickster story answer <id>.<step> "<answer>"`;

@@ -38,8 +38,8 @@ Everything else, ask in your own words ("give me a checkup", "where is the dashb
   `trickster doctor`.
 - The playbooks: the config's `playbook.team` (everyone) and `playbook.owner` (the owner's clone only).
 - The audit ratchets: `.trickster-baselines/` (committed).
-- Audit: `trickster audit` reads how the project works today (before a take over, `takeover.json` beside the ratchets);
-  `trickster doctor --audit` measures its docs and code.
+- Audit: `trickster audit` picks what is left over (rows you declined: `.trickster-baselines/audit.json`); before a take
+  over it reads how the project works today (`takeover.json`). `trickster doctor --audit` measures docs and code.
 - Worktrees: the scratchpad of the agent that made them, or `devEnv.worktreeRoot`.
 - A new version: update the plugin, then /trickster:update.
 - The dashboard: `trickster dashboard` prints its address.

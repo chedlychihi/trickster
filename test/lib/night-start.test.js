@@ -42,6 +42,9 @@ test("preparation.md: a timeout leaves what waits for the owner open, and answer
   const text = read("preparation.md");
   assert.match(text, /waits for the owner[^.]*modes\.md[^.]*stays/i, "the list is modes.md's");
   assert.match(text, /--ready` again[^.]*only what it then calls ready/);
+  assert.match(text, /first questions of every planned story[^.]*specs and critiques[^.]*ONE answer session/i);
+  assert.match(text, /never[^.]*first round that was not answered/i);
+  assert.match(read("modes.md"), /--source "unattended: /, "an unattended choice never counts as the owner's answer");
   const modes = read("modes.md"), rule = modes.slice(modes.indexOf("- Unattended"), modes.indexOf("a round cap: answer"));
   for (const kept of [/big screen change/, /hard decision/, /\bdrop\b/, /\bdecline\b/, /wont-do/, /loosens a safety rule/]) assert.match(rule, kept);
   assert.match(nightRun(), /work --away <time>`/, "open starts no preparation");

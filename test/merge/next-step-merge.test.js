@@ -1,5 +1,5 @@
 // #1256 Part D, journey merge-start (Spec values 7, 8): approved and green, autoMerge on: `merge --auto` starts by itself,
-// once. Then the recap is asked for; a red run at the merge commit is one ci-fixer call. Helper: test/helpers/next-step.js
+// once. Then the recap is asked for; a red run of main is one repair call (#1288). Helper: test/helpers/next-step.js
 // over test/helpers/merge-gate.js (lanes, fake gh, bare remote). The journeys own-start and queued-refusal of #1289 part A
 // too (helper test/helpers/own-start.js; its attack list: own-start.test.js).
 const test = require("node:test");
@@ -89,6 +89,8 @@ test("own start: queued, then asked by the main conversation: one queued run, ju
 test("own start: refused by day, it merges the same head once when a night run starts and another story has an event", T, async (t) => {
   const p = ready(t, { risky: "files" });
   p.add("Second", "--branch", "feature/y");
+  // #1406: a build under a night run waits for the owner's first round
+  p.story("log", "2", "--kind", "decision", "--first-round", "--source", "a second story", "first round answered");
   p.approveIt();
   await ended(p);
   assert.equal(merges(p).length, 0);
@@ -158,7 +160,7 @@ test("queued refusal: one refused in Away gets no command, also after Away ends"
   }
 });
 
-test("main red after a merge is one ci-fixer call per commit, first in the list", T, (t) => {
+test("main red after a merge is one repair call per red commit, first in the list", T, (t) => {
   const p = world(t);
   p.next(); // the start mark
   p.work("two");
@@ -167,10 +169,10 @@ test("main red after a merge is one ci-fixer call per commit, first in the list"
   const sha = p.git("rev-parse", "main").trim();
   p.fact(1, "merged", { pr: 1, sha }, 0, "merge");
   put(p.dir, "github.json.runs", JSON.stringify([{ databaseId: 7, headSha: sha, status: "completed", conclusion: "failure", url: "https://github.com/acme/shop/actions/runs/7", workflowName: "trickster-ci",
-    jobs: [{ databaseId: 70, name: "check (ubuntu-latest)", status: "completed", conclusion: "failure", annotations: [] }] }]));
+    jobs: [{ databaseId: 70, name: "check (ubuntu-latest)", status: "completed", conclusion: "failure", annotations: [], steps: [{ name: "Check one lane", conclusion: "failure" }] }] }]));
   p.doctor(); p.doctor();
   const said = p.next();
-  const red = new RegExp(`main is red at ${sha.slice(0, 7)} after "A change" \\(#1\\).*Start trickster:ci-fixer`, "g");
+  const red = new RegExp(`main is red at ${sha.slice(0, 7)}[0-9a-f]* \\(check \\(ubuntu-latest\\), test "check \\(ubuntu-latest\\)"\\): start its repair: trickster story add`, "g");
   assert.equal((said.match(red) || []).length, 1, said);
   assert.match(said.split("\n").find((line) => line.trim()), /main is red/);
 });

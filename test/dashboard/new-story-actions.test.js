@@ -97,7 +97,7 @@ test("5. The Move form posts a flag move; a stage that follows the branch is ref
 
 test("6. Each Undo posts its inverse (the stage move has none now) with the answer's updatedAt and the story ends as before the action", { timeout: 120000 }, async (t) => {
   const { where, dashboard, send } = await setup(t);
-  const strip = (item) => JSON.parse(JSON.stringify({ ...item, updatedAt: 0, touchedAt: 0, stageLog: 0, log: 0, changedByYou: 0, order: 0, note: item.note?.text, steps: item.steps.map(({ at, doneAt, doneBy, resolution, ...one }) => ({ ...one, resolution: resolution?.kind })) }));
+  const strip = (item) => JSON.parse(JSON.stringify({ ...item, updatedAt: 0, touchedAt: 0, stageLog: 0, log: 0, changedByYou: 0, order: 0, note: item.note?.text, steps: item.steps.map(({ at, doneAt, doneBy, openedAt, resolution, ...one }) => ({ ...one, resolution: resolution?.kind })) }));
   const start = strip(where.item(PANEL));
   const tick = ok(await send(PANEL, "steps/5", { done: true }));
   ok(await post(dashboard, `/api/stories/${PANEL}/steps/5`, { done: false, expect: tick.updatedAt }));

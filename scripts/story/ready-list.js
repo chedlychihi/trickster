@@ -2,7 +2,7 @@
 // line, first match wins. No rule of its own: the reasons come from assess, readRefusal, startsOf, heldBig and needsTests.
 // Reads only, no agent, no GitHub call. Test: test/story/ready-list.test.js.
 const { aboveLine } = require("./one-list");
-const { assess, readRefusal, riskyHeld } = require("./spec-ready");
+const { assess, readRefusal, riskyHeld, firstRound } = require("./spec-ready");
 const { startsOf } = require("./next-start");
 const { heldBig } = require("./spec-parts");
 const { needsTests } = require("./cards");
@@ -12,11 +12,13 @@ const { oneLine } = require("./text");
 const Facts = require("./facts");
 
 /** The line an accepted night phrase and `work --away` add */
-const PREPARATION = 'Preparation (read `trickster rule skill:orchestrate/preparation`): 1. run `trickster story orchestrate --ready` and show it. 2. ask every open question in one plain message (never the question tool), each with a recommendation; the night\'s four questions join that message. 3. start what is ready at once, and the spec and critic of the "spec first" rows. 4. start a 10-minute timer. 5. a list already shown in this conversation: only take the new end time.';
+const PREPARATION = 'Preparation (read `trickster rule skill:orchestrate/preparation`). Before the night phrase: first questions of every planned story, then specs and critiques, then ONE answer session. After the phrase: 1. run `trickster story orchestrate --ready` and show it. 2. ask only what is still open, in one plain message (never the question tool), each with a recommendation; the night\'s four questions join that message. 3. start what is ready at once, and the spec and critic of the "spec first" rows. 4. start a 10-minute timer; when the answer session ends, the recommended answers are taken (in a night run screens too), never for a first round that was not answered and never for loosening a safety check. 5. a list already shown in this conversation: only take the new end time.';
 
 const STARTED = ["tests", "building", "checks", "look", "merge"];
 const GROUPS = ["ready", "needs your answer", "spec first", "running", "goes on", "left out"];
 const plain = (line) => oneLine(String(line).split("\n")[0].replace(/^#\d+: (?:the spec is not ready: )?/, "")).slice(0, 160);
+
+const WAITS = "questions wait for you"; // #1406: no first round yet
 
 /** → [group, row text] for one story; `wait` is startsOf's reason, if any */
 function rowOf(store, item, wait) {
@@ -32,6 +34,8 @@ function rowOf(store, item, wait) {
   const proposal = openProposals(item)[0];
   if (proposal) return ask(proposal.text);
   if (out) return ["left out", out];
+  const unattended = require("./round-cap").unattendedSince(store.root, store.config) !== null;
+  if (unattended && !started && firstRound(store, item, { night: true })) return ask(WAITS);
   let spec, unread;
   try {
     spec = assess(store, item, { readOnly: true });
@@ -40,7 +44,7 @@ function rowOf(store, item, wait) {
   if (["no-owner", "values-changed"].includes(spec.reason)) return ask(spec.file);
   if (item.agent) return ["running", "running"];
   if (STARTED.includes(item.stage)) return ["goes on", `goes on: ${item.stage}`];
-  if (["no-spec", "no-critic"].includes(spec.reason)) return ["spec first", "trickster writes its spec first"];
+  if (["no-spec", "no-critic"].includes(spec.reason)) return !unattended && firstRound(store, item, { night: false }) ? ask(WAITS) : ["spec first", "trickster writes its spec first"];
   const finish = (line) => ["spec first", `trickster finishes its spec first: ${plain(line)}`];
   if (spec.line) return finish(spec.line);
   if (held) return ask(held);
@@ -49,6 +53,12 @@ function rowOf(store, item, wait) {
   if (after) return ["ready", `ready, starts after ${after[1]}`];
   if (wait === "all places taken") return ["ready", "ready, waits for a place"];
   return ["ready", needsTests(item, store.config) ? "ready" : "ready, no spec needed"];
+}
+
+/** The owner's words behind a marked, not-started story, so a wrong record is seen */
+function wordsOf(item) {
+  const mark = !item.agent && !STARTED.includes(item.stage) && (item.log || []).findLast((entry) => entry.type === "decision" && entry.firstRound);
+  return mark ? `; your words: "${oneLine(mark.source).slice(0, 80)}"` : "";
 }
 
 /** The rows in line order, then the counts */
@@ -62,7 +72,7 @@ function lines(store) {
   const rows = aboveLine(list).filter((item) => item.stage !== "done" && !item.inbox && !merged.has(item.id))
     .map((item) => [item, rowOf(store, item, waits.get(item.id))]);
   const counts = GROUPS.map((group) => [group, rows.filter(([, row]) => row[0] === group).length]).filter(([group, count]) => count || group === "ready");
-  return [...rows.map(([item, row]) => `#${item.id} (${oneLine(shortName(item.title))}): ${row[1]}`),
+  return [...rows.map(([item, row]) => `#${item.id} (${oneLine(shortName(item.title))}): ${row[1]}${wordsOf(item)}`),
     `${rows.length} above the line: ${counts.map(([group, count]) => `${count} ${group}`).join(", ")}`];
 }
 

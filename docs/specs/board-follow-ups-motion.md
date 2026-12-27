@@ -12,7 +12,7 @@ Value 9 of `board-follow-ups.md`: the set and the rules below.
 
 | Name | When | What moves | Time |
 |---|---|---|---|
-| Open | a row, track, section or card part opens or closes | the height; the rows below move along; the arrow turns | `t-open` (160 ms) |
+| Open | a row, track, section or card part opens or closes | the height; the rows below move along; the arrow turns; a late read sets its height | `t-open` (160 ms) |
 | Place | a story reaches another stage, a row or track changes its place | the card or row glides from the old place to the new one | 200 ms |
 | Mark | with Place, and on a new row | a soft light behind it: on while it glides, then it fades | 900 ms, colour only |
 | Done | a stage, check or story finishes while the page is open | its check mark grows from 40 % to full size, once | 160 ms |

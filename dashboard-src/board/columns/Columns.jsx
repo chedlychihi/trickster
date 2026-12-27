@@ -6,6 +6,8 @@ import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { AGES } from "../data.js";
 import { useMoves, useValue } from "../../shared/motion.js";
 import { Foot } from "../../shared/Foot.jsx";
+import { useOpen } from "../../shared/Opener.jsx";
+import { give, useWheel } from "../../shared/wheel.js";
 import { Card } from "./Card.jsx";
 import { IdeaLine } from "./Ideas.jsx";
 import { movesOf, SAID, StageLine, wordOf } from "./StageLine.jsx";
@@ -84,6 +86,7 @@ function Column({ column, now, held, line }) {
     if(!el.scrollTop) capacity.current=el.clientHeight ? count : Math.min(STEP,count);
     setSeen(`${count}:${el.scrollTop > 0 ? 1 : 0}`);
   };
+  useWheel(list, "[data-card], [data-idea]", measure); // before the count below reads the height; counts again when the window changes
   useLayoutEffect(measure);
   useLayoutEffect(() => {
     const last = items().at(-1);
@@ -110,7 +113,7 @@ function Column({ column, now, held, line }) {
   const [count, scrolled] = seen.split(":").map(Number);
   const inView = seen ? Math.min(count, shown) : shown;
   const on = () => {
-    if(!long) {setLong(true);setDrawn(listed.length);} else {setLong(false);setDrawn(STEP);if(list.current) list.current.scrollTop=0;}
+    if(!long) {give(list.current);setLong(true);setDrawn(listed.length);} else {setLong(false);setDrawn(STEP);if(list.current) list.current.scrollTop=0;}
     measure();
   };
   const draw = (row) => (AGES.has(groupOf(row)) ? <IdeaLine key={row.id} row={row} age={groupOf(row)} now={now} />
@@ -123,7 +126,7 @@ function Column({ column, now, held, line }) {
     <section class="kc" data-column={id} onpointerenter={() => { hover.current = true; }} onpointerleave={() => { hover.current = false; turn((n) => n + 1); }}>
       <header class="kh" data-column-head>{head}<em ref={value}>{limit && !todo ? `${total} of ${limit}` : total}</em><span>{todo ? partsOf(column, jump) : lineOf(column)}</span></header>
       <div class={total > 10 ? "kb share" : "kb"} aria-hidden="true">{moving.map((tone, n) => <i key={n} data-t={tone} />)}{total > 10 && moving.length > 0 && total > moving.length && <s style={{ flex: `${total - moving.length} 1 0` }} />}</div>
-      <div class="kl" data-card-list ref={list} style={long ? {maxHeight:"calc(200vh - 112px)",flex:"none"} : undefined} onScroll={measure}>
+      <div class="kl" data-card-list ref={list} data-long={long ? "" : undefined} onScroll={measure}>
         {!total && <div class="nothing">Nothing here now.</div>}
         {itemsOf({ rows: ordered, list: listed, drawn: shown, groupOf, draw, line, open, onOpen: toggle, limit: todo && limit ? `${stories} of ${limit} to do` : "" })}
       </div>
@@ -134,6 +137,7 @@ function Column({ column, now, held, line }) {
 
 export function Columns({ columns, now, frozen, line, filter, filterName, onClear, tools }) {
   const row = useRef(null), opened = useRef(false);
+  const box = useOpen(filter); // the columns come back with a new height: it glides (the cards still leave at once)
   // Place and Mark: a column's keys are its story numbers in order; ideas are lines, not cards
   const moves = useMoves(Object.fromEntries(columns.map((column) => [column.id, column.rows.filter((one) => !AGES.has(column.groups.get(one.id))).map((one) => one.id)])));
   const all = columns.reduce((sum, column) => sum + column.rows.length, 0);
@@ -154,9 +158,9 @@ export function Columns({ columns, now, frozen, line, filter, filterName, onClea
   return (
     <div class="kboard" ref={moves}>
       <StageLine columns={columns} row={row} onPick={show} tools={tools} />
-      {!all && filter
+      <div ref={box}>{!all && filter
         ? <div class="cols" data-columns data-empty="true"><div class="empty"><b>No story matches {filterName}</b><p>Nothing on the Board fits this filter.</p><button type="button" class="btn" data-filter="clear" onClick={onClear}>Show every story</button></div></div>
-        : <div class="krow" data-columns ref={row}>{columns.map((column) => <Column key={`${column.id}:${filter}`} column={column} now={now} held={frozen?.has(column.id)} line={line} />)}</div>}
+        : <div class="krow" data-columns ref={row}>{columns.map((column) => <Column key={`${column.id}:${filter}`} column={column} now={now} held={frozen?.has(column.id)} line={line} />)}</div>}</div>
     </div>
   );
 }

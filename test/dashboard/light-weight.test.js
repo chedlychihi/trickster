@@ -12,11 +12,12 @@ const { lib, serve, ask, json } = require("../helpers/dashboard-live");
 const { fixture: codexFixture } = require("../helpers/codex");
 const { addDone } = require("../helpers/light");
 const { gitPrint } = require("../../scripts/codex/tree");
+const { writeText } = require("../../scripts/lib/artifacts");
 
 const OPEN = 100;
 const WITH_SPEC = [1, 2, 3, 4, 5], PLAIN_BRANCH = 6, JOBS = { changed: 7, unchanged: 8, unsaved: 9 };
 const branchOf = (id) => `feature/a-${id}-work`;
-const put = (file, body) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, body); };
+const put = (file, body) => writeText(file, body); // by rename, as the product writes records (#1412)
 const rename = (store, title) => {
   const result = store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === 50 ? { ...one, title } : one)) } }), { why: "fixture" });
   assert.equal(result.status, 200, JSON.stringify(result.error));
@@ -193,4 +194,52 @@ test("a finished job with no change saves that; one whose changes cannot be read
   assert.deepEqual([none.state, none.changed], ["done", false]);
   const tampered = codexThat(t, "require('node:child_process').execFileSync('git', ['config', 'x.y', 'z']);");
   assert.deepEqual([tampered.state, "changed" in tampered], ["done", false], "the diff is refused: Needs still reads this job");
+});
+
+test("a tick on an unchanged state costs the same with 20 and 200 records: one look per report, no git start", { timeout: 120000 }, (t) => {
+  const where = weight(t, { done: 0, records: 0, facts: 0 });
+  const { readState } = lib("dashboard", "data.js"), { createStateCache } = lib("dashboard", "state-cache.js");
+  for (const name of ["one", "two", "three"]) put(path.join(where.main, ".trickster", "handoffs", `${name}.md`), "# Report\n");
+  let at = Date.now(), built = 0;
+  t.mock.method(Date, "now", () => at); // the clock moves instead of a wait
+  const cache = createStateCache({ root: where.main, now: () => at, build: () => { built += 1; return readState(where.main); } });
+  const tick = () => { at += 5000; return cache.get({ timer: true }); };
+  const costWith = (from, to) => {
+    for (let n = from; n < to; n++) {
+      const folder = ["checks", "codex", "cards", "handoffs"][n % 4];
+      put(path.join(where.store.dir, folder, folder === "checks" ? `${1000 + n}-run.json` : `${n + 1}.json`), JSON.stringify({ id: n + 1, state: "done", at: new Date(at).toISOString(), lanes: [] }));
+    }
+    cache.drop();
+    cache.get();
+    tick(); // the first tick may still fill what is kept
+    built = 0;
+    const stat = fs.statSync, lstat = fs.lstatSync;
+    let stats = 0, reports = 0;
+    fs.statSync = (...args) => { stats += 1; return stat(...args); };
+    fs.lstatSync = (file, ...rest) => { if (/\.md$/.test(String(file))) reports += 1; return lstat(file, ...rest); };
+    let starts;
+    try { starts = counted(tick).starts; } finally { fs.statSync = stat; fs.lstatSync = lstat; }
+    assert.equal(built, 0, "nothing changed: no rebuild");
+    return { stats, reports, starts };
+  };
+  const small = costWith(0, 20), large = costWith(20, 200);
+  assert.deepEqual({ moreStats: large.stats - small.stats, reports: large.reports, git: large.starts }, { moreStats: 0, reports: 3, git: [] });
+});
+
+test("one Plan rebuild reads the story list, the facts and the check records no extra time", { timeout: 120000 }, (t) => {
+  const where = weight(t, { done: 5, records: 3, facts: 200 });
+  const { readState } = lib("dashboard", "data.js"), { planData } = lib("dashboard", "status-band.js");
+  const state = readState(where.main);
+  const read = fs.readFileSync, list = fs.readdirSync;
+  const reads = { stories: 0, facts: 0, checks: 0 };
+  const note = (target) => {
+    const file = String(target);
+    if (/[\\/]stories\.json$/.test(file)) reads.stories += 1;
+    if (/[\\/]facts\.jsonl$/.test(file)) reads.facts += 1;
+    if (/[\\/]checks([\\/][^\\/]+\.json)?$/.test(file)) reads.checks += 1; // a listing of the folder reads the records too
+  };
+  fs.readFileSync = (file, ...rest) => { note(file); return read(file, ...rest); };
+  fs.readdirSync = (folder, ...rest) => { note(folder); return list(folder, ...rest); };
+  try { planData(state); } finally { fs.readFileSync = read; fs.readdirSync = list; }
+  assert.deepEqual(reads, { stories: 0, facts: 0, checks: 0 });
 });

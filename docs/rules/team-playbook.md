@@ -7,7 +7,7 @@ Rules every session of trickster's development follows, for every person, clone 
 - A story is written `#<id> (<short title>)`, a pull request `PR #<n>`, never a bare number, also in lists and questions.
 - Every document (spec, card, hand-off, report, note) is structured: the answer first, a table for two or more attributes, else bullets or numbered steps, no paragraph over two sentences, each fact once (owner 21-12).
 - A status line starts with a bold state and names the story; no commit shas or agent ids.
-- The dashboard is desktop only: no narrow or mobile drafts, shots, CSS or tests.
+- The dashboard is for desktop only: no phone or touch states in drawings, specs or tests; the narrow desktop width stays (owner 26-12).
 - Screen work: measure against the section sheets and the layout note side by side (a whole-page target: against it), settle each difference in one Q&A round, then build once.
 - A visual-only fix (CSS, layout, colour) is checked by its screenshot against the target, not CSS unit tests; one agent builds, one review.
 
@@ -32,7 +32,7 @@ Rules every session of trickster's development follows, for every person, clone 
 - Flow (day and night; specs, builds, shipping): after started stories, **enabler first** (what speeds up the next ones), then **shortest job first** (ready and small). A big story never holds up finished work. Checked by the orchestrator at each merge, unasked (owner 23-12).
 - Finish the current plan before building the next, which meanwhile gets only spec, critique and Q&A; a story with commits or an open PR is finished first. Stories that share a core workflow file (`modes.md`, `notice.md`, card code, hooks, config format) build one at a time, each merged first (owner 21-12).
 - A bug found while building is fixed in that story; another open story when it owns the files; its own fix story only when none does.
-- Spec `## Parts` rows after A are `Part <letter>:` steps of the same story, one branch, one PR. A done story gets new parts: `story reopen <id> "<why>"`.
+- Spec `## Parts` rows after A are `Part <letter>:` steps of the same story, one branch, one PR. A done story gets new parts: `story reopen <id> "<why>"`. Each part is committed there, checked by CI and reviewed as its own small change; main comes in when a file both changed moved; dev or main gets one merge, the whole story.
 - Local optimum: an improvement starts from the goal and compares three angles: tune the step, reach the goal another way, drop it. The pick says why the others lost. No angle weakens a safety gate, review or hook without the owner's yes (owner 23-12).
 - A change to how the workflow runs (who does a step, a harness format, a rule's wording) gets a Q&A with the owner first: options and a recommendation, never decided alone (owner 21-12).
 - Stories sharing files, area or spec: the start check refuses the second (`planner.overlap`) and names the other story; related small stories go on one PR (`story put <x> into <y>`) in ordered parts, one in flight, the owner's first.

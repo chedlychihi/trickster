@@ -11,7 +11,7 @@ const TYPES = {
   "stage-move": { needs: ["from", "to"], also: ["why"], cli: "is written by the hook or the merge tool: move the story with trickster story set <id> --stage <stage>" },
   fact: { needs: ["kind", "via"], cli: "is written by tools and hooks: trickster story fact <id> <kind>" },
   report: { needs: ["role", "verdict"], also: ["sha", "plain"] },
-  decision: { needs: ["source"], also: ["idea", "ideaText"], agent: "holds the owner's words: the main conversation writes it" },
+  decision: { needs: ["source"], also: ["idea", "ideaText", "firstRound"], agent: "holds the owner's words: the main conversation writes it" },
   proposal: { needs: ["exit"], kind: "later" },
   "moved-in": { needs: ["from"], cli: "is written by the duplicate exit and by put: trickster story put <x> into <y>" },
   finding: { oneOf: ["pr", "sha"] },
@@ -24,6 +24,9 @@ const REPORT = /^(?:trickster:)?([a-z][\w-]*):\s*(APPROVED|CHANGES|BLOCKED|DONE|
 
 /** An agent's report line's fields ("builder: DONE: …" → { role, verdict }), else null */
 const reportFields = (text) => { const found = REPORT.exec(String(text ?? "").trim()); return found ? { role: found[1], verdict: found[2] } : null; };
+
+/** A `decision` that can stand as the owner's yes or ruling: a first-round or idea mark records a wish, not that */
+const ownersAnswer = (entry) => entry.type === "decision" && !entry.firstRound && entry.idea === undefined;
 
 /** A log entry of `type` → { entry } or a refusal naming the missing field or the writer; cli: typed by `story log`, agent: by a subagent */
 function typedEntry(type, text, fields = {}, { by = "claude", now, cli = false, agent = false, kind } = {}) {
@@ -48,4 +51,4 @@ function reportEntry(text, by, at) {
   return { at, by: by || "trickster", type: fields ? "report" : "note", kind: "report", text, ...(fields || {}) };
 }
 
-module.exports = { TYPES, VERDICTS, OPTIONS, reportFields, typedEntry, reportEntry };
+module.exports = { TYPES, VERDICTS, OPTIONS, reportFields, typedEntry, reportEntry, ownersAnswer };

@@ -4,6 +4,10 @@ const SECTIONS = ["Needs you", "Checks", "Agents", "Plan", "Done", "Reports"];
 const COLUMNS = [3, 1, 3, 1, 1, 1]; // cards in a column
 const block = (key, style) => <div key={key} class="sk" style={style} />;
 
+/** The one grey waiting row, `n` times, as high as the list's own row (list.css gives the usual height) */
+export const waitRows = (n, height) => Array.from({ length: n }, (_, at) => <div key={`wait:${at}`} class="sk wait-row" style={height ? { height: `${height}px` } : undefined} aria-hidden="true" />);
+export const Waiting = ({ rows = 1, ...attrs }) => <div data-waiting {...attrs}>{waitRows(rows)}</div>;
+
 export const Skeleton = () => (
   <div class="skeleton" data-skeleton aria-hidden="true">
     <div class="sections">{SECTIONS.map((name) => <div key={name} class="s4" data-skeleton-strip><div class="sk-sum"><span /><span /><span class="b h-id"><span>{name}</span></span></div></div>)}</div>
