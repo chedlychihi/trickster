@@ -189,7 +189,7 @@ Critic: builder 26-12 at 96ca1e8bb, 5 findings
 - 3: → Spec value 1
 - 4: → Spec value 4
 - 5: → Spec value 4
-Owner: agreed 26-12, values 51f6f8e8, main 5b7e4b159
+Owner: recommended answers, unattended 27-12, values 52388777, main a7fdb5902
 
 ## Status
 
