@@ -68,7 +68,7 @@ X is the first open part step. The head is not asked: a test commit or a base me
 
 | Who asks | Where | Change |
 |---|---|---|
-| all | `scripts/story/steps-ship.js` | `partState` replaces `openPart`; `shipMore` sets `story.part`; a part no longer makes `built-open` |
+| all | `scripts/story/steps-ship.js` | `partState` replaces `openPart` for the askers below; `openPart` stays for `scripts/lanes/check-github.js:19` (the `partsOpen` field of its run row), unchanged; `shipMore` sets `story.part` (the `openPart: false` default in `open-steps.js` goes); a part no longer makes `built-open` |
 | next, watch | `scripts/story/workflow-map-events.js` `rowsOf` | build: the build row only (no `shipped`, `run-missing`, `approved`); tick: the tick row in place of `approved`; ship, review: `approved` only where the local route still ships |
 | next, watch | `scripts/story/steps-plan.js` line 154, `steps-merge.js` `textOf` | the two part texts; "a part still open" goes |
 | next, next <id>, merge line | `scripts/story/next.js` `main`, `askedOf` | build, tick: the part text, no `next:` or `run:`; ship, review: never `waiting-merge` |
@@ -101,7 +101,7 @@ Part B:
 
 **Lanes**: by file; a new test file joins its lane.
 **Build items**: 8, about 90 code lines (estimate)
-**In flight**: #1408, #1078 declare `ship.js`; #1424, #1406 edit other files.
+**In flight**: #1408, #1078 declare `ship.js`; #1406 (PR 737) edits other files. #1288 and #1424 are on main.
 
 ## Alternatives and non-goals
 - A pull request per part: the owner said no.
