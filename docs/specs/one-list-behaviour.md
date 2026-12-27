@@ -210,3 +210,4 @@ Owner: recommended answers, unattended 27-12, values 0da82893, main f47d7d2de
 - 27-12: the builder's read, 8 findings in; the rules of each part moved to `one-list-behaviour-parts.md`; the sheet's lists really scroll. Opening a row by a click also gives its list the wheel (sheet A). The draft read has 0 findings. The owner answered the questions on 26-12 and lets the night take recommended screens; the picture was sent to them, a remark of theirs goes first.
 - 27-12: parts A and A2, tests first: 7875f7ae3.
 - 27-12: parts D1 and D2, tests first: d008847f2 (the wheel owner and the fade in test/dashboard/board-wheel.test.js).
+- 27-12: parts C, E and B, tests first: a54a4f115 (test/dashboard/board-row-holds.test.js, board-small.test.js, board-one-glide.test.js).
