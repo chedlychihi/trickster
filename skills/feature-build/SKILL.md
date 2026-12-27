@@ -24,7 +24,7 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
    use, flow and screens, who may do what, lifecycle, reuse, edge cases), one UX round for a UI. Decide the Test plan
    from the answers (never ask about tests); show it before "build it / change something".
    The first round offers what `trickster story notes --for <id>` prints (open punch-list notes on the spec's files); a picked one is taken with `--take <list>.<n>` and its line joins the spec.
-   - Two reasonable designs and a choice costly to undo (shared structure, config format, safety gate), not on small or tiny work: suggest `assess` once per story; never start it, the owner says yes.
+   - Record the assess question's answer (rule `feature-spec`). Approach: `assess` before the build; screen or result: `trickster story step add <id> task "Assess the result"`, run after the build.
    - A new screen: research, three rough looks, the user's pick, then section drafts, never a full page (`ux-draw.md`). A draft is critiqued before the owner sees it, then improved (`ux-round.md`). The long way (it starts with `Problems:`) runs for a change that adds or replaces a page, a section or a flow; a change inside one existing part keeps the short way. The spec's head says which ran (`Way:`); the user says what's off.
    - Design before drawing, on every screen story, even when the user only asked for "cheap": its kind needs a section
      in `ux-references` (none: skill `ux-research` first, before any drawing); the `trickster:ux-reviewer` makes the

@@ -6,8 +6,9 @@ user-invocable: false
 
 # Assess
 
-Judge one part from both sides and report the top 5 improvements. Only the owner starts it; the main conversation may
-suggest it (never start it), once per story. The agents only read.
+Judge one part from both sides and report the top 5 improvements. Only the owner starts it: by asking, or with a yes to the
+first round's assess question (rule `feature-spec`). The main conversation may suggest it (never start it), once per story.
+The agents only read.
 
 1. Map: the part's files and sizes, entry points, tests, and its main decisions as a numbered list. Pick the 2-3 lenses
    that matter (code quality, speed, wording, optimisation, or one the owner names) and say which. A part too big for

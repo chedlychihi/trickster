@@ -97,13 +97,14 @@ Leaving and off: none: there is no switch and nothing stays running
 6. "A repair that only brings agreed behaviour back needs no first round; it names the old agreement."
 7. After the preparation every open point takes the recommended answer, also for screens; only loosening a safety check waits. A story whose first round was never answered still waits.
 8. The `--ready` row shows the quoted words.
+9. "Every first round ends with the question whether to assess the approach, screen or result: yes or no, recommended answer first with its reason, every story. A yes starts skill assess at that point (approach before the build, screen or result after it). Away: the recommended answer is taken. Replaces the suggestion only for choices that are costly to undo."
 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
 | A | the mark, the start check, the route guard | 4 |
 | B | the waiting text and the unattended yes | 3 |
-| C | the question rule in the preparation and the rule texts | 2 |
+| C | the question rule in the preparation and the rule texts, the assess question | 3 |
 
 Build order: A, B, C.
 
@@ -124,12 +125,14 @@ Build order: A, B, C.
 
 Texts (C): `rules/feature-spec.md` (one order: round, draft, critic, Q&A; no net growth, the file is over its size limit), `skills/feature-build/SKILL.md` step 1, `skills/orchestrate/list.md` (step 3 and "No spec: draft it now"), `idea.md` step 4, `preparation.md`, `modes.md` "Prep", `modes.md` "Unattended" first bullet, `skills/questions/SKILL.md` needs row, `skills/hotfix/SKILL.md` step 1.
 
-**Gone or changed**: changed `"a Fix has none"` (C); changed `"Draft first: before round 1"` (C); changed `"No spec: draft it now"` (C); changed `PREPARATION` (C)
+Assess question (value 9, C): `rules/feature-spec.md`, `skills/feature-build/SKILL.md`, `skills/assess/SKILL.md`, `docs/specs/assess.md`; no code. A yes for the screen or result is a step on the story, so it stays open until run.
+
+**Gone or changed**: gone `"suggest assess for a costly-to-undo choice"` (C); changed `"a Fix has none"` (C); changed `"Draft first: before round 1"` (C); changed `"No spec: draft it now"` (C); changed `PREPARATION` (C)
 
 **Old tests**: the table in `first-round-data.md`
 
 **Lanes**: those the files select
-**Build items**: 9
+**Build items**: 10
 **In flight**: #1288 (`fix/a-1288-red-main`) may change `cards.js`, `cli.js` and the steps files; none is edited here. It lands first. #1415 builds its plan on this question rule and lands after. The step folded in from #1409 is the `--agreed` section.
 
 ## Alternatives and non-goals
@@ -179,8 +182,8 @@ Journey unattended-yes (`test/story/spec-ready-unattended-yes.test.js`, new: `sp
   1. Night run on, no decision since the critic → `--agreed` and `--unattended` refused, file unchanged
   2. Refused: only an `orchestrator` or `unattended:` decision; a later `pass=builder` fact changes nothing
   3. A decision with `--source` → `--agreed` writes the line
-Rules (unit tests): the two pass lists of `firstRound`.
-Test files: `test/story/start-list.test.js`, `test/story/work-router.test.js`, `test/story/ready-list.test.js`, `test/story/before-build.test.js`, `test/story/spec-ready-unattended-yes.test.js`, `test/story/phase4-tests-first.test.js`, `test/lib/unattended-prep.test.js`, `test/lib/night-start.test.js`, `test/docs/spec-ready-docs.test.js`
+Rules (unit tests): the two pass lists of `firstRound`; the assess question in the rule and in `feature-build` (`test/docs/assess-skill.test.js`).
+Test files: `test/story/start-list.test.js`, `test/story/work-router.test.js`, `test/story/ready-list.test.js`, `test/story/before-build.test.js`, `test/story/spec-ready-unattended-yes.test.js`, `test/story/phase4-tests-first.test.js`, `test/lib/unattended-prep.test.js`, `test/lib/night-start.test.js`, `test/docs/spec-ready-docs.test.js`, `test/docs/assess-skill.test.js`
 
 ## Critique
 Critic: spec-reviewer 26-12 at 1872698e9, 8 findings
