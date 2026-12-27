@@ -35,9 +35,11 @@ const QA_CONTEXT = [
 ].join(" ");
 // An idea or a wish is discussed first (#1104): a line that opens like one, or a long message that is no plain command
 const IDEA = /(?:^|[.!?])[ \t]*(?:new idea\b|idea[ \t]*:|i have an idea\b|what if\b|i wish\b|it would be nice\b|we should (?!be\b|not be\b)\w+)/im;
+// #1435: "The helper should also review", "one more idea", never "it should work" or a question
+const WISH = /(?:^|[.!?\n])[ \t]*(?:(?:and|also|but|so|ok|then)[ \t,]+)*(?!(?:this|that|it|i|we|you|what|which|where|when|why|how)\b)(?:[\w'-]+[ \t]+){1,4}should[ \t]+(?!i\b|we\b|be\b|not be\b)\w+(?![^.!\n]*\?)|\b(?:i have an?|one more|another|a better)\b(?:(?!\bthe\b)[^.\n]){0,20}\bidea\b/i;
 const PLAIN_COMMAND = /^\s*(?:please\s+)?(?:fix|build|file|continue|ship|merge|run)\b/i;
 const LONG_MESSAGE = 600;
-const IDEA_CONTEXT = "An idea or wish: play it back as a table, ask with the question tool, and confirm spec now or save. Nothing is agreed, specced or built before the answer.";
+const IDEA_CONTEXT = "An idea or wish (an order for a feature or fix goes through skill feature-build, spec first; a bug, an answer or a plain question: ignore this line): play it back as a table and ask its 1-3 first questions, with spec now or save, in the same question-tool call; never only a yes or no. Nothing is agreed, specced or built before the answer.";
 // Whole phrases only (single words like gn or afk never count); a question about Away or its mode is no goodbye
 const LEAVING = /\b(?:i['’]?m afk|i am afk|going afk|going gaming|going to bed|good night|call it a day|done for today|see you tomorrow|how long should i wait)\b/i;
 const LEAVING_CONTEXT = [
@@ -99,11 +101,12 @@ function promptContext(prompt) {
   if (/^\s*sync\s*$/i.test(text)) return SYNC_CONTEXT;
   if (/^\s*tour\s*$/i.test(text)) return TOUR_CONTEXT;
   const skipped = REVIEW_REQUEST.test(text) || READ_ONLY_REQUEST.test(text) || DECLINED_REQUEST.test(text);
-  const idea = !skipped && (IDEA.test(text) || (text.length > LONG_MESSAGE && !PLAIN_COMMAND.test(text)));
+  const change = BUILD_REQUEST.test(text) || CHANGE_REQUEST.test(text);
+  const idea = !skipped && (IDEA.test(text) || (WISH.test(text) && !PLAIN_COMMAND.test(text) && !change) || (text.length > LONG_MESSAGE && !PLAIN_COMMAND.test(text)));
   if (LEAVING.test(text) && !(/\b(?:away|mode)\b/i.test(text) && (text.includes("?") || INFORMATION_REQUEST.test(text)))) return idea ? `${LEAVING_CONTEXT}\n${IDEA_CONTEXT}` : LEAVING_CONTEXT;
   if (skipped) return null;
+  const request = looksLikeBrief(text) || change;
   if (idea) return IDEA_CONTEXT;
-  const request = looksLikeBrief(text) || BUILD_REQUEST.test(text) || CHANGE_REQUEST.test(text);
   if (INFORMATION_REQUEST.test(text)) return null;
   return request ? QA_CONTEXT : null;
 }

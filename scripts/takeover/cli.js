@@ -1,12 +1,12 @@
 // `trickster audit [--json | --plan <file> | --stories | --check]` (#1212, docs/specs/take-over.md): reads how a project
-// works today and proposes nothing itself. Only `--stories` writes. Tests: test/install/takeover.test.js.
+// works today and proposes nothing itself. Only `--stories` and `--record` write. Tests: test/install/takeover.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { git } = require("../install/repo-state");
 const { survey, clean, read, parse, PLAN_FILE } = require("./survey");
 const { remote, mainState, lastRun } = require("./remote");
 
-const USAGE = "trickster audit [--json | --plan <file> | --stories | --check]";
+const USAGE = "trickster audit [--json | --plan <file> | --stories | --check | --topics | --record <file>]";
 const NEXT = "Nothing was changed. Next, in Claude Code: ";
 const cell = (text) => String(text).replace(/\|/g, "\\|");
 
@@ -21,11 +21,19 @@ function table(found, skipped) {
 
 function main(args, { cwd = process.cwd(), env = process.env, out = console.log, err = console.error } = {}) {
   const [flag, file, ...rest] = args;
-  const known = flag === undefined || (flag === "--plan" ? file !== undefined && !rest.length : ["--json", "--stories", "--check"].includes(flag) && file === undefined);
+  const known = flag === undefined || (["--plan", "--record"].includes(flag) ? file !== undefined && !rest.length : ["--json", "--stories", "--check", "--topics"].includes(flag) && file === undefined);
   if (!known) { err(USAGE); return 1; }
   const run = git(cwd, ["rev-parse", "--show-toplevel"], env);
   if (run.status !== 0) { err("trickster audit: not in a git checkout"); return 1; }
   const top = path.resolve(run.stdout.trim());
+  if (flag === "--topics" || flag === "--record") {
+    const topics = require("./topics");
+    try {
+      if (flag === "--topics") out(topics.sizes(top).join("\n"));
+      else topics.record(top, path.resolve(cwd, file));
+      return 0;
+    } catch (error) { err(`trickster audit: ${error.message}`); return 1; }
+  }
   if (flag === "--stories") return require("./plan").stories(top, { env, out, err });
   if (flag === "--check") return require("./check").check(top, { env, out, err });
   const found = survey(top);
