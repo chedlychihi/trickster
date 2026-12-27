@@ -1,6 +1,6 @@
 # Feature spec: agree on behaviour before code
 
-Every new feature or behaviour change starts with a short spec, built **with the user in a Q&A session** (question tool, never a wall of text) and approved **before any code**; a bug fix gets a short spec and one Q&A round.
+Every new feature or behaviour change starts with a short spec, built **with the user in a Q&A session** (question tool, never a wall of text) and approved **before any code**; which bug fix needs one: skill `orchestrate`, `notice.md`, "Small fix".
 
 ## Q&A rules
 

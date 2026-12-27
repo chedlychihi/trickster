@@ -43,7 +43,8 @@ function isDocsFile(file, config = {}) {
 
 /** The qualifying "Tests first:" commits (a test file added or changed before the first code commit) and the index of the first code commit (-1: none) */
 function testsFirst(commits, config) {
-  const firstCode = commits.findIndex((one) => !one.merge && one.files.some((file) => isCodeFile(file, config)));
+  // a base sync counts with the code it holds of the branch's own: in both its diffs, as branchCommits reads `links`
+  const firstCode = commits.findIndex((one) => one.files.some((file) => (!one.merge || (one.own || []).includes(file)) && isCodeFile(file, config)));
   const tests = commits.filter((one, at) => labelled(one.message ?? one.subject) && !one.merge
     && (one.added || one.files).some((file) => isTestSource(file, config)) && (firstCode < 0 || at < firstCode));
   return { tests, firstCode };
