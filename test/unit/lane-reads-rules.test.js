@@ -49,11 +49,24 @@ test("a repeated base name needs its folder name as another whole word", { timeo
     folderPart: 'void "modes.md"; void "extra-x";', words: 'const x = "modes.md";' }, SKILL,
   { "skills/y/modes.md": "another" }), ["both", "words"]);
 });
-test("comments do not name a file; strings, templates and unquoted text do", { timeout: 120000 }, (t) => {
-  assert.deepEqual(read(t, { note: `// reads ${SKILL}`, block: `/* reads\n${SKILL}\n*/`,
-    inline: `void 0; // ${SKILL}`, real: `fs.readFileSync("${SKILL}");`,
-    template: 'void `${where}/modes.md`;', words: 'modes.md;', slash: 'void "https://example/modes.md";' }, SKILL),
-  ["real", "slash", "template", "words"]);
+test("comments name a file too: the raw text is scanned", { timeout: 120000 }, (t) => {
+  assert.deepEqual(read(t, { note: `// reads ${SKILL}`, block: `/* reads\n${SKILL}\n*/`, none: "// reads plan.md" }, SKILL), ["block", "note"]);
+});
+test("a regex literal that looks like a comment opener hides no read", { timeout: 120000 }, (t) => {
+  const reads = `fs.readFileSync("${SKILL}");`;
+  assert.deepEqual(read(t, { line: `void /https?:\\/\\//; ${reads}`, block: `void /[/*]/;\n${reads}\n// */` }, SKILL), ["block", "line"]);
+});
+test("a name built from a quoted stem, the extension and the folder is printed, not run", { timeout: 120000 }, (t) => {
+  const target = "scripts/hooks/trust-guard.js";
+  const built = 'const at = (name) => path.join(ROOT, "scripts", "hooks", `${name}.js`);\n';
+  const root = tree(t, { [target]: "", "test/lib/built.test.js": `${built}at("trust-guard");`,
+    "test/lib/bare.test.js": 'void "trust-guard";', "test/lib/other.test.js": `${built}at("run");`,
+    "test/helpers/built.js": `${built}module.exports = at('trust-guard');` });
+  const plan = readersOf(root, [LANE])([target]);
+  assert.deepEqual(plan.readers, {});
+  assert.deepEqual(plan.readLines, [
+    `may read ${target}: 1 test files hold its stem, extension and folder (test/lib/built.test.js)`,
+    `may read ${target}: 1 test helper files name it (test/helpers/built.js)`]);
 });
 test("a unique file name runs its test without a folder or a root proof", { timeout: 120000 }, (t) => {
   assert.deepEqual(read(t, { name: 'void "modes.md";' }, SKILL), ["name"]);
