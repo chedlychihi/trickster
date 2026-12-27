@@ -244,6 +244,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
     get url() { return server ? `http://${host}:${server.address().port}/` : null; },
     close() {
       events.close();
+      prs.close();
       return new Promise((resolve) => { if (!server) return resolve(); server.closeAllConnections?.(); server.close(() => resolve()); });
     },
   };
