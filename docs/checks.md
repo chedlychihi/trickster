@@ -199,7 +199,7 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
   PR head's green: one wait on the PR's own head, then push and merge. Any other version commit posts no local status and calls the
   same wait for that exact new head under CI proof. Local proof gates the Version commit
   once, runs every lane, and reads no CI. GitHub CI proof never uses `checks.json` as proof.
-- A PR that edits the approval gate (`approval-carry.js`, `merge-gate.js`, `route.js`, `approval-subject.js`, `settings-diff.js`) keeps its approvals over a clean merge of main only while those files are the same at the approved and the new head (`not carried: 2g`); CI at the new head is still required.
+- A PR that edits the approval gate (`approval-carry.js`, `merge-gate.js`, `route.js`, `approval-subject.js`, `settings-diff.js`, `steps-ship.js`, `steps.js`) keeps its approvals over a clean merge of main only while those files are the same at the approved and the new head (`not carried: 2g`); CI at the new head is still required.
 
 ## The local gate
 
