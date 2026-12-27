@@ -5,6 +5,10 @@
 .agents-reports[data-both]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .row-grid{display:grid;grid-template-columns:16px 108px minmax(0,1fr) var(--row-time,108px) 14px;column-gap:14px;min-width:0}
 .row-grid :is(.cut-list,.scroll,.grid-rows,.grid-row,.cag,.op-body,.grid-row-head){display:grid;grid-column:1/-1;grid-template-columns:subgrid}
+/* the bars keep off the open arrow and the last row. A grid item cannot stick past its own row, so this list fades by a mask */
+.row-grid .scroll{padding-right:8px;overflow-x:hidden}
+.row-grid [data-more-below]{mask-image:linear-gradient(to top,transparent,rgb(0 0 0/40%) 7px,#000 24px)}
+.row-grid [data-more-below]::after{content:none}
 .row-grid .lf{grid-column:1/-1;padding-left:0}
 .grid-row{align-items:center;min-height:51px;border-top:1px solid var(--line);font-size:13px}
 .grid-row:first-child{border-top-color:transparent}

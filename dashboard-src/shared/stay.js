@@ -8,7 +8,8 @@ function keep(head, top, until, mine, left = FRAMES) {
   if (mine !== turn || head.isConnected === false) return;
   let by = head.getBoundingClientRect().top - top;
   for (let box = head.parentElement; by && box; box = box.parentElement) {
-    if (box.scrollHeight <= box.clientHeight || !/auto|scroll/.test(getComputedStyle(box).overflowY)) continue;
+    // a resting wheel box is `overflow: hidden`, so its mark finds it; one with the wheel, and the page's own box, compute `auto`
+    if (box.scrollHeight <= box.clientHeight || !((box.hasAttribute?.("data-wheel") && !box.hasAttribute("data-wheel-own")) || /auto|scroll/.test(getComputedStyle(box).overflowY))) continue;
     const was = box.scrollTop;
     box.scrollTop = was + by;
     by -= box.scrollTop - was;

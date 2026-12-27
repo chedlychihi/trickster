@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "./Icon.jsx";
 import { useOpen } from "./Opener.jsx";
 import { heightOf, under, watch } from "./measured.js";
+import { give, mark } from "./wheel.js";
 
 const ROW = 51; // until something is drawn
 
@@ -21,6 +22,7 @@ export function CutList({ count, rows = 5, total = count, more, failed, grow, al
   // expanded, "n more, scroll" is read from where the rows stand, after every new height and not only after a scroll
   const settle = () => {
     size();
+    mark(box.current);
     const rows = drawn(), hidden = long ? under(box.current, rows) : null;
     if (hidden !== null) setAt(was => was.seen === rows.length - hidden ? was : { ...was, seen: rows.length - hidden });
   };
@@ -32,7 +34,7 @@ export function CutList({ count, rows = 5, total = count, more, failed, grow, al
     if (total > count && hidden <= 1) more?.();
   };
   const click = () => {
-    if (!long) { setLong(true); if (count < Math.max(small, tall)) more?.(); }
+    if (!long) { give(box.current); setLong(true); if (count < Math.max(small, tall)) more?.(); }
     else { if (box.current) box.current.scrollTop = 0; setAt({ top: false, seen: null }); setLong(false); }
   };
   return <div ref={ref} class="cut-list">

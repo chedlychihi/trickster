@@ -6,6 +6,7 @@ import { Section, Segments, HeadSign } from "../Section.jsx";
 import { Group } from "../../shared/List.jsx";
 import { Foot } from "../../shared/Foot.jsx";
 import { heightOf, watch } from "../../shared/measured.js";
+import { give, mark } from "../../shared/wheel.js";
 import { Splitter, halfUnit } from "../Splitter.jsx";
 import { useSize } from "../sizes.js";
 import { StoryLine } from "../../shared/StoryLine.jsx";
@@ -37,7 +38,7 @@ function headOf(head, base, now) {
 /** What scrolls a half: itself, or under 1000 px the one column around both */
 const scrollerOf = (box) => {
   const pair = box.closest?.(".done-pair");
-  return pair && getComputedStyle(pair).overflowY === "auto" ? pair : box;
+  return pair && getComputedStyle(pair).display === "block" ? pair : box; // wide, the pair is no box (contents)
 };
 /** A list's own rows, an open day or group whole: not the stories inside what is open */
 const rowsOf = (list) => [...list.querySelectorAll("[data-of]")].filter((row) => !list.contains(row.closest(".op-body")))
@@ -93,6 +94,7 @@ export function Done({ meta, clock, seen, onLook, reports }) {
   useLayoutEffect(() => {
     const measured = () => { // one column is the left half's: its foot and its words
       cut(boxes[0].current, rowsShown(0)); cut(boxes[1].current, rowsShown(1)); cut(pair.current, rowsShown(0));
+      for (const ref of [...boxes, pair]) mark(ref.current);
       look();
     };
     measured();
@@ -127,7 +129,7 @@ export function Done({ meta, clock, seen, onLook, reports }) {
   };
   const onward = (box, say, read) => () => {
     const side=boxes.indexOf(box), el=scrollerOf(box.current);
-    if(!tall[side]) { read(); done.fresh(); } else el.scrollTop=0;
+    if(!tall[side]) { give(el); read(); done.fresh(); } else el.scrollTop=0;
     const grown=box.current; // only this click moves the height; a measured one is set at once
     grown.setAttribute("data-grow",""); setTimeout(()=>grown.removeAttribute("data-grow"),400);
     setTall(was=>was.map((on,at)=>at===side ? !on : on));
@@ -169,7 +171,7 @@ export function Done({ meta, clock, seen, onLook, reports }) {
 
   return (
     <Section name="done" title="Done" foldRef={fold} inert={head.total === 0} {...headOf(head, seen.base, clock)} onOpen={setOpen}
-      size={data && size.max > 1 ? size : null} sizeSay={`${size.value} rows in each half`}>
+      size={data && size.max > 1 ? size : null} sizeSay={`${size.value} rows`}>
       {!data && !failed && <div class="done-wait" aria-hidden="true"><i class="sk" /><i class="sk" /><i class="sk" /></div>}
       {data && <div class="done-cols" style={{ "--left": `${half.value}fr`, "--right": `${100 - half.value}fr`, "--high": `${high}px` }}>
         <Went data={data} meta={meta} clock={clock} />

@@ -6,6 +6,7 @@ import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { AGES } from "../data.js";
 import { useMoves, useValue } from "../../shared/motion.js";
 import { Foot } from "../../shared/Foot.jsx";
+import { give, useWheel } from "../../shared/wheel.js";
 import { Card } from "./Card.jsx";
 import { IdeaLine } from "./Ideas.jsx";
 import { movesOf, SAID, StageLine, wordOf } from "./StageLine.jsx";
@@ -84,6 +85,7 @@ function Column({ column, now, held, line }) {
     if(!el.scrollTop) capacity.current=el.clientHeight ? count : Math.min(STEP,count);
     setSeen(`${count}:${el.scrollTop > 0 ? 1 : 0}`);
   };
+  useWheel(list, "[data-card], [data-idea]"); // before the count below reads the height
   useLayoutEffect(measure);
   useLayoutEffect(() => {
     const last = items().at(-1);
@@ -110,7 +112,7 @@ function Column({ column, now, held, line }) {
   const [count, scrolled] = seen.split(":").map(Number);
   const inView = seen ? Math.min(count, shown) : shown;
   const on = () => {
-    if(!long) {setLong(true);setDrawn(listed.length);} else {setLong(false);setDrawn(STEP);if(list.current) list.current.scrollTop=0;}
+    if(!long) {give(list.current);setLong(true);setDrawn(listed.length);} else {setLong(false);setDrawn(STEP);if(list.current) list.current.scrollTop=0;}
     measure();
   };
   const draw = (row) => (AGES.has(groupOf(row)) ? <IdeaLine key={row.id} row={row} age={groupOf(row)} now={now} />
@@ -123,7 +125,7 @@ function Column({ column, now, held, line }) {
     <section class="kc" data-column={id} onpointerenter={() => { hover.current = true; }} onpointerleave={() => { hover.current = false; turn((n) => n + 1); }}>
       <header class="kh" data-column-head>{head}<em ref={value}>{limit && !todo ? `${total} of ${limit}` : total}</em><span>{todo ? partsOf(column, jump) : lineOf(column)}</span></header>
       <div class={total > 10 ? "kb share" : "kb"} aria-hidden="true">{moving.map((tone, n) => <i key={n} data-t={tone} />)}{total > 10 && moving.length > 0 && total > moving.length && <s style={{ flex: `${total - moving.length} 1 0` }} />}</div>
-      <div class="kl" data-card-list ref={list} style={long ? {maxHeight:"calc(200vh - 112px)",flex:"none"} : undefined} onScroll={measure}>
+      <div class="kl" data-card-list ref={list} data-long={long ? "" : undefined} onScroll={measure}>
         {!total && <div class="nothing">Nothing here now.</div>}
         {itemsOf({ rows: ordered, list: listed, drawn: shown, groupOf, draw, line, open, onOpen: toggle, limit: todo && limit ? `${stories} of ${limit} to do` : "" })}
       </div>

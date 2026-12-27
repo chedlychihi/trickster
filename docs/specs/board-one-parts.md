@@ -63,7 +63,7 @@ One pull request, built B, A, C, then D (B keeps `from=` and `after=` working); 
 2. **Needs you, Drift, Done, Detours are one section component** (`shared/List.jsx`): head (name, count, line), rows of 51 px, empty word on the head line, same height rule, scroll, foot. Only what is inside a row differs. Now, Next and Tracks use it too.
 3. **One list foot.** Down arrow: "n more", then up arrow "Show less".
    - n is what does not fit in the small size. Scrolling never changes it.
-   - Small: the rows as today. Tall: 12 rows, or all when fewer; dragged to 12 or more, tall is 20. The wheel scrolls in both.
+   - Small: the rows as today. Tall: 12 rows, or all when fewer; dragged to 12 or more, tall is 20. The wheel scrolls in both after a click into the list.
    - Tall and not all in view: "Show less", then muted "19 more, scroll"; it counts down and is no button.
    - "Show less" goes back to the first row; the arrow stays under the pointer.
    - A list never hides one single row. "Back to top" and "next page" clicks are gone.

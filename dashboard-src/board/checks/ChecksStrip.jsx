@@ -9,6 +9,7 @@ import { CutList } from "../../shared/Foot.jsx";
 import { useRows, shownOf } from "../sizes.js";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { Lines } from "../../shared/Lines.jsx";
+import { useWheel } from "../../shared/wheel.js";
 import { Button } from "../../shared/Button.jsx";
 import { Icon } from "../../shared/Icon.jsx";
 import { Window } from "../../shared/Window.jsx";
@@ -68,7 +69,8 @@ function viewOf(row, part) {
 function Panel({ row, off, stop, reread }) {
   const start = row.parts.find((part) => part.state === "red" && part.name === row.failed) || row.parts.find((part) => part.state === "red") || row.parts.find((part) => part.state === "running") || row.parts[0];
   const [chosen, setChosen] = useState(null), [copied, setCopied] = useState("");
-  const part = row.parts.find((one) => one.name === chosen) || start;
+  const part = row.parts.find((one) => one.name === chosen) || start, jobs = useRef(null);
+  useWheel(jobs, "li");
   if (!part) return <div class="pn" />;
   const first = (one) => (one.state === "red" ? 0 : one.state === "running" ? 1 : 2);
   const shown = [...row.parts].sort((a, b) => first(a) - first(b)); // every one of them; the list scrolls
@@ -89,7 +91,7 @@ function Panel({ row, off, stop, reread }) {
       : <><a class="btn" data-small href={`/checks?run=${encodeURIComponent(row.id)}`}>Full log</a>{row.state === "running" && <Button control="stop-check" small tone="red" off={off} onClick={() => stop(row.id)} />}</>}
   </>;
   return <div class="pn">
-    <ul onKeyDown={move}>
+    <ul ref={jobs} onKeyDown={move}>
       {shown.map((one) => <li key={`${one.name} ${row.parts.indexOf(one)}`}><button type="button" data-lane={one.name} data-status={one.state} aria-pressed={one === part} onClick={() => setChosen(one.name)}><Mark state={one.state} /><span title={one.name}>{one.name}</span><small>{partTime(one)}</small></button></li>)}
     </ul>
     <Lines key={part.name} {...view} acts={acts} />

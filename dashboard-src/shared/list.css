@@ -7,6 +7,15 @@
 .op-body{min-width:0}
 .scroll{position:relative;overflow-y:auto;scrollbar-gutter:stable}
 .scroll[data-under]{box-shadow:inset 0 10px 8px -8px var(--bg)}
+/* the wheel (shared/wheel.js): at rest the page scrolls over a box that holds more, and a painted bar says so; the box that has the wheel
+   gets the real one. The colour in the picture is --faint's, copied: a variable does not work inside a picture. */
+[data-wheel]{scrollbar-gutter:stable}
+[data-wheel][data-wheel]:not([data-wheel-own]){overflow-y:hidden;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' rx='3' fill='%235c616b'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right var(--bar-at,0%);background-size:6px var(--bar-size,50%);background-origin:border-box}
+[data-wheel-own]::-webkit-scrollbar-thumb{background:var(--muted)}
+@supports not selector(::-webkit-scrollbar){[data-wheel-own]{scrollbar-color:var(--muted) transparent}}
+[data-wheel]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* the fade: a last strip that sticks to the lower edge, so it stays there while the box scrolls */
+[data-more-below]::after{content:"";display:block;position:sticky;z-index:2;bottom:0;left:0;height:24px;margin-top:-24px;background:linear-gradient(to top,var(--panel),color-mix(in srgb,var(--panel) 60%,transparent) 7px,transparent);pointer-events:none}
 .lf{display:flex;align-items:center;flex-wrap:wrap;gap:12px;min-height:36px;padding-left:24px}
 .lfb{display:inline-flex;align-items:center;gap:14px;min-height:28px;padding-right:12px;border-radius:6px;font-size:12px;font-weight:600;color:var(--text);white-space:nowrap}
 .lfb>i{display:flex;justify-content:center;width:16px;color:var(--muted)}
