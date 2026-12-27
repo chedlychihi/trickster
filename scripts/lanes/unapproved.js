@@ -65,10 +65,11 @@ function unapprovedLanes(ctx, opts = {}) {
   const { config, trust } = ctx;
   const base = opts.base || config.branches.base;
   const before = configAtBase(ctx.root, base);
-  const plan = opts.plan || makePlan(config, opts.lane || opts.all ? [] : changedFiles(ctx.root, base), { ...opts, baseConfig: before, configLanes: configChanges(ctx.root, base, config),
-    reach: require("./helper-reach").helperReach(ctx.root, allLanes(config)) });
+  const files = opts.plan || (opts.lane && opts.lane !== "_reads") || opts.all ? [] : changedFiles(ctx.root, base);
+  const plan = opts.plan || makePlan(config, files, { ...opts, baseConfig: before, configLanes: configChanges(ctx.root, base, config),
+    reach: require("./helper-reach").helperReach(ctx.root, allLanes(config)), readers: files.length && require("./readers").readersOf(ctx.root, allLanes(config), { base }) });
   const extras = !opts.lane && !plan.docsOnly; // the screenshot lane and a custom local-check follow the lanes
-  const selected = new Set(plan.lanes.map((lane) => lane.name));
+  const selected = new Set([...plan.lanes.map((lane) => lane.name), ...Object.keys(plan.readers || {})]);
   const command = require("./globs").approvalCommand;
   const was = new Map((before ? laneRows(before) : []).map((row) => [row.name, command(row)]));
   const passChanged = !before || passNames(before.env.pass).join() !== passNames(config.env.pass).join();

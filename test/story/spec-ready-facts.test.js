@@ -10,6 +10,7 @@ const { readySpec, critic, stop, doors, kinds, written, cardFile, elsewhere, has
 function withStory(t, kind = "fix", config = {}) {
   const p = storyProject(t, config);
   p.ok("add", "Cart é", "--kind", kind);
+  p.ok("log", "1", "--kind", "decision", "--first-round", "--source", "their words é", "what they want é"); // #1406: a critic starts after the first round
   p.card = cardFile(p);
   return p;
 }
