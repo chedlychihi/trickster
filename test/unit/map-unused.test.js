@@ -1,6 +1,6 @@
 // docs/specs/one-audit.md, journey unused, part A1 (#1303): `trickster map unused [--json]` lists the code files nothing names.
 // A row is one output line holding the file's path, with `unsure` and `only its test uses it` on that line.
-// early: the last test reads this whole repository, its own result.
+// early: one test reads this whole repository, its own result.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

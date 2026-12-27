@@ -112,14 +112,13 @@ Owner: first topics dead weight (unused files, parts, old specs), tests (the tes
    | Candidate | Part | Row when |
    | --- | --- | --- |
    | unused file | A1 | no other non-test code file imports or names it |
-   | only its test uses it | A1 | only test files import or name it; always `unsure` |
+   | only its test uses it | A1 | only test files import or name it |
    | unused part | A2 | an exported name no other file holds; used inside its own file: no row (only the export is unused) |
 
-   - **Names it:** the script searches all tracked files for these, without the file's ending, as whole words: the path, its last two parts, the file name. A hit outside docs and tests drops the row; a doc hit makes it `unsure`. No agent does this.
-   - **Sure** only when nothing speaks against it (`one-audit-data.md`, value 8), else `unsure`.
-   - A generic name (`index`, `utils`, `types`, `main`, `page`, `__init__`) found only by its bare name is `unsure`, not dropped.
+   - **Names it:** the script searches all tracked files for these, without the file's ending, as whole words: the path, its last two parts, the file name. A hit outside docs and tests drops the row; a doc hit shows in the row. No agent does this.
+   - **Never sure:** every row is `unsure` (`one-audit-data.md`, value 8).
+   - A generic name (`index`, `utils`, `types`, `main`, `page`, `__init__`) found only by its bare name is not dropped.
    - **Entry points:** `package.json` `main`, `bin`, `exports`, `scripts`; CI files; a file with a shebang; a `__main__` guard or file; a command-line read.
-   - Extra reasons for `unsure`: entry points, type files, tool configs, route, migration, plugin and command folders, framework files (`middleware`), the exports of a published package, computed names.
    - **Reading:** candidates come from plain `git ls-files`. A link, or a file deleted but not committed, is named and skipped. A file over 1 MB is still searched for names.
    - The read has a budget of 90 s; the skill runs the command with a 180 s timeout. A read past the budget gives no rows, only `not finished: n of m read`.
    - A test is removed only with an "only its test uses it" row, on that row's own yes, and only when the file is its one product import. File and test go in one commit with the line `Test dropped: <file>: <reason>`. Any other test that turns red takes the commit back.
@@ -189,7 +188,7 @@ Journey unused (`test/unit/map-unused.test.js`):
   1. a sample project → unused file (A1) and part (A2) listed; a name hit outside docs and tests, or used in its own file, is not
   2. a file only its test uses → `only its test uses it`, `unsure`
   3. an alias import, a monorepo package path, a Python dotted import → no row
-  4. a generic name by bare name only, an entry point, a type file, a tool config, a published export → `unsure`
+  4. a generic name by bare name only, an entry point, a type file, a tool config, a published export → the row says that reason
   5. a link, a deleted file → named, rows still come; a name inside a file over 1 MB → no row; an untracked file → no candidate
   6. Refused: a read past the budget → `not finished: n of m read`, no row
 Journey ledger (`test/unit/audit-topics.test.js`):

@@ -1,5 +1,5 @@
-// The code map's fourth question, `unused` (#1303): code files nothing names. A false row may get a used file deleted,
-// so a row is `unsure` unless nothing speaks against it; the lists below only add reasons. Reads tracked files, writes nothing.
+// The code map's fourth question, `unused` (#1303): code files nothing imports. No reader of imports can prove that nothing
+// loads a file by its name, so every row is `unsure`; the lists below only say why. Reads tracked files, writes nothing.
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
@@ -12,7 +12,7 @@ const LEFT_OUT = /(?:^|\/)\.trickster-baselines\/|(?:\.lock|-lock\.\w+|\.min\.\w
 const MAX_BYTES = 32 * 1024 * 1024;
 const GENERIC = new Set(["index", "utils", "types", "main", "page", "__init__"]);
 // run by name: a main guard or a command-line read
-const ENTRY = /__name__\s*==\s*["']__main__["']|\bprocess\.argv\b|\bsys\.argv\b|\bargparse\b|\brequire\.main\b|\bimport\.meta\.main\b|\bparseArgs\s*\(/;
+const ENTRY = /__name__\s*==\s*["']__main__["']|["']__main__["']\s*==\s*__name__|\bprocess\.argv\b|\bsys\.argv\b|\bargparse\b|\brequire\.main\b|\bimport\.meta\.main\b|\bparseArgs\s*\(/;
 // a path put together from pieces: a join-like call, or a line that starts from the file's own folder
 const JOINED = /\b(?:join|resolve|joinpath|glob\w*|context|readdir(?:Sync)?|listdir)\s*\((?:[^()]|\([^()]*\)){0,300}\)|^.*__(?:dirname|file__).*$/gm;
 // loaded by a name or a folder rule, never by an import
@@ -48,12 +48,6 @@ function joinedNames(text) {
   return found;
 }
 
-/** Whether every other module of `file`'s folder is imported by non-test code: else the folder may be one that is read by name */
-function folderImported(modules, importers, file) {
-  const others = (modules.get(path.posix.dirname(file)) || []).filter((one) => one !== file);
-  return others.length > 0 && others.every((one) => [...(importers.get(one) || [])].some((by) => !isTest(by)));
-}
-
 /** What package.json publishes under a pattern or folder: a test of whether `file` is one of them */
 function published(root, files) {
   const patterns = [];
@@ -70,7 +64,7 @@ function published(root, files) {
   return (file) => patterns.some((pattern) => pattern.test(file));
 }
 
-/** { rows: [{ file, onlyTest, unsure: reason|null, hash }], notes, partial: null | { read, total } } */
+/** { rows: [{ file, onlyTest, reason: why it may be used|null }], notes, partial: null | { read, total } } */
 function find(root, { now = Date.now, budgetMs = 90000 } = {}) {
   const start = now();
   const listed = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", timeout: 20000, maxBuffer: 256 * 1024 * 1024, windowsHide: true }).split("\0").filter(Boolean);
@@ -90,12 +84,11 @@ function find(root, { now = Date.now, budgetMs = 90000 } = {}) {
   if (map.partial) return late(map.read);
   const candidates = files.filter((file) => COVERED.has(rowFor(file)?.name) && !isTest(file) && !LEFT_OUT.test(file));
   const seen = new Map(candidates.map((file) => [file, { code: false, test: false, doc: false, bare: false }]));
-  const plain = new Map(), odd = [], folders = [], joined = new Set(), modules = new Map();
+  const plain = new Map(), odd = [], folders = [], joined = new Set();
   for (const file of candidates) {
     const stem = stemOf(file), dir = path.posix.dirname(file), parent = path.posix.basename(dir);
     // a generic name counts by its path only; `a.b` covers a Python dotted import
     const paths = dir === "." ? [] : [`${dir}/${stem}`, `${parent}/${stem}`].flatMap((one) => [one, one.replace(/\//g, ".")]);
-    if (!/(?:^|\/)__init__\.py$|\.d\.[cm]?ts$/.test(file)) (modules.get(dir) || modules.set(dir, []).get(dir)).push(file);
     const entry = { file, paths: GENERIC.has(stem) ? paths.map(whole) : [] };
     if (/^[\p{L}\p{N}_$-]+$/u.test(stem)) (plain.get(stem) || plain.set(stem, []).get(stem)).push(entry);
     else odd.push({ ...entry, stem: whole(stem) });
@@ -135,20 +128,19 @@ function find(root, { now = Date.now, budgetMs = 90000 } = {}) {
       || (state.bare && "a generic name, found bare")
       || (joined.has(path.posix.basename(path.posix.dirname(file))) && "a joined path names its folder")
       || (state.doc && "a document names it")
-      || (onlyTest && "a test may be its purpose")
-      || (folderImported(modules, map.importers, file) ? null : "nothing shows its folder is read by import");
-    rows.push({ file, onlyTest, unsure: reason });
+      || null;
+    rows.push({ file, onlyTest, reason });
   }
   return { rows, notes, partial: null };
 }
 
-const lineOf = (row) => `${row.file}: ${row.onlyTest ? "only its test uses it" : "unused file"}${row.unsure ? `, unsure (${row.unsure})` : ""}`;
+const lineOf = (row) => `${row.file}: ${row.onlyTest ? "only its test uses it" : "nothing imports it"}, unsure${row.reason ? ` (${row.reason})` : ""}`;
 
-/** The answer in the shape of answers.ask: sure rows first */
+/** The answer in the shape of answers.ask: rows nothing speaks for first */
 function unused(root, options) {
   const { rows: found, notes, partial } = find(root, options);
   const rows = partial ? found : require("../takeover/topics").offered(root, found);
-  rows.sort((a, b) => Boolean(a.unsure) - Boolean(b.unsure) || a.file.localeCompare(b.file));
+  rows.sort((a, b) => Boolean(a.reason || a.onlyTest) - Boolean(b.reason || b.onlyTest) || a.file.localeCompare(b.file));
   const head = partial ? [`not finished: ${partial.read} of ${partial.total} read`] : rows.length ? rows.map(lineOf) : ["no unused file found"];
   return { lines: [...head, ...notes], data: { question: "unused", rows, notes, ...(partial ? { partial } : {}) } };
 }

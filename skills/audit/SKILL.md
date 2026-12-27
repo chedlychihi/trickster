@@ -29,7 +29,8 @@ Tests and documentation keep their own tables, ticks and ledgers. Ship one pull 
 
 ## Dead weight
 
-Run `trickster map unused` with a 180 s timeout. `not finished: n of m read`: no rows, say so. `not covered` languages: say
+Run `trickster map unused` with a 180 s timeout. It lists files nothing imports; every row is `unsure`, because no script
+can prove that nothing loads a file by its name. A reason in brackets says why it may still be used. `not finished: n of m read`: no rows, say so. `not covered` languages: say
 so. Read each row's file before it goes in the table; drop a row you see is used. Untracked files, worktrees and branches
 belong to skill `project-cleanup`.
 
