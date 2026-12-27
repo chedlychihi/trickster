@@ -25,9 +25,9 @@ doctor --audit`.
 
 Rank by what it costs now (minutes, failures a week), not by effort. Each finding: `{ id: "f1", title, evidence:
 [numbers, files, PRs], trend, proposal, gain, metric }`.
-- **Evidence**: a number from the gathered file or a file:line / PR you read; a finding without one is not written.
-- **Proposal**: one change (a rule, a skill line, a script), small enough for one story; one of the five may be
-  skill `assess` on a folder (`assess <folder>`), with the number that shows why; **gain**: what it saves.
+- **Evidence**: a gathered number or a file:line / PR you read; without one, no finding.
+- **Proposal**: one change (a rule, a skill line, a script), small enough for one story (may be `assess <folder>`); one of the five names one part to delete, with lines added and removed in
+  scripts, hooks, skills, agents, rules (`git log --since=<date> --shortstat -- scripts hooks skills agents rules`); **gain**: what it saves.
 - **metric**: the key of `numbers` the change should move, so the next retro says whether the pick helped.
 - First, last retro's picks: did their number get better? One line each.
 - At ten or more `Start check:` story notes, report the count per outcome: still right, changed, already done, dropped.
@@ -37,7 +37,7 @@ Rank by what it costs now (minutes, failures a week), not by effort. Each findin
 
 ## 3. Report, page, question
 
-1. `trickster story retro report --findings <file> [--gathered <file>]` (it copies the gathered problems): exactly 5 findings and the 6 sections, else refused.
+1. `trickster story retro report --findings <file> [--gathered <file>]`: exactly 5 findings and the 6 sections, else refused.
 2. `trickster story retro page --report <file> --out <scratchpad>/retro-<date>.html`: the main conversation shares it.
 3. One multi-select question with the 5 (the recommended ones pre-listed), one line each.
 4. `trickster story retro pick --report <file> --ids f1,f3`: each pick becomes a story; a behaviour change goes
@@ -46,5 +46,5 @@ Rank by what it costs now (minutes, failures a week), not by effort. Each findin
    cites by id; one that repeated after the gather stays open. One lesson that got its home: `retro close <id>.r<n> --home
    "<file or #story>"` or `--reason "<text>"`.
 
-The agent `trickster:retro` (read-only) does steps 1 to 3.2 (gather, the five findings, report, page); the main
+The agent `trickster:retro` (read-only) does steps 1 to 3.2; the main
 conversation asks, picks and closes.
