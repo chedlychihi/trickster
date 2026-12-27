@@ -64,7 +64,7 @@ const USAGE = `trickster ${VERSION}
                                       (trickster audit reads the project's workflow instead)
   doctor --secrets [--staged] [paths…]  secret scan (always includes trickster.config.json)
   doctor --packages | --specs | --docs-impact [--base branch]  installed dependencies; spec/story status; docs map notes for a branch
-  story check-tests <id>              whether the test came before the code, read from git
+  story check-tests <id>              tests-first commits and the tests-written fact's commit in git
   update [--source <repository>]      what /trickster:update runs: check this plugin against its tag, save it as the pinned
                                       copy, back up and migrate the config and state; --workflow rewrites the CI workflow
                                       to the fixed text; --to <version> names a move back on purpose; --auto asks the owner
