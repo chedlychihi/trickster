@@ -41,6 +41,7 @@ Whole message: `work light|normal|turbo|night` or `set <key> <value>` (`trickste
 
 - Used by the hook and `hooks/ask-gate.js`.
 - The night check lives there; `awayHold` is unchanged.
+- The write reaches the whole clone: looser against the worktree's config or the base's is `looser`; an unreadable base too.
 
 **Writers:** `Settings.changeFromChat` and `WM.setProfileFromChat`.
 

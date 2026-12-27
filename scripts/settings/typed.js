@@ -19,6 +19,12 @@ function read(root, config, key) {
   return value;
 }
 
+/** The write reaches the whole clone, so a line is judged against the worktree's config and the base's; unread: null */
+function baseOf(root) {
+  try { return require("../lib/config-base").loadBaseConfig(root); } catch { return null; }
+}
+const UNREAD = "the base's config cannot be read";
+
 /** { verdict: "pass" | "looser" | "bad", … } for ["set", key, value] or ["work", profile] */
 function weigh(root, [verb, ...words]) {
   const bad = (error) => ({ verdict: "bad", error });
@@ -27,20 +33,25 @@ function weigh(root, [verb, ...words]) {
   const config = require("../lib/config").loadConfig(root);
   if (!config) return bad("not a trickster project");
   const active = WM.profileName(root, config), team = Settings.teamOf(root).config, own = Settings.inspect(Settings.readState(root).entries).good;
-  const before = Settings.apply(team, own);
+  const before = Settings.apply(team, own), base = baseOf(root);
+  const sides = base ? [before, Settings.apply(base, own)] : [before];
   const differs = (from, to, schema) => Work.loosens(schema, from, to);
   const shipsFrom = (after, profile) => read(root, before, `work.profiles.${active}.builders`) === 0 && read(root, after, `work.profiles.${profile}.builders`) > 0;
 
   if (verb === "work") {
     const to = words[0].toLowerCase();
     if (!WM.PROFILES.includes(to)) return bad(`Profile: ${WM.PROFILES.join(" | ")}`);
-    const loose = [], lines = [];
-    for (const { key: knob, schema } of Object.entries(KNOBS.keys).flatMap(([name, child]) => leaves(child, name))) {
-      const a = read(root, before, `work.profiles.${active}.${knob}`), b = read(root, before, `work.profiles.${to}.${knob}`);
-      if (JSON.stringify(a) === JSON.stringify(b)) continue;
-      if (differs(a, b, schema)) loose.push(knob);
-      else if (b !== null) lines.push(`set work.${knob} ${shown(b)}`);
+    const loosened = new Set(base ? [] : [UNREAD]), passing = new Map();
+    for (const side of sides) {
+      const from = WM.profileName(root, side);
+      for (const { key: knob, schema } of Object.entries(KNOBS.keys).flatMap(([name, child]) => leaves(child, name))) {
+        const a = read(root, side, `work.profiles.${from}.${knob}`), b = read(root, side, `work.profiles.${to}.${knob}`);
+        if (JSON.stringify(a) === JSON.stringify(b)) continue;
+        if (differs(a, b, schema)) loosened.add(knob);
+        else if (side === before && b !== null) passing.set(knob, `set work.${knob} ${shown(b)}`);
+      }
     }
+    const loose = [...loosened], lines = [...passing].filter(([knob]) => !loosened.has(knob)).map(([, line]) => line);
     return { verdict: loose.length ? "looser" : "pass", verb, profile: to, what: "work", from: active, to, ships: shipsFrom(before, to), loose, lines };
   }
 
@@ -49,9 +60,10 @@ function weigh(root, [verb, ...words]) {
   if (found.refusal) return bad(found.refusal);
   const value = Settings.parseValue(text), errors = Settings.errors(found.key, value);
   if (errors.length) return bad(errors.join("; "));
-  const after = Settings.apply(team, { ...own, [found.key]: { value } });
-  const loose = leaves(Settings.schemaOf(found.key), found.key).filter(({ key, schema }) => differs(read(root, before, key), read(root, after, key), schema));
-  return { verdict: loose.length ? "looser" : "pass", verb, key: found.key, value, what: found.key, from: read(root, before, found.key), to: read(root, after, found.key), ships: shipsFrom(after, active), loose: [], lines: [] };
+  const mine = { ...own, [found.key]: { value } }, after = Settings.apply(team, mine);
+  const loosens = (old, next) => leaves(Settings.schemaOf(found.key), found.key).some(({ key, schema }) => differs(read(root, old, key), read(root, next, key), schema));
+  const looser = !base || loosens(before, after) || loosens(sides[1], Settings.apply(base, mine));
+  return { verdict: looser ? "looser" : "pass", verb, key: found.key, value, what: found.key, from: read(root, before, found.key), to: read(root, after, found.key), ships: shipsFrom(after, active), loose: [], lines: [] };
 }
 
 const judge = (root, words) => weigh(root, words).verdict;
@@ -65,9 +77,9 @@ const nightEnd = (root) => require("../lib/switches").get(root, "nightRun").valu
 
 function refusal(root, why, found) {
   const what = found.verb === "work" ? `work ${found.to} (${found.loose.join(", ")})` : found.what;
-  if (why === "away") return `Not set: ${what} loosens a check while you are Away. Type "back", then send it again.`;
-  if (why === "ended") return `Not set: ${what} loosens a check and Away has just ended. Send the line again.`;
   const pass = found.lines.length ? ` These pass: ${found.lines.join(", ")}.` : "";
+  if (why === "away") return `Not set: ${what} loosens a check while you are Away.${pass} Type "back", then send it again.`;
+  if (why === "ended") return `Not set: ${what} loosens a check and Away has just ended.${pass} Send the line again.`;
   return `Not set: ${what} loosens a check during a night run.${pass} Type "night run off", or send it again after ${nightEnd(root)}.`;
 }
 

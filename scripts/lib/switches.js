@@ -27,7 +27,6 @@ const SWITCHES = [{
   looser: "a PR behind its base is no longer merged when the merge is clean and shares no file: the base is merged into it first, CI runs again", stricter: true,
 }, {
   name: "dashboardStart", type: "onoff", default: "on", owner: true, awayOk: true, // no safety check (#1417)
- 
   reader: ["scripts/hooks/setup-check.js"], silent: "a session start says nothing when it is off; trickster doctor prints the switch",
   line: (value) => `dashboard start: ${value}`,
   looser: "a session start no longer starts the dashboard",
