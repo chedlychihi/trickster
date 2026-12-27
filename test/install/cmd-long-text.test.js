@@ -72,8 +72,10 @@ function olderPinnedProject(t) {
     'return original.call(this, program, args, options); };',
   ].join("\n"));
   const { file, dir } = shim.installShim({ home, platform: "win32", registry: { get: () => null, set: () => {} }, broadcast: () => {} });
+  // An older project's refresh copies only its unchecked runner to the shared legacy name.
+  fs.writeFileSync(path.join(dir, "trickster-shim.js"), fs.readFileSync(RUNNER, "utf8").replace(/  const raw[\s\S]*?\r?\n  \}\r?\n/, ""));
   const extra = { NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --require "${preload.replace(/\\/g, "/")}"` };
-  return { ...p, file, runner: path.join(dir, "trickster-shim.js"), extra, log,
+  return { ...p, file, runner: path.join(dir, "trickster-shim-win.js"), extra, log,
     saved: () => fs.existsSync(saved) ? fs.readFileSync(saved, "utf8") : "",
     children: () => fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n").filter(Boolean).map(JSON.parse) : [] };
 }
@@ -153,7 +155,7 @@ test("bare trickster refuses a cut text through cmd /c and Node shell: true", { 
   refused(spawnSync(call, { ...options, shell: true }), p, "shell: true");
 });
 
-test("the installed launcher refuses LF and CRLF before git or an older pinned copy runs", { timeout: 120000, skip: NOT_WINDOWS }, (t) => {
+test("the installed launcher survives an older runner refresh and refuses LF and CRLF before any child runs", { timeout: 120000, skip: NOT_WINDOWS }, (t) => {
   const p = olderPinnedProject(t);
   const options = { cwd: p.wt, env: env({ ...p.extra, PATH: `${path.dirname(p.file)};${process.env.PATH}` }), encoding: "utf8", windowsHide: true, timeout: 60000, shell: true };
   for (const text of ["FIRSTLINE\nsecond", "FIRSTLINE\r\nsecond"]) {
@@ -171,11 +173,14 @@ test("the installed launcher refuses LF and CRLF before git or an older pinned c
 
 const raw = (launcher, text) => `C:\\WINDOWS\\system32\\cmd.exe /c ""${launcher}" story note 1 "${text}""`;
 const SHIM_PATH = "C:\\Users\\é ü\\.trickster\\bin\\trickster.cmd";
+const RAW_LINES = [["LF", raw(SHIM_PATH, "FIRSTLINE\nsecond")], ["CRLF", raw(SHIM_PATH, "FIRSTLINE\r\nsecond")],
+  ["bare name", 'cmd /c trickster note "FIRSTLINE\nsecond"'], ["bare path", raw(SHIM_PATH.slice(0, -4), "FIRSTLINE\nsecond")],
+  ...["cd x&&trickster", "x|trickster", "(trickster", "@trickster", "C:\\x\\trickster.cmd", "C:/x/trickster"].map((name) => [name, `cmd /c ${name} note "FIRSTLINE\nsecond"`])];
+const OTHER_NAMES = ["my-trickster", "x.trickster", "tricksters", "my-trickster.cmd", "trickster-helper", "trickster.cmd.bak", "tricksterish", "trickster.js"];
 
 test("node refuses a call whose raw command line holds a line break and names the launcher", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
-  for (const [what, value] of [["LF", raw(SHIM_PATH, "FIRSTLINE\nsecond")], ["CRLF", raw(SHIM_PATH, "FIRSTLINE\r\nsecond")],
-    ["bare name", 'cmd /c trickster note "FIRSTLINE\nsecond"'], ["bare path", raw(SHIM_PATH.slice(0, -4), "FIRSTLINE\nsecond")]]) {
+  for (const [what, value] of RAW_LINES) {
     refused(node(p.wt, ["story", "note", "1", "FIRSTLINE"], { TRICKSTER_RAW: value }), p, what);
   }
 });
@@ -187,7 +192,7 @@ test("node runs the command when TRICKSTER_RAW is empty, unset, one line, or ano
     ["UNSET", undefined],
     ["SINGLE", { TRICKSTER_RAW: raw(SHIM_PATH, "SINGLE") }],
     ["OTHER", { TRICKSTER_RAW: "cmd.exe /c build.cmd \"a\nb\"" }],
-    ...["my-trickster.cmd", "trickster-helper", "trickster.cmd.bak", "tricksterish", "trickster.js"].map((name, i) =>
+    ...OTHER_NAMES.map((name, i) =>
       [`LONGER${i}`, { TRICKSTER_RAW: raw(`C:\\tools\\${name}`, "elsewhere\nsecond") }]),
   ]) {
     const ran = node(p.wt, ["story", "note", "1", word], extra);
@@ -220,7 +225,7 @@ test("the standalone runner and CLI keep the same first check in main", { timeou
 
 test("the copied runner clears raw lines before git and an older pinned copy, and refuses before project lookup", { timeout: 120000 }, (t) => {
   const p = olderPinnedProject(t);
-  for (const value of [undefined, "", raw(SHIM_PATH, "ONELINE"), raw("my-trickster.cmd", "elsewhere\nsecond")]) {
+  for (const value of [undefined, "", raw(SHIM_PATH, "ONELINE"), ...OTHER_NAMES.map((name) => raw(name, "elsewhere\nsecond"))]) {
     const extra = value === undefined ? p.extra : { ...p.extra, TRICKSTER_RAW: value };
     const ran = spawnSync(process.execPath, [p.runner, "note", "ONELINE"], { cwd: p.wt, env: env(extra), encoding: "utf8", windowsHide: true, timeout: 60000 });
     assert.equal(ran.status, 0, ran.stdout + ran.stderr);
@@ -228,9 +233,11 @@ test("the copied runner clears raw lines before git and an older pinned copy, an
     assert.ok(p.children().every((child) => !child.raw), JSON.stringify(p.children()));
     fs.writeFileSync(p.log, "");
   }
-  const ran = spawnSync(process.execPath, [p.runner, "note", "FIRSTLINE"], { cwd: path.parse(p.main).root, env: env({ ...p.extra, TRICKSTER_RAW: raw(SHIM_PATH, "FIRSTLINE\nsecond") }), encoding: "utf8", windowsHide: true, timeout: 60000 });
-  refused(ran, p, "before project lookup");
-  assert.deepEqual(p.children(), []);
+  for (const [what, value] of RAW_LINES) {
+    const ran = spawnSync(process.execPath, [p.runner, "note", "FIRSTLINE"], { cwd: path.parse(p.main).root, env: env({ ...p.extra, TRICKSTER_RAW: value }), encoding: "utf8", windowsHide: true, timeout: 60000 });
+    refused(ran, p, `before project lookup: ${what}`);
+    assert.deepEqual(p.children(), []);
+  }
 });
 
 test("shimNote flags an installed trickster.cmd written by an older version", { timeout: 120000 }, (t) => {
