@@ -181,7 +181,7 @@ function readRefusal(store, item, { route = item.route?.path, git } = {}) {
  * tests-written or built fact goes on; anything unread is held.
  */
 function riskyHeld(store, item, { route = item.route?.path, always = false } = {}) {
-  if (route !== "risky") return null;
+  if (route !== "risky" || (item.repair && require("../ship/main-red").activeRepair(item))) return null; // #1288: a repair has no spec to say yes to
   const away = require("../lib/workflow-mode").currentMode(store.root, store.config) === "Away";
   const night = require("../lib/switches").nightOn(store.root);
   if (!always && !away && !night) return null;
