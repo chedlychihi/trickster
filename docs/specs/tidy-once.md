@@ -47,7 +47,11 @@ Leaving and off:
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | finished branches go; no automatic story branch | 1. `judge`: a local tip that is in the base passes, instead of `local branch moved`. 2. `cleanup --dry-run` names every folder and branch that would go. 3. `storyBranchOf`: only `on` opens; the screen-file rule goes |
+| A | finished branches go; no automatic story branch | 3 |
+
+1. `judge`: a local tip that is in the base passes, instead of `local branch moved`.
+2. `cleanup --dry-run` names every folder and branch that would go.
+3. `storyBranchOf`: only `on` opens; the screen-file rule goes
 
 ## Touches
 **Files and callers**
@@ -58,7 +62,7 @@ Leaving and off:
 | `scripts/story/cleanup.js` | item 2; the first sweep in a clone prints the names too | `bin/trickster.js`, `orchestrate.js` |
 | `scripts/story/extras.js` | item 3; a linked branch keeps working | `branch-setting.js` |
 
-**Gone or changed**: changed `local branch moved` for a tip in the base; gone the screen-file story-branch rule.
+**Gone or changed**: changed `local branch moved`
 **Old tests**
 
 | Test file | Do | What, or into which test | Part |
