@@ -139,7 +139,7 @@ test("collect under new finds the branch's tests from the source repo's base, no
   const job = read(path.join(p.store.dir, "codex/1.json"));
   gitIn(job.worktree, "update-ref", "refs/heads/main", job.base);
   p.collect();
-  assert.equal(p.ran("branch"), 1);
+  assert.equal(p.ran("branch"), 2); // before the job, as the baseline of codex/excused.js, and after it
 });
 
 test("collect with no lane and no test passes without running anything", { timeout: 180000 }, (t) => {

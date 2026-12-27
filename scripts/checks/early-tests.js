@@ -17,7 +17,7 @@ function marked(root) {
     && !pathProblem(root, file, null, true) && /^\s*(?:\/\/|\/\*|\*)\s*early:\s*\S[^\r\n]*/m.test(fs.readFileSync(path.join(root, file), "utf8").split(/\r?\n/).slice(0, 5).join("\n")));
 }
 
-const failures = (result) => (result.failed || []).flatMap((one) => one.tests.map((test) => ({ file: one.file, test: plain(test.name) })));
+const failures = (result, name = plain) => (result.failed || []).flatMap((one) => one.tests.map((test) => ({ file: one.file, test: name(test.name) })));
 const unfinished = (result) => ["timeout", "memory", "unapproved", "lock timeout"].includes(result.reason) || result.status === "stopped";
 const sameFiles = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const saved = (ctx, kind, sha, files) => read(path.join(ctx.state, "runs.jsonl"))
@@ -86,4 +86,4 @@ async function run(ctx, { base = ctx.config.branches.base, files = changedFiles(
   return show(row);
 }
 
-module.exports = { marked, run };
+module.exports = { marked, run, failures, key };
