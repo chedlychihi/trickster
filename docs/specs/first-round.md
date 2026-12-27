@@ -200,7 +200,7 @@ Critic: spec-reviewer 27-12 at 19f2727a5, 4 findings
 - 2: a yes on a fix, or to the approach, left no step → Spec value 9; rule `feature-spec`, "Assess"
 - 3: an approach assessment could not reach the spec → Spec value 9; skill `assess`, "Report"
 - 4: "only the owner starts it" against the Away answer → Spec value 9; both assess texts and the rule
-Owner: agreed 26-12, values 18d895bd, main f47d7d2de
+Owner: agreed 27-12, values ff75bea1, main 50da02319
 
 ## Status
 Done: spec, critic, your yes; a builder's read at 30fe260aa (6 findings, all taken). Spec value 9 came after the yes: critic read at 19f2727a5, 4 findings, all taken.
