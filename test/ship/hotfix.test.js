@@ -76,7 +76,7 @@ function claimed(t, { kind = "fix", theirs = code(39) + "const far = 2;\n", mine
   const p = parallel(t);
   onMain(p, BASE);
   p.story({ branch: "feature/x", tree: false, kind });
-  p.story({ files: ["A/**"], branch: "feature/a-2-other", changed: { "A/input.js": theirs } });
+  p.story({ files: ["A/**"], branch: "feature/a-2-other", changed: theirs === null ? {} : { "A/input.js": theirs } });
   hotfix(p, mine);
   p.pushed = () => gitIn(p.dir, "--git-dir", p.remote, "branch", "--list", "feature/x").trim() !== "";
   p.ship = () => p.run("ship", [...p.args, "--story", "1"]);
@@ -100,8 +100,15 @@ test("journey claimed folder: a clean trial merge warns, and the end check and s
   assert.equal(p.pushed(), true);
 });
 
+// conflicts with a change to line 1 or above it
+const CONFLICT = `const theirs = 3;\n${code(40).slice(code(1).length)}`;
+
+test("refused: a hotfix past a branch with no commit whose story has a saved card", { timeout: 120000 }, (t) => {
+  stopped(claimed(t, { theirs: null }));
+});
+
 test("journey claimed folder: a conflicting trial merge is today's refusal", T, (t) => {
-  const p = claimed(t, { theirs: `const theirs = 3;\n${code(40).slice(code(1).length)}` });
+  const p = claimed(t, { theirs: CONFLICT });
   const run = stopped(p);
   assert.doesNotMatch(run.stderr, /a hotfix (changes|never)/, "the diff fits: no row to name");
 });
@@ -110,13 +117,13 @@ for (const [name, mine, sentence] of [
   ["31 changed lines", { "A/input.js": code(31, "x") + code(40) }, "31 lines changed in A/input.js; a hotfix changes at most 20"],
   ["a second code file", { "A/input.js": `const near = 2;\n${code(40).slice(code(1).length)}`, "A/other.js": code(3, "w") }, "2 code files changed (A/input.js, A/other.js); a hotfix changes one"],
 ]) test(`journey not a hotfix: ${name} on a claimed file is refused with the row's sentence`, T, (t) => {
-  const p = claimed(t, { mine });
+  const p = claimed(t, { mine, theirs: CONFLICT });
   const run = stopped(p);
   assert.ok(run.stderr.includes(sentence), p.say(run));
 });
 
 test("journey not a hotfix: a branch raising tinyMaxLines in its own config is still refused", T, (t) => {
-  const p = claimed(t, { mine: { "A/input.js": code(31, "x") + code(40) } });
+  const p = claimed(t, { theirs: CONFLICT, mine: { "A/input.js": code(31, "x") + code(40) } });
   const file = path.join(p.wt, "trickster.config.json"), config = JSON.parse(fs.readFileSync(file, "utf8"));
   p.commit("trickster.config.json", JSON.stringify({ ...config, prGate: { ...config.prGate, router: { tinyMaxLines: 100 } } }), "Raise the limit");
   const run = stopped(p);

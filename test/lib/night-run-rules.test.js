@@ -80,7 +80,8 @@ test("a night run holds nothing as Away does: approve, restart, merge and a loos
   p.say("night run until 12:00");
   const WM = lib("workflow-mode"), config = lib("config").loadConfig(p.main);
   for (const what of ["approve", "restart", "merge", "switch"]) assert.equal(WM.awayHold(p.main, config, what) || "", "", what);
-  assert.doesNotMatch(p.say("switch dashboardStart off").context, /^Nothing set/);
+  p.say("switch dashboardStart off");
+  assert.equal(p.saved().dashboardStart?.value, "off");
 });
 
 test("an agent cannot start a night run, choose the night profile or set a switch: nothing is written", { timeout: 120000 }, (t) => {

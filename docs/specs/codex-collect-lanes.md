@@ -26,6 +26,8 @@ run, and it writes no `tests-written` fact, so `check` and `merge` then refuse t
 3. **Green stage adds the job's test files.** After the implementation, collect runs the stage's lanes and, with the
    same approved runner, the job's test files; both must pass. New test files still need a lane entry later (the
    lane-registration test says so); collect does not edit the config.
+   One exception (#1283, `codex-collect-fixes.md` value 1): a red of test files a later part will build does not stop
+   the collect; they are printed by name and the build never ships by itself.
 4. On success collect records `tests-written` (branch, full commit sha of the `Tests first:` commit, failing count)
    as today, and the job becomes `collected`. Nothing else changes: the sandbox, the locks, `sameTree`, the heavy slot.
 

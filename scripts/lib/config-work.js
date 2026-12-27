@@ -11,9 +11,10 @@ const SHIPPED = Object.fromEntries([
   ["haiku", "low", ["explore-cheap", "prompt-reader", "qa-runner", "tracker"]],
 ].flatMap(([model, effort, kinds]) => kinds.map((kind) => [kind, { model, effort }])));
 
+// #1417: a knob's `direction` says which change loosens no safety check (loosens below)
 const most = (kind) => (kind === "builder"
   ? { type: "custom", check: (_, at) => [`${at}: the builders' number is work.profiles.<name>.builders`] }
-  : { type: "integer", min: 1, max: 8 });
+  : { type: "integer", min: 1, max: 8, direction: "any" });
 const one = (kind) => ({ type: "object", required: [], keys: { model: { type: "enum", values: MODELS }, effort: { type: "enum", values: EFFORTS }, most: most(kind) } });
 const AGENTS = { type: "object", required: [], keys: Object.fromEntries(Object.keys(SHIPPED).map((kind) => [kind, one(kind)])),
   test: (value) => Object.keys(value).every((kind) => Object.hasOwn(SHIPPED, kind)), says: `the kinds are ${Object.keys(SHIPPED).join(", ")}` };
@@ -25,7 +26,7 @@ function startLines(agents, only) {
 }
 
 const NAMES = ["light", "normal", "turbo", "night"];
-const PLAN_DEFAULTS = { cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, partLines: 150, quietMinutes: 10, archiveDays: 14, pointsDays: 14, recap: "auto", maxMemory: 40 };
+const PLAN_DEFAULTS = { cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, partLines: 150, quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto", maxMemory: 40 };
 const DEFAULTS = {
   default: "normal", awayMerge: "any",
   profiles: {
@@ -40,31 +41,32 @@ for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS, 
 // #910, #906: `docs: { growth, sizes, fold }` (sizes in KB); read through docsOf, so no profile table changes
 const DOC_SIZES = { spec: 15, rule: 6, skill: 6, agent: 6, doc: 15 };
 const DOC_KINDS = Object.keys(DOC_SIZES);
-const heavy = { type: "custom", check: (value, at) => (value === "heavySlots" || (Number.isInteger(value) && value >= 1 && value <= 8) ? [] : [`${at}: must be "heavySlots" or an integer from 1 to 8 (${JSON.stringify(value)})`]) };
+const heavy = { type: "custom", direction: "any", check: (value, at) => (value === "heavySlots" || (Number.isInteger(value) && value >= 1 && value <= 8) ? [] : [`${at}: must be "heavySlots" or an integer from 1 to 8 (${JSON.stringify(value)})`]) };
 const lessonMin = { type: "custom", check: (value, at) => (value === 0 || (Number.isInteger(value) && value >= 2 && value <= 20) ? [] : [`${at}: lessonMin must be 0 (off) or an integer from 2 to 20 (${JSON.stringify(value)})`]) }; // #891
-const chatTitles = { type: "custom", check: (value, at) => (value === "on" || value === "off" ? [] : [`${at}: must be "on" or "off" (${JSON.stringify(value)})`]) }; // #988
-const until = { type: "custom", check: (value, at) => (typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? [] : [`${at}: must be HH:MM, 24 h (${JSON.stringify(value)})`]) }; // #1072: a night's end
+const chatTitles = { type: "custom", direction: "any", check: (value, at) => (value === "on" || value === "off" ? [] : [`${at}: must be "on" or "off" (${JSON.stringify(value)})`]) }; // #988
+const until = { type: "custom", direction: "any", check: (value, at) => (typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? [] : [`${at}: must be HH:MM, 24 h (${JSON.stringify(value)})`]) }; // #1072: a night's end
 const archiveDays = { type: "custom", check: (value, at) => (value === 0 || (Number.isInteger(value) && value >= 7 && value <= 365) ? [] : [`${at}: archiveDays must be 0 (off) or an integer from 7 to 365 (${JSON.stringify(value)})`]) }; // #1175
 const pointsDays = { type: "custom", check: (value, at) => (value === 0 || (Number.isInteger(value) && value >= 7 && value <= 90) ? [] : [`${at}: pointsDays must be 0 (off) or an integer from 7 to 90 (${JSON.stringify(value)})`]) }; // #689
-const knobs = { type: "object", required: [], keys: { builders: { type: "integer", min: 0, max: 8 }, heavy, priority: { type: "enum", values: ["low", "normal"] }, stories: { type: "integer", min: 1, max: 20 }, builderCheck: { type: "enum", values: ["new", "none", "related", "touched", "all"] }, specCases: { type: "enum", values: ["block", "warn"] }, // #896
+const knobs = { type: "object", required: [], keys: { builders: { type: "integer", min: 0, max: 8, direction: "any" }, heavy, priority: { type: "enum", values: ["low", "normal"], direction: "any" }, stories: { type: "integer", min: 1, max: 20, direction: "any" }, builderCheck: { type: "enum", values: ["new", "none", "related", "touched", "all"], direction: { none: ["new", "touched", "all"], new: ["touched", "all"], related: ["touched", "all"], touched: ["all"] } }, specCases: { type: "enum", values: ["block", "warn"], direction: "down" }, // #896
   builderCheckOn: { type: "enum", values: ["pc", "github"] },
-  wideRun: { type: "enum", values: ["refuse", "allow"] }, // #1208: a whole test run on this PC where GitHub checks (hooks/wide-run.js)
-  shortLines: { type: "integer", min: 0 }, // #973: a text change of at most this many lines takes the short path; 0: off
+  wideRun: { type: "enum", values: ["refuse", "allow"], direction: "down" }, // #1208: a whole test run on this PC where GitHub checks (hooks/wide-run.js)
+  shortLines: { type: "integer", min: 0, direction: "down" }, // #973: a text change of at most this many lines takes the short path; 0: off
   until, // #1072: the night profile's end (HH:MM)
-  messageLines: { type: "integer", min: 0, max: 30 }, // #339: the lines of a message to the user (rule chat-messages); 0: no limit, no reminder
-  maxMemory: { type: "integer", min: 1, max: 100 }, // #1260: the agents' test runs on this PC, percent of its memory together; 100: off
+  messageLines: { type: "integer", min: 0, max: 30, direction: "any" }, // #339: the lines of a message to the user (rule chat-messages); 0: no limit, no reminder
+  maxMemory: { type: "integer", min: 1, max: 100, direction: "down" }, // #1260: the agents' test runs on this PC, percent of its memory together; 100: off
   partItems: { type: "integer", min: 0 }, // #987: build items a spec part may have; 0: no parts check
   partLines: { type: "integer", min: 0 }, // #1427: estimated code lines over which a spec proposes parts; 0: off
-  quietMinutes: { type: "integer", min: 0, max: 240 }, // #983: minutes an agent or background command is quiet before the orchestrator asks; 0: off
-  recap: { type: "enum", values: ["auto", "ask"] }, // #1010: ask: the recap only on request
+  quietMinutes: { type: "integer", min: 0, max: 240, direction: "any" }, // #983: minutes an agent or background command is quiet before the orchestrator asks; 0: off
+  collectQuietMinutes: { type: "integer", min: 1, max: 240 }, // #1283: an agent quiet this long no longer blocks a Codex collect
+  recap: { type: "enum", values: ["auto", "ask"], direction: "any" }, // #1010: ask: the recap only on request
   archiveDays, // #1175: a story done this many days keeps only its row in stories.json; 0: nothing more is archived
   pointsDays, // #689: an open point unchecked this many days is checked before its story starts; 0: off
   chatTitles, // #988: the titles line under a reply that names a story or PR bare
-  runTokens: { type: "enum", values: ["off", "on"] },
-  waitDays: { type: "integer", min: 0, max: 90 }, // #931: a hold in words is asked again after this many days (7, 14, 28); 0 asks never
+  runTokens: { type: "enum", values: ["off", "on"], direction: "any" },
+  waitDays: { type: "integer", min: 0, max: 90, direction: "any" }, // #931: a hold in words is asked again after this many days (7, 14, 28); 0 asks never
   cleanup: { type: "enum", values: ["on", "local", "off"] }, // #877: a merge removes the story's folder, local branch and GitHub branch (on), not the GitHub branch (local), nothing (off)
-  specReady: { type: "enum", values: ["block", "warn"] }, refinement: { type: "enum", values: ["always", "ask", "never"] }, // #857
-  staleSpecs: { type: "enum", values: ["block", "warn"] }, // #894
+  specReady: { type: "enum", values: ["block", "warn"], direction: "down" }, refinement: { type: "enum", values: ["always", "ask", "never"], direction: "down" }, // #857
+  staleSpecs: { type: "enum", values: ["block", "warn"], direction: "down" }, // #894
   lessonMin, uxFindings: { type: "object", required: [], keys: { proposals: { type: "integer", min: 1, max: 10 }, rounds: { type: "integer", min: 0, max: 3 } } }, // #892, #1181
   docs: { type: "object", required: [], keys: { growth: { type: "enum", values: ["block", "warn", "off"] }, // #910
     fold: { type: "enum", values: ["on", "ask", "off"] }, // #906
@@ -79,6 +81,15 @@ const SCHEMA = { type: "object", required: [], keys: {
   awayMerge: { type: "string" }, // any | train | none; an unknown value holds as none (read where merges decide)
   profiles: { type: "object", required: [], keys: Object.fromEntries(NAMES.map((name) => [name, knobs])) },
 } };
+
+/** Does `to` loosen a safety check against `from`? "any": never; "down": later or bigger does; a map: only its moves do not;
+ * a knob without a direction: every change does (#1417) */
+function loosens(schema, from, to) {
+  const direction = schema?.direction;
+  if (direction === "any" || JSON.stringify(from) === JSON.stringify(to)) return false;
+  if (direction === "down") return schema.values ? !(schema.values.indexOf(to) < schema.values.indexOf(from)) : !(to < from);
+  return !direction?.[from]?.includes(to);
+}
 
 /** #1092: the removed `isolation` Codex kind is dropped wherever an old list is read; an emptied list stays empty */
 const dropKind = (list) => (Array.isArray(list) && list.includes("isolation") ? list.filter((one) => one !== "isolation") : list);
@@ -156,4 +167,4 @@ const docsOf = (work) => {
   return { growth: own?.growth ?? "block", sizes: { ...DOC_SIZES, ...own?.sizes }, fold: own?.fold ?? "on" };
 };
 
-module.exports = { MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropIsolation, REPAIR_ISOLATION, UX_FINDINGS };
+module.exports = { loosens, MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropIsolation, REPAIR_ISOLATION, UX_FINDINGS };
