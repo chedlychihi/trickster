@@ -96,7 +96,9 @@ test("a deleted helper and a non-JS helper keep every lane the globs select, wit
   assert.deepEqual(deleted.lanes, ["one", "two", "three"], deleted.out);
   assert.match(deleted.out, /test\/helpers\/gone\.js/);
   const json = plan(project(t), { "test/helpers/data.json": '{ "a": 1 }\n' });
-  assert.deepEqual(json.lanes, ["one", "two", "three"], json.out);
+  // every fixture body names data.json (#1400), so the rest lane's test is a reader no selected lane covers
+  assert.deepEqual(json.lanes, ["one", "two", "three", "_reads"], json.out);
+  assert.match(json.out, /^_reads: rest: test\/rest\/r\.test\.js\r?$/m);
   assert.match(json.out, /test\/helpers\/data\.json/);
 });
 

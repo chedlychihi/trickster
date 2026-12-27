@@ -21,7 +21,8 @@ function glob(raw) {
   }
   return new RegExp(`${source}$`);
 }
-const matches = (file, patterns) => patterns.some((pattern) => glob(pattern).test(file));
+const globs = new Map(); // compiled once: the reader scan asks for every tracked file
+const matches = (file, patterns) => patterns.some((pattern) => (globs.get(pattern) || globs.set(pattern, glob(pattern)).get(pattern)).test(file));
 
 // Files that steer agents are never "docs", wherever they sit.
 const STEERING = /^(?:CLAUDE\.md|AGENTS\.md)$|(?:^|\/)(?:CLAUDE|AGENTS)\.md$|^(?:\.claude|agents|skills|rules)\//;
@@ -73,7 +74,7 @@ function fullOnly(config, baseConfig, fallback = config.fallbackLane) {
   return new Set(out.length < all.length ? out.map((lane) => lane.name) : []);
 }
 
-function makePlan(config, files, { all = false, lane, light = false, configLanes = null, reach = null, baseConfig = null, fallback = config.fallbackLane } = {}) {
+function lanePlan(config, files, { all = false, lane, light = false, configLanes = null, reach = null, baseConfig = null, fallback = config.fallbackLane } = {}) {
   const available = allLanes(config);
   const part = lane && !available.some((item) => item.name === lane) ? partLane(available, lane) : null;
   if (lane && !part && !available.some((item) => item.name === lane)) throw new Error(`no lane ${lane}`);
@@ -113,6 +114,19 @@ function makePlan(config, files, { all = false, lane, light = false, configLanes
     notSelected: skipped.map((row) => ({ file: row.file, opaque: row.opaque, lanes: row.lanes.filter((name) => !selected.has(name)) })).filter((row) => row.lanes.length) };
 }
 
+function makePlan(config, files, { readers = null, ...opts } = {}) {
+  const readsJob = opts.lane === "_reads";
+  // Reader callers supply the config diff; a path alone cannot say which config entries changed.
+  const plan = lanePlan(config, files, { ...(readers ? { configLanes: [] } : {}), ...opts, ...(readsJob ? { lane: undefined } : {}) });
+  if (opts.all || (opts.lane && !readsJob)) return plan;
+  const found = readers ? readers(files) : null;
+  if (found && files.includes("trickster.config.json") && opts.configLanes === undefined)
+    found.readLines = [...(found.readLines || []), "readers unknown: configLanes not supplied for trickster.config.json; config lane selection is unknown"];
+  if (!readsJob) return found ? { ...plan, ...found } : plan;
+  return { ...plan, ...found, lanes: [], readers: Object.fromEntries(Object.entries(found?.readers || {})
+    .filter(([name]) => !plan.lanes.some((lane) => lane.name === name))) };
+}
+
 // An affected-lane CI check runs every lane when no glob matches, rather than only the configured fallback.
 function checkPlan(config, files, opts) {
   const plan = makePlan(opts.noPost ? { ...config, fallbackLane: "" } : config, files, { ...opts, fallback: config.fallbackLane });
@@ -120,16 +134,18 @@ function checkPlan(config, files, opts) {
   if ((opts.noPost || (plan.leftOut?.length && !config.fallbackLane)) && !opts.all && !opts.lane && !plan.lanes.length) {
     const full = makePlan(config, files, { all: true });
     const out = fullOnly(config, opts.baseConfig), lanes = full.lanes.filter((lane) => !out.has(lane.name));
-    return { lanes, leftOut: [...out], noCache: false, forced: lanes.map((lane) => lane.name) };
+    return { ...(plan.readers ? { readers: plan.readers, readLines: plan.readLines, unread: plan.unread, outside: plan.outside } : {}), lanes, leftOut: [...out], noCache: false, forced: lanes.map((lane) => lane.name) };
   }
   if (opts.noPost && opts.all) plan.noCache = true;
   return plan;
 }
 
-/** The lines that say what a helper edit left out or kept (#710) */
+/** Helper exclusions, extra readers and scan limits (#710, #1400). */
 const reachLines = (plan) => [...(plan.leftOut || []).map((name) => `left out: ${name} (files: [], only with --all). Try it: trickster check --lane ${name}`),
   ...(plan.notSelected || []).map((row) => `not selected: ${row.lanes.join(", ")} (${row.opaque?.length ? `${row.opaque.join(", ")} cannot say what it loads` : `no test reaches ${row.file}`})`),
-  ...(plan.kept || []).map((why) => `every lane the globs select runs: ${why}`)];
+  ...(plan.kept || []).map((why) => `every lane the globs select runs: ${why}`),
+  ...Object.entries(plan.readers || {}).filter(([name]) => !plan.lanes.some((lane) => lane.name === name))
+    .map(([name, files]) => `_reads: ${name}: ${files.join(" ")}`), ...(plan.readLines || [])];
 
 const isAreaPage = (text) => /^<!-- template: module-note -->\r?$/m.test(String(text).split("\n")[0]) || /^Covers:/im.test(text);
 
