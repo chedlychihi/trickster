@@ -149,7 +149,13 @@ test("A2: the Done grip says its rows, not a height of 51 px rows", { timeout: 1
   const grip = () => need(page, `${S} [role="separator"][aria-orientation="horizontal"]`);
   grip().dispatchEvent(new page.doc.defaultView.Event("pointerdown"));
   await page.until(() => words(grip()), 6000, "the grip to say its size");
-  assert.equal(words(grip()), "7 rows in each half");
+  assert.equal(words(grip()), "7 rows");
+});
+
+test("D1: a resting Done half that holds more carries data-more-below, for its fade", { timeout: 120000 }, async (t) => {
+  const { layout, page, list } = await done(t, { results: 25, opened: 1 });
+  await high(page, layout, list("left"), 730, "the left half");
+  await page.until(() => { page.resize(); return list("left")().hasAttribute("data-more-below"); }, 6000, "data-more-below on the left half");
 });
 
 test("A2: an opened Done day grows its half by exactly its stories; the other half and scrolling change nothing", { timeout: 120000 }, async (t) => {
