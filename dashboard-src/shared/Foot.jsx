@@ -18,7 +18,13 @@ export function CutList({ count, rows = 5, total = count, more, failed, grow, al
   const shown = long ? Math.max(small, tall) : small;
   const drawn = () => [...box.current.children];
   const size = () => { box.current.style.maxHeight = `${heightOf(box.current, drawn(), shown) ?? shown * ROW}px`; };
-  useLayoutEffect(() => { if (free) return undefined; size(); return watch(drawn(), size); }); // before the glide below reads the new height
+  // expanded, "n more, scroll" is read from where the rows stand, after every new height and not only after a scroll
+  const settle = () => {
+    size();
+    const rows = drawn(), hidden = long ? under(box.current, rows) : null;
+    if (hidden !== null) setAt(was => was.seen === rows.length - hidden ? was : { ...was, seen: rows.length - hidden });
+  };
+  useLayoutEffect(() => { if (free) return undefined; settle(); return watch(drawn(), settle); }); // before the glide below reads the new height
   const ref = useOpen(`${shown}:${count}`), below = Math.max(0, total - (at.seen ?? shown));
   const scrolled = (event) => {
     const el = event.currentTarget, hidden = under(el, drawn()) ?? Math.max(0, count - shown - Math.floor((el.scrollTop || 0) / ROW));

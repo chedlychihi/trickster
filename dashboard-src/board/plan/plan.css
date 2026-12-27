@@ -15,7 +15,9 @@
 .kid.sk::before{content:"";grid-column:1/-1;height:10px;border-radius:var(--r-4);background:var(--line)}
 .kid.sk:hover{background:none}
 .prow{position:relative;box-sizing:border-box;height:51px;padding:0 8px 0 24px;border-top:1px solid var(--line)}
-.prow:first-child,.prow:first-child+.p-refused+.prow{border-top-color:transparent}
+.prow:first-child{border-top-color:transparent}
+.gap-row:not(:first-child)>.prow:first-child{border-top-color:var(--line)}
+.gap-row:first-child:has(>.p-refused)+.gap-row>.prow:first-child{border-top-color:transparent}
 .prow:hover{background:var(--card-h)}
 .prow>.sline{height:50px}
 .p-sign,.p-tile{display:grid;place-items:center;flex:none;width:16px;color:var(--muted)}

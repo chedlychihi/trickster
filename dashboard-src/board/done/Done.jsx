@@ -169,7 +169,7 @@ export function Done({ meta, clock, seen, onLook, reports }) {
 
   return (
     <Section name="done" title="Done" foldRef={fold} inert={head.total === 0} {...headOf(head, seen.base, clock)} onOpen={setOpen}
-      size={data && size.max > 1 ? size : null} sizeSay={`${high} px high`}>
+      size={data && size.max > 1 ? size : null} sizeSay={`${size.value} rows in each half`}>
       {!data && !failed && <div class="done-wait" aria-hidden="true"><i class="sk" /><i class="sk" /><i class="sk" /></div>}
       {data && <div class="done-cols" style={{ "--left": `${half.value}fr`, "--right": `${100 - half.value}fr`, "--high": `${high}px` }}>
         <Went data={data} meta={meta} clock={clock} />
