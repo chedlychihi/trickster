@@ -5,7 +5,7 @@ Feature: The setup guard and the sleep guard judge what a command does (#1366)
 Targets: none (no screen change)
 Goal: A harmless command is not refused for words inside its text.
 Concepts: problem false positive; design allow-list, fail closed; code `scan`, `cleaned` (`scripts/hooks/shell-runs.js`)
-What it is: You get guards that stop refusing the harmless commands listed here.
+What it is: Guards that let the harmless commands listed here pass.
 Why: Words in a path, a note or a search pattern are read as a command, and agents redo the work another way.
 How it works for you: A note, a search or a script run passes; every dangerous form refused today is still refused.
 What changes: Two kinds of certain data are blanked before judging; four word rules get exact.
@@ -75,7 +75,7 @@ Build order: A messages and tests, B `rawRefusal`, C `runnerIn`, D `readersOnly`
 | C | `runnerIn` | 1 |
 | D | `readersOnly` for the chat hooks | 1 |
 | E | the sleep guard | 1 |
-| F | `shell-data.js`: edits of search patterns and heredoc bodies share one simple shape: outside bodies, every line contains only plain words (`A-Z a-z 0-9 _ . / : = , + % @ -`), same-line closed quotes, `$NAME` or `${NAME}`, whitespace and the redirect operators the passing rows need (`<<`, `>`, `>>`); quotes also allow literal spaces, tabs, `# ; & \| < > ! ? *` and the other quote; the search pattern's own word may contain anything its same-line closed quotes hold, with a double-quoted pattern containing neither `$` nor a backtick. One forward reader chooses bodies and ends only at the exact end word; line ends are LF throughout or CR LF throughout, with every CR part of CR LF; the typed text stays if an end matches only after trimming or its opener positions differ from `scan` (Spec value 2). | 1 |
+| F | `shell-data.js`: search patterns and heredoc bodies share one simple shape: outside bodies only plain words (`A-Z a-z 0-9 _ . / : = , + % @ -`), same-line closed quotes, `$NAME` or `${NAME}`, whitespace and (`<<`, `>`, `>>`); quotes also allow literal spaces, tabs, `# ; & \| < > ! ? *` and the other quote; the search pattern's own word may contain anything its same-line closed quotes hold, with a double-quoted pattern without `$` or a backtick. One forward reader ends a body only at the exact end word; every CR is part of a CR LF; the typed text stays if an end matches only after trimming or its opener positions differ from `scan` (Spec value 2). | 1 |
 
 ## Use cases
 - An agent runs its own script with a path holding `trickster` → Spec value 1
@@ -227,16 +227,12 @@ Critic: spec-reviewer 26-12 at c73ee79bb, 8 findings, all taken
 Owner: agreed 26-12, values b78d15b4, main f47d7d2de
 
 ## Status
-- 26-12: critic findings worked in; nothing built. No open question for the owner.
 - 26-12: a builder's read of baba8cdca, 6 points, all taken; three rules made tighter than it asked (bare `trickster`, no `rg` blanking, plain or quoted pattern).
-- Checked on today's main by text to `git-flags` `gate`, `shell-traps` `gate` and `fact-guard` `refusal` and `main`: every table row is refused; blanked forms of the heredoc and `grep` rows pass. The other fixes are not tried: not built.
-- The rows added after the builder's read: each refused by `runGates` or `main` on today's main, by text.
+- Checked on today's main by text to `git-flags` `gate`, `shell-traps` `gate` and `fact-guard` `refusal` and `main`: every table row is refused; blanked forms of the heredoc and `grep` rows pass.
 - 26-12: tests first: the commit "Tests first: exact setup and sleep guards (failing)".
 - 27-12: parts A-F implemented.
 
 | Verification | Result |
 |---|---|
-| Guard tables | All 10 harmless forms pass both entries; all 58 dangerous forms stay refused, as text in a fresh temporary project. |
-| Boundaries | Quoting, option expansions, redirects, incomplete syntax and clock failures checked without executing guarded commands. |
-| Budgets | `git-flags.js` stays at 259 lines; `check` loads 108 modules. |
+| Guard tables | All 10 harmless forms pass both entries; all 58 dangerous forms stay refused, as text. |
 | Review fixes | Continued heredoc openers stay refused; the reader, note and sleep-failure cases have separate tests. |
