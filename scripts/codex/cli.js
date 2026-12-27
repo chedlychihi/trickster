@@ -57,7 +57,7 @@ async function main(args, { root = process.cwd(), env = process.env, out = conso
         : partial ? await require("./partial").partial(root, id, { env }) : await require("./collect").collect(root, id, { env });
     if (done.off) out("Codex is off; nothing done.");
     else if (done.state === "red") { err(`Codex red: ${done.reason}; report ${done.report}`); return 1; }
-    else out(`Codex ${done.state}: #${done.id}, ${done.branch}; worktree ${done.worktree}; report ${done.report}`);
+    else out(`Codex ${done.state}: #${done.id}, ${done.branch}${done.worktree ? `; worktree ${done.worktree}` : ""}${done.report ? `; report ${done.report}` : ""}`);
     return 0;
   } catch (error) {
     if (cause) Object.assign(cause, { reason: error.reason || error.message, output: error.output });
