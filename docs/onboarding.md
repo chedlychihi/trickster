@@ -28,8 +28,9 @@ changes nothing; then `/trickster:setup` proposes a home for each part in one ta
 change on a branch, `trickster audit --check` proves it, and you merge the pull request on GitHub. The way back is
 printed with the proof.
 
-In a project that is already set up, `trickster audit` sorts the working rules of your docs instead: one table, your
-yes, one pull request (`skills/setup/audit.md`).
+In a project that is already set up, `trickster audit` asks which topic, with its cost: dead weight (code files nothing
+uses), tests or documentation (your working rules, `skills/setup/audit.md`). Each gives one table; only the rows you
+tick change, one pull request per topic. A row you decline stays declined (`skills/audit/SKILL.md`).
 
 For the tests, type "test audit": a table of which tests to keep, merge, trim or drop and what has no test; nothing
 changes without your yes (`skills/test-audit/SKILL.md`).

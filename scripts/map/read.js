@@ -9,6 +9,7 @@ const MAX_BYTES = 1024 * 1024;
 const LEFT_OUT = /(?:\.lock|-lock\.\w+|\.min\.\w+|(?:^|\/)go\.sum)$/; // lock files and minified files
 const CODE_WITHOUT_ROW = new Set([".rb", ".php", ".rs", ".kt", ".swift", ".c", ".cc", ".cpp", ".h", ".hpp", ".scala", ".lua", ".sh", ".ps1", ".dart", ".ex", ".clj", ".pl", ".vb", ".fs"]);
 const DOCS = /\.(?:md|mdx|rst)$/i;
+const isTest = (file) => /(^|\/)tests?\//.test(file) || /(^|\/)(?:[^/]*\.test\.[^/]*|[^/]*_test\.[^/]*|test_[^/]*)$/.test(file);
 const word = (re) => (line) => { const found = re.exec(line); return found && found.slice(1).find(Boolean); };
 
 /** The first line of the comment right above line `at` (0-based): `//` or `#` lines, or one block comment */
@@ -195,4 +196,4 @@ function readProject(root, { now = Date.now, budgetMs = 10000 } = {}) {
   return map;
 }
 
-module.exports = { LANGUAGES, rowFor, readProject };
+module.exports = { LANGUAGES, isTest, rowFor, readProject };
