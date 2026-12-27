@@ -15,7 +15,8 @@ function main(raw) {
     const results = require("../story/watch-results");
     if (results.watched(store.dir, session)) return 0;
     results.bury(store.dir, session); // #1375: a killed watch
-    const open = results.openOf(store, session).filter((one) => !one.red && (["ship", "due", "base"].includes(one.kind) || results.unsettled(one)));
+    const all = results.openOf(store, session), held = require("../ship/main-red").holdWaits(store, all);
+    const open = all.filter((one) => held.includes(one) || (!one.red && (["ship", "due", "base"].includes(one.kind) || results.unsettled(one))));
     const questions = results.questionsOf(store, session); // #1273: an open question too
     const waits = [...open, ...questions];
     if (!waits.length) return 0;
@@ -24,7 +25,7 @@ function main(raw) {
     const one = waits.find((each) => added.includes(each.key));
     if (!one) return 0;
     const title = require("../story/text").oneLine(one.title);
-    const what = one.kind ? `A ${["ship", "due"].includes(one.kind) ? "ship" : "run"} of "${title}" ${one.kind === "ran" ? "has no green answer yet" : one.kind === "due" ? "is due" : "runs"}` : `A question of "${title}" is open`;
+    const what = held.includes(one) ? `A merge of "${title}" waits for a green main` : one.kind ? `A ${["ship", "due"].includes(one.kind) ? "ship" : "run"} of "${title}" ${one.kind === "ran" ? "has no green answer yet" : one.kind === "due" ? "is due" : "runs"}` : `A question of "${title}" is open`;
     process.stdout.write(JSON.stringify({ decision: "block", reason: `${what}. Start in the background: trickster agents --watch --session ${session}` }));
   } catch { return 0; } // never holds a session on its own error
   return 0;
