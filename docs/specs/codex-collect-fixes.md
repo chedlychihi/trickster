@@ -70,6 +70,7 @@ Leaving and off: none: Codex off behaves as today
    - Refused before the lanes, and checked again before the move: a dirty checkout; a file both changed with different bytes (names compared case-blind); a rewritten branch. A moved job HEAD is refused too.
    - The tip's bytes overlay only the stage's copy; until the move the job clone is compared with its own unchanged tree. After the move, the job clone also takes the branch's own changed paths (written or deleted), and only those; `git status` there is empty.
    - No checkout holds the branch: the ref is fast-forwarded (made when missing), so the next `run` starts from the collected commit.
+   - An interrupted collect: right before the move, the job record saves the new commit's sha (`job.publishing`). When the branch's tip or the job clone's ref is that sha (never judged by message or tree), the next collect only finishes the clone and the record with its facts, runs no lane and prints `Finished the interrupted collect of #<id>; no lane ran again`.
    - `<both>` = today's "the story's branch … is at …, the job's head is …". `<way out>` = "Run trickster codex discard <id> --yes, then trickster codex run <id>". `discard` prints where the clone is now. Every refusal leaves the job's state as it was:
 
 | Refusal | Text |
@@ -157,16 +158,17 @@ Journey moved (`test/codex/codex-collect-moved.test.js`):
   2. Refused before any lane: a shared file (named), a dirty checkout, a rewritten branch, a job with a clean merge of main on a moved branch, a moved job HEAD → each text with its way out; nothing moved, the job's state unchanged
   3. Race: the branch moves during the lanes → "again", not moved, the job's state unchanged
   4. Cleanup: `discard` → the printed path holds the clone
+  5. A collect stopped after the move, run again → finished with no lane; a commit of the same subject and tree that is not the saved sha is not taken
 Journey part (`test/codex/codex-collect-parts.test.js`):
   1. collect with a later part's red file → line printed, no green saved, `built` has concerns
   2. Refused: a passing test broken; a helper the job broke under a later test; a lane red naming no file → red, branch untouched
   3. Refused: the tests-first stage fails in no card-named file → red
 Rules (with Journey part): each condition false alone; the two cases let through (a forgotten own test, a file that could not load) pass and are printed; a quiet, stopped or handed agent passes; a live entry or background row blocks
-Test files: `test/codex/codex-collect-moved.test.js`, `test/codex/codex-collect-parts.test.js`
+Test files: `test/codex/codex-collect-moved.test.js`, `test/codex/codex-collect-parts.test.js`, `test/codex/codex-partial.test.js`
 
 | Can fail | Test |
 |---|---|
-| crash halfway | moved 2 |
+| crash halfway | moved 2, moved 5 |
 | stale state | Rules: dead entry, late card edit |
 | two at once | moved 3 |
 | clean merges in the job, branch not moved | row 1 of `codex-collect-gaps.test.js` |

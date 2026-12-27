@@ -120,7 +120,19 @@ for (const state of ["red", "done"]) {
   });
 }
 
-// #1283: what is gone is not named
+// #1283: the printed paths are where things are now
+test("discard prints where the job clone and report are now", { timeout: 120000 }, (t) => {
+  const p = ran(t), { worktree } = jobOf(p);
+  const run = p.run(["discard", "1", "--yes"], 30000);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  const moved = (dir, start) => path.join(dir, fs.readdirSync(dir).find((name) => name.startsWith(start)));
+  const clone = moved(path.dirname(worktree), `${path.basename(worktree)}-replaced-`);
+  assert.ok(fs.existsSync(path.join(clone, "value.js")));
+  assert.ok(run.stdout.includes(clone), `names the clone ${clone}: ${run.stdout}`);
+  assert.ok(run.stdout.includes(moved(path.join(p.store.dir, "codex"), "1-report-replaced-")), `names the report: ${run.stdout}`);
+});
+
+// what is gone is not named
 for (const gone of ["report", "clone"]) {
   test(`discard of a red job whose ${gone} is gone prints only what exists`, { timeout: 120000 }, (t) => {
     const p = ran(t, "timeout");

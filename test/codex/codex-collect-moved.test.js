@@ -94,8 +94,7 @@ test("collect takes a branch that merged hundreds of files from main, bytes kept
   const tip = p.advance((dir) => gitIn(dir, "merge", "-q", "--no-ff", "--no-commit", "main"));
   const head = collectedOn(p, tip);
   assert.equal(p.git("diff", "--name-only", "main", head, "--", "landed é").trim(), "", "the merged files are main's, byte for byte");
-  const bytes = (dir) => fs.readFileSync(path.join(dir, png));
-  assert.deepEqual(bytes(p.job().worktree), bytes(p.main), "the job clone holds the picture's bytes");
+  assert.deepEqual(fs.readFileSync(path.join(p.job().worktree, png)), fs.readFileSync(path.join(p.main, png)), "the job clone holds the picture's bytes");
 });
 
 test("collect counts a checkout whose folder was deleted as no checkout", { timeout: 120000 }, (t) => {
@@ -222,13 +221,39 @@ for (const [name, held, during, text] of [
   });
 }
 
-test("discard prints where the job clone and report are now", { timeout: 120000 }, (t) => {
-  const p = doneJob(t), { worktree } = p.job();
-  const run = p.run(["discard", "1", "--yes"]);
-  assert.equal(run.status, 0, run.stdout + run.stderr);
-  const moved = (dir, start) => path.join(dir, fs.readdirSync(dir).find((name) => name.startsWith(start)));
-  const clone = moved(path.dirname(worktree), `${path.basename(worktree)}-replaced-`);
-  assert.ok(fs.existsSync(path.join(clone, "value.js")));
-  assert.ok(run.stdout.includes(clone), `names the clone ${clone}: ${run.stdout}`);
-  assert.ok(run.stdout.includes(moved(path.join(p.store.dir, "codex"), "1-report-replaced-")), `names the report: ${run.stdout}`);
+/** A collect stopped right after the branch moved: a ref lock in the job clone fails its update-ref */
+function interrupted(t) {
+  const p = doneJob(t), marker = marked(p), lock = `.git/${REF}.lock`;
+  put(p.job().worktree, lock, "");
+  const first = p.collect();
+  assert.equal(first.status, 1, first.stdout + first.stderr);
+  assert.match(first.stderr, /\.lock/);
+  assert.notEqual(p.tip(), p.base, "the branch had moved");
+  fs.rmSync(path.join(p.job().worktree, lock)); fs.rmSync(marker);
+  return { p, marker };
+}
+const FINISHED = "Finished the interrupted collect of #1; no lane ran again";
+for (const [name, cloneToo] of [["the branch", false], ["the branch and the job clone's ref", true]]) {
+  test(`collect only finishes the clone and record when ${name} already moved to its own commit`, { timeout: 120000 }, (t) => {
+    const { p, marker } = interrupted(t), head = p.tip();
+    if (cloneToo) { p.inJob("fetch", "-q", p.main, BRANCH); p.inJob("update-ref", REF, head); }
+    const run = p.collect();
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    assert.ok(run.stdout.includes(FINISHED), run.stdout);
+    assert.ok(!fs.existsSync(marker), "no lane ran again");
+    assert.deepEqual([p.job().state, p.job().head, p.job().testsCommit], ["collected", head, p.git("rev-parse", `${head}^`).trim()]);
+    assert.deepEqual([p.tip(), p.inJob("rev-parse", "HEAD"), p.inJob("status", "--porcelain")], [head, head, ""]);
+    assert.equal(require("../../scripts/story/facts").readFacts(p.store.factsFile).facts.find((one) => one.kind === "built")?.data.commit, head, "the story gets its built fact");
+  });
+}
+
+test("collect never takes a foreign commit of the same subject and tree for its own", { timeout: 120000 }, (t) => {
+  const { p } = interrupted(t), own = p.tip();
+  const foreign = p.git("commit-tree", `${own}^{tree}`, "-p", `${own}^`, "-m", p.git("log", "-1", "--format=%s", own).trim()).trim();
+  assert.notEqual(foreign, own); p.git("update-ref", REF, foreign);
+  const run = p.collect();
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.ok(!run.stdout.includes(FINISHED), run.stdout);
+  assert.notEqual(p.job().state, "collected");
+  assert.equal(p.tip(), foreign);
 });
