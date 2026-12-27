@@ -2,6 +2,7 @@
 // … (about N min)" and "Then Away for up to <h> h: #a, #b (about N min)". Pure; `trickster story orchestrate` prints them.
 // A morning step is a `proposal` log entry (kind `later` before #313: a proposal waiting for the user). Minutes: 2 per merge, look or morning step, 3 per triage item, 20 per spec (two rounds of 10).
 // Tests: test/unit/attended-away.test.js, test/lib/attended-away-rules.test.js.
+const path = require("node:path");
 const { statesOf, nextStage, extensionKinds } = require("./stages");
 const { storyEstimate } = require("./estimates");
 const { kindOf } = require("../lib/config-ci");
@@ -90,10 +91,43 @@ const LATEST = ["tests-written", "built", "fixes", "approved", "red", "codex-red
 /** Each story's newest fact of the kinds a state word reads (#698): Map(String(id) → fact); facts name their story by local number, oldest first */
 const latestOf = (facts = []) => new Map(facts.filter((fact) => LATEST.includes(fact.kind)).map((fact) => [String(fact.story), fact]));
 
+/** Whether this merge waits for the owner's yes; a display decision, never a merge gate. A waiting merge must never vanish,
+ * so a line is left out only where trickster is known to merge it itself (#1412). `facts`: the ones the caller already read */
+function mergeNeedsUser(store, item, facts = []) {
+  const Switches = require("../lib/switches"), { root, config } = store;
+  if (Switches.get(root, "autoMerge").value !== "on") return true;
+  const Steps = require("./steps-merge"), state = Steps.read(store.dir);
+  if (state.merged?.[item.link?.pr] !== undefined) return false;
+  // trickster starts a merge only for an APPROVED verdict and a green ship (ship/auto-next.js)
+  const mine = require("./open-steps").factsBy({ facts }, store.clone()).get(item.id);
+  if (!mine?.some((fact) => fact.kind === "verdict" && fact.data?.verdict === "APPROVED")) return true;
+  const ship = require("../lib/runs").keptRows(path.join(store.dir, "runs.jsonl")).findLast((row) => row.kind === "ship" && (row.story ? String(row.story) === String(item.id) : row.branch === item.link?.branch));
+  // a ship that ended before the newest build shipped an older one
+  if (ship?.status !== "green" || Date.parse(ship.at) < Date.parse(mine.findLast((fact) => fact.kind === "built")?.ts)) return true;
+  const WM = require("../lib/workflow-mode"), settings = WM.keptSettings(root);
+  const away = WM.currentMode(root, config, Date.now(), settings) === "Away";
+  if (!away && WM.awayEndedAt(root, Date.now(), { lapse: false }, settings)) return true; // time up: every merge is the owner's
+  let risky = item.route?.path === "risky";
+  const start = state.starts?.[item.id];
+  if (start) {
+    const head = item.link?.branch && require("../dashboard/branch-heads").headOf(root, item.link.branch);
+    if (!head) return true;
+    if ((start.from || start.head) === head) { // `head` follows the merge's own pushes, `from` stays
+      if (start.risky) risky = true; // also by the check profile; its refusal marks owner, the switches decide it
+      // no second start at this head: a refusal of any reason leaves the merge to the owner
+      if ((!start.risky || start.again) && (start.owner || Steps.keysOf(store, item, start.head, item.link?.pr).refusal)) return !Steps.running(store, item.id, start.head, { mergeState: state });
+    }
+  }
+  if (require("./one-list").blocker(item) && (away || risky || Switches.nightOn(root))) return true;
+  if (!risky) return false;
+  const { night, day } = require("../ship/auto-merge").riskyTimes({ root, config, settings });
+  return !night && !day;
+}
+
 /** #698 value 10, local data only: [{ text, story, source }] in order: each open story's `needs`, each one waiting for its merge
  * (the latest fact `approved`), each at your look, one proposals line a story. `title(item)` names a story and `clean(text, max)`
  * cleans a text, as the lines print them */
-function needsLines(list, facts = [], { title = (item) => `#${item.id}`, clean = (text) => String(text) } = {}) {
+function needsLines(list, facts = [], { title = (item) => `#${item.id}`, clean = (text) => String(text), mergeNeedsUser = () => true } = {}) {
   const latest = latestOf(facts);
   const open = list.items.filter((item) => item.stage !== "done");
   const line = (source, item, text) => ({ text: `${title(item)}: ${text}`, story: item.id, source });
@@ -112,11 +146,11 @@ function needsLines(list, facts = [], { title = (item) => `#${item.id}`, clean =
   return [
     ...left,
     ...open.filter((item) => item.needs).map((item) => line("needs", item, clean(item.needs, 100))),
-    ...open.filter((item) => item.stage === "merge" && latest.get(String(item.id))?.kind === "approved").map((item) => line("merge", item, `merge PR #${item.link?.pr}`)),
+    ...open.filter((item) => item.stage === "merge" && latest.get(String(item.id))?.kind === "approved" && mergeNeedsUser(item)).map((item) => line("merge", item, `merge PR #${item.link?.pr}`)),
     ...open.filter((item) => item.stage === "look").map((item) => line("look", item, "your look")),
     ...unclear,
     ...open.filter((item) => proposals(item)).map((item) => line("proposals", item, `${proposals(item)} proposal${proposals(item) === 1 ? "" : "s"}`)),
   ];
 }
 
-module.exports = { needsYou, awayPlan, mergeable, needsSpec, latestOf, needsLines, openProposals };
+module.exports = { needsYou, awayPlan, mergeable, needsSpec, latestOf, needsLines, mergeNeedsUser, openProposals };

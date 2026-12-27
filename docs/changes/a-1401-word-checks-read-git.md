@@ -1,0 +1,1 @@
+- Fixed: a word in a local file git ignores no longer stops a push (developing trickster).

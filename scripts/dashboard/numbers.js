@@ -82,7 +82,7 @@ const costs = new Map(); // state folder -> { key, rows, facts }: parsed again o
 function keptCosts(dir, config, now) {
   const runs = path.join(dir, "runs.jsonl"), facts = path.join(dir, "facts.jsonl"), key = `${stamp(runs)}|${stamp(facts)}`;
   let one = costs.get(dir);
-  if (one?.key !== key) costs.set(dir, one = { key, rows: rowsOf(runs), facts: rowsOf(facts) });
+  if (one?.key !== key) costs.set(dir, one = { key, rows: require("../lib/runs").keptRows(runs), facts: rowsOf(facts) });
   return measured(retainRuns(one.rows, { ...config.state, now }), one.facts);
 }
 
