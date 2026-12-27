@@ -200,6 +200,7 @@ function riskyHeld(store, item, { route = item.route?.path, always = false } = {
  */
 function firstRound(store, item, { night }) {
   if ((item.log || []).some((entry) => entry.type === "decision" && entry.firstRound)) return null;
+  if (item.repair && require("../ship/main-red").activeRepair(item)) return null; // #1288: main's red run says what to restore
   try {
     const { facts, worked } = factsOf(store, item);
     if (worked) return null;

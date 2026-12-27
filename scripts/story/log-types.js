@@ -25,6 +25,9 @@ const REPORT = /^(?:trickster:)?([a-z][\w-]*):\s*(APPROVED|CHANGES|BLOCKED|DONE|
 /** An agent's report line's fields ("builder: DONE: …" → { role, verdict }), else null */
 const reportFields = (text) => { const found = REPORT.exec(String(text ?? "").trim()); return found ? { role: found[1], verdict: found[2] } : null; };
 
+/** A `decision` that can stand as the owner's yes or ruling: a first-round or idea mark records a wish, not that */
+const ownersAnswer = (entry) => entry.type === "decision" && !entry.firstRound && entry.idea === undefined;
+
 /** A log entry of `type` → { entry } or a refusal naming the missing field or the writer; cli: typed by `story log`, agent: by a subagent */
 function typedEntry(type, text, fields = {}, { by = "claude", now, cli = false, agent = false, kind } = {}) {
   const rule = TYPES[type];
@@ -48,4 +51,4 @@ function reportEntry(text, by, at) {
   return { at, by: by || "trickster", type: fields ? "report" : "note", kind: "report", text, ...(fields || {}) };
 }
 
-module.exports = { TYPES, VERDICTS, OPTIONS, reportFields, typedEntry, reportEntry };
+module.exports = { TYPES, VERDICTS, OPTIONS, reportFields, typedEntry, reportEntry, ownersAnswer };

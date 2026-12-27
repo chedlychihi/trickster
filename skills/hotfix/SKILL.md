@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Hotfix
 
-1. The user's report is the first round: record it (`story log <id> --kind decision --first-round --source "<their words>" "<what>"`).
+1. The user's report is the first round: record it (`story log <id> --kind decision --first-round --source "<their words>" "<what>"`), then ask the assess question.
    Then a short spec and one Q&A round (rule `feature-spec`; rule `no-shortcuts`).
 2. `git fetch origin`, then a `fix/` branch from `origin/<live>` (`branches.live` of the config) in its own worktree
    (skill `worktree`); never work on a protected branch itself.

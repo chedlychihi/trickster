@@ -228,3 +228,9 @@ test("route guard: a first-round answer is not the decision that lowers a risky 
   const chosen = lib("story", "route.js").chooseRoute(item, cardOf(["scripts/hooks/x.js"], "- 3 changed lines"), { config: configOf(), flag: "normal", savedAt: at(0) });
   assert.match(chosen.error || "", /is risky/);
 });
+
+test("route guard: an idea entry is not the decision that lowers a risky route either", { timeout: 120000 }, () => {
+  const item = { id: 1, log: [{ type: "decision", idea: 1, source: "their words", at: at(1) }] };
+  const chosen = lib("story", "route.js").chooseRoute(item, cardOf(["scripts/hooks/x.js"], "- 3 changed lines"), { config: configOf(), flag: "normal", savedAt: at(0) });
+  assert.match(chosen.error || "", /is risky/);
+});

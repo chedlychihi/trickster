@@ -19,8 +19,10 @@ function storyReasons(ctx, role, story, mark = () => {}, { recovering = false } 
   const first = () => {
     const spec = SPEC_ROLES.includes(role);
     if (recovering || !(spec || GATED.includes(role))) return [];
-    const night = require("../story/round-cap").unattendedSince(ctx.root, ctx.store.config) !== null;
-    return spec || night ? ask("first round", () => require("../story/spec-ready").firstRound(ctx.store, story, { night })) : [];
+    return ask("first round", () => {
+      const night = require("../story/round-cap").unattendedSince(ctx.root, ctx.store.config) !== null;
+      return spec || night ? require("../story/spec-ready").firstRound(ctx.store, story, { night }) : null;
+    });
   };
   if (!GATED.includes(role)) return { reasons: [...first(), ...(role === "spec-reviewer" ? points() : [])], held: false };
   const Cards = require("../story/cards");
