@@ -160,6 +160,9 @@ test("guided-collab: a wish said as \"X should …\" is an idea too, and its lin
   assert.match(line, /an order, a bug, an answer or a plain question is none: ignore this line/, "a wrong match does no harm");
   assert.match(line, /first questions.*same question-tool call/, "the questions come with the play-back");
   assert.match(line, /never only a yes or no/);
+  const filler = "It writes one file per day. ".repeat(30);
+  for (const prompt of ["Please add an export feature. We should keep the old format too.", `Your mission: add the export. ${filler}We should reuse the table.`, `Please update the export page so it lists every file. ${filler}`])
+    assert.match(promptContext(prompt) || "", /skill feature-build/, prompt);
 });
 
 test("welcome: a non-owner gets the how-we-work lines once with the tour offer; the owner's playbook only on the owner's clone", () => {
