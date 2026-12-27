@@ -20,7 +20,7 @@ Settings: none.
 Notifications: none.
 Reuse: `note` (`scripts/story/agent-pulse.js`), the age filter of `edit` (`scripts/hooks/agents-status-lib.js`), `CLAIM_MS` (`scripts/hooks/agent-slots.js`).
 Not included: an alarm for a vanished agent; an own scratch folder; a watch that restarts itself; a script that compares the list with Claude Code's own.
-Open questions: should `listed` also hide a refused start after 5 minutes (see Status)?
+Open questions: none.
 
 ## Use cases
 - The orchestrator stops an agent by hand and wants it off the list → Spec value 2
@@ -38,7 +38,7 @@ Leaving and off: none: no setting or switch exists here
 ## Spec values
 1. The user, 28-12: "cut to two gaps: an agent stopped by hand leaves the list at once, a refused start leaves after 5 minutes; no vanished-agent alarm, no own scratch folder, no self-restart of the watch".
 2. A successful `TaskStop` with an agent's id removes that agent's entry. A command's id removes no agent.
-3. A start with no `agentId`, not cloud, older than 5 minutes leaves at the next list write. Claimed, cloud and fresh ones stay.
+3. A start with no `agentId`, not cloud, older than 5 minutes leaves at the next list write, and is hidden until then (one shared test). Claimed, cloud and fresh ones stay.
 4. An imported entry has a `pid` and no `agentId` (`scripts/import/shape.js`, `state.js`): it is no start and stays.
 5. General rule: an entry leaves the stored list when its end is known, so every reader is right at once.
 
@@ -126,4 +126,4 @@ Owner: agreed 28-12, values e748f29b, main 1b8c84812
 - Seen in saved transcripts: `TaskStop` with an agent's id answers "Successfully stopped task". Not tried: whether it also raises `SubagentStop`; either order ends with the entry gone.
 - Without that stop no `agent-stopped` fact is written; `scripts/story/watcher.js` clears an absent builder from its story after 10 minutes (read, not tried).
 - A start that waits over 5 minutes before it runs is dropped and listed again by `resume` (`agents-status-recover.js`; read, not tried).
-- Open: with no other agent running, nothing writes the list, so a refused start stays shown. Recommended: `listed` (`agent-pulse.js`) applies the same test, which covers `trickster agents`, the watch and the board.
+- With no other agent running nothing writes the list, so the filter of agent-pulse.js (listed) applies the same test: every view is right at once.
