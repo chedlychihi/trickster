@@ -4,6 +4,11 @@ const { tick } = require("./git-flags-parse");
 
 const PROGRAM = /^[ \t]*(cat|grep|rg|echo|cd|ls|true)(?=[ \t<>]|$)/;
 const QUOTED = /^(?:'[^']*'|"(?:\\.|[^"\\])*")$/;
+const END_WORD = /^(?:'([A-Za-z_]\w*)'|"([A-Za-z_]\w*)")$/;
+const VARIABLE = "\\$(?:[A-Za-z_]\\w*\\b|\\{[A-Za-z_]\\w*\\})";
+const LITERAL = "[A-Za-z0-9_./:=,+%@ \\t#;&|<>!?*-]";
+const SIMPLE_WORD = new RegExp(`^(?:[A-Za-z0-9_./:=,+%@-]|${VARIABLE}|'(?:${LITERAL}|"|${VARIABLE})*'|"(?:${LITERAL}|'|${VARIABLE})*")+$`);
+const SIMPLE_OPERATOR = /^(?:<<|>>|>)$/;
 const unquote = (word) => word.replace(/\\\r?\n/g, "").replace(/\\(.)/gs, "$1").replace(/['"]/g, "");
 const expanding = (word) => /[$`]/.test(word) || (!QUOTED.test(word) && /[{}*?[\]]/.test(word));
 
@@ -68,6 +73,36 @@ function patternIn(words) {
 function dataless(line, powershell = false) {
   const text = String(line || "");
   if (powershell || /[<>]\(/.test(text) || (!text.includes("<<") && !/\bgrep\b/.test(text))) return text;
+  const edits = [], openers = [], pending = [];
+  let simple = true, bodyStart = 0;
+  for (let from = 0; from < text.length;) {
+    tick();
+    const newline = text.indexOf("\n", from), end = newline < 0 ? text.length : newline;
+    const row = text.slice(from, end).replace(/\r$/, ""), after = newline < 0 ? end : end + 1;
+    if (pending.length) {
+      const opener = pending[0];
+      if (row === opener.word) {
+        edits.push({ start: bodyStart, end: from, value: text.slice(bodyStart, from).replace(/[^\r\n]/g, "") });
+        pending.shift();
+        bodyStart = after;
+      } else if (row.trim() === opener.word) return text;
+    } else {
+      const words = tokens(row);
+      simple &&= Boolean(words) && words.every((word) => (word.operator ? SIMPLE_OPERATOR : SIMPLE_WORD).test(word.raw));
+      for (let at = 0; at < (words?.length || 0); at++) {
+        const word = words[at];
+        if (!word.operator || !word.raw.includes("<<")) continue;
+        const delimiter = END_WORD.exec(words[at + 1]?.raw || "");
+        if (!simple || word.raw !== "<<" || !delimiter) return text;
+        const opener = { end: from + words[++at].end, word: delimiter[1] || delimiter[2] };
+        openers.push(opener);
+        pending.push(opener);
+      }
+      bodyStart = after;
+    }
+    from = after;
+  }
+  if (pending.length) return text;
   const out = { levels: [], bodies: [], found: [] };
   scan(text, 0, null, false, out);
   const commands = new Map();
@@ -78,7 +113,7 @@ function dataless(line, powershell = false) {
     if (name === "rg" && words.some((word) => expanding(word.raw) || /^--pre(?:=|$)/.test(unquote(word.raw)))) return text;
     commands.set(command, { name, words });
   }
-  const edits = [], openers = [];
+  const scanned = [];
   const root = out.levels.at(-1) || [], roots = new Set(root);
   for (const command of root) {
     tick();
@@ -87,41 +122,21 @@ function dataless(line, powershell = false) {
     for (let at = 0; at < words.length; at++) {
       const word = words[at];
       if (!word.operator || !word.raw.includes("<<")) continue;
-      const delimiter = /^(?:'([A-Za-z_]\w*)'|"([A-Za-z_]\w*)")$/.exec(words[at + 1]?.raw || "");
+      const delimiter = END_WORD.exec(words[at + 1]?.raw || "");
       if (name !== "cat" || word.raw !== "<<" || !delimiter) return text;
-      openers.push({ end: command.start + words[++at].end, word: delimiter[1] || delimiter[2] });
+      scanned.push(command.start + words[++at].end);
     }
     if (name === "grep") {
       const pattern = patternIn(words);
       if (pattern) edits.push({ start: command.start + pattern.start, end: command.start + pattern.end, value: "''" });
     }
   }
-  // Nested bodies are judged by scan, but their contents are never blanked here.
+  // A second reading may veto data, but must never choose another body boundary.
   for (const [command, { words }] of commands) {
     tick();
     if (!roots.has(command) && words.some((word) => word.operator && word.raw.includes("<<"))) return text;
   }
-  let after = 0;
-  for (const opener of openers.sort((a, b) => a.end - b.end)) {
-    const newline = text.indexOf("\n", opener.end);
-    // A newline inside a scanned command is still live text, not a heredoc body boundary.
-    if (newline < 0 || root.some((command) => command.start <= newline && newline < command.start + command.text.length)) return text;
-    const start = Math.max(newline + 1, after);
-    let at = start, closed = false;
-    while (at <= text.length) {
-      tick();
-      const next = text.indexOf("\n", at), end = next < 0 ? text.length : next;
-      if (text.slice(at, end).replace(/\r$/, "") === opener.word) {
-        edits.push({ start, end: at, value: text.slice(start, at).replace(/[^\r\n]/g, "") });
-        after = next < 0 ? end : next + 1;
-        closed = true;
-        break;
-      }
-      if (next < 0) break;
-      at = next + 1;
-    }
-    if (!closed) return text;
-  }
+  if (scanned.length !== openers.length || openers.some((opener, at) => opener.end !== scanned[at])) return text;
   const parts = [];
   let from = 0;
   for (const edit of edits.sort((a, b) => a.start - b.start)) {

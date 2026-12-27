@@ -75,7 +75,7 @@ Build order: A messages and tests, B `rawRefusal`, C `runnerIn`, D `readersOnly`
 | C | `runnerIn` | 1 |
 | D | `readersOnly` for the chat hooks | 1 |
 | E | the sleep guard | 1 |
-| F | `shell-data.js` | 1 |
+| F | `shell-data.js`: outside bodies, every line through the last opener contains only plain words (`A-Z a-z 0-9 _ . / : = , + % @ -`), same-line closed quotes, `$NAME` or `${NAME}`, whitespace and the redirect operators the passing rows need (`<<`, `>`, `>>`); quotes also allow literal spaces, tabs, `# ; & \| < > ! ? *` and the other quote. One forward reader chooses bodies, ends only at the exact end word (one trailing CR allowed), and keeps the typed text if an end matches only after trimming or its opener positions differ from `scan`; every other shape keeps its previous refusal (Spec value 2). | 1 |
 
 ## Use cases
 - An agent runs its own script with a path holding `trickster` → Spec value 1
