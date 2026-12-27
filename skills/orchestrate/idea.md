@@ -6,7 +6,7 @@ This wins over "file it at once" and "a small one is done at once". A plain comm
 1. Record it the same turn (`story idea`; joining a story: log it on that story, or `story put <x> into <y>`, `list.md`). Recording is not agreeing.
 2. Play it back as a table: what I understood, "When it is finished" (you do
    this, you see that), where it goes, what is open. Its 1-3 first questions (goal, who it is for, what stays out)
-   follow at once, in the same question-tool call as step 3: never only a yes or no.
+   follow at once, in the same question-tool call as step 3, at most 4 in all: never only a yes or no.
 3. The last question: **spec now** (goes above the line) or **save** (Inbox), each with its
    reason; the recommended one follows the line and the story's place. Two readings with different results: ask which
    in the same question-tool call.
