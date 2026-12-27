@@ -125,6 +125,17 @@ test("a merge refused for a reason that is not the owner's still waits for the o
   assert.equal(ask(1), true);
 });
 
+test("a by-day risky hold starts again by itself once riskyMerge allows it (#1288)", { timeout: 120000 }, (t) => {
+  const { where, ask } = waiting(t);
+  const head = where.git("rev-parse", "main").trim();
+  writeText(path.join(where.store.dir, "merge-state.json"), JSON.stringify({ starts: { 1: { head, pid: 0, pr: 1, held: "risky" } } }));
+  assert.equal(ask(1), true, "riskyMerge off: it waits for the owner");
+  const { seedState, entry } = require("../helpers/switch");
+  const { trustDir } = require("../../scripts/lib/main-checkout");
+  seedState(trustDir(where.main), { autoMerge: entry("on"), riskyMerge: entry("on") });
+  assert.equal(ask(1), false, "the mark makes it risky, the switch now allows it");
+});
+
 test("a green ship from before the newest build does not count for that build", { timeout: 120000 }, (t) => {
   const { ask } = waiting(t);
   const built = (ts) => [{ story: "1", kind: "built", ts, data: {} }];
