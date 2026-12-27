@@ -61,21 +61,23 @@ Format 26. The config step changes `trickster.config.json`; the state step chang
 | Config before (`work.default`) | `work.profiles.normal` after |
 |---|---|
 | none, or `normal` | unchanged |
-| `light` | `light`'s own settings, plus `builders` 1 and `pcBusy` true where it saved none; its `heavy` and `priority` are left out (PC busy says them) |
+| `light` | `light`'s own settings, plus `builders` 1 where it saved none; the project's `pcBusy` true where it saved neither `heavy` nor `priority` |
 | `turbo` | `turbo`'s own settings, plus `builders` 3 where it saved none |
 
 - With `light` or `turbo` in use, the old `normal` settings are dropped. A `light.builders` 0 that was saved stays 0.
 - `work.default` and both profiles are removed. Every dropped setting is one line in the update's message: name and value.
 - Formats before 14 still pass through format 14, which writes the old names; 26 then merges them.
 
-| Clone before (`trickster.work`, else `trickster.mode`) | After |
-|---|---|
-| nothing saved | its settings of the project's old default profile move to `normal` |
-| `light` or `turbo` | the key is removed; that profile's saved settings move to `normal`; `builders` (1 or 3) and, for `light`, `pcBusy` are saved in the clone where the project says otherwise |
-| `normal`, in a project on Light or Turbo | the key is removed; its `normal` settings stay; `builders` 2 and `pcBusy` false are saved where it saved none |
-| `night`, or a night run on | that state is unchanged; its `light` and `turbo` settings are dropped and named |
+The clone has one rule:
+- Its daytime profile is `trickster.work`, else `trickster.mode`, else the project's old default. On `night` or in a night run it is the project's old default, and that state stays.
+- Work out that profile's settings with the old config, and `normal`'s with the new one. Each that differs is saved in the clone for `normal` (and `pcBusy`).
+- Not saved, because they change on purpose: `stories`, `specReady`, `specCases`, and `heavy` and `priority` where PC busy replaces them.
+- Every other saved `light` or `turbo` setting is dropped and named, also when nothing else moves.
 
-- A clone that pulls a config a colleague already migrated: the old default is gone, so only `light` or `turbo` in `trickster.work` can be told apart; a saved `normal` gets the project's numbers.
+How the step runs:
+- The update passes the old raw config and the root to the state step; today it gets only the state and the backup.
+- It writes the clone's settings first and removes `trickster.work` and `trickster.mode` last (unless `night`): git config is not in the backup. Run twice, it gives the same result.
+- A clone that pulls a config a colleague already migrated: the old default is unknown, so a clone with nothing saved gets the project's new numbers. `light` or `turbo` in `trickster.work` starts from the shipped numbers of that profile plus its own saved ones.
 - A clone whose state step has not run: `light` or `turbo` in `trickster.work` reads as `normal`, and `trickster doctor` names it.
 
 ## Per place
@@ -87,14 +89,14 @@ The numbers live once, in `DEFAULTS`. The sentence on the places lives in `skill
 | `hooks/start-list.js:canStart`, `story/steps-plan.js:textOf` | ask the same function | 1 |
 | `story/facts.js` | kind `codex-refused` | 1 |
 | `codex/jobs.js:run` | records `codex-refused` (value 12's four); saves `timeoutMinutes` on the job | 1 |
-| `story/planner.js:idleLines`, `story/orchestrate.js:202` | the same count as the start; no Away cap at 1 | 1 |
+| `story/planner.js:idleLines`, `story/orchestrate.js:202` | the same count as the start; Away keeps its one line | 1 |
 | `ship/ship.js` | records `built` for a head `hotfixOf` accepts that has none | 1 |
-| `lib/config-work.js` | `NAMES` is `normal`, `night`; `pcBusy`; no `default` | 2 |
-| `lib/workflow-mode.js` | `profileName` gives `normal` or `night`; `profileOf` applies PC busy and works out `stories`; the shortcuts | 2 |
-| `lib/config.js`, `lib/migrations.js`, `lib/migrations-26.js` (new) | format 26; `MODES` without Light and Turbo | 2 |
-| `lib/heavy-slot.js:95`, `lib/machine.js:27`, `codex/jobs.js:112` | read PC busy through the profile, not the name Light | 2 |
-| `codex/collect.js`, `lanes/check.js`, `lanes/why.js`, `ship/merge-gate.js`, `ship/ship.js` | pass the profile's limit, not the mode's name | 2 |
-| `lib/settings.js`, `codex/settings.js` | `work.pcBusy`; `codex.enabled` for a clone, off only | 2 |
+| `lib/config-work.js`, `hooks/agent-slots.js:63` | `NAMES` is `normal`, `night`; no `work.default` and no reader of it | 2 |
+| `lib/workflow-mode.js` | `profileName` gives `normal` or `night`; `profileOf` turns PC busy into `heavy` 1 and `priority` low (not for `night`) and works out `stories`; the shortcuts | 2 |
+| `lib/config.js`, `install/update.js`, `lib/migrations.js`, `lib/migrations-26.js` (new) | format 26; the key `pcBusy`; `MODES` without Light and Turbo; what the state step is given | 2 |
+| `lib/heavy-slot.js:95`, `codex/collect.js`, `lanes/check.js`, `lanes/why.js`, `ship/merge-gate.js`, `ship/ship.js` | the `mode` argument and its Light test go; `lib/machine.js:27` already passes the profile's `heavy` | 2 |
+| `lib/settings.js`, `codex/settings.js` | `pcBusy`; `codex.enabled` for a clone, only `false` accepted | 2 |
+| `codex/cli.js:35`, `codex/collect.js:140` | collect works with Codex off | 1 |
 | `work/cli.js`, `bin/trickster.js:64` | the shortcuts; help text | 2 |
 | `story/one-list.js:storyCap`, `story/needs-you.js:63` | `stories` from the profile | 2 |
 | `settings/ready-table.js`, `ready-list.js`, `ready.js` | Careful and Fast write to `normal` (Fast: 3 builders); the `pace` question writes only `builders`; no "also in" rows but Night's | 2 |
@@ -117,21 +119,21 @@ The numbers live once, in `DEFAULTS`. The sentence on the places lives in `skill
 
 ## Files and callers
 - `workflow-mode.js:profileOf` → agent-slots, codex jobs and kinds, orchestrate, auto-ship, open-steps, machine.
-- `workflow-mode.js:currentMode` → the callers of `heavy-slot.js:acquireHeavy` named in Per place.
+- `heavy-slot.js:acquireHeavy` ← the callers named in Per place.
 - `agent-slots.js:take` ← `hooks/agents-status.js`; `wouldTake`, `placeFor` ← `start-list.js:canStart`, `steps-plan.js`.
 - `steps-plan.js:textOf` ← `callLines` (`trickster next`, session start).
 - `tool-facts.js` ← `lanes/check.js` (which ship runs); `codex/jobs.js:run` ← `codex/cli.js`.
 - Migration steps ← `install/update.js` (config and state) and `config.js` (config only, in memory).
 
 ## Test plan
-Read, not run. The test-writer adds every other test that names Light or Turbo (about 70 files, by `git grep`).
+Read, not run. The branch's tests of the version before (d6a556828) contradict this one in every row marked update; rewriting them is the next `Tests first:` commit. The test-writer adds every other test that names a mode (up to 90 files, by `git grep`).
 
 | Test file | Do | What | Part |
 |---|---|---|---|
 | `test/story/codex-place.test.js`, `test/ship/hotfix.test.js` | keep | failing tests already on this branch; Light in their setup becomes 1 builder | 1 |
 | `test/unit/agents-per-profile.test.js`, `test/story/agents-per-profile.test.js` | update | places and lines; Light's cases become 1 builder | 1, 2 |
 | `test/story/start-list.test.js` | update | the pinned `builder runs: #2` line | 1 |
-| `test/story/story-list-safety-rules.test.js` | update | the idle lines pinned for Light 0 and Away 1 | 1, 2 |
+| `test/story/story-list-safety-rules.test.js` | update | the idle lines pinned by Light and Turbo; Away stays 1 | 1, 2 |
 | `test/unit/work-profiles.test.js`, `test/unit/work-profiles-cap.test.js`, `test/lib/phase2-config.test.js` | update | two profiles; the defaults table | 2 |
 | `test/lib/heavy-slot*.test.js` | update | the limit comes from PC busy | 2 |
 | `test/lib/ready-sets.test.js`, `test/install/setup-asks.test.js` | update | the sets write to `normal` | 2 |

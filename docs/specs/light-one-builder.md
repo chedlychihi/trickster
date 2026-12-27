@@ -7,7 +7,7 @@ Concepts: problem hard-coded special case; code configuration default, single so
 What it is: Light and Turbo become numbers of Normal. The `night` profile, a night run and Away stay as they are.
 Why: Light and Turbo are Normal with other numbers, yet each has its own checks, texts and rules, and in Light the main conversation builds itself.
 How it works for you: you say how many builders run. With Codex on, one more story is built beside them. With PC busy on, trickster leaves the computer to you.
-What changes: the names Light and Turbo go as modes; the same checks run at every number of builders.
+What changes: Light and Turbo go as modes; the checks are the same at every number of builders.
 Who: every user of trickster; the conversation that starts agents and Codex jobs.
 Flow:
   1. The user sets a number (`trickster set work.builders 1`) → that many builders run; a card saved for Codex goes to Codex.
@@ -16,16 +16,16 @@ Flow:
 Who can do what: only the user changes the settings; the conversation starts agents and Codex jobs; agents may only read them.
 Created / changed: the setting `pcBusy`; `codex.enabled` can be turned off for one clone; config format 26; the fact `codex-refused`.
 Ends / cleanup: a place frees when its agent or job ends. `work.default` and the profiles `light` and `turbo` leave the config and the clone's settings.
-Settings: `builders`, `pcBusy`, `stories` of the profile; `codex.enabled`.
+Settings: `builders` and `stories` of the profile; `pcBusy` and `codex.enabled`, each one value per clone.
 Notifications: the update says once what moved and what was dropped.
 Reuse: extends `config-work.js:DEFAULTS`, `workflow-mode.js:profileOf`, `agent-slots.js:take`, `codex/jobs.js:run`, `planner.js:idleLines`, `steps-plan.js:textOf`, `checks/hotfix.js:hotfixOf`, the `migrations-25.js` step form
-Not included: any change to the `night` profile, a night run or Away; more than one Codex job; PC busy that notices a game by itself; a place for test-writers, reviewers or pr-shipper.
+Not included: any change to the `night` profile's numbers or to Away; more than one Codex job; PC busy that notices a game by itself; a place for test-writers, reviewers or pr-shipper.
 Open questions: none (what the writer decided, for the owner to confirm: Status).
 
 ## Use cases
 - A user wants one builder and a free chat → Spec value 1
 - A user with a strong PC wants three builders → Spec value 1
-- A user with or without Codex wants to know how many stories are built at once → Spec value 2
+- A user with Codex wants one more story built → Spec value 2
 - A user plays a game while the work goes on → Spec value 3
 - A user wants no Codex on their own PC → Spec value 4
 - A user types the old names out of habit → Spec value 6
@@ -52,18 +52,21 @@ Leaving and off:
 **What the user sets**
 1. `builders`: how many builders run. Offered: 0 to 3; Normal ships 2. The setting still takes up to 8, and a saved number is kept. 0 means the main conversation builds.
 2. Codex adds one place beside the builders when it is on. Owner, 26-12: "B because for builders they have the setting number!".
-3. `pcBusy` (new, on or off, off by default): one heavy job at a time in this session, and low priority where priority is read today (Codex jobs). It wins over `heavy` and `priority`. "I'm gaming, keep working" turns it on; the user's word that it is over turns it off.
-4. `codex.enabled` stays the project's setting. A clone may only turn it off (`trickster set codex.enabled false`, `--unset` to go back). Turning it on where the project says off is refused: code would go to an outside service.
-5. `stories` in flight follows the builders: 2 × builders + 2 (0→2, 1→4, 2→6, 3→8), at most 20. A saved `stories` wins. The `night` profile keeps its 8.
+3. `pcBusy` (new, off by default): one heavy job at a time in this session, and low priority where priority is read today (Codex jobs).
+    - While on it wins over `heavy` and `priority`. A job already waiting keeps the limit it began with.
+    - It is one setting per clone, not per profile. The `night` profile ignores it.
+    - "I'm gaming, keep working" turns it on; the user's word that it is over turns it off.
+4. `codex.enabled` stays the project's setting. A clone may only turn it off (`trickster set codex.enabled false`, `--unset` to go back). Turning it on where the project says off is refused: code would go to an outside service. `trickster codex collect` works for a job that exists, Codex on or off.
+5. `stories` in flight: a saved `stories`, else the project's `stories.caps.inFlight`, else 2 × builders + 2 (0→2, 1→4, 2→6, 3→8), at most 20. The `night` profile keeps its 8.
 
 **One way of working**
-6. Owner, 27-12: "its rather merge light and turbo into normal" and "keep night as it is". The profiles are `normal` and `night`. `trickster work light` and `turbo` stay as shortcuts: they set 1 and 3 builders, nothing else, and say the old number. `trickster work normal` changes no number; it still ends Away.
-7. An update moves a project or clone from Light to Normal with 1 builder and PC busy, and from Turbo to 3 builders. Its own saved numbers win. Settings of a profile that was not in use are dropped and named in the update's message (data file, Migration).
-8. The checks are the same at every number of builders. Light's two exceptions end: the After picture is asked, and a gap in a spec stops the start instead of warning.
+6. Owner, 27-12: "its rather merge light and turbo into normal" and "keep night as it is". The profiles are `normal` and `night`. `trickster work light` and `turbo` stay as shortcuts: they set 1 and 3 builders of `normal`, nothing else, and say the old number; during `night` they add "counts by day". `trickster work normal` changes no number and leaves Away as it is, as today.
+7. An update moves a project or clone from Light to Normal with 1 builder and PC busy, and from Turbo to 3 builders. Saved numbers win; PC busy is set only where neither `heavy` nor `priority` was saved. No clone's numbers change unsaid: what would differ is saved in the clone, what is dropped is named (data file, Migration).
+8. Light's two softer checks end: the After picture is asked, and a gap in a spec stops the start instead of warning.
 
 **Who builds**
 9. The conversation does not build where `builders` is above 0. The direct path (docs, rules, skill text, `notice.md`) stays. Exception: value 11.
-10. A night run has the numbers it started with, as today.
+10. A changed number counts from the next start, in a night run too, as today.
 11. Hotfix: only while the builder places are full, the conversation may build what `hotfixOf` accepts, and runs `trickster ship` itself. It is a rule in `modes.md`; ship refuses nothing. Ship records `built` for such a head, so the reviewer is still called.
 12. "Fits Codex" means only: the card was saved `--for codex`.
     - A builder start for such a card is refused while Codex can take it; any card's is refused while its story's own Codex job runs or waits for collect.
@@ -71,7 +74,7 @@ Leaving and off:
     - A red Codex job or a recorded refused start frees the story. Recorded: a never-kind, `codex` missing, an incomplete card, a failed clone; no other refusal.
     - Other cards pass, with the note `Codex could take this`.
 13. `ci-fixer` counts as a builder, but the places never refuse it: a red main or pull request must not wait.
-14. A refusal says the holder's last sign and when the place frees, by the earliest that applies: a start that never ran 5 minutes, one stopped without a report `quietMinutes`, else 30. The idle line and the start use the same count, in Away too.
+14. A refusal says the holder's last sign and when the place frees, by the earliest that applies: a start that never ran 5 minutes, one stopped without a report `quietMinutes`, else 30. The idle line and the start use the same count; in Away the idle line still names one story at most, as today.
 
 Counting, refusal lines, migration and every place that changes: [light-one-builder-data.md](light-one-builder-data.md).
 
@@ -93,7 +96,6 @@ Part 1 works without part 2. Part 2 needs part 1: without the count, Light's old
 **In flight**:
 - #1427 (PR 743) merges first: it changes `plan.md`, `notice.md`, `ship-a-branch`. This story takes main in.
 - #1415: shares `modes.md`, `config-work.js`, `orchestrate.js`. Its wording for Light's "next specs" is reread once this spec is agreed.
-- `modes.md` is over its size limit; taking the Light and Turbo sections out makes it shorter.
 
 ## Alternatives and non-goals
 | Option | Verdict |
@@ -101,34 +103,32 @@ Part 1 works without part 2. Part 2 needs part 1: without the count, Light's old
 | Normal with settings; Light and Turbo as shortcuts | taken |
 | Keep Light, with 1 builder (this spec before 27-12) | dropped by the owner: it is Normal with 1 builder |
 | Drop the `night` profile too | rejected by the owner |
-| PC busy as two settings (`heavy`, `priority`) | rejected: one answer to one question; both stay for those who saved them |
-| A new Codex setting | rejected: `codex.enabled` says it |
+| PC busy as two settings (`heavy`, `priority`) | rejected: one answer to one question |
 | "Codex, else one more builder" | rejected by the owner |
 
 ## Design probe
 Uncovered: PC busy does not lower the priority of a builder's own tests: follow-up of this story.
 General form: no code asks for a mode's name to pick a number or a check; it reads the setting.
-Wins: one set of checks and texts; a new setting is added in one place instead of three.
+Wins: one set of checks and texts.
 Cost: a project on Light now pays a builder start for each story and gets stops where it had warnings. `builders 0` undoes the first, `specReady warn` and `specCases warn` the second.
-Changeability: the numbers in `DEFAULTS`; the count, "who takes this card" and PC busy in one function each.
+Changeability: numbers in `DEFAULTS`; each rule in one function.
 Loop: a start takes a place; the agent's stop or the job's end frees it; a silent one frees by value 14. PC busy is ended by the user; the session start names it while it is on, so it is not forgotten.
 
 ## Rollout
 - Config format 25 → 26. The config change is the project's own pull request, as with every format step; until it merges the old config is read as the new one in memory.
-- A friend on Light: 1 builder, chat free, PC busy on, stricter checks. A friend on Turbo: 3 builders. A friend on Normal: nothing moves.
-- This repository: the clone's 4 builders stay. Its saved Light settings and the project's `light.codexNever` are dropped and named.
+- A friend on Light: 1 builder, chat free, PC busy on, stricter checks. On Turbo: 3 builders. On Normal: nothing moves, except stories in flight where builders is not 2 and no cap is saved (1 builder: 6 to 4; 4: 6 to 10).
+- This repository: the clone's 4 builders and the project's 8 stories stay. Its saved Light settings and the project's `light.codexNever` are dropped and named.
 - Old run records that say Light or Turbo stay readable.
 
 ## Contract
 | What | Change |
 |---|---|
 | `work.profiles.light`, `.turbo`, `work.default` | removed (format 26) |
-| `work.profiles.<name>.pcBusy` | new: true or false |
-| `work.profiles.normal.stories` | default follows `builders` |
+| `pcBusy` | new, config and clone: true or false |
+| `work.profiles.normal.stories` | default: the project's cap, else from `builders` |
 | `trickster set codex.enabled` | new for a clone: `false` or `--unset` |
 | `trickster work light`, `turbo` | set `builders`; no longer a mode |
 | Fact `codex-refused` | new; never shown as `check red` |
-| A builder start for a card saved `--for codex` | refused while Codex can take it |
 
 ## Test plan
 Journey one-builder (`test/story/agents-per-profile.test.js`):
@@ -140,29 +140,30 @@ Journey codex-place (`test/story/codex-place.test.js`):
 3. A ci-fixer beside full builders → passes, and counts: the next builder is refused.
 4. Codex off, for the project or the clone, or another story's job running → a card saved for Codex goes to a builder; builders full → refused.
 5. Hook, `can-start`, call line and idle line name the same taker for each card.
-6. Away: idle lines equal the free places. A never-run start frees at 5 minutes, a stopped one at `quietMinutes`.
+6. Idle lines equal the free places; in Away, one. A never-run start frees at 5 minutes, a stopped one at `quietMinutes`.
 7. This story's job running, then done and not collected → a builder is refused with the line for each.
 8. A fix round, or a story with a `built` fact → a builder, also with Codex free.
 9. A crashed job, or one older than its timeout plus 10 minutes → Codex counts as free; the story's builder passes.
 10. An `either` card, builders full, Codex free → the line says `trickster codex run <id>`.
+11. A finished job, then Codex off → collect still works.
 Journey own-number (`test/story/story-facts-by-check.test.js`):
 1. 0 builders → a builder is refused; the check records `tests-written` and `built`.
 Journey pc-busy (`test/lib/pc-busy.test.js`, new):
-1. On → the second heavy job of this session waits, and a Codex job runs at low priority, with `heavy` 5 saved. Off → both as before.
+1. On → the second heavy job of this session waits, and a Codex job runs at low priority, with `heavy` 5 saved. Off, or in the `night` profile → both as before.
 2. On → the session start names it.
 Journey merge-into-normal (`test/install/merge-into-normal.test.js`, new):
 1. A project on Light, on Turbo, on Normal → the numbers of value 7; a second update changes nothing.
 2. Saved numbers of the profile in use win; those of another are dropped and named.
-3. A clone saved `light` in a project on Normal, and the reverse → each keeps its own way (data file, Migration).
-4. A settings file that cannot be read → the update ends normally and says so.
+3. A clone on another profile than its project (each pair, `night` too) → the same daytime numbers before and after, except what value 7 names.
+4. A settings file that cannot be read → the update ends normally and says so. An update stopped halfway and run again → the result of one run.
 5. `night` settings and a running night run → unchanged.
-6. `trickster work light` → 1 builder and the old number is said; `trickster work normal` → no number changes.
+6. `trickster work light` → 1 builder and the old number is said, during `night` too, whose numbers stay; `trickster work normal` → no number changes.
 Journey hotfix-full (`test/ship/hotfix.test.js`):
 1. Places full, a branch `hotfixOf` accepts → the ship goes through and records `built`; a branch it rejects → no `built`.
-Rules (unit tests): `stories` for 0 to 8 builders and with a saved number; the clone cannot turn Codex on; an After picture and a spec gap stop at 1 builder as at 2; the `night` defaults unchanged.
+Rules (unit tests): `stories` for 0 to 8 builders, with a saved number, with a project cap; the clone cannot turn Codex on; an After picture and a spec gap stop at 1 builder as at 2; the `night` defaults unchanged.
 
 ## Critique
-Not read yet by a critic. The 18 findings on the version before 27-12 are in git (e7170a0df); values 9 to 14 keep their results.
+Read 27-12 at 3636bde61: 10 findings, all taken. Values 3 to 7, 10 and 14 changed; one migration rule replaced a table of cases. Not read again since. Earlier findings: git, e7170a0df.
 
 ## Status
 - 26-12: the owner agreed to the version before this one (1 builder in Light). That yes no longer counts: the values changed.
@@ -175,4 +176,5 @@ Decided by the writer, for the owner to confirm:
 | Light's softer checks | end (value 8) |
 | `trickster work light` and `turbo` | stay as shortcuts for 1 and 3 builders (value 6) |
 | Projects on Light | PC busy on, because Light meant one heavy job at low priority (value 7) |
+| PC busy during the `night` profile | ignored, so night stays as it is (value 3) |
 | Codex off | per clone; on only by the project (value 4) |
