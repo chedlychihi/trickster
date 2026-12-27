@@ -140,14 +140,15 @@ async function runs({ runnerPid: pid, runnerStart }) {
 /** A red or collected job, or a running one whose runner died, may be replaced; live running and done jobs may not */
 const replaceable = async (job) => job.state === "red" || job.state === "collected" || (job.state === "running" && !(await runs(job)));
 
-/** The replaced job kept for review: its clone, report, log and record renamed with one suffix */
+/** The replaced job kept for review: its clone, report, log and record renamed with one suffix. Returns where the clone and report are now, when they exist */
 function setAside(store, job) {
   const suffix = `replaced-${new Date().toISOString().replace(/[:.]/g, "-")}`;
-  const move = (from, to) => { if (from && fs.existsSync(from)) fs.renameSync(from, to); };
-  move(job.worktree, `${job.worktree}-${suffix}`);
-  move(job.report, job.report.replace(/\.md$/, `-${suffix}.md`));
+  const move = (from, to) => { if (!from || !fs.existsSync(from)) return undefined; fs.renameSync(from, to); return to; };
+  const worktree = move(job.worktree, `${job.worktree}-${suffix}`);
+  const report = move(job.report, job.report?.replace(/\.md$/, `-${suffix}.md`));
   move(path.join(store.dir, "codex", `${job.id}.log`), path.join(store.dir, "codex", `${job.id}-${suffix}.log`));
   move(jobFile(store, job.id), path.join(store.dir, "codex", `${job.id}-${suffix}.json`));
+  return { worktree, report };
 }
 
 module.exports = { context, jobFile, readJob, saveJob, record, run, outside, setAside };

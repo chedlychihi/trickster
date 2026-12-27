@@ -5,49 +5,11 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { gitIn } = require("../helpers/project");
-const { put, read } = require("../helpers/lanes");
-const { fixture } = require("../helpers/codex");
+const { put } = require("../helpers/lanes");
+const { testCommand } = require("../helpers/codex");
+const approvals = require("../../scripts/lanes/approval");
+const { BRANCH, REF, DOOMED, WAY_OUT, doneJob, specCommit, collectedOn } = require("../helpers/codex-moved");
 
-const BRANCH = "feature/a-1-value", REF = `refs/heads/${BRANCH}`, DOOMED = "doomed é.txt";
-const WAY_OUT = "Run trickster codex discard 1 --yes, then trickster codex run 1";
-
-/** A done job; `p.advance` commits on the story's branch through its own checkout, kept only when asked */
-function doneJob(t, mode = "dirty") {
-  const p = fixture(t, true, mode);
-  const fake = path.join(__dirname, "..", "helpers", "fake-cpu.js").split(path.sep).join("/");
-  p.env = { ...p.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --require "${fake}"`.trim(), FAKE_CPUS: "20/20", FAKE_BUSY: "10", TRICKSTER_SAMPLE_MS: "0" };
-  p.mine = path.join(p.dir, "story wt é");
-  p.advance = (change, keep = false) => {
-    p.git("worktree", "add", "-q", p.mine, BRANCH);
-    change(p.mine);
-    gitIn(p.mine, "add", "-A"); gitIn(p.mine, "commit", "-qm", "story moves");
-    const sha = gitIn(p.mine, "rev-parse", "HEAD").trim();
-    if (!keep) p.git("worktree", "remove", "--force", p.mine);
-    return sha;
-  };
-  p.advance((dir) => put(dir, DOOMED, "goes later\n"));
-  const ran = p.run(["run", "1"]); assert.equal(ran.status, 0, ran.stderr);
-  p.file = path.join(p.store.dir, "codex/1.json");
-  p.job = () => read(p.file);
-  p.inJob = (...args) => gitIn(p.job().worktree, ...args).trim();
-  p.base = p.job().base;
-  p.tip = () => p.git("rev-parse", REF).trim();
-  p.both = () => `the story's branch ${BRANCH} is at ${p.tip()}, the job's head is ${p.inJob("rev-parse", "HEAD")}`;
-  p.collect = () => p.run(["collect", "1", "--yes"], 100000);
-  return p;
-}
-const specCommit = (dir) => { fs.appendFileSync(path.join(dir, "docs/specs/value.md"), "\nA later line.\n"); put(dir, "moved é.txt", "the story moved on\n"); fs.rmSync(path.join(dir, DOOMED)); };
-function collectedOn(p, tip) {
-  const run = p.collect();
-  assert.equal(run.status, 0, run.stdout + run.stderr);
-  const { head, state } = p.job();
-  assert.equal(state, "collected");
-  assert.equal(p.tip(), head, "the branch is at the collected commit");
-  assert.equal(p.git("rev-parse", `${head}^^`).trim(), tip, "the job's two commits stand on the new tip");
-  assert.match(p.git("show", `${head}:value.js`), /42/);
-  assert.equal(p.inJob("status", "--porcelain"), "", "the job clone shows no change");
-  return head;
-}
 function branchFilesKept(p, head) {
   assert.match(p.git("show", `${head}:moved é.txt`), /moved on/);
   assert.match(p.git("show", `${head}:docs/specs/value.md`), /A later line/);
@@ -104,12 +66,35 @@ test("collect counts a checkout whose folder was deleted as no checkout", { time
 });
 
 test("collect runs the lanes on the moved tip: a failing test there makes the job red, the branch stays", { timeout: 120000 }, (t) => {
-  const p = doneJob(t), tip = p.advance((dir) => put(dir, "test/later é.test.js", "require('node:assert/strict').equal(1, 2);\n"));
+  const p = doneJob(t), tip = p.advance((dir) => put(dir, "test/later-é.test.js", "require('node:assert/strict').equal(1, 2);\n"));
+  approvals.record(p.trust, testCommand("test/value.test.js")); // the lane's head too, so the branch's new test file runs
   const run = p.collect();
   assert.equal(run.status, 1, run.stdout + run.stderr);
   assert.match(run.stderr, /Final tests failed/);
   assert.equal(p.job().state, "red");
   assert.equal(p.tip(), tip);
+});
+
+test("collect of a moved branch keeps LF in a file that was LF-only", { timeout: 120000 }, (t) => {
+  const p = doneJob(t);
+  p.advance(specCommit);
+  put(p.job().worktree, "obsolete.txt", "rewritten\r\n"); // no eol attribute: only collect turns it back
+  const run = p.collect();
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.equal(p.git("show", `${p.job().head}:obsolete.txt`), "rewritten\n");
+});
+
+test("collect of a moved branch without any test names the new tip as the tests commit", { timeout: 120000 }, (t) => {
+  // a story of a kind that needs no tests; the lane's test is on the branch already, the job changes the code only
+  const p = doneJob(t, "dirty", (p) => {
+    p.advance((dir) => put(dir, "test/value.test.js", "require('node:assert/strict').equal(require('../value'), 42);\n"));
+    p.store.change((list) => { list.items[0].kind = "chore"; return { list }; });
+    put(p.bin, "codex", `#!/usr/bin/env node\nconst fs = require('node:fs');\nconst args = process.argv.slice(2);\nprocess.stdin.resume();\nprocess.stdin.on('end', () => {\n fs.writeFileSync('value.js', 'module.exports = 42;\\n');\n fs.writeFileSync(args[args.indexOf('-o') + 1], 'DONE 1/1');\n});\n`);
+  });
+  const tip = p.advance(specCommit);
+  const run = p.collect();
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.deepEqual([p.job().testsCommit, p.git("rev-parse", `${p.job().head}^`).trim()], [tip, tip]);
 });
 
 /** The job's test also writes `marker`, so a lane that ran shows */
