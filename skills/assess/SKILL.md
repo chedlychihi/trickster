@@ -7,7 +7,7 @@ user-invocable: false
 # Assess
 
 Judge one part from both sides and report the top 5 improvements. Only the owner starts it: by asking, or with a yes to the
-first round's assess question (rule `feature-spec`). The main conversation may suggest it (never start it), once per story.
+first round's assess question (rule `feature-spec`), or, Away or at night, the recommended answer to that question; the picks wait for the owner. The main conversation may suggest it (never start it), once per story.
 The agents only read.
 
 1. Map: the part's files and sizes, entry points, tests, and its main decisions as a numbered list. Pick the 2-3 lenses
@@ -36,7 +36,8 @@ things worth taking here.
 
 Write `.trickster/reports/assess-<yyyy-mm-dd>-<area>.md` in the main checkout (ignored, never committed) and send it
 to the owner once. The owner picks in one multi-select; each pick becomes a `trickster story idea` in project-neutral
-words. Nothing else is filed or fixed. No process is left running.
+words. For a story's approach, the picks become Spec values or `## Critique` lines of that story's spec instead,
+before its yes; other picks stay ideas. Nothing else is filed or fixed. No process is left running.
 
 ## One-sided (module review)
 

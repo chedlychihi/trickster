@@ -125,7 +125,7 @@ Build order: A, B, C.
 
 Texts (C): `rules/feature-spec.md` (one order: round, draft, critic, Q&A; no net growth, the file is over its size limit), `skills/feature-build/SKILL.md` step 1, `skills/orchestrate/list.md` (step 3 and "No spec: draft it now"), `idea.md` step 4, `preparation.md`, `modes.md` "Prep", `modes.md` "Unattended" first bullet, `skills/questions/SKILL.md` needs row, `skills/hotfix/SKILL.md` step 1.
 
-Assess question (value 9, C): `rules/feature-spec.md`, `skills/feature-build/SKILL.md`, `skills/assess/SKILL.md`, `docs/specs/assess.md`; no code. A yes for the screen or result is a step on the story, so it stays open until run.
+Assess question (value 9, C): `rules/feature-spec.md`, `skills/feature-build/SKILL.md`, `skills/assess/SKILL.md`, `docs/specs/assess.md`; no code. A yes is a step on the story ("Assess the approach", "Assess the screen" or "Assess the result"), for fixes too, so it stays open until run; the approach is assessed before the spec's yes.
 
 **Gone or changed**: gone `"suggest assess for a costly-to-undo choice"` (C); changed `"a Fix has none"` (C); changed `"Draft first: before round 1"` (C); changed `"No spec: draft it now"` (C); changed `PREPARATION` (C)
 
@@ -195,11 +195,16 @@ Critic: spec-reviewer 26-12 at 1872698e9, 8 findings
 - 6: the quoted words are shown → Spec value 8
 - 7: missing Touches and Parts → Spec value 1; "Touches", "Parts"
 - 8: rollout groups, other clone, recovery → Spec value 2; "Rollout", "The check"
+Critic: spec-reviewer 27-12 at 19f2727a5, 4 findings
+- 1: the written step command was refused without `--serves` and a Done-when line → Spec value 9; `skills/feature-build`
+- 2: a yes on a fix, or to the approach, left no step → Spec value 9; rule `feature-spec`, "Assess"
+- 3: an approach assessment could not reach the spec → Spec value 9; skill `assess`, "Report"
+- 4: "only the owner starts it" against the Away answer → Spec value 9; both assess texts and the rule
 Owner: agreed 26-12, values 18d895bd, main f47d7d2de
 
 ## Status
-Done: spec, critic, your yes; a builder's read at 30fe260aa (6 findings, all taken; values unchanged). Not tried: no test or code run.
+Done: spec, critic, your yes; a builder's read at 30fe260aa (6 findings, all taken). Spec value 9 came after the yes: critic read at 19f2727a5, 4 findings, all taken.
 Tests first: the branch's `Tests first: first round` commit; 18 tests fail until the code.
-Built: A, B, C on the branch.
+Built: A, B, C and the fix round for those 4 findings on the branch.
 Next: review.
-Open: none.
+Open: the `Owner:` line still carries the values hash from before value 9.
