@@ -1,8 +1,7 @@
 // Auto-ship (#228, #1256 value 1): a head that waits for its ship (steps-ship.js: built on the GitHub route, approved on
 // the local one) with no ship row starts a detached `trickster ship --story <id>` in its branch's worktree; the ship queue
 // orders it (queue.js). Asked at every agent end, approval, collect, refact and by the watch, so no event is lost. Not
-// started: in Light; no worktree or PR text, concerns or an open part (the story log names the pr-shipper call for the
-// first and last); another agent on the story; a dirty or other worktree; a live ship of the branch; after two starts at the head that died without a row.
+// started: in Light; no worktree or PR text (the story log names the pr-shipper call) or concerns; another agent on the story; a dirty or other worktree; a live ship of the branch; after two starts at the head that died without a row.
 // A line goes to the story log only when it changes. Tests: test/ship/ship-gates.test.js, test/ship/risky-approval.test.js,
 // test/ship/next-step-{github,local}.test.js.
 const fs = require("node:fs");
@@ -63,7 +62,6 @@ function decide(root, store, id, except, dry = false) {
   const worktree = own?.worktree && fs.existsSync(own.worktree) ? own.worktree : branch && worktreeOf(root, branch);
   if (due.concerns) return `auto-ship: ${branch} skipped: built with concerns; the main conversation reads them first`;
   if (!body || !worktree || own?.status === "BLOCKED") return `auto-ship: ${call(`no shippable hand-off saved (no worktree or PR text ${id}-pr-body.md)`)}`;
-  if (Steps.openPart(story)) return `auto-ship: ${branch} skipped: ${call("a part of the story is still open")}`;
   const lower = require("../story/on-top").waits(store, id); // #1273: no run is counted while it waits
   if (lower) return `auto-ship: ${branch} skipped: ${lower}`;
   const why = busy(store, id, worktree, branch, except); // except: the reviewer whose own verdict command asks (still running)
@@ -71,6 +69,7 @@ function decide(root, store, id, except, dry = false) {
   const cli = require("./start-cli").startCli(mainCheckout(root) || root, store.dir);
   if (!cli) return `auto-ship: ${branch} skipped: ${call("no verified pinned copy to ship with")}`;
   if (dry) return null; // asked only why it would not start
+  const part = Steps.partOf(store, story, facts); // #1427: each part ships to the story's one draft
   const title = story.title || `Story ${id}`; // ship puts it under the commit rule (#1345)
   let outcome = "running";
   // Checked and reserved under the queue's lock: a second ask before the ship's own start sees the reservation
@@ -82,7 +81,7 @@ function decide(root, store, id, except, dry = false) {
     try {
       // TRICKSTER_AUTO_SHIP_EXEC: the tests' seam for a spawn that fails
       child = spawn(process.env.TRICKSTER_AUTO_SHIP_EXEC || process.execPath, [cli, "ship", "--title", title,
-        "--body", body, "--story", String(id)], { cwd: worktree, env: require("../lib/own-temp").putBack({ ...process.env }), detached: true, stdio: ["ignore", log, log], windowsHide: true, shell: false });
+        "--body", body, "--story", String(id), ...(part?.state === "ship" ? ["--part", part.part] : [])], { cwd: worktree, env: require("../lib/own-temp").putBack({ ...process.env }), detached: true, stdio: ["ignore", log, log], windowsHide: true, shell: false });
       child.on("error", () => {}); // a failed spawn has no pid (below); its error event must not crash the hook
       child.unref();
     } finally { fs.closeSync(log); }

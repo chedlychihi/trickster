@@ -1,7 +1,7 @@
 // Fact lines (#313 part 3; docs/specs/self-maintaining-stories.md "Agent fact lines"): the last lines of an agent's
 // final report, read by the agent-stop hook (scripts/hooks/agents-status.js), which writes one fact per good line:
 //   fact: tests-written branch=<branch> commit=<sha> failing=<n>     (test-writer, or the builder on a tiny-route card)
-//   fact: built branch=<branch> commit=<sha>                         (builder, Codex)
+//   fact: built branch=<branch> commit=<sha> [part=<letter>]         (builder, Codex; part: a story with part steps, #1427)
 //   fact: critiqued branch=<branch> commit=<sha> spec=<path> findings=<n> [pass=builder]   (spec-reviewer, #857, #1189)
 // A `verdict:` text line records nothing since #884 (a reviewer runs `trickster verdict`, scripts/story/verdict.js); the parser only
 // reports that one was written (`text`), for the stop hook's "run the command" finding.
@@ -12,7 +12,7 @@ const SHA = /^[0-9a-f]{7,40}$/i;
 const BRANCH = /^[\w./-]+$/;
 const FACTS = {
   "tests-written": { roles: ["test-writer", "builder"], keys: { branch: BRANCH, commit: SHA, failing: /^\d+$/ } },
-  built: { roles: ["builder", "codex"], keys: { branch: BRANCH, commit: SHA } },
+  built: { roles: ["builder", "codex"], keys: { branch: BRANCH, commit: SHA }, optional: { part: /^[^\s:]+$/ } },
   critiqued: { roles: ["spec-reviewer"], keys: { branch: BRANCH, commit: SHA, spec: /^docs\/specs\/[\w.-]+\.md$/, findings: /^\d+$/ }, optional: { pass: /^builder$/ } }, // #857: the critic read the spec; the hook checks the commit holds the file
 };
 

@@ -19,6 +19,7 @@ const SPEC = /the spec is not ready/;
 const TESTS = /has no tests-written fact/;
 const PLACE = /\bbuilder places? (?:is|are) taken: #2/;
 const YES = /can start \(not checked: Away, the brief\)/;
+const ROUND = /no first round: ask 1-3 questions/;
 
 /** p.canStart(id, ...args) → { status, text }; p.startAgent(role, id) → the hook's run (claimed when it passes); p.set(key, value) */
 function world(t) {
@@ -39,6 +40,7 @@ function world(t) {
     if (done.status === 0) p.hook("agents-status", { hook_event_name: "SubagentStart", session_id: "s1", agent_id: `a${count}`, agent_type: `trickster:${role}` }, env);
     return done;
   };
+  p.mark = (id) => p.ok("log", String(id), "--kind", "decision", "--first-round", "--source", "their words é", "what they want é");
   p.snapshot = () => ["stories.json", "facts.jsonl", "agents-active.json"].map((name) => { try { return fs.readFileSync(path.join(p.state, name), "utf8"); } catch { return ""; } }).join("\u0000");
   return p;
 }
@@ -83,6 +85,8 @@ test("one thing missing prints as today; with nothing missing can-start says so 
   assert.equal(yes.status, 0, yes.text);
   assert.match(yes.text, YES);
   assert.equal(p.startAgent("builder", 3).status, 0);
+  const writer = p.canStart(3, ["--as", "spec-writer"]);
+  assert.equal(writer.status, 0, writer.text);
   const reviewer = p.canStart(3, ["--as", "card-reviewer"]);
   assert.equal(reviewer.status, 0, reviewer.text);
   assert.match(reviewer.text, YES);
@@ -153,6 +157,7 @@ test("a start below the line is told the command that exists: story accept", { t
 test("in a night run a risky story without the owner's yes says so to can-start and the hook; by day, or with tests written, it does not", { timeout: 300000 }, (t) => {
   const p = world(t);
   const held = /risky: its spec needs your yes/;
+  p.mark(1);
   assert.doesNotMatch(p.canStart(1).text, held, "by day");
   seedState(trustDir(p.main), { nightRun: entry("12:00") });
   const asked = p.canStart(1);
@@ -160,4 +165,61 @@ test("in a night run a risky story without the owner's yes says so to can-start 
   assert.equal(lineOf(p.startAgent("builder", 1).stderr, held), lineOf(asked.text, held));
   p.ok("fact", "1", "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", JSON.stringify({ branch: "feature/x", commit: "abc1234", failing: 1 }));
   assert.doesNotMatch(p.canStart(1).text, held, "work already begun goes on");
+});
+
+// #1406 (docs/specs/first-round.md, journeys first-round and first-round-build)
+test("first-round: a spec start is refused until the owner's answers are recorded; a subagent or any other decision does not count", { timeout: 120000 }, (t) => {
+  const p = world(t);
+  p.ok("add", "Asked é", "--kind", "feature");
+  for (const role of ["spec-writer", "spec-reviewer"]) {
+    const done = p.startAgent(role, 3);
+    assert.equal(done.status, 2, `${role}: ${done.stderr}`);
+    assert.match(done.stderr, /#3: no first round: ask 1-3 questions \(goal, what you get, what stays out\), then: trickster story log 3 --kind decision --first-round --source /);
+  }
+  assert.equal(p.facts().filter((one) => one.kind === "agent-started").length, 0);
+  const sub = p.hook("fact-guard", { hook_event_name: "PreToolUse", tool_name: "Bash", agent_id: "ag-1", agent_type: "trickster:builder", tool_input: { command: 'trickster story log 3 --kind decision --first-round --source "x" "y"' } });
+  assert.equal(sub.status, 2, sub.stderr);
+  p.ok("log", "3", "--kind", "decision", "--source", "round cap: more", "another decision é");
+  assert.match(p.startAgent("spec-writer", 3).stderr, ROUND, "an unmarked decision is no first round");
+  p.mark(3);
+  for (const role of ["spec-writer", "spec-reviewer"]) {
+    const done = p.startAgent(role, 3);
+    assert.equal(done.status, 0, `${role}: ${done.stderr}`);
+  }
+});
+
+test("first-round-build: in a night run builder, test-writer and Codex wait for the first round, also on a chore; a mark, built work or a recovery passes", { timeout: 120000 }, (t) => {
+  const p = world(t);
+  p.set("builders", 3);
+  p.ok("add", "Marked é", "--kind", "docs");
+  p.ok("add", "Built é", "--kind", "docs");
+  seedState(trustDir(p.main), { nightRun: entry("12:00") });
+  for (const role of ["builder", "test-writer", "codex"]) {
+    const done = p.startAgent(role, 2);
+    assert.equal(done.status, 2, `${role}: ${done.stderr}`);
+    assert.match(done.stderr, ROUND, role);
+  }
+  const { storyReasons } = require("../../scripts/hooks/start-list");
+  const store = require("../../scripts/story/store").openStore(p.main);
+  const reasons = (recovering) => storyReasons({ root: store.root, store, now: Date.now(), agentsFile: path.join(store.dir, "agents-active.json") }, "builder", store.read().items.find((one) => one.id === 2), undefined, { recovering }).reasons.join("\n");
+  assert.match(reasons(false), ROUND);
+  assert.doesNotMatch(reasons(true), ROUND, "a lost start being recovered");
+  p.mark(3);
+  p.ok("fact", "4", "built", "--force", "test setup: no tool wrote it", "--by", "builder", "--data", JSON.stringify({ branch: "feature/x", commit: "abc1234" }));
+  for (const id of [3, 4]) {
+    const done = p.startAgent("builder", id);
+    assert.equal(done.status, 0, `#${id}: ${done.stderr}`);
+  }
+});
+
+test("an error reading the unattended state is one reason, and the other gates are still asked", { timeout: 300000 }, (t) => {
+  const p = world(t);
+  const store = require("../../scripts/story/store").openStore(p.main);
+  const item = store.read().items.find((one) => one.id === 1);
+  const { storyReasons } = require("../../scripts/hooks/start-list");
+  const ctx = { root: store.root, store, now: Date.now(), agentsFile: path.join(p.state, "agents-active.json") };
+  const before = storyReasons(ctx, "builder", item).reasons;
+  assert.ok(before.length, "the other gates have something to say");
+  t.mock.method(require("../../scripts/story/round-cap"), "unattendedSince", () => { throw new Error("broken switch é"); });
+  assert.deepEqual(storyReasons(ctx, "builder", item).reasons, ["the first round gate failed: broken switch é", ...before]);
 });

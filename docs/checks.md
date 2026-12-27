@@ -5,6 +5,9 @@ How a change is checked from a branch to a release. The lanes are the project's 
 
 Without a lane or own `prGate.localCheck`, `check`, `ship` and `merge` are red ([spec](specs/never-stuck.md)).
 
+Tests that name a changed file also run, under their own lane's approved command: `check --plan` lists them after
+`_reads:`, `check --lane _reads` runs only them ([rules and commands](specs/tests-that-read-it.md)).
+
 ## Choosing a check profile
 
 `trickster profile` prints the effective choice, its source and its knobs. Set a clone-wide choice with
@@ -123,6 +126,8 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
 - `prGate.ci` says where the merge gate's checks run: `local` (default) or `github`, which needs
   `prGate.requiredChecks` to hold one of `check (ubuntu-latest)`, `check (windows-latest)`: that is the default of what a merge waits for (`ciSystems.merge` below changes it); a generated run a merge does not wait for never blocks (red, cancelled or timed out). On `local` neither is listed, so neither blocks: the local check is the gate. `prGate.ciWaitMinutes` (1-120,
   default 30) bounds the wait for GitHub's checks.
+- While main's required check is red (`prGate.ci: github`), only its repair (`story add … --kind fix --repair`)
+  merges; other merges wait until main's next run is green ([spec](specs/red-main.md)).
 - `prGate.ciSystems: { build, pr, main, nightly, merge }` (#957, each `linux`, `windows` or both) says which systems a
   draft, an open PR, the base and the nightly run on, and what a merge waits for. `trickster profile --ci
   pr=linux,windows` (the owner's) changes it without a PR, `--ci default` undoes that. Defaults and rules:
@@ -194,7 +199,7 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
   PR head's green: one wait on the PR's own head, then push and merge. Any other version commit posts no local status and calls the
   same wait for that exact new head under CI proof. Local proof gates the Version commit
   once, runs every lane, and reads no CI. GitHub CI proof never uses `checks.json` as proof.
-- A PR that edits the approval gate (`approval-carry.js`, `merge-gate.js`, `route.js`, `approval-subject.js`, `settings-diff.js`) keeps its approvals over a clean merge of main only while those files are the same at the approved and the new head (`not carried: 2g`); CI at the new head is still required.
+- A PR that edits the approval gate (`approval-carry.js`, `merge-gate.js`, `route.js`, `approval-subject.js`, `settings-diff.js`, `steps-ship.js`, `steps.js`) keeps its approvals over a clean merge of main only while those files are the same at the approved and the new head (`not carried: 2g`); CI at the new head is still required.
 
 ## The local gate
 

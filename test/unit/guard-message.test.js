@@ -9,7 +9,7 @@ const PUSH = "sh -c 'git push --no-verify'";
 
 test("a refused line that is only text points to the Write tool: backstop, interpreter and runner", { timeout: 60000 }, () => {
   const lines = {
-    "a cat heredoc": [`cat > notes.sh <<'EOF'\n#!/bin/sh\necho "$(true)"\n${PUSH}\nEOF`, /^git-flags: \$\( \) or a backtick with .* use the Write tool\.$/m],
+    "a cat heredoc with a live body": [`cat > notes.sh <<EOF\n#!/bin/sh\necho "$(true)"\n${PUSH}\nEOF`, /^git-flags: \$\( \) or a backtick with .* use the Write tool\.$/m],
     "a node -e": ["node -e \"require('fs').writeFileSync('a.txt','git push')\"", coded("git", "node")],
     "a python -": ["python - <<'EOF'\nimport os; os.system('git push')\nEOF", coded("git", "python")],
     "a shell -c": [PUSH, new RegExp(`git reached through sh can't be checked; run it as a plain command: .*? …\\. ${FILE_TOOL}`)],
@@ -19,6 +19,11 @@ test("a refused line that is only text points to the Write tool: backstop, inter
     assert.equal(done.code, 2, `${kind}: refused (stderr: ${done.stderr})`);
     assert.match(done.stderr, said, kind);
   }
+});
+
+test("a quoted cat heredoc naming a guarded command passes as data", { timeout: 120000 }, () => {
+  const note = run(`cat > notes.sh <<'EOF'\n${PUSH}\nEOF`, "Bash");
+  assert.equal(note.code, 0, note.stderr);
 });
 
 test("keeps the other refusals without the file-tool sentence", { timeout: 60000 }, () => {

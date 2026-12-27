@@ -3,8 +3,13 @@
 .agents-reports{display:grid;grid-template-columns:minmax(0,1fr);gap:0 32px}
 .agents-reports .row-grid{padding-left:24px} /* signs stand under the group's name, as in the Plan's lists */
 .agents-reports[data-both]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.row-grid{display:grid;grid-template-columns:16px 108px minmax(0,1fr) var(--row-time,108px) 14px;column-gap:14px;min-width:0}
+.row-grid{display:grid;grid-template-columns:16px 108px minmax(0,1fr) var(--row-time,108px) 28px;column-gap:14px;min-width:0}
 .row-grid :is(.cut-list,.scroll,.grid-rows,.grid-row,.cag,.op-body,.grid-row-head){display:grid;grid-column:1/-1;grid-template-columns:subgrid}
+/* the bars keep off the open arrow and the last row. A grid item cannot stick past its own row, so this list fades by a mask */
+.row-grid .scroll{padding-right:8px;overflow-x:hidden}
+.row-grid [data-more-below]{mask-image:linear-gradient(to top,transparent,rgb(0 0 0/40%) 7px,#000 24px)}
+.row-grid [data-more-below]::after{content:none}
+.row-grid [data-more-below][data-wheel-ring]:focus-visible{mask-image:none}
 .row-grid .lf{grid-column:1/-1;padding-left:0}
 .grid-row{align-items:center;min-height:51px;border-top:1px solid var(--line);font-size:13px}
 .grid-row:first-child{border-top-color:transparent}
@@ -18,7 +23,6 @@
 .grid-row-head{align-items:center;cursor:pointer;position:relative}
 .grid-row-head>.grid-row{grid-row:1}
 .grid-row-head>[data-chevron]{grid-column:5;grid-row:1;pointer-events:none}
-.cag:is(:hover,:focus-within){background:var(--card-h)}
 .cag .tile{display:grid;place-items:center;width:16px;height:16px;color:var(--c)}
 .role-name{display:inline-block}
 .role-name::first-letter{text-transform:uppercase}

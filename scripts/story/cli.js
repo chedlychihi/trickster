@@ -77,7 +77,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const before = command === "restore" ? null : store.raw(); // refuse before any write; this one takes a damaged list
   if (command === "can-start") return require("../hooks/start-list").canStart(rest, { store, out, err }); // #1208: the hook's words, no added titles
   return require("./short").printed(({ out, err: print }) => {
-  const found = {}, err = (line) => { print(line); if (found.lost) /* #1172 value 8: the log holds no line of this call, only an agent near it */ { found.lost = false; print("trickster story: your own call was not recognised: type it as one plain command"); } };
+  const found = {}, err = (line) => { print(line); if (found.lost) /* #1172 value 8: the log holds no line of this call, only an agent near it */ { found.lost = false; print("trickster story: your own call was not recognised (a variable or a loop?): run each one as a plain command with the literal number"); } };
   const now = store.now;
   // who called: TRICKSTER_AGENT, else the agent of the logged call that holds this command (call-log.js)
   const caller = () => env.TRICKSTER_AGENT || require("./call-log").callerAgent(store.dir, startedAt, args, undefined, false, found);
