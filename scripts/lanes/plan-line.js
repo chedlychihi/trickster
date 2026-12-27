@@ -36,11 +36,11 @@ function planLine(ctx, opts = {}) {
   try { clean = cheapGates(ctx, changed, { base }); } finally { console.log = log; }
   if (!clean) throw new Error("the cheap gates are red (secret scan, tests-first or rule churn): see above");
   const plan = checkPlan(config, all ? [] : changed, { all, noPost: true, baseConfig: configAtBase(root, base), configLanes: configChanges(root, base, config),
-    reach: require("./helper-reach").helperReach(root, allLanes(config)) });
+    reach: require("./helper-reach").helperReach(root, allLanes(config)), readers: !all && changed.length && require("./readers").readersOf(root, allLanes(config), { base }) });
   for (const line of reachLines(plan)) console.error(line);
   if (!plan.lanes.length) throw new Error("no lane selected: the plan is empty");
-  const bad = allLanes(config).find((lane) => lane.name === "_all" || !SAFE.test(lane.name));
-  if (bad) throw new Error(`lane name ${JSON.stringify(bad.name)} must match [A-Za-z0-9._-]+`);
+  const bad = allLanes(config).find((lane) => ["_all", "_reads"].includes(lane.name) || !SAFE.test(lane.name));
+  if (bad) throw new Error(`lane name ${JSON.stringify(bad.name)} must match [A-Za-z0-9._-]+; _all and _reads are reserved`);
   const serial = !setup && (requested || (!pr && !parallel));
   const event = process.env.GITHUB_EVENT_NAME, kind = pr ? (process.env.TRICKSTER_PR_DRAFT === "true" ? "build" : "pr") : event === "schedule" ? "nightly" : "main";
   const { systems, source, note } = setup ? { systems: ["linux"], source: "setup pull request" }
@@ -52,6 +52,7 @@ function planLine(ctx, opts = {}) {
   }
   // #1269: the times are read only for a plan that has jobs
   const lanes = serial ? ["_all"] : require("./lane-times").jobNames(root, plan.lanes, { configured: allLanes(config), systems, base, pr, partMinutes: table[table.default].ci.partMinutes });
+  if (!serial && (plan.unread || Object.entries(plan.readers || {}).some(([name, files]) => files.length && !plan.lanes.some((lane) => lane.name === name)))) lanes.push("_reads");
   return `lanes=${JSON.stringify(lanes)}\nsystems=${JSON.stringify(systems)}`;
 }
 

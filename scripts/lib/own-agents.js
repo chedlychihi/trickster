@@ -35,6 +35,6 @@ const REVIEWERS = ["card-reviewer", "security-reviewer", "ux-reviewer", "isolati
 const reviewersOf = (config) => ["card-reviewer", "security-reviewer", "ux-reviewer", ...stopNames(config)];
 
 /** The roles whose start must name one story (#707): the reviewers plus spec-reviewer, test-writer, builder and codex */
-const gatedRoles = (config) => [...reviewersOf(config), "spec-reviewer", "test-writer", "builder", "codex"];
+const gatedRoles = (config) => [...reviewersOf(config), "spec-writer", "spec-reviewer", "test-writer", "builder", "codex"];
 
 module.exports = { gatedRoles, reviewersOf, REVIEWERS, SCHEMA, takenNames, fileOf, entriesOf, stopNames, headOf };

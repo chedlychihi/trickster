@@ -41,7 +41,7 @@ story can take: `story put <gap> into <story>`.
    `story put <id> into <y>` makes it a line of story #y's checklist; `story end <id> answered|dropped --why "<text>"`.
    Work that speeds, cheapens or frees later stories: say so in the question, it goes early above the line.
 3. Accepted work: a bug gets a short spec, one Q&A round and its failing regression test; a feature or behaviour
-   change gets spec Q&A (skill `feature-build`, `--needs "your spec Q&A"`); a question gets an answer and `story end`.
+   change gets the first round (`--first-round`, rule `feature-spec`), then spec Q&A (skill `feature-build`, `--needs "your spec Q&A"`); a question gets an answer and `story end`.
    An accepted idea wanted now → replan (`plan.md`).
    Screen story (a page's look or content changes; said in the first message): compare first (rule `feature-spec`),
    all differences in one round; no target: looks, then sections, in Targets (`ux-round.md`).
@@ -49,7 +49,7 @@ story can take: `story put <gap> into <story>`.
 4. Its card only after the spec is agreed and the test-writer's `tests-written` fact (`job-card.md`).
 
 An idea joining a story, after `idea.md`: `story log <id> --kind decision --source "<words>" --idea "<text>"`; worth a spec if it changes what the user gets or sees, who it is for or a Spec value (doubt: yes); Away: mark only.
-No spec: draft it now. Spec, nothing built: change it, critic, one round. Tests or a build running: stop at a commit, spec first. Merged or closed: new story `--from`.
+No spec: first round, then draft. Spec, nothing built: change it, critic, one round. Tests or a build running: stop at a commit, spec first. Merged or closed: new story `--from`.
 Answer in `## Critique`: `Idea <n>: → Spec value <n>` | `declined: <why>`.
 
 "Done when" round: propose each open story's lines from its title, spec and steps, 4 per question; the owner confirms or

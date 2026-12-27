@@ -71,6 +71,10 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     return 0;
   }
   if (command === "log") {
+    // a flag with no value: taken out before the parsing below, which drops the word after each flag
+    const first = rest.includes("--first-round");
+    rest = rest.filter((arg) => arg !== "--first-round");
+    if (first && option("--kind") !== "decision") return fail(`--first-round marks a decision: trickster story log ${target.id} --kind decision --first-round --source "<their words>" "<what>"`);
     const kind = option("--kind") || "note"; // a text alone is a note
     if (kind === "note" && require("./list-notes").isPunch(S.find(store.read(), target.id).item))
       return fail('Punch lists take no new note: a find is one line under Ideas: trickster story idea "<file>: <text>" --why "<what and why>"');
@@ -80,6 +84,7 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     const words = rest.slice(1).filter((arg, index, args) => !flags.includes(arg) && (index === 0 || !flags.includes(args[index - 1])));
     const typed = Object.fromEntries(OPTIONS.map((name) => [name, option(`--${name}`)]).filter(([, value]) => value !== undefined));
     if (typed.idea !== undefined && option("--kind") !== "decision") return fail(`--idea marks a decision: trickster story log ${target.id} --kind decision --idea "<text>"`);
+    if (first) typed.firstRound = true;
     const Ideas = require("./owner-ideas");
     const marked = typed.idea !== undefined;
     const done = mutate((list) => S.withItem(list, target.id, (item) => {
