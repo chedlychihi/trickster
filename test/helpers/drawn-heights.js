@@ -24,6 +24,7 @@ function drawn(t) {
   function height(el) {
     const { size } = layout;
     if (el.hasAttribute("hidden")) return 0;
+    if (size.grey && has(el, "sk")) return size.grey; // a grey waiting row, only for a test that sets it
     if (has(el, "op-body")) return sum(el) || size.open;
     if (headOf(el)) return size.row;
     if (has(el, "done-kid")) return size.kid;
