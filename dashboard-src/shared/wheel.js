@@ -10,7 +10,7 @@ const flag = (box, name, on) => { if (box.hasAttribute(name) !== on) box.toggleA
 /** `data-wheel`: holds more than it shows. `data-more-below`: rows are below. And the two numbers of the painted bar of a resting box */
 export function mark(box) {
   if (!box) return;
-  if (!box.scrollTop) box.removeAttribute("data-more-below"); // measured without the fade: its own strip must not count as more below
+  if (!box.scrollTop && box.hasAttribute("data-more-below")) box.removeAttribute("data-more-below"); // measured without the fade: its own strip must not count as more below
   const more = box.scrollHeight - box.clientHeight, holds = more > 1, had = box.hasAttribute("data-wheel"), top = box.scrollTop || 0;
   flag(box, "data-wheel", holds);
   flag(box, "data-more-below", holds && more - top > 1);
@@ -51,7 +51,7 @@ export function useWheel(ref, rows, then) {
     const box = ref.current;
     if (!box) return undefined;
     const drawn = () => [...box.querySelectorAll(rows)];
-    const fit = () => { box.removeAttribute("data-more-below"); whole(box, drawn()); mark(box); then?.(); };
+    const fit = () => { flag(box, "data-more-below", false); whole(box, drawn()); mark(box); then?.(); };
     fit();
     const unwatch = watch(drawn(), fit);
     globalThis.addEventListener?.("resize", fit);
