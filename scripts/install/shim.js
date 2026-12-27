@@ -9,6 +9,21 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const RUNNER = "trickster-shim.js";
+// Updating the running old shim resumes at byte 45; keep an exit there so cmd cannot run a suffix of the new text.
+// Capture line breaks with delayed expansion, then disable it so ! in arguments survives.
+const CMD = [
+  "@echo off",
+  "goto run",
+  "rem old shim ends here",
+  "exit /b %errorlevel%",
+  ":run",
+  "setlocal enabledelayedexpansion",
+  'set "TRICKSTER_RAW=!cmdcmdline!"',
+  "setlocal disabledelayedexpansion",
+  `node "%~dp0${RUNNER}" %*`,
+  "exit /b %errorlevel%",
+  "",
+].join("\r\n");
 const KEY = "HKCU\\Environment";
 const MACHINE_KEY = "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment";
 // reg by its full path, in a temp folder: a reg.exe in the project folder is never run (#908, rule a)
@@ -78,7 +93,7 @@ function installShim({ home = require("node:os").homedir(), platform = process.p
   fs.mkdirSync(dir, { recursive: true });
   fs.copyFileSync(path.join(__dirname, "shim-run.js"), path.join(dir, RUNNER));
   if (platform === "win32") {
-    fs.writeFileSync(file, `@echo off\r\nnode "%~dp0${RUNNER}" %*\r\n`);
+    fs.writeFileSync(file, CMD);
     addToPath(dir, { home, registry, broadcast });
   } else fs.writeFileSync(file, `#!/bin/sh\nexec node "$(dirname "$0")/${RUNNER}" "$@"\n`, { mode: 0o755 });
   return { file, dir };
@@ -96,20 +111,24 @@ function removeShim({ home = require("node:os").homedir(), platform = process.pl
   return { file, dir };
 }
 
-/** `trickster update` (#275): an installed shim gets this version's runner; no shim, nothing written; never the user Path */
+/** `trickster update` (#275): refreshes an installed runner and Windows launcher; no shim, nothing written; never the user Path */
 function refreshShim({ home = require("node:os").homedir(), platform = process.platform } = {}) {
   const { dir, file } = targets({ home, platform });
-  if (fs.existsSync(file)) fs.copyFileSync(path.join(__dirname, "shim-run.js"), path.join(dir, RUNNER));
+  if (!fs.existsSync(file)) return;
+  fs.copyFileSync(path.join(__dirname, "shim-run.js"), path.join(dir, RUNNER));
+  if (platform === "win32") fs.writeFileSync(file, CMD);
 }
 
-/** doctor's note when an installed shim's runner differs from this package's, else null */
+/** doctor's note when an installed runner or Windows launcher differs from this package's, else null */
 function shimNote({ home = require("node:os").homedir(), platform = process.platform } = {}) {
   const { dir, file } = targets({ home, platform });
   const runner = path.join(dir, RUNNER);
   if (!fs.existsSync(file)) return null;
   const bytes = (name) => { try { return fs.readFileSync(name); } catch { return null; } };
-  if (bytes(runner)?.equals(bytes(path.join(__dirname, "shim-run.js")))) return null;
-  return `note: the PATH shim's runner ${runner} differs from trickster ${require("../../package.json").version}'s: run trickster setup --shim (or trickster update in a project) to refresh it`;
+  const staleRunner = !bytes(runner)?.equals(bytes(path.join(__dirname, "shim-run.js")));
+  const staleCmd = platform === "win32" && !bytes(file)?.equals(Buffer.from(CMD));
+  if (!staleRunner && !staleCmd) return null;
+  return `note: the PATH shim ${staleRunner ? runner : file} differs from trickster ${require("../../package.json").version}'s: run trickster setup --shim (or trickster update in a project) to refresh it`;
 }
 
 /** `trickster setup --shim | --remove-shim`: what the CLI prints after it */

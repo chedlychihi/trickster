@@ -100,7 +100,7 @@ Owner: recommended answers, unattended 27-12, values bedc85b8, main f47d7d2de
 
 ## Rollout
 - `trickster update` rewrites an installed shim's `.cmd`, so old shims are repaired; `trickster doctor` notes a stale one.
-- `cmd` reads a running batch file by position. The new text must run nothing from the old file's length on, for an update started through the old shim (not tried).
+- `cmd` reads a running batch file by position. The new launcher exits at byte 45 when an update resumes the old shim; verified in a fresh temp project with a local tagged source.
 - A pinned copy without the check ignores the variable. Reverting the commit and running `trickster setup --shim` undoes it.
 
 ## Contract
@@ -118,4 +118,6 @@ Rules (unit tests): an empty or unset variable runs the command; `shimNote` flag
 Test files: `test/install/cmd-long-text.test.js`
 
 ## Status
-Done: reproduced, critic, spec, tests first (this branch's `Tests first:` commit). Next: build. Open: none.
+Built and verified on Windows: all 20 tests in the two affected files pass, including the eight regressions. A real update through an old installed launcher in a fresh temp project renews it, saves once and exits cleanly.
+
+Open: none within the stated scope; `npx` and calls above about 8,100 characters remain excluded.
