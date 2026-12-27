@@ -94,4 +94,4 @@ Critic: spec-reviewer 27-12 at 6acfd3cf4, 5 findings
 - 5: texts still ask for the removed record → Spec value 2
 Owner: agreed 27-12, values b4911ca7, main 1ab181092
 ## Status
-Draft, not tried. The build changes the merge gate: security review.
+Draft, not tried. Tests first: 8fb0ef66e. The build changes the merge gate: security review.

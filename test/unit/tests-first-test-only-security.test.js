@@ -31,7 +31,7 @@ test("feature tests: the PR's whole diff (net) must also be docs-only or test-on
   assert.deepEqual(checkFeatureTests(feature({ commits: [docs, sync], net: ["docs/specs/x.md"] })), []);
   assert.deepEqual(checkFeatureTests(feature({ commits: [testsFirst, sync], net: ["test/x.test.js"] })), []);
   assert.ok(checkFeatureTests(feature({ commits: [docs, sync], net: ["docs/specs/x.md", "src/a.js"] })).length, "docs-only");
-  assert.ok(checkFeatureTests(feature({ commits: [testsFirst, sync], net: ["test/x.test.js", "src/a.js"] })).length, "test-only");
+  assert.ok(checkFeatureTests(feature({ commits: [{ ...testsFirst, subject: "Add x" }, sync], net: ["test/x.test.js", "src/a.js"] })).length, "test-only");
 });
 
 // Real git: a merge whose other parent is an old base commit rolls base code back without showing it in its own files.
