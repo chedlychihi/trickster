@@ -47,7 +47,8 @@ test("the time is 24 h only: pm, a bad hour or minute and a bare hour set nothin
 
 test("set and work lines are whole messages too: any case of the verb, a longer one silent", { timeout: 120000 }, (t) => {
   const p = chatProject(t);
-  for (const text of ["set work.builders 3", "  Set work.stories 9.  ", "trickster set work.builderCheck all!", "set modes.usageCap 90", "work turbo", "Trickster Work Normal."]) {
+  // builderCheck goes last: with "all" set in normal, `work turbo` (new) would loosen it
+  for (const text of ["set work.builders 3", "  Set work.stories 9.  ", "set modes.usageCap 90", "work turbo", "Trickster Work Normal.", "trickster set work.builderCheck all!"]) {
     assert.match(p.say(text).context, /Done by the hook: run nothing\./, JSON.stringify(text));
   }
   for (const text of ["set work.builders", "set work.builders 1 2", "please work turbo", "work turbo now", "set work.builders 1, thanks", "unset work.builders", "work --away 18:00", "profile strict", "set --reset"]) {
