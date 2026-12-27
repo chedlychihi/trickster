@@ -154,6 +154,7 @@ Critic: spec-reviewer 27-12 at fa36231a, 6 findings
 - 4: declined: the base-merge row is dropped, it could cost a second CI run per part
 - 5: smaller version: `reads since` lines are a later step; the draft change stays (under 10 lines)
 - 6: tests per part as text now; a gate (a `tests-written` fact newer than the last ticked part, risky route) is a later option
+Owner: recommended answers, unattended 27-12, values 1c5d8861, main a7fdb5902
 
 ## Status
 Done: spec, critique. Next: the owner's yes. Replaces "one card review, one security review" (`one-pr-per-story.md`).
