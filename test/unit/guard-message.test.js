@@ -19,7 +19,9 @@ test("a refused line that is only text points to the Write tool: backstop, inter
     assert.equal(done.code, 2, `${kind}: refused (stderr: ${done.stderr})`);
     assert.match(done.stderr, said, kind);
   }
-  // #1366: a quoted end word makes the body data
+});
+
+test("a quoted cat heredoc naming a guarded command passes as data", { timeout: 120000 }, () => {
   const note = run(`cat > notes.sh <<'EOF'\n${PUSH}\nEOF`, "Bash");
   assert.equal(note.code, 0, note.stderr);
 });

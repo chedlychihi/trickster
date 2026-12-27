@@ -50,6 +50,34 @@ test("data never hides a command in a substitution or a later unlisted program",
   ]) assert.equal(data(line), line, line);
 });
 
+const MUST_STAY_REFUSED = [
+  "cat <<'EOF' \\\n> .git/trickster/approvals.json\nwords\nEOF",
+  "cat <<'EOF' \"\n\" > .git/trickster/approvals.json\nwords\nEOF",
+];
+
+for (const command of MUST_STAY_REFUSED) {
+  test(`Must stay refused when the heredoc opener continues: ${JSON.stringify(command)}`, { timeout: 120000 }, (t) => {
+    const { main: cwd } = require("../helpers/project").project(t);
+    const { runGates, GATES } = require("../../scripts/hooks/shell-gates");
+    const { main: factGuard } = require("../../scripts/hooks/fact-guard");
+    const input = { tool_name: "Bash", tool_input: { command }, cwd, agent_id: "builder-1", agent_type: "trickster:builder" };
+    const previous = process.env.CLAUDE_PROJECT_DIR, write = process.stderr.write;
+    let shell, fact, shellText = "", factText = "";
+    process.env.CLAUDE_PROJECT_DIR = cwd;
+    try {
+      shell = runGates(input, GATES, { err: (text) => { shellText += text; }, out: () => {} });
+      process.stderr.write = (text) => { factText += text; return true; };
+      fact = factGuard(JSON.stringify(input));
+    } finally {
+      process.stderr.write = write;
+      if (previous === undefined) delete process.env.CLAUDE_PROJECT_DIR;
+      else process.env.CLAUDE_PROJECT_DIR = previous;
+    }
+    assert.ok(shell === 2 || fact === 2, `both passed: ${shell} ${fact}\n${shellText}${factText}`);
+    assert.equal(data(command), command);
+  });
+}
+
 test("chat-hook readers reject wrappers, writers, redirects and broken parsing", { timeout: 120000 }, () => {
   const { readersOnly } = require("../../scripts/hooks/trust-guard");
   for (const line of ["cat scripts/hooks/switch-chat.js", "grep switch-chat f | head", "cat lane-ok-chat.js; ls"]) {
@@ -62,7 +90,7 @@ test("chat-hook readers reject wrappers, writers, redirects and broken parsing",
   ]) assert.equal(readersOnly(line), false, line);
 });
 
-test("the sleep gate resets its shared clock, and a failed cleanup keeps a refusal", { timeout: 120000 }, () => {
+test("the sleep gate resets its shared clock and ignores commented sleeps", { timeout: 120000 }, () => {
   const { gate, trapFor } = require("../../scripts/hooks/shell-traps");
   const previous = { ...clock };
   try {
@@ -71,6 +99,14 @@ test("the sleep gate resets its shared clock, and a failed cleanup keeps a refus
     assert.equal(gate(input).code, 0);
     assert.equal(trapFor("git status # then; sleep 5\nsleep 2")?.trap, "sleep");
     assert.equal(gate({ tool_name: "PowerShell", tool_input: { command: "git status <# comment; Start-Sleep 5 #>" } }).code, 0);
+  } finally { Object.assign(clock, previous); }
+});
+
+test("a failed sleep cleanup keeps a refusal", { timeout: 120000 }, () => {
+  const { gate, trapFor } = require("../../scripts/hooks/shell-traps");
+  const previous = { ...clock };
+  try {
+    const input = { tool_name: "Bash", tool_input: { command: "git status # then; sleep 5" } };
     clock.budget = -1;
     assert.equal(gate(input).code, 2);
     assert.equal(trapFor("sleep 5")?.trap, "sleep");
