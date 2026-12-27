@@ -20,8 +20,8 @@ hint), though hooks already run the pinned copy. Most dev updates change only sc
 3. Update time compares the old pin to the new one: `latest.js` (after a merge, `--latest`) and
    `update-parts.js` rollback (current to `previous`, the same compare). Needed: `Updated to <v>: type /reload-plugins
    (<area> changed)`. Not needed: `Updated to <v>: no reload needed for this update`. The update from
-   the chat (`--from-chat`, `plugin-update.js`) ends with the same line; it compares the running plugin's version to the
-   one that landed (#1466). A session still holding an older
+   the chat (`--from-chat`, `plugin-update.js`) ends with the same line; it compares the plugin the session loaded (its
+   `plugins/cache` folder on PATH; not found: reload, area `unknown`) to the version that landed (#1466). A session still holding an older
    loaded version is caught by value 2 at its next prompt (a chain of updates).
 4. Session start and the first prompt: needed prints the line with the area as today; not needed prints nothing.
 

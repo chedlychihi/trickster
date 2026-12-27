@@ -1,1 +1,1 @@
-- `/trickster:update` always ends by saying whether to type `/reload-plugins` or that no reload is needed (#1466).
+- `/trickster:update` that moves to another version ends by saying whether to type `/reload-plugins` or that no reload is needed (#1466).
