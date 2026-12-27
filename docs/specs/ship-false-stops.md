@@ -189,7 +189,7 @@ Owner: agreed 27-12, values 0e7debb3, main 394e5f2f9
 |---|---|
 | Planning | Done: draft, critic (8 findings), both questions answered yes by the user on 27-12, last read as builder (6 points, 5 cases, taken) |
 | Implementation | Built: fix kinds and area pages pass clean trial merges; unreadable copies, missing changes and shared commits outside the base refuse |
-| Fix round 1 | Security review said changes: copied work and a page hiding a second claimed file; spec and failing tests written, not built |
-| Tests first | The supplied tests reproduced all 24 expected failures before implementation; test files unchanged |
-| Verification | Passed: 86/86 in the four affected test files, plus 1/1 existing short-change shipping journey; syntax and whitespace checks passed; audit reports no findings from this branch |
+| Fix rounds 1 and 2 | Built: two security reviews found copied work and a page hiding a second claimed file; both closed |
+| Tests first | Each round started from failing tests; round 2 changed no test while building |
+| Verification | Passed on this PC: 111/111 in the four affected test files |
 | Not tried | Later gates for an area page with `planner.overlap=warn`; full suite and GitHub CI |

@@ -90,7 +90,9 @@ function scan(store, id, files, { git, items = store.read().items, env = process
     if (!entry?.branch) continue;
     const declared = claimOf(entry.sources).filter((one) => !keys.has(one.key)).flatMap((one) => one.files);
     const theirs = unique([...declared, ...(declaredOnly ? [] : changedOn(store, entry.branch, git || runGit) || [])]).filter((file) => !shared.includes(file));
-    const clashes = theirs.flatMap((file) => { const one = mine.find((name) => clash(name, file, folder)); return one ? [{ other: item.id, file, branch: entry.branch, mine: one }] : []; });
+    // exact: every file of mine a claim matches, so an area page cannot hide a second file
+    const clashes = theirs.flatMap((file) => mine.filter((name) => clash(name, file, folder)).slice(0, exact ? undefined : 1)
+      .map((name) => ({ other: item.id, file, branch: entry.branch, mine: name })));
     if (clashes.length) (quiet(store, item, entry, { git, prMap }) ? drafts : hits).push(...clashes);
   }
   if (!hits.length && !drafts.length) return { mine, later, branch, hits, drafts };
@@ -133,8 +135,8 @@ function decide(store, id, files, mine, hits, drafts, planner) {
   return { refuse: [...refuse, ...lines.map((line) => `refused: ${line}`), ...folded], warn };
 }
 
-/** Does HEAD of `tree` merge cleanly with `branch`, local and origin's where both are there? Neither: no */
-function mergesCleanly(store, tree, branch, git = runGit) {
+/** Does HEAD of `tree` merge cleanly with `branch`, local and origin's where both are there, without copied work in `file`? Neither: no */
+function mergesCleanly(store, tree, branch, file, git = runGit) {
   const run = (...args) => git(args, { cwd: tree, timeout: TIMEOUT });
   const name = branch.replace(/^origin\//, "");
   if (name.startsWith("-")) return false;
@@ -147,7 +149,15 @@ function mergesCleanly(store, tree, branch, git = runGit) {
   const found = run("rev-parse", "--verify", "--quiet", `${origin}^{commit}`);
   if (found.error || ![0, 1].includes(found.status)) return false;
   const tip = found.status === 0 ? origin : base;
+  const path = `:(top,literal)${file}`; // `[id]` in a name is no pattern
   return refs.every((ref) => {
+    // A copied edit or deletion merges cleanly but still belongs to the other story.
+    const same = run("diff", "--quiet", ref, "HEAD", "--", path);
+    if (same.error || ![0, 1].includes(same.status)) return false;
+    if (same.status === 0) {
+      const baseline = run("diff", "--quiet", tip, "HEAD", "--", path);
+      if (baseline.error || baseline.status !== 0) return false;
+    }
     const shared = run("merge-base", "--all", "HEAD", ref);
     const commits = lf(shared.stdout).split(/\s+/).filter(Boolean);
     if (shared.error || shared.status !== 0 || !commits.length) return false;
@@ -157,7 +167,11 @@ function mergesCleanly(store, tree, branch, git = runGit) {
       return !held.error && held.status === 0;
     })) return false;
     const merged = run("merge-tree", "--write-tree", "HEAD", ref);
-    return !merged.error && merged.status === 0;
+    if (merged.error || merged.status !== 0) return false;
+    // With own edits around copied work the merge adds less of the file than the other branch changed.
+    const size = (from, to) => run("diff", "--numstat", "--no-renames", from, to, "--", path);
+    const theirs = size(commits[0], ref), added = size("HEAD", lf(merged.stdout).split("\n")[0]);
+    return [theirs, added].every((one) => !one.error && one.status === 0) && theirs.stdout === added.stdout;
   });
 }
 
@@ -197,7 +211,7 @@ function undeclaredChanges(store, id, changed, options) {
   const short = all.length > 0 && options?.tree && require("../checks/short-path").pathOf(options.tree, store, "HEAD").path === "short";
   const isFix = story && [story.kind, likeOf(story.kind, extensionKinds(store.config))].includes("fix");
   const clean = options?.tree ? all.filter((hit) => (/^docs\/features\/[^/]+\.md$/.test(hit.mine)
-    || (!listed.includes(hit.mine) && (short || hotfix?.fits || isFix))) && mergesCleanly(store, options.tree, hit.branch, options.git)) : [];
+    || (!listed.includes(hit.mine) && (short || hotfix?.fits || isFix))) && mergesCleanly(store, options.tree, hit.branch, hit.mine, options.git)) : [];
   const action = (hit) => changedOnly.includes(hit) ? "changed" : "declared";
   const warnings = unique([...draftWarnings(draftHits, "mine"), ...clean.map((hit) => `Undeclared change: ${hit.mine} is ${action(hit)} by #${hit.other}; a trial merge of ${hit.branch} is clean`)]);
   const fix = later.length ? ": add it to the card and save it again, or" : ". Add it to Touches or";
