@@ -98,7 +98,7 @@ Leaving and off:
 13. **A part starts on its own files.** With a `## Parts` table the start check compares only the card's files.
     - The files of every card saved on the story count at ship: a new save keeps the earlier cards' file list, and that list is also the story's claim when another story starts. With no card, or a card without files, the whole spec counts as today.
     - **Still stops**: at ship and at the builder's end check, a changed file outside the saved cards that another story declares. For a spec with Parts the refusal says: add it to the card and save it again.
-    - For a file that the story's own spec lists, another story's real change counts too (also undeclared), and a clean trial merge does not turn it into a warning. `planner.overlap: warn` warns as today.
+    - For a file that the story's own spec lists, another story's real change counts too (also undeclared), and a clean trial merge does not turn it into a warning, except for `docs/features/*.md` under [Ship false stops](ship-false-stops.md) (#1408). `planner.overlap: warn` warns as today.
 
 ## Touches
 **Files and callers**:
@@ -191,7 +191,7 @@ Journey answer-heard (new `test/dashboard/answer-heard.test.js`):
 11. told once: after a tool call, by the watch, at another session's start; its watch or agent runs → not taken; two lines → both
 12. two silent stops → a note, a line; an old question → closed
 Journey part-files (new `test/story/part-files.test.js`):
-13. another story holds part B's file → card A is saved; Refused: card B, and a ship or end check of A that changed that file; also when it is only changed there, or a trial merge is clean
+13. another story holds part B's file → card A is saved; Refused: card B, and a ship or end check of A that changed that file; also when it is only changed there, or a trial merge is clean; exception: `docs/features/*.md` warns on a clean trial merge when the other branch has commits (#1408)
 14. card A, then card B → a ship with A's files passes; no card → the whole spec counts; another story's start on A's file → refused
 Commands (new `test/story/first-try-commands.test.js`): the rows of value 10; a track three ways; a brief's first line, with "PR 5" in it; `can-start` per role.
 Rules (`test/unit/specs.test.js`): the heading reader.
