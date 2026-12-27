@@ -92,6 +92,7 @@ Leaving and off: none: there is nothing to turn off
 3. A repair is its own new work: nothing built before the red passes as one.
 4. While main is held, somebody is called; it is never held unseen.
 5. A risky repair merges by itself (owner, 26-12). Story #1289 must merge first: today `mayMerge` in `scripts/ship/auto-merge.js` refuses it.
+6. Whether a story is the repair has one answer, read by all who ask: the mark's own red, the story's state and kind, and every commit at the PR's head (author and committer date) after that red. What cannot be judged is held. A waiting red hold has one answer too.
 
 ## Touches
 
@@ -188,10 +189,10 @@ Critic: builder 26-12 at 96ca1e8bb, 5 findings
 - 3: → Spec value 1
 - 4: → Spec value 4
 - 5: → Spec value 4
-Owner: agreed 26-12, values 51f6f8e8, main 5b7e4b159
+Owner: recommended answers, unattended 27-12, values 52388777, main a7fdb5902
 
 ## Status
 
-Draft 26-12: values agreed, not built. Not tried: a rerun on a red main; no code was run.
+Built 26-12. Not tried: a rerun on a red main.
 
 Tests first: the "Tests first:" commit of branch fix/a-1288-red-main.

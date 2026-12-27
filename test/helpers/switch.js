@@ -60,7 +60,7 @@ const autoMergeOn = (p) => seedState(trustDir(p.main), { autoMerge: entry("on") 
 const nightEntry = () => { const end = new Date(Date.now() + 2 * HOUR); return entry(`${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`); };
 /** #1407: trickster's own started merges ([{ id, pr, head }]) that ended refused because they are the owner's (merge-state.json and each log) */
 function ownerRefusals(state, rows) {
-  const starts = Object.fromEntries(rows.map(({ id, pr, head, from, risky }) => [id, { head, pid: 0, pr, used: true, owner: true, ...(from && { from }), ...(risky && { risky }) }]));
+  const starts = Object.fromEntries(rows.map(({ id, pr, head, from, risky }) => [id, { head, pid: 0, pr, used: true, owner: true, ...(from && { from }), ...(risky && { held: "risky" }) }]));
   fs.writeFileSync(path.join(state, "merge-state.json"), JSON.stringify({ since: new Date().toISOString(), starts }));
   for (const { id, pr } of rows) fs.writeFileSync(path.join(state, `auto-merge-${id}.log`), `trickster: PR #${pr} changes trickster.config.json: --auto never merges a config or workflow change\n`);
 }

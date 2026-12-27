@@ -20,7 +20,7 @@ in the team playbook.
   |---|---|
   | Words missing or wrong (rule, skill, reminder) | reworded at once, one reader checks it |
   | Code does the wrong thing | failing test, fix, one review |
-  | A safety check | starts at once, its security review stays; looser only with the owner's yes |
+  | A safety check | never the short way above: starts at once with its spec and security review; looser only with the owner's yes |
   | Something the owner agreed to or sees | one question first, then the fix |
   | Back after a wording fix | code that cannot be skipped, not new words |
 

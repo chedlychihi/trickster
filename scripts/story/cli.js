@@ -137,6 +137,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     case "add": {
       if (!rest[0] || rest[0].startsWith("--")) return fail('Usage: trickster story add "<title>" [--details …] [--kind …] [--step "…"]…');
       if (rest.includes("--track") && !option("--track")) return fail("--track needs an active track id or name");
+      if (rest.includes("--repair") && (rest.includes("--branch") || rest.includes("--pr"))) return fail("--repair needs new work: add it without --branch and --pr, then start its new branch");
       if (rest.includes("--repair")) return told(require("../ship/main-red").addRepair(store, { ...fields, title: rest[0] }, { by, agent: Boolean(caller()), track: option("--track") }), "Added"); // #1288
       if (store.read().line) return fail("A line is set: new work goes through story idea");
       if (all("--step").length && caller()) return fail('Agents add ideas, not steps: story idea "<text>" --from <id>');

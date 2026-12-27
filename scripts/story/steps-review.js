@@ -51,8 +51,8 @@ function callRound(store, facts, head) {
 }
 
 /** "Start …" for every reviewer still owed, `card`: the story's brief; a repair's names the failing test of main (#1288) */
-function startLines(missing, card, start, item) {
-  const brief = item?.repair ? `${card}\nThis repairs a red main: check that test "${item.repair.test}" passes at the PR head.` : card;
+function startLines(missing, card, start, item, store, head) {
+  const brief = item?.repair && require("../ship/main-red").repairOf(store, item, head) === "new" ? `${card}\nThis repairs a red main: check that test "${item.repair.test}" passes at the PR head.` : card;
   return missing.map((role) => start(role, brief)).join(" and ");
 }
 

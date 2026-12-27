@@ -66,6 +66,7 @@ function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallb
   collect(() => { const got = require("./proof").checks(ctx, gate, repo, pr, profile, { wait, fallback }); ({ checks, added } = got); problems.push(got.refusal); });
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) problems.push(format.errors.join("; "));
+  if (story?.repair) require("./main-red").gate(ctx, gate.config, { store, story, pr }); // #1288: a marked PR hears the red hold first
   if (story && require("../checks/feature-tests").mayNeedTests(story, gate.config)) collect(() => testsFirstAtHead(ctx, gate, store, story, pr));
   const look = story && gate.config.ui?.lookStep && needsLook(files, gate.config) ? require("./look-gate").lookRefusal(store, story, pr, { root: ctx.root, config: gate.config, base: pr.baseRefName || gate.config.branches.base }) : null; // #962: the stale rule and the chat way
   if (look?.refusal) problems.push(look.refusal);

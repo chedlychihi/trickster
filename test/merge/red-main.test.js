@@ -4,6 +4,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { ROOT } = require("../helpers/project");
 const H = require("../helpers/red-main");
 const { both } = require("../helpers/ci-clock");
 
@@ -170,4 +172,73 @@ test("rerun 4: a rerun red again keeps redSince and the mark: the repair built m
   runs(p, { attempt: 2, red: RED, ended: 1 });
   held(p);
   merged(p, 2);
+});
+
+for (const [flag, value] of [["--branch", "feature/x"], ["--pr", "1"]]) test(`repair add refuses existing work via ${flag}`, { timeout: 120000 }, (t) => {
+  const p = redWorld(t);
+  runs(p, { red: RED });
+  const done = p.cli("add", "Main is green again", "--kind", "fix", "--repair", flag, value);
+  assert.notEqual(done.status, 0, p.say(done));
+  assert.match(p.say(done), new RegExp(`${flag}.*new.*(?:branch|work)|new.*${flag}`, "i"));
+  assert.match(p.say(done), /without --branch.*--pr|leave.*--branch.*--pr/i);
+  assert.equal(item(p, 2), undefined);
+});
+
+test("repair age: an old own commit with new built and PR facts stays held", { timeout: 120000 }, (t) => {
+  const p = repairing(t);
+  approve(p, 2, repairPr(p, { committed: new Date(Date.now() - 3600000).toISOString() }));
+  held(p, 2);
+});
+
+test("old work under the mark is refused without tests once main is green again", T, (t) => {
+  const p = repairing(t);
+  approve(p, 2, repairPr(p, { committed: new Date(Date.now() - 3600000).toISOString() }));
+  runs(p, { id: 11 }, { red: RED });
+  const done = p.merge(2);
+  assert.equal(done.status, 1, p.say(done));
+  assert.match(p.say(done), /tests-written/);
+  assert.equal(merges(p).length, 0);
+});
+
+test("a mark without its red time is held, and the line says to add the repair again", T, (t) => {
+  const p = repairing(t);
+  approve(p, 2, repairPr(p));
+  listOf(p).change((list) => { delete list.items.find((one) => one.id === 2).repair.redSince; return { list }; });
+  assert.match(held(p, 2), /#2 [^\n]*add[^\n]*--kind fix --repair/);
+});
+
+test("Stop asks for the watch while a red-held merge has a green run", T, (t) => {
+  const p = redWorld(t);
+  p.fact(1, "agent-started", { role: "builder", session: "s1", branch: "feature/x" });
+  runs(p, { red: RED }); autoReady(p); held(p, 1, "--auto");
+  const hook = spawnSync(process.execPath, [path.join(ROOT, "scripts/hooks/watch-ask.js")], { cwd: p.main, env: { ...p.env, CLAUDE_PROJECT_DIR: p.main }, input: JSON.stringify({ session_id: "s1" }), encoding: "utf8", windowsHide: true });
+  assert.match(hook.stdout, /waits for a green main[\s\S]*trickster agents --watch --session s1/);
+});
+
+test("watch keeps this session's red hold alive without agents and green starts it once", { timeout: 120000 }, async (t) => {
+  const p = redWorld(t);
+  p.fact(1, "agent-started", { role: "builder", session: "s1", branch: "feature/x" });
+  runs(p, { red: RED }); autoReady(p); held(p, 1, "--auto");
+  const results = require("../../scripts/story/watch-results"), store = listOf(p);
+  results.fresh(store.dir, "told", "s1", results.openOf(store, "s1").map((one) => one.key));
+  const before = p.calls().filter((args) => args[0] === "run" && args[1] === "list").length;
+  const watching = p.watching();
+  await require("../helpers/next-step").until(() => watching.child.exitCode !== null || p.calls().filter((args) => args[0] === "run" && args[1] === "list").length >= before + 2);
+  assert.equal(watching.child.exitCode, null, "a red-held merge is still waiting");
+  const other = await p.watching("another-session").done;
+  assert.equal(other.code, 2, other.output);
+  runs(p, { id: 11 }, { red: RED });
+  await mergedOnce(p);
+  watching.child.kill(); await watching.done;
+  assert.equal(merges(p).length, 1);
+});
+
+test("watch leaves a red hold when automatic merging is off", { timeout: 120000 }, async (t) => {
+  const p = redWorld(t);
+  p.fact(1, "agent-started", { role: "builder", session: "s1", branch: "feature/x" });
+  runs(p, { red: RED }); autoReady(p); held(p, 1, "--auto"); p.owner("autoMerge", "off");
+  const results = require("../../scripts/story/watch-results"), store = listOf(p);
+  results.fresh(store.dir, "told", "s1", results.openOf(store, "s1").map((one) => one.key));
+  assert.equal((await p.watching().done).code, 2);
+  assert.equal(merges(p).length, 0);
 });

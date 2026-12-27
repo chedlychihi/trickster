@@ -81,7 +81,7 @@ function keysOf(store, item, head, pr) {
   const refused = refusalOf(store, item.id, head, pr);
   const yours = item.needs ? oneLine(item.needs.split("\n")[0]).slice(0, 120) : item.stage === "look" ? "your Look OK" : "";
   const Red = require("../ship/main-red"), main = Red.redOf(store.dir);
-  const held = main && !Red.counts(store, item, main) ? Red.holdLine(main, require("../lib/switches").get(store.root, "autoMerge").value === "on") : "";
+  const held = main && Red.repairOf(store, item) !== "new" ? Red.holdLine(main, require("../lib/switches").get(store.root, "autoMerge").value === "on") : "";
   return { ...(refused && { refusal: refused.kind, refusalText: refused.text }), ...(yours && { waitingOnUser: yours }), ...(held && { mainRed: held }) };
 }
 
