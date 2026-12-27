@@ -5,6 +5,9 @@ How a change is checked from a branch to a release. The lanes are the project's 
 
 Without a lane or own `prGate.localCheck`, `check`, `ship` and `merge` are red ([spec](specs/never-stuck.md)).
 
+Tests that name a changed file also run, under their own lane's approved command: `check --plan` lists them after
+`_reads:`, `check --lane _reads` runs only them ([rules and commands](specs/tests-that-read-it.md)).
+
 ## Choosing a check profile
 
 `trickster profile` prints the effective choice, its source and its knobs. Set a clone-wide choice with
