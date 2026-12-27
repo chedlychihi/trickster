@@ -121,6 +121,66 @@ test("B: the waiting Done section keeps room for its group head, its foot and th
   release();
 });
 
+/** Opens each list of `lines` while every Done read fails: no grey row stays beside "Try again" */
+async function failedLists(t, page, lines) {
+  page.fail.add("/api/done");
+  for (const line of lines) {
+    need(page, `${S} ${line} [data-done-open]`).click();
+    await page.until(() => page.$(`${S} [data-retry]`), 6000, "the Try again line");
+    await settle(page);
+    assert.equal(page.$$(`${S} ${line} .sk`).length, 0, `no grey row under ${line}`);
+  }
+}
+
+test("B: Small fixes and Closed whose read fails keep no grey rows", { timeout: 120000 }, async (t) => {
+  drawn(t);
+  const w = world(t);
+  merged(w, "Fix one", 5, ["fixed", "a typo"]);
+  merged(w, "Fix two", 6, ["fixed", "a link"]);
+  h.end(w, w.add("Dropped"), { kind: "dropped", reason: "not needed" }, 7);
+  const page = await openPage(t, await w.server(), "/new", { storage: h.seen(Date.now() - HOUR) });
+  await page.until(() => page.$(S), 6000, "the Done section");
+  await h.openDone(page, '[data-done-group="closed"] [data-done-open]');
+  await failedLists(t, page, ['[data-done-group="fixed"]', '[data-done-group="closed"]']);
+});
+
+test("B: a day's Closed whose read fails keeps no grey rows", { timeout: 120000 }, async (t) => {
+  drawn(t);
+  const w = world(t);
+  merged(w, "New one", 5);
+  merged(w, "Old one", (2 * DAY) / MIN);
+  h.end(w, w.add("Dropped"), { kind: "dropped", reason: "not needed" }, (2 * DAY) / MIN + 1);
+  const page = await openPage(t, await w.server(), "/new", { storage: h.seen(Date.now() - HOUR) });
+  await page.until(() => page.$(S), 6000, "the Done section");
+  await h.openDone(page, "[data-day] [data-done-open]");
+  need(page, `${S} [data-day] [data-done-open]`).click();
+  await page.until(() => page.$(`${S} [data-day] [data-done-card]`) && page.$(`${S} [data-day] .done-closed`), 6000, "the day's stories");
+  await failedLists(t, page, ["[data-day] .done-closed"]);
+});
+
+/** The Plan opened with its read held → the grey rows of each column */
+async function waitingPlan(t, line) {
+  const w = world(t), hold = {};
+  const ids = [w.add("one"), w.add("two"), w.add("three")];
+  if (line) w.line(ids);
+  for (const id of ids.slice(1)) w.finish(id);
+  const page = await openPage(t, await w.server(), "/new", { hold });
+  await page.until(() => page.$('[data-section="plan"]'), 6000, "the Board");
+  const release = held(hold, "/api/plan");
+  await section(page, "plan", "[data-plan-skeleton]");
+  const columns = need(page, "[data-plan-skeleton]").children.map((column) => column.querySelectorAll(".sk").length).filter(Boolean);
+  release();
+  return columns;
+}
+
+test("B: the waiting Plan has a grey row for each group head and each row its two lists will show", { timeout: 120000 }, async (t) => {
+  assert.deepEqual(await waitingPlan(t, true), [3, 1]); // two done and no detour
+});
+
+test("B: the waiting Plan with no line has no grey row, because no list comes with the read", { timeout: 120000 }, async (t) => {
+  assert.deepEqual(await waitingPlan(t, false), []);
+});
+
 /** A grey block a screen writes itself */
 const OWN_WAIT = /class=["{`][^"`}]*\b(sk|plan-skeleton|doc-skeleton|done-wait|checks-loading)\b/;
 
