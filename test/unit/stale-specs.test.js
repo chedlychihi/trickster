@@ -77,8 +77,10 @@ test("rules: a story with a tests-written fact is not asked", { timeout: 120000 
   assert.doesNotMatch(p.cli(["plan", "--path"]).stdout, /Stale:/);
 });
 
-test("rules: changed Spec values ask for the critic again, not only the owner", { timeout: 120000 }, (t) => {
+test("rules: changed Spec values of a risky story ask for the critic again, not only the owner", { timeout: 120000 }, (t) => {
   const p = scene(t);
+  const changed = require("../../scripts/story/store").openStore(p.main).change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => ({ ...one, route: { path: "risky", by: "owner", why: "test" } })) } }));
+  assert.equal(changed.error, undefined);
   p.again({ values: `${VALUES}\n3. A third value.`, hash: hash8(VALUES) });
   const done = ready(p);
   assert.match(done.text, /Spec values/);

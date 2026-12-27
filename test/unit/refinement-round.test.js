@@ -20,8 +20,8 @@ test("feature-build step 3: the critic always runs first on the committed draft,
   all(specStep(), [/trickster:spec-reviewer/, /critic[^.]*always runs/i, /never part of the offer/i, /ux-reviewer/, /screen/i, /`Pass: builder`/, /`refinement`/, /one multi-select/, /tiny route[^.]*skips/i]);
 });
 
-test("feature-build step 3: work is big when the route is risky or the Build items line is over 3, and big work gets the offer first", { timeout: 10000 }, () => {
-  all(specStep(), [/big when the route is risky/i, /Build items[^.]*over 3/i, /offer comes first/i, /Recommended/]);
+test("feature-build step 3: work is big when the route is risky, and big work gets the offer first", { timeout: 10000 }, () => {
+  all(specStep(), [/big when the route is risky/i, /offer comes first/i, /Recommended/]);
 });
 
 test("spec-reviewer with `Pass: builder` reports what it would guess, build differently or split, in its own hand-off", { timeout: 10000 }, () => {
