@@ -18,11 +18,45 @@ function keep(head, top, until, mine, left = FRAMES) {
 }
 
 const stop = () => { turn += 1; };
+let clicked = 0; // until when the person's own click still moves things
 globalThis.document?.addEventListener("click", (event) => {
   const head = event.target.closest?.(".row-line summary,.row-line [aria-expanded],[data-agent] [aria-expanded],[data-list-foot] button");
   if (!head?.getBoundingClientRect) return;
   stop();
   const top = head.getBoundingClientRect().top, mine = turn, until = Date.now() + LONG;
+  clicked = until;
   requestAnimationFrame(() => keep(head, top, until, mine));
 }, true);
 for (const type of ["wheel", "touchstart", "keydown"]) globalThis.document?.addEventListener(type, stop, { capture: true, passive: true });
+
+// A live update holds the row under the pointer, else the focused one (docs/specs/one-list-behaviour-parts.md, C): the page scrolls by what
+// was added or taken above it, a list only when the row would leave its view. The store says so before anything is drawn.
+const ROWS = "[data-need],[data-agent],[data-check],.pn li,.rep,.prow,.now-row,.kid,.done-r,.went-b";
+let pointer = null;
+
+function hold(row, top, page, until, mine, left = FRAMES) {
+  if (mine !== turn || row.isConnected === false) { page.style.overflowAnchor = ""; return; }
+  for (let box = row.parentElement; box && box !== page; box = box.parentElement) {
+    const by = row.getBoundingClientRect().top - top;
+    if (!by || box.scrollHeight <= box.clientHeight || !(box.hasAttribute?.("data-wheel") || /auto|scroll/.test(getComputedStyle(box).overflowY))) continue;
+    const at = row.getBoundingClientRect(), view = box.getBoundingClientRect();
+    box.scrollTop = (box.scrollTop || 0) + (by > 0 ? Math.max(0, Math.min(by, at.bottom - view.bottom)) : Math.min(0, Math.max(by, at.top - view.top)));
+  }
+  const rest = row.getBoundingClientRect().top - top;
+  if (rest) page.scrollTop = (page.scrollTop || 0) + rest;
+  if (left > 1 && Date.now() < until) requestAnimationFrame(() => hold(row, top, page, until, mine, left - 1));
+  else page.style.overflowAnchor = "";
+}
+
+for (const type of ["pointerover", "pointermove"]) globalThis.document?.addEventListener(type, (event) => { pointer = [event.clientX, event.clientY]; }, { capture: true, passive: true });
+globalThis.document?.addEventListener("pointerout", (event) => { if (!event.relatedTarget) pointer = null; }, true);
+globalThis.document?.addEventListener("trickster-update", () => {
+  if (Date.now() < clicked || document.querySelector("[data-dragging]")) return;
+  const row = (pointer && document.elementFromPoint?.(...pointer)?.closest?.(ROWS)) || document.activeElement?.closest?.(ROWS);
+  const page = row?.closest("[data-main]");
+  if (!page) return;
+  stop();
+  const top = row.getBoundingClientRect().top, mine = turn, until = Date.now() + LONG;
+  page.style.overflowAnchor = "none";
+  requestAnimationFrame(() => hold(row, top, page, until, mine));
+});
