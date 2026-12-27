@@ -33,6 +33,17 @@ function linkedStory(root, config, { id, branch, number, title, spec = false } =
   return { store, story };
 }
 
+/** #1467: a fix/ branch that no story names gets one, whatever its size or files; null: any other branch */
+function fixStory(root, config, branch, title) {
+  if (!branch.startsWith("fix/")) return null;
+  const { store, story } = linkedStory(root, config, { branch, spec: true });
+  if (story) return null; // its spec names it: ship links that one
+  const made = store.change((list) => require("../story/stories").addStory(list, { text: title, kind: "fix", branch }, { by: "ship", now: store.now(), kinds: store.kinds, config: store.config }));
+  if (made.error) throw new Error(made.error);
+  console.log(`Job card on story #${refOf(made.item.id, store.clone())}, branch ${branch}`);
+  return made.item;
+}
+
 /** #1142: the one local story named by the heading of the spec files `branch` adds (a punch list too), else null: none named, two or more, or none of this clone's */
 function headingStory(root, config, branch, stories) {
   const { git } = require("./context"), base = config.branches?.base || "main";
@@ -57,4 +68,4 @@ function shipRank(store, story) {
   return at < 0 ? null : at + 1;
 }
 
-module.exports = { linkedStory, shipRank };
+module.exports = { linkedStory, fixStory, shipRank };
