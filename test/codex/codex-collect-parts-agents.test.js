@@ -3,7 +3,9 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { put } = require("../helpers/lanes");
+const { spawnSync } = require("node:child_process");
+const { put, read } = require("../helpers/lanes");
+const { ROOT } = require("../helpers/project");
 const { BRANCH, doneJob } = require("../helpers/codex-moved");
 
 const T = { timeout: 180000 };
@@ -101,3 +103,19 @@ test("an agent that appears while the lanes run keeps the branch where it was", 
   assert.equal(p.tip(), tip);
   assert.notEqual(p.job().state, "collected");
 });
+
+/** the real SubagentStart hook of a message that wakes agent a1 */
+function wake(p) {
+  const input = { session_id: "s1", agent_id: "a1", agent_type: "trickster:builder", hook_event_name: "SubagentStart", cwd: p.main };
+  const run = spawnSync(process.execPath, [path.join(ROOT, "scripts/hooks/agents-status.js")], { cwd: p.main, env: { ...p.env, CLAUDE_PROJECT_DIR: p.main }, input: JSON.stringify(input), encoding: "utf8", windowsHide: true, timeout: 60000 });
+  assert.equal(run.status, 0, run.stderr);
+}
+for (const [name, change] of [["stopped", { stoppedAt: ago(120) }], ["quiet, never marked stopped", {}]]) {
+  test(`an agent ${name} that was woken a minute ago with no tool call yet blocks the collect`, T, (t) => {
+    const p = job(t);
+    agents(p, agent({ doing: "Edit: value.js", ...change }));
+    wake(p);
+    assert.equal(read(listFile(p))[0].doing, undefined, "its old tool does not show as just used");
+    blocked(p, 0);
+  });
+}
