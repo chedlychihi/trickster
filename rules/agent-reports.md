@@ -55,7 +55,9 @@ A report's first line starts with one word, optionally `: <one clause>`.
 - The report's first line equals the command's word. `BLOCKED` is text only, no verdict.
 - A `CHANGES` report lists each blocking finding on its own line, starting `<file>:<line>`, then the problem and the fix:
   the stop hook reads the findings from those lines, not from the hand-off. Lows are not listed.
-- Each finding names its class (a short noun phrase); pass `--classes "<a>;<b>"`, reusing the spellings the start hook
-  listed. A class seen in an earlier round needs `--design-fix <file or function>` at round 2 (a `Design fix:` line in
+- Each finding names its class: why the mistake was made, in a few general words that would fit another story
+  ("text not searched for the old name", not "stale doc"; "new condition built without its test", not "untested branch"). Pass
+  `--classes "<a>;<b>"`, reusing a listed cause when one fits, in its spelling. A lesson line broken again: record its
+  cause. A class seen in an earlier round needs `--design-fix <file or function>` at round 2 (a `Design fix:` line in
   the report counts for nothing; the command refuses without it).
 - A low goes after `--sha` as `--low "<file>: <text>"`, a risk as `--risk`; which finds are lows: rule `review-buckets`.
