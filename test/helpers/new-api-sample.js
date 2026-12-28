@@ -69,8 +69,8 @@ function apiSample(t, { config = {}, withRuns = true } = {}) {
   fs.mkdirSync(path.join(store.dir, "checks"), { recursive: true });
   const record = (id, body) => fs.writeFileSync(path.join(store.dir, "checks", `${id}.json`), JSON.stringify(body));
   fs.writeFileSync(path.join(store.dir, "agents-active.json"), JSON.stringify([
-    { role: "builder", job: "#6 Search box", since: stamp(10 * 60000), doing: "Edit scripts/search.js" },
-    { role: "reviewer", job: "#7 Filters", since: stamp(4 * 60000), doing: "Read board.js" }]));
+    { role: "builder", job: "#6 Search box", agentId: "a6", since: stamp(10 * 60000), doing: "Edit scripts/search.js" },
+    { role: "reviewer", job: "#7 Filters", agentId: "a7", since: stamp(4 * 60000), doing: "Read board.js" }]));
   fs.mkdirSync(path.join(store.dir, "codex"), { recursive: true });
   fs.writeFileSync(path.join(store.dir, "codex", "1.json"), JSON.stringify({ id: 1, branch: "chore/a-12-codex", worktree: "wt", state: "running" }));
   if (withRuns) {

@@ -59,7 +59,7 @@ test("panel window: each step is a label and one sentence: done, now, next, late
     needs: "Answer step 6: a week or a year?\nAnswer step 8: which colour?",
   });
   H.lib("story", "cards.js").saveCard(w.store.dir, id, "# Job card: part B\n## Problem\nx", { for: "builder" });
-  w.agents([{ role: "builder", job: `#${id} Where`, since: ago(5) }]);
+  w.agents([{ role: "builder", job: `#${id} Where`, agentId: "a1", since: ago(5) }]);
   const dashboard = await w.server();
   const page = await windowOf(t, dashboard, id);
   await shown(page, '[data-checklist] [data-step="1"]', "the steps");
