@@ -1,4 +1,4 @@
-// Rules of docs/specs/cost-on-screen.md (#1312): each role's step, "runs and answers", and `built` after a failed count.
+// Rules of docs/features/screens.md (#1312): each role's step, "runs and answers", and `built` after a failed count.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

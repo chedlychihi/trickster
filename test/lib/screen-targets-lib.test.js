@@ -1,4 +1,4 @@
-// Screen targets in one sitting, part 1a (docs/specs/screen-targets.md, Parts; screen-targets-values.md, Test plan "Lib
+// Screen targets in one sitting, part 1a (docs/features/screen-work.md, Parts; docs/features/screen-work.md, Test plan "Lib
 // rules"): the config key `ui.tokens`, no format bump (it joins the next format step, #438). Later parts add their cases here
 // (the mockup kit, Targets by label).
 const test = require("node:test");

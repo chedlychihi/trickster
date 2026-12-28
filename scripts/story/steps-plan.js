@@ -29,17 +29,16 @@ function specOf(store, list, item, facts, sources) {
   const found = [...(sources.get(item.id)?.sources || [])].filter((one) => !one.key.startsWith("card:") && one.ids.includes(item.id));
   const texts = found.map((one) => ({ key: one.key, ref: one.ref, text: String(spawnSync("git", ["show", `${one.ref}:${one.key}`], { cwd: store.root, encoding: "utf8", windowsHide: true, timeout: 10000 }).stdout || "").replace(/\r\n?/g, "\n") }));
   const own = texts.filter((one) => one.text && !/^(?:Belongs to|Replaced by) \S/m.test(one.text));
-  if (!own.length) return texts.length ? { side: true } : agreedFact ? { critiqued: true, agreed: true, findings: 0, answered: 0, buildItems: 0 } : undefined;
+  if (!own.length) return texts.length ? { side: true } : agreedFact ? { critiqued: true, agreed: true, findings: 0, answered: 0 } : undefined;
   const read = own.map((one) => {
     const critique = Ready.critiqueOf(one.text);
     const fact = facts.findLast((each) => each.kind === "critiqued" && each.data?.spec === one.key && each.data.pass !== "builder");
-    const items = (require("./ready-check").partsOf(Ready.sectionOf(one.text, "Parts")) || []).reduce((sum, row) => sum + row.items, 0);
-    return { ...one, critiqued: Boolean(fact || critique?.at), findings: Number(fact ? fact.data.findings : critique?.count) || 0, answered: critique?.lines ?? 0, items, agreed: critique?.owner?.hash === Ready.valuesHash(one.text) };
+    return { ...one, critiqued: Boolean(fact || critique?.at), findings: Number(fact ? fact.data.findings : critique?.count) || 0, answered: critique?.lines ?? 0, agreed: critique?.owner?.hash === Ready.valuesHash(one.text) };
   });
   const open = read.find((one) => !one.agreed) || read[0]; // one spec at a time: the first the owner has not agreed
   return {
-    file: open.key, ref: open.ref, critiqued: open.critiqued, findings: open.findings, answered: open.answered, buildItems: open.items, agreed: open.agreed,
-    readAsBuilder: !Ready.readRefusal(store, item), aboveLine: isAbove(list, item),
+    file: open.key, ref: open.ref, critiqued: open.critiqued, findings: open.findings, answered: open.answered, agreed: open.agreed,
+    readAsBuilder: !Ready.readRefusal(store, item), unroutedRisky: !item.route && Ready.riskySpec(store, undefined, open.text), aboveLine: isAbove(list, item),
   };
 }
 

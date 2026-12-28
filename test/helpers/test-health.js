@@ -1,4 +1,4 @@
-// Shared by test/lib/test-health*.test.js (#704, docs/specs/test-health.md): lane projects, the history records found in
+// Shared by test/lib/test-health*.test.js (#704): lane projects, the history records found in
 // the trust folder (whatever the file is called), the punch list story, the check's finding lines.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

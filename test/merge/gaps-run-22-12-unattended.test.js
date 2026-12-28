@@ -1,4 +1,4 @@
-// #1172 value 16 (docs/specs/workflow-gaps-run-22-12.md): the approval of a round cap the orchestrator answered holds at the
+// #1172 value 16 (workflow-gaps-run-22-12 spec, folded): the approval of a round cap the orchestrator answered holds at the
 // question's sha, or with only the base merged in; while unattended only `merge --auto` takes it. Real merge, fake gh.
 const test = require("node:test");
 const assert = require("node:assert/strict");

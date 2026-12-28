@@ -1,4 +1,4 @@
-// One Away mode (#448; docs/specs/one-away-mode.md, values 1-8): `away` with no awayUntil holds up to a 24 h ceiling
+// One Away mode (#448; spec one-away-mode, values 1-8): `away` with no awayUntil holds up to a 24 h ceiling
 // from awayStarted, a ceiling end holds merge, approve and dashboard --restart until the owner's next prompt, a
 // non-string prompt keeps Away, the refusal texts name the way out, and session start says Away is on. Every hook and
 // CLI runs as a child that ends before the test does; GitHub is the fake gh (test/helpers/fake-gh.js).

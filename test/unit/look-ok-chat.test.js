@@ -1,4 +1,4 @@
-// Journey Look OK in chat (#962, docs/specs/look-ok-in-chat.md, Test plan): the real hook reads the owner's typed reply
+// Journey Look OK in chat (#962, docs/features/screen-work.md, Test plan): the real hook reads the owner's typed reply
 // from a UserPromptSubmit payload and records the `look-ok` fact; `story look-shown` is the one writer of "the pictures
 // were shown"; merge reads the same fact. Real payloads against a throwaway project (spaces and non-ASCII letters in its
 // path), nothing run by an agent. Choices the spec leaves open: the command reads the labels from the story's stored

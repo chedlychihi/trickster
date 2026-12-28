@@ -1,4 +1,4 @@
-// Story management PR 3 must-fixes (docs/specs/story-management.md, "PR split" 3): each a regression test on the
+// Story management PR 3 must-fixes (spec story-management, "PR split" 3): each a regression test on the
 // function it fixes. (a) migrateList keeps a step's own `details` when the step moves out (to the log, #217); (c) processWarnings
 // matches only the watcher's own override entry, never any text that quotes the word.
 const test = require("node:test");

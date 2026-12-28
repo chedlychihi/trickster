@@ -1,4 +1,4 @@
-// #1288 (docs/specs/red-main.md, Test plan "Rules"), the pure rules of scripts/ship/main-red.js. Names chosen here (the
+// #1288 (spec red-main, Test plan "Rules"), the pure rules of scripts/ship/main-red.js. Names chosen here (the
 // spec leaves them; the builder follows them):
 //   verdictOf(saved, runs, required) → saved | { id, attempt, sha, state: "red"|"green", failed: [job], redSince };
 //     `runs`: main's push runs as gh answers them, jobs included, newest first; `saved`: an earlier answer or undefined

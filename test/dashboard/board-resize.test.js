@@ -1,4 +1,4 @@
-// Journey board-resize (docs/specs/board-lists.md "Resizing", board-look.md "Resizing", #965). Parts 1 and 6 (the name says which).
+// Journey board-resize (docs/features/board.md, #965). Parts 1 and 6 (the name says which).
 // A section's height is a number of rows (aria-valuenow), read on the Agents and reports section: 7 by default, 2 at least, all rows up to 20.
 const { world, open, need, section, press, ago, line, notes } = require("../helpers/board-live-sample");
 const test = require("node:test");

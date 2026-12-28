@@ -1,4 +1,4 @@
-// #892 (docs/specs/ux-round.md, Spec values 10 and 11, Test plan "Journey story-screens"): a screen story holds its pictures in order
+// #892 (docs/features/screen-work.md, Test plan "Journey story-screens"): a screen story holds its pictures in order
 // (Before, each agreed drawing, After), each stored with its time; the dashboard names them from one function; a builder's `built`
 // is refused without the After pictures a screen change needs. The hand-back is the PreToolUse event of SubagentHandback through the
 // real agents-status hook, in story #1 on feature/x (test/helpers/review-gate.js), as test/unit/builder-end-check-hook.test.js does.

@@ -1,4 +1,4 @@
-// Journey window-lists (docs/specs/story-window-checks-tests.md, "window-lists"; values 6 and 7, #1186). Part C. Hooks:
+// Journey window-lists (docs/features/screens.md; values 6 and 7, #1186). Part C. Hooks:
 // test/helpers/story-window-checks.js. The `line` an agent run keeps is in test/lib/switch-part-d-log.test.js too.
 const H = require("../helpers/story-window-checks");
 const { openPage } = require("../helpers/new-page");
@@ -85,7 +85,7 @@ test("part C: a job card for part B marks that line 'now', without the agent", {
   w.move(id, "building", { branch: "feature/parts" });
   w.patch(id, { steps: [task(1, "Part A: the head"), task(2, "Part B: the text"), ticked(3, "Nobody says")] });
   H.lib("story", "cards.js").saveCard(w.store.dir, id, "# Job card: part B\n## Problem\nx", { for: "builder" });
-  w.agents([{ role: "builder", job: `#${id} Two parts`, since: ago(5) }]);
+  w.agents([{ role: "builder", job: `#${id} Two parts`, agentId: "a1", since: ago(5) }]);
   const page = await windowOf(t, await w.server(), id);
   await shown(page, "[data-checklist] [data-step]", "the checklist");
   const line = (n) => words(part(page, `[data-checklist] [data-step="${n}"]`));

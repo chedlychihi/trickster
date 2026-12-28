@@ -1,4 +1,4 @@
-// #438 Fix 1, the state migration (docs/specs/workflow-simplify.md "Migration", config format 8 `state(dir)`): a story with
+// #438 Fix 1, the state migration (spec workflow-simplify "Migration", config format 8 `state(dir)`): a story with
 // `parts`, `link.part` or `mergedPrs` becomes a main with a Done child per merged PR, the live child (it keeps its id,
 // steps, log and link) and a To-do child per part to come; with no live link the story is the main; a story already
 // under a main nests no main; a second run changes no byte; a backup is kept. Effects on stories.json only.

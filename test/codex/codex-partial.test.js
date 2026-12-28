@@ -1,4 +1,4 @@
-// #438 Fix 9d, Codex part (docs/specs/workflow-simplify-part3.md, "Fix 9d: tool gaps", Test plan 9d): `codex collect <story> --partial`
+// #438 Fix 9d, Codex part (spec workflow-simplify-part3, "Fix 9d: tool gaps", Test plan 9d): `codex collect <story> --partial`
 // applies a done or red job as one `wip: #<id> Codex run <n>` commit without the final tests (so it takes no heavy slot);
 // `codex discard <story>` closes a job applying nothing, its clone and report set aside; a live runner refuses both; the
 // tests-first check walks the whole branch. Only the fake Codex runs (test/helpers/codex.js). Choices of these tests (not

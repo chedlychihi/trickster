@@ -1,4 +1,4 @@
-// #1276: on GitHub the runs' temp folders lie in the job's own temp folder (docs/specs/own-cleanup.md value 7).
+// #1276: on GitHub the runs' temp folders lie in the job's own temp folder (spec own-cleanup value 7).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const os = require("node:os");

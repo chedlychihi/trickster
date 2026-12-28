@@ -1,4 +1,4 @@
-// The fields of Spec value 1 and the speed of value 6 of docs/specs/new-dashboard-data.md (#947 job A), each from sample files
+// The fields of Spec value 1 and the speed of value 6 of docs/features/screens.md (#947 job A), each from sample files
 // through the one function that gives them: GET /api/state (and /api/state/story/<id> for `life`).
 // Names the spec leaves open, pinned here: row.short, row.about; checks[i].lanes[j].{usual, tail, reason, startedAt, failCount, batch, line};
 // agents[i].usual; plan { tracks: [], done, all }; life { written, agreed,

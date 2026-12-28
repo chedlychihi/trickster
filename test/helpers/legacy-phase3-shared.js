@@ -68,7 +68,7 @@ const backlogPrs = (count) => Array.from({ length: count }, (_, i) => {
 const ghCalls = (env) => fs.readFileSync(`${env.FAKE_GH_FILE}.calls`, "utf8").trim().split("\n").map((line) => JSON.parse(line)).filter((args) => args[args.indexOf("--state") + 1] === "closed"); // the closed-PR walk only: the tick's view read (--state all, #438) is no page of it
 const watcherPrs = (store) => lib("facts").readFacts(store.factsFile).facts.filter((fact) => fact.by === "watcher").map((fact) => fact.data.pr).sort((a, b) => a - b);
 
-// ---------- the tiny route (#300, docs/specs/work-router.md, replacing the light path of #76; Touches facts.js:53)
+// ---------- the tiny route (#300, docs/features/reviews-and-building.md, replacing the light path of #76; Touches facts.js:53)
 
 
 module.exports = { test, assert, fs, path, spawn, spawnSync, ROOT, project, lib, CLI, story, NOW, at, listOf, byId, ok, DAY, FAKE_GH, fakeGh, mergedPr, backlogPrs, ghCalls, watcherPrs };

@@ -35,7 +35,7 @@ function planLine(ctx, opts = {}) {
   let clean;
   try { clean = cheapGates(ctx, changed, { base }); } finally { console.log = log; }
   if (!clean) throw new Error("the cheap gates are red (secret scan, tests-first or rule churn): see above");
-  const plan = checkPlan(config, all ? [] : changed, { all, noPost: true, baseConfig: configAtBase(root, base), configLanes: configChanges(root, base, config),
+  const plan = checkPlan(config, all ? [] : changed, { all, noPost: true, versionOnly: (file) => require("./readers").versionOnly(root, base, file), baseConfig: configAtBase(root, base), configLanes: configChanges(root, base, config),
     reach: require("./helper-reach").helperReach(root, allLanes(config)), readers: !all && changed.length && require("./readers").readersOf(root, allLanes(config), { base }) });
   for (const line of reachLines(plan)) console.error(line);
   if (!plan.lanes.length) throw new Error("no lane selected: the plan is empty");

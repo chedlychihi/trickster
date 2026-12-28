@@ -1,4 +1,4 @@
-// #973 part A (docs/specs/faster-changes.md, value 1): what proves a built fact under `new` and `none`. The hook is run as
+// #973 part A: what proves a built fact under `new` and `none`. The hook is run as
 // Claude Code runs it (stdin), in story #1 on feature/x (test/helpers/review-gate.js).
 const test = require("node:test");
 const assert = require("node:assert/strict");

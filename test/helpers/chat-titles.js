@@ -1,4 +1,4 @@
-// Shared by the titles line tests (#988, docs/specs/chat-titles.md): a throwaway project with a story list and the real
+// Shared by the titles line tests (#988, spec chat-titles): a throwaway project with a story list and the real
 // hook run as Claude Code runs it (one event on stdin). While the hook is missing every call fails here with its own words.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

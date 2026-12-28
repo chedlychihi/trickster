@@ -1,4 +1,4 @@
-// Journey done-visit (docs/specs/done-section-data.md, "Test cases", #1194): what stays in a visit, what starts one, no earlier visit,
+// Journey done-visit (docs/features/board.md, #1194): what stays in a visit, what starts one, no earlier visit,
 // late merges. The name says the part. Hooks: test/helpers/done-sample.js.
 const h = require("../helpers/done-sample");
 const { openPage } = require("../helpers/new-page");

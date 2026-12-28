@@ -1,4 +1,4 @@
-// The tools of the parts 1 to 4 and Plan tests of the new board (docs/specs/board-sections.md, #965), beside board-sections-sample.js.
+// The tools of the parts 1 to 4 and Plan tests of the new board (docs/features/board.md, #965), beside board-sections-sample.js.
 // Required first: it records every git call of this process before any module takes execFileSync.
 //   HOOKS beside those in board-sections-sample.js:
 //   needs     [data-section="needs"] rows [data-need="<story id>"], each with a [data-line]; a red run without a story: [data-line=""]

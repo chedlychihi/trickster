@@ -38,17 +38,6 @@ Review (`trickster:card-reviewer`): `trickster story card review <card.md> <diff
 (`git diff --stat origin/<base>...<branch>`): unmet steps (no File path changed), files outside the card or in Don't touch,
 "Tests first" before the code.
 
-## Cloud build
-
-`trickster story card brief <id> --cloud` adds this part:
-The cloud is Linux and this project runs on Windows: keep the Windows rules.
-- Paths passed to `import()` or a loader are file URLs (`pathToFileURL`); never a bare drive path (`C:/…`) in an
-  environment value such as `NODE_OPTIONS`.
-- Folder links are junctions, never file symlinks (EPERM on Windows).
-- Paths with spaces stay quoted: argument arrays, never a shell string.
-- A Windows run before the merge stays a review step.
-- Your last commit is the Status update only (`docs/specs/**.md`, `README.md`, {{history}}): the watcher reads it as the build's end.
-
 ## Rules for this job (read before anything)
 
 The project: {{brief}} Other agents work in parallel: stay inside your own worktree and your files. Area rules: `.claude/rules/*.md` whose `paths:` match the job's files; read them.

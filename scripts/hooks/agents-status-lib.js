@@ -7,16 +7,19 @@ const { readJson, writeJson, withLock } = require("../lib/artifacts");
 
 const HOOK = "agents-status";
 const STALE_MS = 12 * 3600000;
+const CLAIM_MS = 5 * 60000;
+// Imported entries have a pid but no agentId: they are running agents, never unclaimed starts.
+const expiredStart = (entry, now) => !entry.agentId && !entry.cloud && !entry.pid && now - Date.parse(entry.since || 0) >= CLAIM_MS;
 const clip = (text, max) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
-/** The agents' list changed under its lock; change(entries) → the new list, or null to leave it; entries over 12 h dropped */
+/** The agents' list changed under its lock; change(entries) → the new list, or null to leave it; expired starts and entries over 12 h dropped */
 function edit(ctx, change) {
   return withLock(ctx.agentsFile, () => {
     let broken = false;
     const read = readJson(ctx.agentsFile, [], { warn: () => { broken = true; } });
     const entries = Array.isArray(read) ? read : [];
     const next = change(entries, broken || !Array.isArray(read));
-    if (next) writeJson(ctx.agentsFile, next.filter((entry) => ctx.now - Date.parse(entry.since || 0) < STALE_MS));
+    if (next) writeJson(ctx.agentsFile, next.filter((entry) => ctx.now - Date.parse(entry.since || 0) < STALE_MS && !expiredStart(entry, ctx.now)));
     return entries;
   });
 }
@@ -119,4 +122,4 @@ function take(file, turn) {
   });
 }
 
-module.exports = { push, take, queueOf, HOOK, clip, edit, failed, fact, entryFor, entryOf, ownStory, jobId, storyOfAgent, storyId, handoffOf, problem, rounds, changesBefore, flush, isTiny };
+module.exports = { push, take, queueOf, HOOK, CLAIM_MS, expiredStart, clip, edit, failed, fact, entryFor, entryOf, ownStory, jobId, storyOfAgent, storyId, handoffOf, problem, rounds, changesBefore, flush, isTiny };

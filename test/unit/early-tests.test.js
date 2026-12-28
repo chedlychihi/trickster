@@ -1,4 +1,4 @@
-// #1282 Part A (docs/specs/first-check-green.md, values 1 and 2), journey early-tests: a test file marked `early:` in its first 5
+// #1282 Part A, journey early-tests: a test file marked `early:` in its first 5
 // lines runs on this PC before the push (the builder's end check and ship). A small project of its own: two test files and a
 // lane approved to run test files. The marked test appends to .trickster-count-early, so a run is counted, never timed.
 const test = require("node:test");

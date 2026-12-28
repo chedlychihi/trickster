@@ -1,4 +1,4 @@
-// docs/specs/tracks-tidy.md Part A (#1161, of #1127): a track lists its open stories in the plan's order; done stories fold
+// spec tracks-tidy Part A (#1161, of #1127): a track lists its open stories in the plan's order; done stories fold
 // into a count (`Merged: N`, --json `mergedCount`). A temp project (spaces, non-ASCII letters) through the CLI, the PR tool a fake.
 // Parts B (Plan panel) and C (Board To do) have their own journey cases.
 const test = require("node:test");

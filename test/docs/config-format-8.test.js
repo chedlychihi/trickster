@@ -1,4 +1,4 @@
-// #438 config format 8 (docs/specs/workflow-simplify.md "Build parts inside the one PR", workflow-simplify-part2.md Fix 5
+// #438 config format 8 (spec workflow-simplify "Build parts inside the one PR", spec workflow-simplify-part2 Fix 5
 // "Migration"): one MIGRATIONS step `to: 8`: `config(raw)` turns a lane whose `command` and `files` list the test paths of one
 // folder into a `testGlob` lane (any other lane is left and a notice names it); `state(dir)` runs the parts of Fixes 1, 2, 3
 // and 7 in that order, one backup per part (stories.json.before-<part>.bak). This repo's own config has migrated. Pure

@@ -43,7 +43,6 @@ function factTarget(item, fact) {
   switch (fact.kind) {
     case "codex-started": return { agent: "codex", branch: data.branch };
     case "codex-done": return { agent: null, step: "Codex done: collect and review the job's changes" };
-    case "cloud-done": return { agent: null, step: `Cloud build done: fetch ${data.branch}, review it and run it on Windows` };
     case "codex-red": return { agent: null, step: `Codex red: ${data.reason || "see report"}` };
     case "agent-started": case "agent-resumed": return { agent: data.role || null, branch: data.branch };
     case "agent-stopped": return { agent: !data.role || data.role === item.agent ? null : item.agent };

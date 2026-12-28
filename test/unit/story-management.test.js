@@ -1,4 +1,4 @@
-// Story management, PR 1 (docs/specs/story-management.md, Test plan): the journey of an idea through the Inbox's four
+// Story management, PR 1 (spec story-management, Test plan): the journey of an idea through the Inbox's four
 // exits, the resolutions and their refusals, snooze, and an agent's decline as a proposal. Effects on stories.json and
 // the facts log are checked, never wording (but the one refusal text the spec fixes). Part 2: story-management-mains.test.js.
 const test = require("node:test");

@@ -1,4 +1,4 @@
-// #392 (docs/specs/risky-approval.md, Tests): a risky story's `approved` fact and its auto-ship wait for the
+// #392 (spec risky-approval, Tests): a risky story's `approved` fact and its auto-ship wait for the
 // card-reviewer's and the security-reviewer's APPROVED on the same sha; the train and `merge <pr>` need the
 // security-reviewer's APPROVED at the PR head; auto-ship skips a worktree an agent still works in, or a dirty one.
 // Reviewers report through the real agents-status hook (test/helpers/review-hook.js); fake gh; a spawn that cannot

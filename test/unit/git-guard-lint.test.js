@@ -1,4 +1,4 @@
-// #438 Fix 5 (docs/specs/workflow-simplify-part2.md, "Text and doc lint run in pre-commit"): `lintFile(file, text)` in
+// #438 Fix 5 (spec workflow-simplify-part2, "Text and doc lint run in pre-commit"): `lintFile(file, text)` in
 // scripts/checks/cheap-gates.js is the one source of the text and doc lint (260 lines for `.js` and `.md`; the doc
 // template marker for docs/specs/*.md; the exempt list { "docs/specs/trickster.md": 800 }) and returns the list of
 // problems, empty when the file is fine. The pre-commit hook runs it on the staged files after the secret scan.

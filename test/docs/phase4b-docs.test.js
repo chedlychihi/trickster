@@ -10,12 +10,12 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, PIN, project, minimalConfig } = require("../helpers/project");
 
-const AGENTS = ["explore-cheap", "researcher", "spec-reviewer", "builder", "card-reviewer", "ci-fixer", "docs-checker", "pr-shipper", "retro", "test-writer", "tracker", "ux-reviewer", "prompt-reader", "security-reviewer", "qa-runner", "module-reviewer", "screens-checker", "spec-writer"];
+const AGENTS = ["explore-cheap", "researcher", "spec-reviewer", "builder", "card-reviewer", "ci-fixer", "docs-checker", "pr-shipper", "retro", "test-writer", "ux-reviewer", "prompt-reader", "security-reviewer", "qa-runner", "module-reviewer", "screens-checker", "spec-writer"];
 const SKILLS = ["checkup", "extend", "references", "session-end", "where", "ci-failure", "docs-check", "feature-build", "hotfix", "orchestrate", "pr-format", "project-cleanup", "retro", "reuse-first", "ship-a-branch", "sync", "worktree", "codex", "setup", "update", "ux-research", "assess", "regroup", "recap", "questions", "settings", "test-audit", "audit"];
 const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "playbook-homes", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "component-sheet", "screen-look", "screen-drafting", "screen-building", "taste", "design-probe", "review-buckets", "chat-messages", "colour-system", "motion-system"];
 // Skills a core file may name that trickster does not ship: personal tools, suggested only (spec round 2)
 const OPTIONAL_SKILLS = ["ui-ux-pro-max", "humanizer"];
-const COMMANDS = ["map", "--version", "references", "setup", "approve", "lanes", "switch", "set", "unset", "settings", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "worktree", "shot", "traps", "profile", "work", "extend", "verdict", "tests", "next", "cleanup", "agents", "ship", "first-push", "init", "changes", "audit", "runs", "palette", "show", "tools"];
+const COMMANDS = ["map", "--version", "references", "setup", "approve", "lanes", "switch", "set", "unset", "settings", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "worktree", "shot", "profile", "work", "extend", "verdict", "tests", "next", "cleanup", "agents", "ship", "first-push", "init", "changes", "audit", "runs", "palette", "show", "tools"];
 const STORY = ["list", "clone", "add", "set", "show", "log", "done", "undo", "delete", "move", "step", "step-done", "step-undo", "task", "tick", "untick", "note", "note-answered", "picture", "merge", "fact", "watch", "pr-name", "release-import", "check", "learn", "lessons", "status", "spec-ready", "drawings", "track", "look-shown", "refact", "sweep", "can-start", "points"];
 
 // The first project's words and its owner's folders, spelled in pieces (test/unit/phase1-hooks.test.js does the same)
@@ -103,7 +103,7 @@ test("agent traps: wait for CI in the foreground and report once, never stop to 
   assert.match(trap, /gh pr checks <n> --watch[^]*foreground[^]*report once/);
 });
 
-// story #324, then #1090 (docs/specs/title-first.md, Behaviour 3): how stories and pull requests are named to the user
+// story #324, then #1090 (spec title-first, Behaviour 3): how stories and pull requests are named to the user
 test("the workflow block and the chat messages rule give the form table, title first", () => {
   for (const name of ["workflow-block", "chat-messages"]) {
     const text = read("rules", `${name}.md`);
@@ -161,7 +161,7 @@ test("overrides with the real core: a project agent and rule win, doctor lists e
   assert.match(doctor, /override rule:no-shortcuts: docs\/rules\/no-shortcuts\.md replaces trickster .* rules\/no-shortcuts\.md/);
   assert.doesNotMatch(doctor, /override .* refused/);
   assert.equal(run(["rule", "rule:no-shortcuts"]).stdout.trim(), "Ours.");
-  assert.match(run(["rule", "agent:tracker"]).stdout, /name: tracker/);
+  assert.match(run(["rule", "agent:retro"]).stdout, /name: retro/);
 });
 
 test("review: the builder's statuses are the hand-off's; one PR-body path; the worktree of an existing branch; no unbuilt flag", (t) => {

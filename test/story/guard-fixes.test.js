@@ -1,4 +1,4 @@
-// #1184 (docs/specs/guard-fixes-an-agent-cannot-delete-or-re.md, values 1, 2, 5, 7; 8 and 12 are in test/codex/codex-guard-fixes.test.js): an agent cannot delete or rewrite
+// #1184 (docs/features/safety.md; 8 and 12 are in test/codex/codex-guard-fixes.test.js): an agent cannot delete or rewrite
 // trickster's own state, the git hooks stay on, a failed read refuses. The hooks run as Claude Code runs them, one input on stdin;
 // only git faults are faked. Every command is only judged, never run; every project is a throwaway folder.
 const test = require("node:test");

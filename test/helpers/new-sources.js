@@ -1,4 +1,4 @@
-// The files of the new dashboard for the rule tests (docs/specs/new-dashboard.md; adapted from the trial of #929): the sources of
+// The files of the new dashboard for the rule tests (docs/features/screens.md; adapted from the trial of #929): the sources of
 // dashboard-src/ and the two built files. Pure reads of the repository.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

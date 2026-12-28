@@ -1,4 +1,4 @@
-// #1086 (docs/specs/story-pictures.md, Spec value 3, Test plan "Journey story-pictures-ship"): `trickster ship` asks for the
+// #1086 (docs/features/screen-work.md, Test plan "Journey story-pictures-ship"): `trickster ship` asks for the
 // After picture of a screen change, in every work profile; only the branch's own screen commits age a picture.
 const test = require("node:test");
 const assert = require("node:assert/strict");

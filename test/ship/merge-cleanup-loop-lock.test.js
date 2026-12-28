@@ -1,4 +1,4 @@
-// #1351 part A (docs/specs/merge-cleanup-loop.md, value 4): journey sweep-retries 4 and 5 (stale lock, deleted files) and
+// #1351 part A (spec merge-cleanup-loop, value 4): journey sweep-retries 4 and 5 (stale lock, deleted files) and
 // the two rules, asked of judgeTree directly. Temp repositories with a bare remote and the fake gh only.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -52,7 +52,7 @@ test("sweep: a changed file under a stale lock keeps the folder, still locked", 
   assert.match(run.stdout, /a changed file in it/);
 });
 
-test("sweep: a stale lock on a story one commit behind without a record stays locked", LIMIT, (t) => {
+test("sweep: a clean folder under a stale lock, one commit behind without a record, goes", LIMIT, (t) => {
   const p = copied(t);
   const sha = p.teammate(1); // the PR's last commit: the local branch does not have it
   put(p.dir, "github.json", J(read(p.file).map((pr) => ({ ...pr, state: "MERGED", headRefOid: sha }))));
@@ -61,8 +61,7 @@ test("sweep: a stale lock on a story one commit behind without a record stays lo
   lock(p, p.tree);
   const run = p.sweep();
   say(p, run);
-  assert.ok(fs.existsSync(lockFile(p.tree)), p.say(run));
-  assert.match(run.stdout, /local branch moved since the merge/);
+  assert.equal(fs.existsSync(p.tree), false, p.say(run));
 });
 
 test("sweep: a loose folder under a stale lock goes; one holding a commit no branch has stays locked", LIMIT, (t) => {

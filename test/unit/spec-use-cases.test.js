@@ -1,4 +1,4 @@
-// #896 spec template v4 (docs/specs/spec-use-cases.md), Test plan 1-11: `## Use cases` and `## User journeys` in the doc lint
+// #896 spec template v4 (docs/features/reviews-and-building.md), Test plan 1-11: `## Use cases` and `## User journeys` in the doc lint
 // (scanDocs, the check behind `doctor --audit`), `card save` by the spec's mark, the `work.profiles.<name>.specCases` knob
 // (`block` | `warn`) and the rule and reviewer text. Message choice of these tests (the spec leaves it): the use-case count
 // refusals name the section "## Use cases" and the limit; a warning is a finding with level "warning", printed `warning: <line>`.

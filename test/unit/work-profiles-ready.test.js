@@ -1,4 +1,4 @@
-// #987 (docs/specs/faster-changes.md values 4 and 6): the ready check knobs. Their defaults: work-profiles.test.js.
+// #987: the ready check knobs. Their defaults: work-profiles.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");

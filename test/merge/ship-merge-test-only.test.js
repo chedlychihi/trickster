@@ -1,5 +1,5 @@
-// #401: the merge gate lets a test-only branch merge without a tests-written fact (fail closed, as the tests-first
-// check does); a branch with any code, a base sync that changes code, or a lane-pattern path still needs the fact.
+// #401: the merge gate lets a test-only branch merge without a "Tests first:" order (fail closed, as the tests-first
+// check does); a branch with any code, a base sync that changes code, or a lane-pattern path still needs its test first.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -9,7 +9,7 @@ const { shipping, openPr, put } = require("../helpers/ship");
 const { addStory } = require("../../scripts/story/stories");
 const { openStore } = require("../../scripts/story/store");
 
-/** A fix story linked to feature/x, no tests-written fact; `build(p)` makes the branch's commits; PR #1 opens at its head */
+/** A fix story linked to feature/x; `build(p)` makes the branch's commits; PR #1 opens at its head */
 function branch(t, build) {
   const p = shipping(t);
   const store = openStore(p.wt);
@@ -29,10 +29,21 @@ function sync(p, edit) {
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "Sync with main");
 }
 const merge = (p) => p.run("merge", ["1"]);
-const refusedForFact = (run) => { assert.equal(run.status, 1, run.stdout + run.stderr); assert.match(run.stderr, /tests-written/); };
+const refused = (run, why = "") => { assert.equal(run.status, 1, `${why}\n${run.stdout}${run.stderr}`); assert.match(run.stderr, /before its first code commit/, why); };
 
-test("merge: a branch whose own files are all test files merges with no tests-written fact", (t) => {
+test("merge: a branch whose own files are all test files merges with no code to order", (t) => {
   const p = branch(t, (q) => add(q, "test/gate.test.js", "Tests first: gate (failing)"));
+  const run = merge(p);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+});
+
+test("merge: a base sync holding the branch's own code, before the test, is refused", (t) => {
+  const p = branch(t, (q) => { sync(q, () => put(q.wt, "src/smuggled.js", "evil\n")); add(q, "test/gate.test.js", "Tests first: gate (failing)"); });
+  refused(merge(p));
+});
+
+test("merge: a clean base sync before the test is no code commit", (t) => {
+  const p = branch(t, (q) => { sync(q, () => {}); add(q, "test/gate.test.js", "Tests first: gate (failing)"); add(q, "src/gate.js", "code"); });
   const run = merge(p);
   assert.equal(run.status, 0, run.stdout + run.stderr);
 });
@@ -43,59 +54,53 @@ test("merge: a test-only branch with a base sync that only brings the base's wor
   assert.equal(run.status, 0, run.stdout + run.stderr);
 });
 
-test("merge: any code file on the branch and no fact is refused", (t) => {
-  const p = branch(t, (q) => { add(q, "test/gate.test.js", "Tests first: gate (failing)"); add(q, "src/gate.js", "code"); });
-  refusedForFact(merge(p));
+test("merge: code committed before its test is refused", (t) => {
+  const p = branch(t, (q) => { add(q, "src/gate.js", "code"); add(q, "test/gate.test.js", "Tests first: gate (failing)"); });
+  refused(merge(p));
 });
 
 test("merge: a base sync that brings a non-test file of its own is refused", (t) => {
-  const p = branch(t, (q) => { add(q, "test/gate.test.js", "Tests first: gate (failing)"); sync(q, () => put(q.wt, "src/smuggled.js", "evil\n")); });
-  refusedForFact(merge(p));
+  const p = branch(t, (q) => { add(q, "test/gate.test.js", "gate test"); sync(q, () => put(q.wt, "src/smuggled.js", "evil\n")); });
+  refused(merge(p));
 });
 
 test("merge: a base sync that reverts the base's code is refused", (t) => {
-  const p = branch(t, (q) => { add(q, "test/gate.test.js", "Tests first: gate (failing)"); sync(q, () => put(q.wt, "base-code.js", "module.exports = 0;\n")); });
-  refusedForFact(merge(p));
+  const p = branch(t, (q) => { add(q, "test/gate.test.js", "gate test"); sync(q, () => put(q.wt, "base-code.js", "module.exports = 0;\n")); });
+  refused(merge(p));
 });
 
-test("merge: a path under a lane pattern is code, never a test, for a fact-less branch", (t) => {
+test("merge: a path under a lane pattern is code, never a test, for the test-only exemption", (t) => {
   const p = branch(t, (q) => add(q, "A/gate.js", "Tests first: gate (failing)"));
-  refusedForFact(merge(p));
+  refused(merge(p));
 });
 
 // ---------- Pre-check rows (security review of 9a64f47, owner decision on what counts as a test)
 
 test("merge: the commits are read at the PR head, never a stale local branch ref", (t) => {
   let tested;
-  const p = branch(t, (q) => { tested = add(q, "test/gate.test.js", "Tests first: gate (failing)"); add(q, "src/gate.js", "code"); });
+  const p = branch(t, (q) => { tested = add(q, "test/gate.test.js", "gate test"); add(q, "src/gate.js", "code"); });
   gitIn(p.wt, "update-ref", "refs/heads/feature/x", tested); // the local ref holds only the test commit; the PR head on origin carries code
-  refusedForFact(merge(p));
+  refused(merge(p));
 });
 
-test("merge: a branch changing only the allow list, the hooks or the gate's keys, with no fact, is refused", (t) => {
+test("merge: a branch changing only the allow list, the hooks or the gate's keys, with no test first, is refused", (t) => {
   for (const file of [".claude/settings.json", "hooks/hooks.json", "trickster.config.json"]) {
     const text = (q) => (file === "trickster.config.json" ? `${fs.readFileSync(path.join(q.wt, file), "utf8")}\n` : "{}\n"); // the real config stays valid
     const p = branch(t, (q) => q.commit(file, text(q), "Config only"));
-    const run = merge(p);
-    assert.equal(run.status, 1, `${file}\n${run.stdout}${run.stderr}`);
-    assert.match(run.stderr, /tests-written/, file);
+    refused(merge(p), file);
   }
 });
 
 test("merge: only a top-level test/ or tests/ folder and test-named files count; a nested test folder or .claude is code", (t) => {
   for (const file of ["src/test/gate.js", ".claude/skills/test/SKILL.md", "scripts/lib/tests/x.js"]) {
-    const p = branch(t, (q) => { add(q, "test/gate.test.js", "Tests first: gate (failing)"); add(q, file, "nested"); });
-    const run = merge(p);
-    assert.equal(run.status, 1, `${file}\n${run.stdout}${run.stderr}`);
-    assert.match(run.stderr, /tests-written/, file);
+    const p = branch(t, (q) => { add(q, "test/gate.test.js", "gate test"); add(q, file, "nested"); });
+    refused(merge(p), file);
   }
 });
 
-test("merge: a .claude path in another letter case is code, so a fact-less branch is refused", (t) => {
+test("merge: a .claude path in another letter case is code, so a branch with no test first is refused", (t) => {
   for (const file of [".CLAUDE/agents/e.test.md", ".Claude/commands/e.test.md"]) {
-    const p = branch(t, (q) => { add(q, "test/gate.test.js", "Tests first: gate (failing)"); add(q, file, "case"); });
-    const run = merge(p);
-    assert.equal(run.status, 1, `${file}\n${run.stdout}${run.stderr}`);
-    assert.match(run.stderr, /tests-written/, file);
+    const p = branch(t, (q) => { add(q, "test/gate.test.js", "gate test"); add(q, file, "case"); });
+    refused(merge(p), file);
   }
 });

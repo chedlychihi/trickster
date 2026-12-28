@@ -1,4 +1,4 @@
-// #410 (docs/specs/hook-timeouts.md): under load the four Bash|PowerShell shell-gates hooks (pr-format, no-python, shell-traps,
+// #410 (docs/features/safety.md): under load the four Bash|PowerShell shell-gates hooks (pr-format, no-python, shell-traps,
 // git-flags) were four node starts per command, each with a 15 s limit; a timed-out hook lets the action through
 // unchecked. One combined hook `shell-gates` runs the four checks in one start, with 60 s limits. The combined hook refuses
 // exactly what each of the four refuses (the inputs of their own tests).

@@ -1,4 +1,4 @@
-// Rules of #825 (docs/specs/fast-hooks.md, values 2 and 10): the git folder is read from disk and equals git's answer;
+// Rules of #825 (docs/features/safety.md): the git folder is read from disk and equals git's answer;
 // story-state answers only for the shell tools.
 const test = require("node:test");
 const assert = require("node:assert/strict");

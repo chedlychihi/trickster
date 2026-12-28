@@ -1,4 +1,4 @@
-// #813 value 13 (docs/specs/work-profiles.md): the story cap is the work profile's `stories` knob. The agents-status hook is
+// #813 value 13 (spec work-profiles): the story cap is the work profile's `stories` knob. The agents-status hook is
 // run as Claude Code runs it, in a temp project (spaces, non-ASCII letters); stories are chores with no main, so only the
 // overall cap speaks; the profile is the git config key `trickster.work` or `trickster work <profile>`.
 const test = require("node:test");

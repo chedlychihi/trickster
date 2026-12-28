@@ -1,4 +1,4 @@
-// Story #931 (docs/specs/checked-waits.md, Test plan journey checked-waits, points 4, 7, 8, 9). The interface these tests assume is
+// Story #931 (spec checked-waits, Test plan journey checked-waits, points 4, 7, 8, 9). The interface these tests assume is
 // written at the top of checked-waits.test.js. More assumed here: the question text names the cause (`#1 was dropped`,
 // `PR 77 was closed`, `#1 is gone`); `story orchestrate` ends its session-start text with the waits it asks, `#870 is done since 12-12`
 // for a wait whose reason names a done story; `work.profiles.<name>.waitDays` is the knob; Away is git config trickster.mode=away.

@@ -1,4 +1,4 @@
-// Story #703 security round 1 (docs/specs/red-evidence.md): the red-evidence writers stay cheap and inert on hostile text.
+// Story #703 security round 1: the red-evidence writers stay cheap and inert on hostile text.
 // Targets: scripts/lib/causes.js (saveRedLanes, withCause), scripts/lanes/file-fails.js (readFails), scripts/ship/train-red.js (redPr),
 // scripts/lib/config.js (prGate.redLogBytes). Choices of this test: a CI print line starts with "| "; `printBytes` is the cap in bytes.
 const test = require("node:test");

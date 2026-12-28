@@ -68,7 +68,7 @@ test("a night run without a first round says the questions wait, not --unattende
   p.only(/needs your answer: questions wait for you/);
 });
 
-// #1406, the two pass lists of firstRound (docs/specs/first-round.md, "The check")
+// #1406, the two pass lists of firstRound (docs/features/reviews-and-building.md, "The check")
 const entryOf = (more) => ({ at: new Date().toISOString(), by: "claude", type: "decision", kind: "decision", source: "their words é", text: "what é", ...more });
 const record = (p, id, kind, data) => assert.equal(openStore(p.main).record({ story: String(id), kind, by: "claude", data: { branch: "feature/x", commit: "abc1234", ...data } }).error, undefined);
 const forced = (p, id, kind, by) => p.ok("fact", String(id), kind, "--force", "test setup: no tool wrote it", "--by", by, "--data", JSON.stringify({ branch: "feature/x", commit: "abc1234", ...(kind === "tests-written" ? { failing: 1 } : {}) }));

@@ -1,4 +1,4 @@
-// #1126 (docs/specs/update-own-migration.md, Test plan 1-10): what `trickster update` itself wrote (the config, the settings,
+// #1126 (docs/features/install-and-update.md, Test plan 1-10): what `trickster update` itself wrote (the config, the settings,
 // the workflow) is never the owner's uncommitted work: neither the merge's update (`afterMerge`, `busyReason`), the
 // session-start `--latest` path nor `pullFirst` (the child update's own gate) skips on it, and no PR is needed. A hand edit
 // still blocks. A fake project (git main checkout, origin, spaces and non-ASCII letters), the real update run as a child, the

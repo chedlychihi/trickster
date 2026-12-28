@@ -1,4 +1,4 @@
-// Workflow gaps run 22-12, loops that close by themselves, the agents (docs/specs/workflow-gaps-run-22-12.md, values 21 and 23,
+// Workflow gaps run 22-12, loops that close by themselves, the agents (workflow-gaps-run-22-12 spec, folded, values 21 and 23,
 // story #1172): a finished agent leaves its story free, and agents of one role that start together each get their own story.
 // The events are sent as Claude Code sends them; a hand-back: its PreToolUse, the stop, then its late PostToolUse.
 // The stale spec check and the reopened story: test/story/gaps-run-22-12-loops-stale.test.js.

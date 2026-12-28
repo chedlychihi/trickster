@@ -1,4 +1,4 @@
-// Journey new-plan-full, Part B of docs/specs/dashboard-complete.md (#974; values 2 and 9; targets dash-30 and dash-4): the Plan row and the
+// Journey new-plan-full, Part B of docs/features/screens.md (#974; values 2 and 9; targets dash-30 and dash-4): the Plan row and the
 // open panel. A real server over test/helpers/new-plan-sample.js; the built file in a page without a browser. "No reports yet" is Part C (#980).
 //
 // THE DATA: /api/state `plan` adds startedAt and next { id, short }; GET /api/plan -> { goal: { title, text }, steps: [{ text, done, pr }],

@@ -1,4 +1,4 @@
-// #956 (docs/specs/builder-check-on-github.md, Test plan, "Rules"): the rules of a builder's check on GitHub.
+// #956: the rules of a builder's check on GitHub.
 // THE CONTRACT these tests assume (the spec leaves the shapes open; the builder follows it, or changes it here first):
 //   scripts/lanes/check-github.js exports
 //     settingOf({ profile, clone, ci }) -> { value, set, from, note? }   profile: work.profiles.<name>.builderCheckOn, clone: the clone's

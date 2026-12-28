@@ -154,7 +154,7 @@ test("auto-ship: a built story with an open draft PR is shipped, not skipped (#9
   assert.match(p.notes().join("\n"), /could not start/i);
 });
 
-// ---------- #375 (docs/specs/switch-part-a.md, Spec values 2 and 5): the heavy slot of a ship
+// ---------- #375 (spec switch-part-a, Spec values 2 and 5): the heavy slot of a ship
 
 /** a project with PC busy on (one heavy slot) whose feature/x is story #3, a ship blocker moved to the top of the one list: rank 1 (#1191) */
 function busyShip(t) {
@@ -195,7 +195,7 @@ test("PC busy (guard): the check a ship runs uses the ship's heavy slot and take
   assert.equal(created(p).length, 1);
 });
 
-// #671 (docs/specs/merge-base-holes.md): --base never narrows the secret scan below the configured base
+// #671 (spec merge-base-holes): --base never narrows the secret scan below the configured base
 test("ship --base <parent>: a secret in the parent branch's commit stops the ship, nothing pushed", { timeout: 180000 }, (t) => {
   const p = gating(t);
   p.commit("A/secret.txt", `token = "${"ghp_" + "a".repeat(30)}"\n`, "parent work");

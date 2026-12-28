@@ -115,11 +115,11 @@ test("merge train reuses the lanes ship ran green (#399)", { timeout: 600000 }, 
     assert.deepEqual(p.states(), { 1: "OPEN", 2: "OPEN" });
     assert.deepEqual(newRuns(), [], "nothing ran in the train");
   });
-  await sub("lanes reused, tests-first: a feature story without a tests-written fact is not merged", () => {
+  await sub("lanes reused, tests-first: a feature story without its test first is not merged", () => {
     const set = p.run("story", ["set", "1", "--kind", "feature"], { cwd: p.main });
     assert.equal(set.status, 0, say(set));
     const run = p.train();
-    assert.ok(/no tests-written fact/.test(say(run)), say(run));
+    assert.ok(/before its first code commit/.test(say(run)), say(run));
     assert.deepEqual(p.states(), { 1: "OPEN", 2: "OPEN" });
   });
 });

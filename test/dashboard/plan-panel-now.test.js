@@ -1,4 +1,4 @@
-// Journey plan-panel-now (docs/specs/board-look.md, "Rows of the Plan", #965): the Plan's Now says where each story in flight is and who
+// Journey plan-panel-now (docs/features/board.md, #965): the Plan's Now says where each story in flight is and who
 // has it. A real server; the built file in a page without a browser (no layout: sizes and colours are screenshot checks).
 // HOOKS: [data-list="now"] the group with its head .gl; [data-line="<id>"] a row: `#id`, a link to /story/<id> (short title, full one in
 // `title`), .now-bar > i[data-tone] the stages, .now-stage their words, .now-who who has it and for how long. /api/state holds `codex`.
@@ -45,8 +45,8 @@ async function sample(t) {
   job(where, id.codex, process.pid, since);
   job(where, id.dead, await deadPid(t), ago(MIN));
   fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify([
-    { role: "builder", job: `#${id.building} Search page`, since: ago(10.5 * MIN), doingAt: ago(0) }, // at work, not quiet (#965)
-    { role: "test-writer", job: `#${id.todoRun} Agent in To do`, since: ago(5.5 * MIN) },
+    { role: "builder", job: `#${id.building} Search page`, agentId: "a1", since: ago(10.5 * MIN), doingAt: ago(0) }, // at work, not quiet (#965)
+    { role: "test-writer", job: `#${id.todoRun} Agent in To do`, agentId: "a2", since: ago(5.5 * MIN) },
   ]));
   // newest change first within each group of the order
   const age = [id.todoRun, id.codex, id.building, id.mainTodo, id.merge, id.look, id.mainDone, id.mainBusy, id.spec, id.tests, id.checks, part.busy, id.drift];

@@ -1,4 +1,4 @@
-// Journey new-plan-lazy, value 10 of docs/specs/dashboard-complete.md: the Plan's body (#974) and the document lists (#980), target dash-34;
+// Journey new-plan-lazy, value 10 of docs/features/screens.md: the Plan's body (#974) and the document lists (#980), target dash-34;
 // the Agents and Checks reads come with their parts. A real server; the built file in a page without a browser.
 // HOOKS: [data-docs-skeleton] while GET /api/reports is on its way; its failure "Could not load the documents · Try again" with [data-retry].
 // HOOKS: [data-plan-skeleton] while GET /api/plan is on its way; a failed read says "Could not load the plan · Try again" with [data-retry].

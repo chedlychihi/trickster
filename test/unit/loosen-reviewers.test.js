@@ -1,5 +1,5 @@
 "use strict";
-// #747 (docs/specs/loosen-reviewers.md): the owner's rules of 07-12; the two buckets are rules/review-buckets.md.
+// #747 (docs/features/reviews-and-building.md): the owner's rules of 07-12; the two buckets are rules/review-buckets.md.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -64,7 +64,7 @@ test("team playbook: blocking findings are fixed before merging; every low is an
 
 test("the buckets are defined once: no file keeps its own list or the older bucket words", { timeout: 10000 }, () => {
   const users = [["agents", "card-reviewer.md"], ["agents", "security-reviewer.md"],
-    ["skills", "orchestrate", "notice.md"], ["docs", "rules", "team-playbook.md"], ["docs", "specs", "loosen-reviewers.md"]];
+    ["skills", "orchestrate", "notice.md"], ["docs", "rules", "team-playbook.md"]];
   for (const file of users) {
     assert.doesNotMatch(doc(...file), /every other finding|each other finding|other findings go|high finding|low or medium|must-fix and high|test that proves nothing/i, file.join("/"));
   }

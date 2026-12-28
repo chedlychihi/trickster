@@ -1,5 +1,5 @@
-// The merge train on the GitHub CI route, review round 1 of Part 1 (story #702, docs/specs/github-merge-train.md contract 13-16;
-// rows 38-45 of github-merge-train-tests.md): the train PR proven ours and green before every write, the merge commit on the
+// The merge train on the GitHub CI route, review round 1 of Part 1 (story #702, spec github-merge-train contract 13-16;
+// rows 38-45 of spec github-merge-train-tests): the train PR proven ours and green before every write, the merge commit on the
 // base, left-out PRs screened before `ready`, names printed clean, and two rows the first round dropped. Same fixture as
 // github-merge-train.test.js; hooks FAKE_GH_AFTER_REREAD (after certify, before ready).
 const test = require("node:test");

@@ -19,7 +19,7 @@ Story #64 asked for a suite that passes alone and under load, in one folder per 
 | Transitional tests dropped once proven | #869 (Inbox) | no rule text yet |
 | Fewer process starts per check | #709 (Inbox) | own design, left out (Q4) |
 
-Root cause of the open move: the gate runs the BASE's lanes on the head's tree, so PR 1 (done) made every lane accept both layouts; PR 2 only moves the files. Full design: `docs/specs/tests-in-lane-folders.md`, `-parts.md` (PR 2 content, commit order) and `-tests.md` (rows 9-13). This spec splits PR 2 into builder jobs and adds the other two items.
+Root cause of the open move: the gate runs the BASE's lanes on the head's tree, so PR 1 (done) made every lane accept both layouts; PR 2 only moves the files. What holds today: `docs/checks.md`. This spec splits PR 2 into builder jobs and adds the other two items.
 
 ## Parts
 | Part | One concern | Build items |

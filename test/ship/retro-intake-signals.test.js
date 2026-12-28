@@ -1,4 +1,4 @@
-// Retro intake (#395, docs/specs/retro-intake.md, tests plan 4, 5, 6, 15): the check, ship, merge gate and merge train
+// Retro intake (#395, docs/features/how-trickster-learns.md, tests plan 4, 5, 6, 15): the check, ship, merge gate and merge train
 // leave a `retro` entry on the story of the run (else the session's retro story) for each red lane, sync conflict
 // and refused PR; a recording failure changes neither the exit code nor the output. Fake gh and fake lanes only.
 const test = require("node:test");

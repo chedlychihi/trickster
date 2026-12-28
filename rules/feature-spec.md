@@ -1,6 +1,6 @@
 # Feature spec: agree on behaviour before code
 
-Every new feature or behaviour change starts with a short spec, built **with the user in a Q&A session** (question tool, never a wall of text) and approved **before any code**; a bug fix gets a short spec and one Q&A round.
+Every new feature or behaviour change starts with a short spec, built **with the user in a Q&A session** (question tool, never a wall of text) and approved **before any code**; which bug fix needs one: skill `orchestrate`, `notice.md`, "Small fix".
 
 ## Q&A rules
 
@@ -9,7 +9,7 @@ Every new feature or behaviour change starts with a short spec, built **with the
   it, and the spec follows that unless the user decides otherwise.
 - **Scope round** (a Feature, or a fix that changes how something works): before its draft, at most 3 questions on the goal, what you get and what stays out; never what the request answers. Record it: `story log <id> --kind decision --first-round --source "<their words>" "<what>"` (saved words count).
 - **Assess**: every story's first question round ends with "Should this story be assessed?" (approach, finished screen or result, no; extra to the 3), the recommended one first with its reason, yes or no; Away or night: take it for this question only; an unanswered first round still waits. A yes starts skill `assess`: approach before the build and before the spec's yes, screen or result after it. It is also a step on the story, for fixes too: "Assess the approach", "Assess the screen" or "Assess the result".
-- **Order: draft, critic, Q&A**: the main conversation drafts the spec from the code and the scope answers, commits it on the story's branch; the `trickster:spec-reviewer` (critic) reads that commit, reports at most 8 findings, its stop records the `critiqued` fact; each finding gets a line in `## Critique` (`→ Spec value <n>`, `declined: <reason>` or `owner: <answer>`); then the Q&A round (one for a fix, full for a feature or risky work), its open points from those lines. The owner's yes is written down with `trickster story spec-ready <id> --agreed`: it adds `Owner: agreed <dd-mm>, values <hash8>, main <sha9>`, commits it and records the fact. The agreeing round shows `## Parts`, journeys, reuse and screens; `spec-ready <id>` lists what would stop a build. A value added or reversed after the critique gets a last read by a new `trickster:spec-reviewer`. No job card, test-writer, builder or Codex job starts before it; a changed `## Spec values` asks the critic and one question, before and after. Stale (a merge since `main` touched its area: `spec-ready <id> --changes`): nothing affected → `--still-right "<why>"`, no question; else a round.
+- **Order: draft, critic, Q&A**: the main conversation drafts the spec from code and scope answers, commits it on the story's branch; the `trickster:spec-reviewer` (critic) reads that commit, reports at most 8 findings; each finding gets a line in `## Critique` (`→ Spec value <n>`, `declined: <reason>` or `owner: <answer>`); then the Q&A round (one for a fix, full for a feature or risky work) on those lines. The owner's yes is written down with `trickster story spec-ready <id> --agreed`: it adds `Owner: agreed <dd-mm>, values <hash8>, main <sha9>` and commits it. The agreeing round shows `## Parts`, journeys, reuse and screens; `spec-ready <id>` lists what would stop a build. A normal spec is read once; taking findings asks no second read. A risky spec with a value added or reversed after the critique gets a new `trickster:spec-reviewer`. No job card, test-writer, builder or Codex job starts before it; a changed `## Spec values` asks one question, before and after (risky: the critic first). Stale (a merge since `main` touched its area: `spec-ready <id> --changes`): nothing affected → `--still-right "<why>"`, no question; else a round.
 - **Unattended (night run or Away)**: the critic still runs, open points take the recommended option, the line reads `Owner: recommended answers, unattended <dd-mm>, values <hash8>` (`trickster story spec-ready <id> --unattended`); the return report lists those points.
 - **In the draft**: `## Use cases` and `## User journeys` from the code and the request; the Q&A round asks what is
   wrong or missing. A bug fix states one
@@ -40,9 +40,9 @@ Every new feature or behaviour change starts with a short spec, built **with the
    the security spec review.
 3. **Tests first**: before any feature code the Test plan becomes failing journeys and rule tests, the branch's
    **first commit** ("Tests first: <feature> (failing)": the subject, or a body line under a project's subject form; refused: BLOCKED).
-   On the normal route the builder writes the failing tests first; risky routes keep `trickster:test-writer`.
-   The hook records its last line `fact: tests-written …` with the failing count; normal and tiny-route cards open before it.
-   In Light mode the main conversation builds; `check --light` and ship record `tests-written` and `built`, no forced fact.
+   On the normal route (and a tiny-route card) the builder writes the failing tests first; risky routes keep `trickster:test-writer`.
+   Git order is the gate's proof; the test-writer's `fact: tests-written …` line still opens its card and Codex job.
+   In Light mode the main conversation builds; `check --light` and ship record `built`, no forced fact.
    Codex jobs keep the test-writer.
    A visual-only value is screenshot-checked and measured against its target, never unit-tested by reading CSS;
    behaviour still gets tests first.

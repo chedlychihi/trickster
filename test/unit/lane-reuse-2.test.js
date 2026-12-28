@@ -1,4 +1,4 @@
-// #651 (docs/specs/ci-route-reuse.md values 10 and 11, local greens only), part 2 (#708): see lane-reuse.test.js.
+// #651 (spec ci-route-reuse values 10 and 11, local greens only), part 2 (#708): see lane-reuse.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

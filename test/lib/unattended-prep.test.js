@@ -1,4 +1,4 @@
-// #1318 (docs/specs/night-start.md), journey unattended-prep: an accepted night phrase and `work --away` print the
+// #1318 (spec night-start), journey unattended-prep: an accepted night phrase and `work --away` print the
 // preparation line; `story orchestrate --ready` writes nothing. Real hooks and CLI in throwaway projects.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -12,7 +12,7 @@ const { cli, entry, ghEnv } = require("../helpers/switch");
 const T = { timeout: 120000 };
 const HOOK = path.join(ROOT, "scripts", "hooks", "guided-collab.js");
 const PREP = /story orchestrate --ready/;
-// docs/specs/first-round-data.md, "The preparation line" (#1406)
+// docs/features/reviews-and-building.md, "The preparation line" (#1406)
 const LINE = "Preparation (read `trickster rule skill:orchestrate/preparation`). Before the night phrase: first questions of every planned story, then specs and critiques, then ONE answer session. After the phrase: 1. run `trickster story orchestrate --ready` and show it. 2. ask only what is still open, in one plain message (never the question tool), each with a recommendation; the night's four questions join that message. 3. start what is ready at once, and the spec and critic of the \"spec first\" rows. 4. start a 10-minute timer; when the answer session ends, the recommended answers are taken (in a night run screens too), never for a first round that was not answered and never for loosening a safety check. 5. a list already shown in this conversation: only take the new end time.";
 
 /** One prompt through both hooks in their hooks.json order → [the switch hook's context, the guidance hook's context] */

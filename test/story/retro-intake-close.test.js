@@ -1,4 +1,4 @@
-// Retro intake (#395, docs/specs/retro-intake.md, tests plan 11, 12, 12b, 12c): `retro gather` lists the open entries,
+// Retro intake (#395, docs/features/how-trickster-learns.md, tests plan 11, 12, 12b, 12c): `retro gather` lists the open entries,
 // `retro report` copies them, `retro close --report` closes the ones the report covered and moves the emptied session
 // retro stories to done. The CLI runs in a throwaway project with a fake gh; the entries are written by `story retro log`.
 const test = require("node:test");

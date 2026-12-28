@@ -3,7 +3,7 @@ const Ready = require("./spec-ready");
 const { ask } = require("./reason-list");
 
 function reasons(store, item, { route, err, readOnly }) {
-  if (route === "tiny" || !require("./cards").needsTests(item, store.config)) return [];
+  if (!Ready.needsSpec(store, item, route)) return [];
   const sources = Ready.findSpecs(store, item);
   // a side spec is not judged: out before each file is asked alone, else it answers "no spec found"
   sources.specs = new Map([...sources.specs].filter(([, one]) => !Ready.SIDE.test(one.text)));

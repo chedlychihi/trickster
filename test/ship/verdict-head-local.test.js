@@ -1,4 +1,4 @@
-// #858 (docs/specs/verdict-head-local.md, Test plan 1-11): at Waiting merge the stop hook reads the PR's head from git first
+// #858 (docs/features/reviews-and-building.md, Test plan 1-11): at Waiting merge the stop hook reads the PR's head from git first
 // (a fetch of +refs/pull/<n>/head into refs/trickster-verdict/<pid>-<n>, deleted after), from GitHub only when that failed, and
 // retries once (local, gh, 2 s, local) inside one deadline. Real stop hook, a bare local origin holding the PR refs, a fake gh
 // (test/helpers/timed-gh.js) that logs its calls, a git whose fetch hangs (test/helpers/hang-upload-pack.js).

@@ -1,4 +1,4 @@
-// #1256, the rows table (docs/specs/next-step-starts-data.md): facts in, call out. One walk over the table.
+// #1256, the rows table (spec next-step-starts-data): facts in, call out. One walk over the table.
 // Choice (the spec leaves the shape open; the builder follows it): scripts/story/workflow-map-events.js exports
 // `rowsOf(story)` → [{ row, who, waits? }], pure. `who`: "trickster", "main", "owner" or an agent role. `story` is one
 // story's snapshot with the keys below and nothing else; what a key leaves out is absent. `openSteps` builds it from the
@@ -22,7 +22,7 @@ const shipped = { built, ship: ship(), pr: 34 };
 const ROWS = [
   ["spec-committed", "spec-reviewer", { spec: { ...spec, critiqued: false } }, { spec }, [{ spec: { ...spec, critiqued: false, working: true } }, { spec: { ...spec, critiqued: false, side: true } }, { spec: { ...spec, critiqued: false, aboveLine: false } }]],
   ["spec-critiqued", "main", { spec: { ...spec, answered: 7 } }, { spec }, [{ spec: { ...spec, findings: 0, answered: 0 } }]],
-  ["spec-unread", "spec-reviewer", { route: "risky", spec }, { route: "risky", spec: { ...spec, readAsBuilder: true } }, [{ spec: { ...spec, buildItems: 3 } }]],
+  ["spec-unread", "spec-reviewer", { route: "risky", spec }, { route: "risky", spec: { ...spec, readAsBuilder: true } }, [{ spec: { ...spec, buildItems: 4 } }]],
   ["spec-answered", "owner", { spec }, { spec: agreed }, []],
   ["spec-ready", "test-writer", { route: "risky", spec: { ...agreed, readAsBuilder: true } }, { route: "risky", spec: { ...agreed, readAsBuilder: true }, testsWritten: true }, []],
   ["spec-ready", "main", { spec: agreed }, { spec: agreed, card: true }, []],

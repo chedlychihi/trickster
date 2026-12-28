@@ -1,4 +1,4 @@
-// Shared world of the next-step tests (#1256, docs/specs/next-step-starts.md): a shipping project (fake gh, bare remote,
+// Shared world of the next-step tests (#1256, spec next-step-starts): a shipping project (fake gh, bare remote,
 // spaces and non-ASCII letters in its path) with story #1 "A change" on feature/x. Agents run through the agents-status
 // hook as Claude Code runs it; facts and run rows with an older time are written straight to the state folder, so no test
 // waits for the clock. Every ship and watch the hooks start is stopped with the test.
@@ -11,7 +11,7 @@
 // Interfaces the tests use (name, file: in → out):
 //   - rowsOf, scripts/story/workflow-map-events.js (pure): one story's snapshot → [{ row, who, waits? }]; who: "trickster",
 //     "main", "owner" or a role. Snapshot keys: ci "github"|"local", route, builders, autoMerge, unattended, head, card,
-//     testsWritten, spec { critiqued, findings, answered, buildItems, readAsBuilder, agreed, aboveLine, side, working },
+//     testsWritten, spec { critiqued, findings, answered, readAsBuilder, unroutedRisky, agreed, aboveLine, side, working },
 //     built { head, concerns }, part { state, part, step }, ship { head, status }, pr, run { state: open|red|green|none|unread },
 //     review "running"|"APPROVED"|"CHANGES", roundCap, mergeTurn, refusal, waitingOnUser, agents [{ role, head }],
 //     merged { recap, retro }, baseRun { required, state, superseded, answered }.

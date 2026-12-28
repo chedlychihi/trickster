@@ -1,4 +1,4 @@
-// #611 Part 1 (docs/specs/one-proof-per-tree.md, Test plan, Part 1): the carry rule 2a-2f of an approval over a clean merge of
+// #611 Part 1 (spec one-proof-per-tree, Test plan, Part 1): the carry rule 2a-2f of an approval over a clean merge of
 // the base, as rule tests on a throwaway git repo (a bare origin and a clone, folders with spaces and non-ASCII letters).
 // The module under test, scripts/ship/approval-carry.js, is required inside each test so a missing module fails that test only.
 // Choices of these tests (the spec leaves them): carryOf(ctx, { root, base, headSha: H2, pr, role: "card"|"security", verdictShas })

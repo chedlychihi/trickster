@@ -1,4 +1,4 @@
-// #673 Part A (docs/specs/required-ci-run.md), A7: the readers that do not merge sort checks by the same `kindOf`: ship's
+// #673 Part A (spec required-ci-run), A7: the readers that do not merge sort checks by the same `kindOf`: ship's
 // line (the BASE's list, never the branch's), the dashboard's `ciOf` and the needs-you `mergeable`. Test plan A-21, A-22,
 // A-24, A-25. Interfaces these tests assume (the spec leaves them open): `report(result, required, { repo, list })` marks a
 // non-required entry of any bucket "(not required)"; `ciOf(rollup, { list, repo })` and `mergeable(prs, { list, repo })`

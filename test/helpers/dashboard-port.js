@@ -1,4 +1,4 @@
-// Helpers of the journeys dashboard-port (docs/specs/two-projects-on-one-pc-each-get-a-dashbo.md, #1065): real CLI runs of
+// Helpers of the journeys dashboard-port (docs/features/screens.md, #1065): real CLI runs of
 // the dashboard command in temp clones on a test range (the env knob), never 7777-8776 (a preload tripwire), every child stopped.
 const fs = require("node:fs");
 const http = require("node:http");

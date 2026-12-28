@@ -1,4 +1,4 @@
-// Journey new-base, part 2 of docs/specs/new-dashboard.md (#405, values 10, 11, 12 and 13 as far as the frame goes): the new frame at /new
+// Journey new-base, part 2 of docs/features/screens.md (#405, values 10, 11, 12 and 13 as far as the frame goes): the new frame at /new
 // with its menu, the project's theme, the state's age, loading, connection lost and back, the sections kept open. No page in it yet.
 // A real server on port 0; the built file in a page without a browser (test/helpers/new-page.js, test/helpers/fake-dom.js).
 //

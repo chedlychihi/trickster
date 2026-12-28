@@ -1,4 +1,4 @@
-// The documents of the Plan's tests (docs/specs/dashboard-complete.md, Part C, #980), over planSample: four hand-off folder files (one of a
+// The documents of the Plan's tests (docs/features/screens.md, Part C, #980), over planSample: four hand-off folder files (one of a
 // reviewer), two session reports and one spec, each with its own age, so the newest-first order is known.
 const fs = require("node:fs");
 const path = require("node:path");

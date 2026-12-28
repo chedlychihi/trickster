@@ -1,4 +1,4 @@
-// #973 (docs/specs/short-route.md, value 1): one rule reads the diff and names the path. Interface chosen by these tests:
+// #973 (docs/features/reviews-and-building.md, value 1): one rule reads the diff and names the path. Interface chosen by these tests:
 // scripts/checks/short-path.js exports pathOf(root, store, branch) → { path: "short"|"normal"|"risky", why }.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -229,7 +229,7 @@ test("short: the shapes of the seven merged text PRs", T, (t) => {
   }
 });
 
-// #973 (docs/specs/short-route.md value 2): the limit of the short path, one knob per profile, off at night
+// #973 (docs/features/reviews-and-building.md value 2): the limit of the short path, one knob per profile, off at night
 test("config: shortLines is 150 by day and 0 at night, takes whole numbers from 0, and refuses others by key", { timeout: 120000 }, () => {
   const { validateConfig, withDefaults } = require("../../scripts/lib/config");
   const { profiles } = withDefaults(valid()).work;

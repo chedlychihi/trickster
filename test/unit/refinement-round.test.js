@@ -1,4 +1,4 @@
-// #817 refinement round (docs/specs/refinement-round.md), Test plan 1-4 and 6: what the changed texts must say.
+// #817 refinement round (docs/features/reviews-and-building.md), Test plan 1-4 and 6: what the changed texts must say.
 // The line caps of builder.md and notice.md (ruling 3) stay with test/docs/phase4b-docs.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -20,8 +20,8 @@ test("feature-build step 3: the critic always runs first on the committed draft,
   all(specStep(), [/trickster:spec-reviewer/, /critic[^.]*always runs/i, /never part of the offer/i, /ux-reviewer/, /screen/i, /`Pass: builder`/, /`refinement`/, /one multi-select/, /tiny route[^.]*skips/i]);
 });
 
-test("feature-build step 3: work is big when the route is risky or the Build items line is over 3, and big work gets the offer first", { timeout: 10000 }, () => {
-  all(specStep(), [/big when the route is risky/i, /Build items[^.]*over 3/i, /offer comes first/i, /Recommended/]);
+test("feature-build step 3: work is big when the route is risky, and big work gets the offer first", { timeout: 10000 }, () => {
+  all(specStep(), [/big when the route is risky/i, /offer comes first/i, /Recommended/]);
 });
 
 test("spec-reviewer with `Pass: builder` reports what it would guess, build differently or split, in its own hand-off", { timeout: 10000 }, () => {
@@ -76,7 +76,7 @@ test("notice.md sends the owner's first-look change to the fresh builder, never 
     /(never|no)[^.;]{0,40}`?look-ok`?/i]);
 });
 
-// #1424 missing cases first (docs/specs/missing-cases-first.md), Test plan 1-3: decisive words only, so a rewording stays free.
+// #1424 missing cases first (docs/features/reviews-and-building.md), Test plan 1-3: decisive words only, so a rewording stays free.
 test("spec-reviewer's builder read lists at most 5 missing cases under `## Cases` and checks committed tests", { timeout: 120000 }, () => {
   all(flat(read("agents", "spec-reviewer.md")), [/## Cases \(/, /quot\w*[^.;]{0,30}words/i, /at most 5\b/i, /left out:/, /(tests committed|committed tests)/i]);
 });

@@ -1,4 +1,4 @@
-// Lanes as parallel CI jobs (docs/specs/parallel-ci-jobs.md, #705), Test plan 1 to 4: the setting, the check kinds of the
+// Lanes as parallel CI jobs (#705), Test plan 1 to 4: the setting, the check kinds of the
 // lane jobs, the merge wait for a result job that is not reported yet, and the fail-closed verdict of a result job.
 const test = require("node:test");
 const assert = require("node:assert/strict");

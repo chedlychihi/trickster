@@ -1,6 +1,6 @@
 ---
 name: test-audit
-description: Use when the user says test audit, or the offer at "Line reached" got a yes: which tests to keep, merge, trim or drop.
+description: Use when the user says test audit: which tests to keep, merge, trim or drop.
 user-invocable: false
 ---
 

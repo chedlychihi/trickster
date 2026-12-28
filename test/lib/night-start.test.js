@@ -1,4 +1,4 @@
-// #1213 (docs/specs/question-round.md value 5, Test plan journey night-start): a night starts with a question round, then
+// #1213 (spec question-round value 5, Test plan journey night-start): a night starts with a question round, then
 // prep, then the build. The main conversation runs the stages, so the skill texts are what is checked.
 const test = require("node:test");
 const assert = require("node:assert/strict");

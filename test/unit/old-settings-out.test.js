@@ -1,4 +1,4 @@
-// docs/specs/old-settings-out.md (#1255), journey old-settings: five work-profile settings that nothing reads leave with a
+// docs/features/install-and-update.md (#1255), journey old-settings: five work-profile settings that nothing reads leave with a
 // format step, in the project's file and in this computer's clone settings. Temp projects only; the real update runs as a
 // child from a local tagged copy of this package (no network). Never this repository's own clone settings.
 const test = require("node:test");

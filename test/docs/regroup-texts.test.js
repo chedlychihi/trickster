@@ -1,4 +1,4 @@
-// Regroup (docs/specs/draft-way.md, values 8 to 10, Test plan "Journey regroup-texts", story #944): the new skill `regroup` exists and
+// Regroup (docs/features/screen-work.md to 10, Test plan "Journey regroup-texts", story #944): the new skill `regroup` exists and
 // prints, names its three triggers, one table, one question and the order after the yes, and `list.md` and the skills list name it.
 // Each check is a stable word, never a whole sentence. Read-only tests of this checkout's files; the one child (`trickster rule`) ends first.
 const test = require("node:test");

@@ -1,4 +1,4 @@
-// #892 and #1181 (docs/specs/design-polish.md, Spec value 3): the knob work.profiles.<name>.uxFindings is { proposals (1 to 10),
+// #892 and #1181 (docs/features/screen-work.md): the knob work.profiles.<name>.uxFindings is { proposals (1 to 10),
 // rounds (0 to 3) }, 3 and 1 in all four profiles, per profile and per clone. Read as `profileOf(root, config).uxFindings`; a
 // refusal names the knob's key path; the config is checked as a whole (`validateConfig`).
 const test = require("node:test");

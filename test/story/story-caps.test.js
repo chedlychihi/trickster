@@ -1,4 +1,4 @@
-// #313 part 5 rules (docs/specs/self-maintaining-stories.md Flow 3, Settings; parts file item 5): the REPAIRS step that
+// #313 part 5 rules (spec self-maintaining-stories Flow 3, Settings; parts file item 5): the REPAIRS step that
 // removes stories.caps.openPerMain, and the dashboard's reader counting stories in flight, not planned ones.
 const test = require("node:test");
 const assert = require("node:assert/strict");

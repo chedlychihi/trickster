@@ -2,11 +2,11 @@
 // its kind. The count and the new entry are one change under the list's lock. When in doubt the start passes and is told;
 // a resumed agent never comes here. Tests: test/story/agents-per-profile.test.js.
 const lib = require("./agents-status-lib");
+const { CLAIM_MS } = lib;
 const { SHIPPED, MODELS } = require("../lib/config-work");
 
 const MINUTE = 60000;
 const SIGN_MS = 30 * MINUTE; // no sign for this long: the agent is gone
-const CLAIM_MS = 5 * MINUTE; // no agent ever claimed the start
 const PER_LENS = ["card-reviewer", "security-reviewer", "ux-reviewer"]; // counted per story and lens
 const PER_STORY = [...PER_LENS, "pr-shipper", "ci-fixer"]; // #1256 value 6: a place per story
 const SEVERAL = { "test-writer": 2, "spec-reviewer": 2, "spec-writer": 3, "explore-cheap": 3, researcher: 3 }; // every other kind: 1

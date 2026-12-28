@@ -1,4 +1,4 @@
-// #1208 part G (docs/specs/refuse-early.md value 5, Test plan "Rules"): a builder's and a test-writer's report says what
+// #1208 part G (docs/features/reviews-and-building.md value 5, Test plan "Rules"): a builder's and a test-writer's report says what
 // it did not run; the hand-back asks for the line once. The word matching of part C and the spellings of part E are run
 // through their commands, in test/story/old-tests.test.js and test/install/wide-run.test.js.
 const test = require("node:test");

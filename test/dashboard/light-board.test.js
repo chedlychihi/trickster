@@ -1,4 +1,4 @@
-// Journey light-board (docs/specs/keep-light.md, values 2 to 5, #1175; the Done section: done-section.md, #1194): the board gets the open stories only, Done loads when it
+// Journey light-board (docs/specs/keep-light.md, values 2 to 5, #1175; the Done section: docs/features/board.md, #1194): the board gets the open stories only, Done loads when it
 // is seen, search finds finished stories, and a finished story's window still opens. The names the tests read: GET /api/done
 // ?list= answers { rows, total }, GET /api/find answers { rows }; a failed load is `.doc-failed` with a "Try again" button.
 const test = require("node:test");

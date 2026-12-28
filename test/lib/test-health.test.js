@@ -1,4 +1,4 @@
-// #704 (docs/specs/test-health.md, part A): the journey through a real `node --test` lane: red then green unchanged is
+// #704: the journey through a real `node --test` lane: red then green unchanged is
 // flaky, three slow runs are slow, each lands as an idea of its file and kind; plus when a finding is filed again.
 const test = require("node:test");
 const assert = require("node:assert/strict");

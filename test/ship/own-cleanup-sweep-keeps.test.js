@@ -1,4 +1,4 @@
-// #877 part 2 (docs/specs/own-cleanup.md, values 3, 4 and 5; journeys own-cleanup 4 and 5): what the sweep keeps or cannot
+// #877 part 2 (spec own-cleanup, values 3, 4 and 5; journeys own-cleanup 4 and 5): what the sweep keeps or cannot
 // judge, the saved versions, the listed agents and the kept-list limit. The printed lines are described at the top of
 // own-cleanup-sweep.test.js (`<kind>: <n> removed, <n> kept`, `  kept <what>: <reason>`, `  +<n> more`). Fixture:
 // test/helpers/own-sweep.js. Temp repositories, the fake gh and a bare remote only.

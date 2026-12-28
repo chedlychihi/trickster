@@ -1,4 +1,4 @@
-// #1121 (docs/specs/workflow-gaps-2012.md, rules R1-R5, journey workflow-gaps): five gaps met on 20-12, one test per rule, the failure
+// #1121 (docs/features/how-trickster-learns.md, rules R1-R5, journey workflow-gaps): five gaps met on 20-12, one test per rule, the failure
 // paths beside it. Temp projects with spaces and non-ASCII letters (the shared fixtures), real hooks and CLIs, fake gh and a fake codex
 // run by node; every child ends before its call returns. Choices of these tests (the spec leaves them open), for the builder to take or
 // to settle with the spec's author:
@@ -120,18 +120,6 @@ test("R3: story refact of the main story records the part's evidence line once i
   const done = refact(p, ["3"]);
   assert.equal(done.status, 0, say(done));
   assert.deepEqual(p.factsOf("tests-written", 3).map((one) => [one.via, one.data.commit]), [["refact", shas[2]]]);
-});
-test("R3: the merge gate counts that commit for its story, and not a code commit", { timeout: 300000 }, (t) => {
-  const { branchCommits, checkFeatureTests } = require("../../scripts/checks/feature-tests");
-  const check = (p, sha) => {
-    const store = require("../../scripts/story/store").openStore(p.main);
-    return checkFeatureTests({ story: { id: 3, kind: "feature" }, config: store.config, commits: branchCommits(p.main, store, "feature/s"),
-      fact: { data: { branch: "feature/s", commit: sha } }, factCommit: sha, branch: "feature/s" });
-  };
-  const good = parts(t);
-  assert.deepEqual(check(good, good.shas[2]), []);
-  const bad = parts(t, [["src/sneak.js", "Tests first: part 12 (failing)"]]);
-  assert.notDeepEqual(check(bad, bad.shas[2]), []);
 });
 
 // ---------- R4: a verdict call that arrives ----------

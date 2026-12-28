@@ -1,4 +1,4 @@
-// #870 (docs/specs/profile-proof.md, Test plan 14 and 14b; value 9, "Compare"): the merge gate judges the CI workflow against
+// #870 (spec profile-proof, Test plan 14 and 14b; value 9, "Compare"): the merge gate judges the CI workflow against
 // ONE generated text. The BASE may hold the new text, the one-job text, a frozen copy of the #705 parallel text or a saved pin's
 // (so a repo not yet moved is not "hand-edited"); the HEAD must equal the new text. Fake gh, the fixtures of test/merge/ci-route-merge.test.js.
 const test = require("node:test");

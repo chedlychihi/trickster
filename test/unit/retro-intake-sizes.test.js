@@ -1,4 +1,4 @@
-// Retro intake (#395, docs/specs/retro-intake-tests.md test 21): the files the feature touches stay within 260 lines
+// Retro intake (#395, docs/features/how-trickster-learns.md test 21): the files the feature touches stay within 260 lines
 // (CLAUDE.md "Code rules"; the limit is lintFile in scripts/checks/cheap-gates.js, #438 Fix 5), and the new writer exists.
 // Pure file reading, no process.
 const test = require("node:test");

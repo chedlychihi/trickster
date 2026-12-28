@@ -1,4 +1,4 @@
-// The words of the Look OK reply (#962, docs/specs/look-ok-in-chat.md value 3, Test plan "look-ok-chat-words"): the whole
+// The words of the Look OK reply (#962, docs/features/screen-work.md, Test plan "look-ok-chat-words"): the whole
 // message, trimmed and without a final "." or "!", is Look OK (any case, look-ok, lookok), optionally followed by #<id> or
 // story <id>; any longer message is an ordinary one. The matcher has no export the spec names, so each message goes through
 // the real hook against a project with story #1 (and, in the second test, #2) already shown, and counts the look-ok facts.

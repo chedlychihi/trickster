@@ -1,4 +1,4 @@
-// #904 (docs/specs/builder-end-check.md, Test plan 4, 5, 6): trickster records a builder's `built` only when the last
+// #904: trickster records a builder's `built` only when the last
 // `trickster check --no-post --story <id>` row of that story is green at the fact's commit on a clean tree. The hook is run as
 // Claude Code runs it (stdin), in story #1 on feature/x (test/helpers/review-gate.js). Choices of these tests (the spec leaves
 // them open): the row is { kind: "check", story: "1", sha, status, dirty? } in the state folder's runs.jsonl; the finding is a

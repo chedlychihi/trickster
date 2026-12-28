@@ -1,4 +1,4 @@
-// Fix round of story #405 (docs/specs/new-dashboard.md, values 1 and 12): the package check judges only trickster's own dashboard-src, and a
+// Fix round of story #405 (docs/features/screens.md): the package check judges only trickster's own dashboard-src, and a
 // first read of the state that fails is tried again and ends in the red line, not in loading for ever.
 const test = require("node:test");
 const assert = require("node:assert/strict");

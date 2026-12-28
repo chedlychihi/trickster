@@ -43,14 +43,5 @@ function rules(who, { root, config, scratchpad, kind } = {}) {
   });
   return Object.entries(fill).reduce((out, [token, value]) => out.split(token).join(value), kept.join("\n")).trim();
 }
-/** The `## Cloud build` part of job-card.md (a project's override brings its own), up to the next `## ` heading */
-function cloudRules({ root, config } = {}) {
-  const text = lf(fs.readFileSync(resolve(root, config, "skill", "orchestrate/job-card"), "utf8"));
-  const at = text.indexOf("## Cloud build");
-  if (at < 0) return "";
-  const end = text.indexOf("\n## ", at + 1);
-  const history = config?.changelog?.fragments === false ? "`CHANGELOG.md`" : "the story's fragment under the changelog folder"; // #668
-  return text.slice(at, end < 0 ? undefined : end).trim().split("{{history}}").join(history);
-}
 
-module.exports = { rules, cloudRules };
+module.exports = { rules };

@@ -1,4 +1,4 @@
-// #983 (docs/specs/agent-pulse.md, Test plan "Journey agent-pulse", Spec values 1-3): the live list of agents and background
+// #983 (docs/features/screens.md, Test plan "Journey agent-pulse", Spec values 1-3): the live list of agents and background
 // commands, and the watch that tells the orchestrator when one goes quiet. Hooks and the `trickster agents` verb run as
 // Claude Code and a terminal run them, in a throwaway project (spaces and non-ASCII letters in its path); a watch started
 // by a test is stopped with it. Quiet time is made by running a hook with an old clock, never by waiting.
@@ -13,8 +13,9 @@ const test = require("node:test");
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
-const { templateSet } = require("../helpers/project");
-const { pulse, ago } = require("../helpers/agent-pulse");
+const { spawn } = require("node:child_process");
+const { ROOT, templateSet } = require("../helpers/project");
+const { pulse, ago, CARD } = require("../helpers/agent-pulse");
 
 const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
@@ -79,7 +80,7 @@ test("two sessions, a cloud entry and an old entry: the watch reports only its o
   p.agent("b1", "test-writer", "s2").tool("Edit", edit, 12);
   p.write("agents-active.json", [...p.listed(),
     { role: "ux-reviewer", job: "#1 Story 1 é", since: ago(60), cloud: true, branch: "feature/x" },
-    { role: "researcher", job: "#1 old", since: ago(30) }]);
+    { role: "researcher", job: "#1 old", since: ago(30), pid: process.pid }]);
   const all = linesOf(p).join("\n");
   for (const role of ["builder", "test-writer", "ux-reviewer", "researcher"]) assert.match(all, new RegExp(role), `the list shows ${role}`);
   const watched = p.agents("--watch", "--session", "s1");
@@ -175,4 +176,78 @@ test("#1346 B: an agent stopped with its own command running waits for its run; 
   const notice = "<task-notification>\n<task-id>bg1</task-id>\n<status>completed</status>\n</task-notification>";
   fs.appendFileSync(transcript, `${JSON.stringify({ type: "user", message: { role: "user", content: notice } })}\n`);
   assert.doesNotMatch(linesOf(p).join("\n"), /long-run|builder #1/);
+});
+
+test("#1199 stopped-by-hand: successful TaskStop removes only its agent with its commands, or one command, from either conversation", { timeout: 120000 }, (t) => {
+  const p = world(t);
+  const a = p.agent("a1");
+  const b = p.agent("b2", "test-writer");
+  p.agent("c3", "spec-reviewer");
+  const ids = () => p.listed().map((entry) => entry.agentId).sort();
+  p.conv("s1", "Bash", { command: "long-run", run_in_background: true }, { backgroundTaskId: "bg1" });
+  b.fail("TaskStop", { task_id: "a1" });
+  p.feed("agents-status", { hook_event_name: "PostToolUseFailure", session_id: "s1", tool_name: "TaskStop", tool_input: { task_id: "c3" }, error: "exit 1" });
+  assert.deepEqual(ids(), ["a1", "b2", "c3"], "failed stops from either conversation end nothing");
+  p.conv("s1", "TaskStop", { task_id: "bg1" });
+  assert.deepEqual(p.file("background.json"), [], "a command's row ends");
+  assert.deepEqual(ids(), ["a1", "b2", "c3"], "a command's id removes no agent");
+  a.tool("Bash", { command: "own-run", run_in_background: true }, 0, { backgroundTaskId: "bg2" });
+  b.tool("Bash", { command: "other-run", run_in_background: true }, 0, { backgroundTaskId: "bg3" });
+  p.conv("s1", "TaskStop", { task_id: "a1" }, "Successfully stopped task");
+  assert.deepEqual(p.file("background.json").map((row) => row.id), ["bg3"], "the stopped agent's commands end with it, another agent's stay");
+  assert.deepEqual(ids(), ["b2", "c3"], "the main conversation removes the stopped agent from storage");
+  assert.doesNotMatch(linesOf(p).join("\n"), /builder #1/);
+  b.tool("TaskStop", { task_id: "c3" }, 0, "Successfully stopped task");
+  assert.deepEqual(ids(), ["b2"], "an agent can stop another agent");
+  assert.doesNotMatch(linesOf(p).join("\n"), /spec-reviewer #1/);
+});
+
+test("#1199 stopped-by-hand: removal waits for the list's lock and keeps a concurrent entry", { timeout: 120000 }, async (t) => {
+  const p = world(t);
+  p.agent("a1");
+  p.agent("b2", "test-writer");
+  const lock = path.join(p.state, "agents-active.json.lock");
+  fs.writeFileSync(lock, JSON.stringify({ pid: process.pid }));
+  // Signal the lock attempt so the competing write needs no timing guess.
+  const script = `const fs = require('node:fs'), path = require('node:path'), write = fs.writeFileSync;
+    const dir = fs.realpathSync.native(path.dirname(process.argv[1])), name = path.basename(process.argv[1]);
+    fs.writeFileSync = function(file, ...args) { if (path.basename(file) === name && fs.realpathSync.native(path.dirname(file)) === dir) process.stdout.write('waiting\\n'); return write.call(this, file, ...args); };
+    process.exitCode = require(process.argv[2]).main();`;
+  const child = spawn(process.execPath, ["-e", script, lock, path.join(ROOT, "scripts/hooks/agents-status.js")], {
+    cwd: p.main, windowsHide: true, timeout: 20000, env: { ...process.env, ...p.env, CLAUDE_PROJECT_DIR: p.main },
+  });
+  t.after(() => { child.kill(); try { fs.rmSync(lock, { force: true }); } catch { /* a later cleanup still runs */ } });
+  let output = "", errors = "";
+  const ended = new Promise((resolve) => child.once("close", resolve));
+  const waiting = new Promise((resolve, reject) => {
+    child.stdout.on("data", (part) => { output += part; if (output.includes("waiting\n")) resolve(); });
+    child.once("error", reject);
+    child.once("close", () => reject(new Error(`hook ended before taking the list's lock: ${errors}`)));
+  });
+  child.stderr.on("data", (part) => { errors += part; });
+  child.stdin.end(JSON.stringify({ cwd: p.main, hook_event_name: "PostToolUse", session_id: "s1", tool_name: "TaskStop", tool_input: { task_id: "a1" } }));
+  await waiting;
+  assert.deepEqual(p.listed().map((entry) => entry.agentId), ["a1", "b2"], "the held lock prevents removal");
+  p.write("agents-active.json", [...p.listed(), { ...p.listed()[1], agentId: "c3" }]);
+  fs.rmSync(lock);
+  assert.equal(await ended, 0, errors);
+  assert.deepEqual(p.listed().map((entry) => entry.agentId), ["b2", "c3"], "the locked read includes the concurrent entry");
+});
+
+test("#1199 refused-start: an unclaimed start is hidden without a write, then removed on another agent's tool use", { timeout: 120000 }, (t) => {
+  const p = world(t);
+  const a = p.agent("a1");
+  p.feed("agents-status", { hook_event_name: "PreToolUse", session_id: "s1", tool_name: "Agent", tool_input: { subagent_type: "trickster:researcher", description: "refused-start", prompt: CARD } }, 6);
+  p.write("agents-active.json", [...p.listed(),
+    { role: "ux-reviewer", job: "#1 cloud", since: ago(6), cloud: true },
+    { role: "imported", job: "#1 imported", since: ago(6), pid: process.pid },
+    { role: "fresh", job: "#1 fresh", since: ago(1) },
+    { role: "expired", job: "#1 expired", since: ago(13 * 60), agentId: "old" }]);
+  const file = path.join(p.state, "agents-active.json"), before = fs.readFileSync(file, "utf8");
+  const text = linesOf(p).join("\n");
+  assert.doesNotMatch(text, /researcher #1|expired #1/, "even with no later list write, the refused start is hidden");
+  for (const role of ["builder", "ux-reviewer", "imported", "fresh"]) assert.match(text, new RegExp(`${role} #1`));
+  assert.equal(fs.readFileSync(file, "utf8"), before, "listing does not write the list");
+  a.tool("Read", { file_path: "a.js" });
+  assert.deepEqual(p.listed().map((entry) => entry.role), ["builder", "ux-reviewer", "imported", "fresh"], "a write drops only expired starts and entries over 12 hours");
 });

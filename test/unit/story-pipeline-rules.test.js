@@ -1,5 +1,5 @@
 // The story's life (scripts/dashboard/story-life.js): `approved` is the latest approval that is neither carried nor forced.
-// The pipeline and holder rules that were tested here went with the pipeline itself (docs/specs/story-window-checks.md, part A).
+// The pipeline and holder rules that were tested here went with the pipeline itself (docs/features/screens.md).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

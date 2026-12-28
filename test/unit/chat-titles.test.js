@@ -1,4 +1,4 @@
-// #988 (docs/specs/chat-titles.md, Test plan "Rule tests"): the question tool gets the same titles line for the numbers in
+// #988 (spec chat-titles, Test plan "Rule tests"): the question tool gets the same titles line for the numbers in
 // its question and option descriptions, and nothing is refused; `chatTitles` is "on" in every profile; the plugin runs the
 // hook at Stop and for AskUserQuestion.
 const test = require("node:test");

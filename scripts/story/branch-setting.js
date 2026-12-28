@@ -1,6 +1,5 @@
 // Story-branch rule snapshots. Card saves and typed edits refresh them until the first merged fact.
 const { storyBranchOf } = require("./extras");
-const { readCard } = require("./cards");
 const { readFacts } = require("./facts");
 const { parseRef, branchName } = require("./clone");
 
@@ -11,9 +10,9 @@ function firstMerge(store, item) {
   });
 }
 
-function ruleOf(store, item, text = readCard(store.dir, item.id)?.text) {
+function ruleOf(store, item) {
   if (firstMerge(store, item) && item.storyBranchRule) return item.storyBranchRule;
-  return storyBranchOf(item, text ? [text] : [], store.config);
+  return storyBranchOf(item);
 }
 
 const nameOf = (store, item) => item.link?.storyBranch || branchName(item, store.clone(), ["story"]);

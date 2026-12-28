@@ -1,4 +1,4 @@
-// Story #714 part 1 (docs/specs/slots-follow-machine.md, Test plan "Journey part 1"): the heavy-slot count follows the
+// Story #714 part 1: the heavy-slot count follows the
 // machine. Readings are faked (test/helpers/fake-cpu.js FAKE_CPUS + FAKE_BUSY for real `trickster` runs, test/helpers/
 // slot-machine.js for in-process jobs); no real load, no real 2000 ms sample, no affinity set. Choices of these tests
 // (spec silent): see the header of test/helpers/slot-machine.js; the decision lines may come through `onWait` or console.log.

@@ -1,4 +1,4 @@
-// Journey checks-days (docs/specs/story-window-checks-tests.md, "checks-days"; values 12 to 16, #1186): Now, Earlier, the open row, the
+// Journey checks-days (docs/features/screens.md; values 12 to 16, #1186): Now, Earlier, the open row, the
 // reasons. Part E; the steps with GitHub's kept runs are part F. Hooks: test/helpers/checks-page.js.
 const H = require("../helpers/checks-page");
 const test = require("node:test");

@@ -1,4 +1,4 @@
-// #1318 (docs/specs/night-start.md, "The list"): `story orchestrate --ready`, one row per open story above the line with its
+// #1318 (spec night-start, "The list"): `story orchestrate --ready`, one row per open story above the line with its
 // first matching reason, the counts last. Real CLI in throwaway projects; the fake gh stands in.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -137,6 +137,7 @@ test("--ready never reads ready for a story the spec check or the builder's read
   spec(p, 2, { critique: false });
   spec(p, 3, { findings: [], count: 2 }); // any other line of assess
   spec(p, 4, { parts: { Touches: "- `src/s4.js`", Parts: "| Part | One concern | Build items |\n|---|---|---|\n| A | The change | 4 |" } }); // readRefusal
+  patch(p, 4, { route: { path: "risky", by: "owner", why: "test" } });
   const lines = listed(p);
   reads(lines, 1, /trickster writes its spec first/);
   reads(lines, 2, /trickster writes its spec first/);

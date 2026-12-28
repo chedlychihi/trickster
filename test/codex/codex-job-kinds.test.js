@@ -1,4 +1,4 @@
-// #889 (docs/specs/codex-job-kinds.md): a work-profile setting (work.profiles.<name>.codexNever, codexPromptPaths) decides
+// #889 (docs/features/reviews-and-building.md): a work-profile setting (work.profiles.<name>.codexNever, codexPromptPaths) decides
 // which jobs Codex takes. A job's kind (screen, prompts, risky, code) is read from the card's Files, Targets and route.
 // Only the fake Codex runs (test/helpers/codex.js); every child here ends before its test does.
 // Choices of these tests (the spec fixes the outcome, not the wording): the refusal text names the kind, the setting key
@@ -154,7 +154,7 @@ test("skill orchestrate offers Codex only for a taken kind, through trickster co
   assert.match(text, /trickster codex kind/);
 });
 
-// #1181 (docs/specs/design-polish.md, Spec value 10): a Codex screen job's prompt has the builder's list, a code job's has not
+// #1181 (docs/features/screen-work.md): a Codex screen job's prompt has the builder's list, a code job's has not
 const promptOf = (p) => {
   const done = p.run(["run", "1"]);
   assert.equal(done.status, 0, done.stderr);

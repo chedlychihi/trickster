@@ -195,14 +195,14 @@ test("import puts a story's ext in its added fact, so doctor --restore brings it
   assert.deepEqual(lib("story", "store.js").openStore(p.main).read().items.find((one) => one.id === 42).ext, { project: { area: "shop" } });
 });
 
-test("merge: a story of an extension kind the base's config lacks still needs its tests-written fact", (t) => {
+test("merge: a story of an extension kind the base's config lacks still needs its test first", (t) => {
   const p = shipping(t);
   // the branch adds a kind behaving as fix; the base (the gate's authority) has no such extension yet
   putFile(p.wt, "trickster.config.json", JSON.stringify({ ...read(path.join(p.wt, "trickster.config.json")), extensions: [{ kind: "kind", name: "review", like: "fix" }] }));
   const store = require("../../scripts/story/store").openStore(p.wt);
   store.change((list) => require("../../scripts/story/stories").addStory(list, { title: "Page layout", kind: "review", branch: "feature/x" }, { kinds: store.kinds }));
   p.commit("A/input.txt", "two"); openPr(p);
-  const run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /tests-written/);
+  const run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /before its first code commit/);
 });
 
 test("collect: a story of an extension kind needs its tests first, also once the config no longer names that kind", (t) => {

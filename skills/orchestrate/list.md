@@ -12,7 +12,7 @@ Story text: `trickster rule rule:story-writing`.
 
 ## The sweep
 
-The board decisions in one place: at session start, and on "sweep" or "replan". After `story orchestrate --fix` and issue
+Board decisions, at session start and on "sweep" or "replan". After `story orchestrate --fix` and issue
 intake, `story line` shows the goal and the next starts (`plan.md`; its `shares … with #n` lines join the Path question). Ask in **one**
 round: the path, the ideas worth taking in (`story accept`), stories to merge (`story put`) or end (`story end`). Give each
 proposal a reason. Away: proposals only.
@@ -29,22 +29,22 @@ A start, `card save`, `Points due on #<id>` or the status `Points:` line names `
 
 ## An idea or a finding
 
-A workflow gap gets its place at once, without a yes: `story idea "<text>" --gap [--file <path>]` prints it, and `--ask
-"<question>"` only when it changes something the user agreed to. `card save` and `next` (a fix round) name the gaps a
-story can take: `story put <gap> into <story>`.
+Read a workflow gap beside the open ones; a second in one area gets no patch: fix or remove the shared cause. `story idea
+"<text>" --gap [--file <path>]` places it at once, without a yes; `--ask "<question>"` only for what the
+user agreed to or a looser safety check. `card save`, `next` name gaps to take: `story put <gap> into <story>`.
 
-1. It starts as an idea (`story idea "<text>"`, which prints the tracks; `--gap` marks a workflow gap), never a step. Split
+1. It starts as an idea (`story idea "<text>"`, which prints the tracks), never a step. Split
    mixed ideas, keep the user's words; propose a rewrite, never change them silently. Place it the same turn, unasked
    (`story set <id> --track <track>`), say `<title>: placed in <home>`; no home fits: leave it. It stays in the Inbox:
    a home is no acceptance, and the plan and night runs ignore it.
 2. Ways out, each the user's yes: `story accept <id> [--track <name>]` makes it a story below the line;
    `story put <id> into <y>` makes it a line of story #y's checklist; `story end <id> answered|dropped --why "<text>"`.
    Work that speeds, cheapens or frees later stories: say so in the question, it goes early above the line.
-3. Accepted work: a bug gets a short spec, one Q&A round and its failing regression test; a feature or behaviour
+3. Accepted work: a bug gets a failing regression test (a story and a spec only as `notice.md` "Small fix" says); a feature or behaviour
    change gets the first round (`--first-round`, rule `feature-spec`), then spec Q&A (skill `feature-build`, `--needs "your spec Q&A"`); a question gets an answer and `story end`.
    An accepted idea wanted now → replan (`plan.md`).
    Screen story (a page's look or content changes; said in the first message): compare first (rule `feature-spec`),
-   all differences in one round; no target: looks, then sections, in Targets (`ux-round.md`).
+   differences in one round; no target: looks, sections, in Targets (`ux-round.md`).
    Three or more open stories on one screen, page or module, or a planned redesign: offer skill `regroup`, once per area.
 4. Its card only after the spec is agreed and the test-writer's `tests-written` fact (`job-card.md`).
 
@@ -57,7 +57,7 @@ edits (`story set <id> --done-when "<line>"`). Todo needs it; a story past Todo 
 
 ## Keep the list clean
 
-After each merge and each agent's report (`trickster:tracker` for a big pass):
+After each merge and each agent's report:
 - Reports go to `story log <id> --kind report --role <agent> --verdict <verdict> "<text>"` (no verdict: `--kind note`);
   decisions (`--source "<the owner's words>"`) and notes use their log types, never steps.
 - A merge waits for the checklist: each open line is ticked with its commit (`story tick <id>.<n> <commit>`), moved
@@ -67,5 +67,5 @@ After each merge and each agent's report (`trickster:tracker` for a big pass):
 - A track keeps what is not a story yet: `story track todo <track> "<text>"`; `story add --from-track <track>.<n>` makes it one.
 - A hold names its end: `story hold <id> "<why>" --after <n>|"PR <n>"`, `--until <date>` or `--ask`.
   `Waits to ask:`: one round of 4: `hold <id> --still-true`, `resume`, `end`.
-- Needs-you lines current: only what is still needed, with the exact command or clicks.
-- Show the in-flight caps as counts ("2/2 in flight"); a start over a cap stays in To do with a `capped` fact.
+- Needs-you lines: only what is still needed, exact command or clicks.
+- Show in-flight caps as counts ("2/2 in flight"); over a cap, a start stays in To do (`capped` fact).
