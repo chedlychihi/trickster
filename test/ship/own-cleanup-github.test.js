@@ -78,12 +78,11 @@ test("github route: a refused merge removes nothing and prints no cleanup line",
   quiet(p, run);
 });
 
-test("github route: a merge that failed after GitHub took it (exit 1) removes nothing", { timeout: 120000 }, (t) => {
+test("github route: an error answer after GitHub took the merge is read again (#1484): the cleanup follows", { timeout: 120000 }, (t) => {
   const p = cleaning(t, { github: true, template: tpls });
   const run = p.run("merge", ["1"], { env: { ...p.env, FAKE_GH_MERGE_FAIL_AFTER: "1" } });
-  assert.notEqual(run.status, 0, p.say(run));
-  stays(p);
-  quiet(p, run);
+  assert.equal(run.status, 0, p.say(run));
+  assert.match(run.stdout, /^Cleaned up #1:/m);
 });
 
 test("github route: the cleanup makes two more GitHub calls and at most 9 more git starts than the knob off, which starts no git for a worktree or a branch", { timeout: 120000 }, (t) => {
