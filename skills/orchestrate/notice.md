@@ -70,8 +70,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 - A screen change, any route: `trickster:ux-reviewer` runs before and after the build (`ux-round.md`; its table names the file each brief carries). Spec pass: next to `trickster:spec-reviewer`
   (the compare-first round), it reads the spec and the targets and writes the picture list (each state and size to
   check) into the spec's Test plan before the test-writer; commit nothing until it stops. After the build, its picture check (step 3) checks the
-  screens against that list. `trickster:screens-checker` takes the before pictures at spec time (from the same list)
-  and the after pictures at the end of the build, before the ux-reviewer's picture check; it never judges.
+  screens against that list. The builder takes the before and after pictures (from the same list).
 - Long checks: a builder names one in its hand-off; the main conversation starts `trickster:qa-runner` (failing lines only), and the builder
   never waits for it; red is a fix round. The full suite runs only in `trickster:pr-shipper`'s ship check.
 - A module worth a review (large, churned, many fixes): suggest `trickster:module-reviewer` (skill `assess`, one-sided); the owner decides; no schedule. The same class of finding or fix keeps coming back: suggest `assess` once per story; never start it.

@@ -8,7 +8,7 @@ const { clockWords } = require("../lib/story-clock");
 const ORDER = ["Spec", "Tests", "Building", "Review", "Checks", "Look", "Merge", "Other"];
 const STEP = new Map([["spec-writer", "Spec"], ["spec-reviewer", "Spec"], ["test-writer", "Tests"], ["builder", "Building"], ["cavecrew-builder", "Building"],
   ["card-reviewer", "Review"], ["security-reviewer", "Review"], ["isolation-reviewer", "Review"], ["module-reviewer", "Review"], ["cavecrew-reviewer", "Review"],
-  ["screens-checker", "Look"], ["pr-shipper", "Merge"], ["ci-fixer", "Merge"]]);
+  ["pr-shipper", "Merge"], ["ci-fixer", "Merge"]]);
 const outcome = (value) => ["CHANGES", "PARTIAL", "RED", "red"].includes(value) ? "changes" : ["BLOCKED", "NEEDS_CONTEXT"].includes(value) ? "blocked" : "done";
 const elapsed = (from, to) => Number.isFinite(Date.parse(from)) ? Math.max(0, Math.round((to - Date.parse(from)) / 1000)) : null;
 const sum = (rows, value) => rows.map(value).filter(Number.isFinite).reduce((all, one) => (all ?? 0) + one, null);
