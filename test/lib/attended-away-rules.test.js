@@ -99,7 +99,7 @@ test("modes: an old default of Away or Night reads as normal;with no awayUntil t
   for (const word of ["Away", "Night"]) {
     const p = project(t, { config: minimalConfig({ project: { name: "x", owner: "t" }, branches: { base: "main" }, modes: { default: word } }) });
     const config = lib("config").loadConfig(p.main);
-    assert.equal(config.work?.default, "normal", `modes.default ${word}`);
+    assert.equal(config.work?.default, undefined, `modes.default ${word}`);
     assert.equal(currentMode(p.main, config), "Normal");
     fs.writeFileSync(path.join(p.dir, "gh.json"), "[]");
     const run = cli(p, ["merge", "5"]);
