@@ -117,3 +117,30 @@ test("record: a broken audit.json is named and nothing is written", { timeout: 1
   assert.equal(fs.readFileSync(path.join(p.main, LEDGER), "utf8"), "{ broken");
   assert.ok(!fs.existsSync(p.runsFile()), "no run is stored");
 });
+
+test("ledger: a declined part stays out, another part of its file shows, and changed content brings it back once", { timeout: 120000 }, (t) => {
+  const p = sample(t);
+  const parts = "function deadTotal() {}\nfunction deadRate() {}\nmodule.exports = { deadTotal, deadRate };\n";
+  p.put("src/cart.js", parts);
+  p.put("src/app.js", "require(\"./cart\");\n");
+  p.commit();
+  const key = "dead weight: src/cart.js: deadTotal";
+  p.recorded({ declined: [key] });
+  p.commit();
+  let out = p.unused();
+  assert.match(out, /\bdeadRate\b/, out);
+  assert.doesNotMatch(out, /\bdeadTotal\b/, out);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(p.main, LEDGER), "utf8")).left[0].key, key);
+  p.git("mv", "src/cart.js", "src/basket.js"); // moved unchanged: still declined, for that name only
+  p.put("src/app.js", "require(\"./basket\");\n");
+  p.commit();
+  out = p.unused();
+  assert.match(out, /\bdeadRate\b/, out);
+  assert.doesNotMatch(out, /\bdeadTotal\b/, out);
+  p.put("src/basket.js", `// changed\n${parts}`);
+  p.commit();
+  assert.match(p.unused(), /\bdeadTotal\b/);
+  p.recorded({ declined: ["dead weight: src/basket.js: deadTotal"] });
+  p.commit();
+  assert.doesNotMatch(p.unused(), /\bdeadTotal\b/);
+});
