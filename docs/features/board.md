@@ -51,6 +51,7 @@ These are the behaviours implemented today, for future builders and reviewers to
 | Quick look | Right click, the menu key or Shift+F10 opens a read-only preview beside a story; it reads steps on demand and shares card wording for workers, needs and checks | `dashboard-src/board/look/QuickLook.jsx` |
 | Story window data | The detailed read includes explanation, task lines and waiting questions, job card, documents, agent runs and history; moved tasks keep their destination; archived text is read from the archive | `scripts/dashboard/story-data.js` |
 | History | Life points retain fact times; approval uses the latest genuine approval; plain history prefers the agent's own wording and merges repeated keyed events | `scripts/dashboard/story-life.js`; `scripts/dashboard/plain-words.js` |
+| Story time | The story window and the merge line say the same sentence: how long an agent worked, what was waited for (a yes on the spec, the merge), and when no agent was at work; side by side counts once | `scripts/lib/story-clock.js` |
 
 ## Settings
 
