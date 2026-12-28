@@ -41,11 +41,11 @@ Leaving and off: none: no new thing to switch off or remove
    - Deleted: the name test at `hooks/built-gate.js:50`; the heavy slot's `mode` argument (`lib/heavy-slot.js:95`, callers `ship/ship.js`, `ship/merge-gate.js`, `lanes/check.js`, `lanes/why.js`, `codex/collect.js`).
    - `checks/tool-facts.js:7` asks `builders === 0` (also read by `checks/cheap-gates.js`).
    - The ready sets (`settings/ready*.js`) lose `DAY` and each set's `profile`: they write `normal` and clear the clone's own profile. Fast keeps its 3 builders, 8 stories.
-2. **Format 26**, a step like `migrations-25.js`. `START`: light `{ builders: 1, heavy: 1, priority: "low" }`, turbo `{ builders: 3 }`.
+2. **Format 26**, a step in the shape of `migrations-25.js`, but without its catch around the settings write: a failed write fails the update, which restores the backup. `START`: light `{ builders: 1, heavy: 1, priority: "low" }`, turbo `{ builders: 3 }`.
    - Config: `normal = { ...normal, ...START[default], ...profiles[default] }`.
-   - Clone: its own keys of the profile in use move to `normal`. The profile in use is its `trickster.work` or `trickster.mode`, else the old `work.default`.
-   - Only when the clone itself names Light or Turbo: `START`, then the project's old values of that profile, go underneath its own.
-   - Then the old keys are deleted and one notice line says it. A leftover `trickster.work` or `trickster.mode` stays: an unknown name reads as Normal.
+   - Clone: its own keys of the profile in use move to `normal`. The profile in use is its `trickster.work` or `trickster.mode`, else the old `work.default`. `night` and `away` there name no profile.
+   - Only when the clone itself names Light or Turbo: `START`, then the project's old values of that profile, fill only the keys `normal` still lacks after the move, never one equal to the project's new `normal`. A second run changes nothing.
+   - Then the old keys are deleted and one notice line says it, with each moved or dropped key and its value. A leftover `trickster.work` or `trickster.mode` stays: an unknown name reads as Normal.
    - Old default unknown (file already format 26) and no name in the clone: its Light and Turbo keys go and the notice names them.
    - The state step gets the old `raw.work`; today it gets only the state and the backup (`install/update.js:144`).
    - `parseConfig` already runs a config step in memory for an older file (`lib/config.js:253`).
@@ -98,6 +98,9 @@ Journey merge-into-normal (`test/install/merge-into-normal.test.js`):
 1. A project on Light, on Turbo, on Normal → the numbers of build item 2; a second run changes nothing.
 2. A clone on Light with an own number keeps it; `night` stays as it is.
 3. A clone that names nothing, in a project on Light with `builders: 3`, stays at 3; none of `START` lands in its own settings.
+4. The clone's step runs twice with `trickster.work` still `light` → its own number stays.
+5. The settings write fails → the update fails and the old settings are back.
+6. `night` is on at the update, in a project on Light → the clone's own Light numbers move.
 
 Test files: `test/story/codex-place.test.js`, `test/install/merge-into-normal.test.js`
 ## Critique
@@ -114,6 +117,10 @@ spec-reviewer 28-12 at 5d3334b57, 5 findings, all taken:
 - 3: Spec value 1 back word for word as agreed → Spec value 1
 - 4: second old-test line in `attended-away-rules` (255) → Spec value 3
 - 5: places missed (`switch-chat.js`, `settings.js`, `CLAUDE.md`, `no-shortcuts.md`) → Spec value 3
+security-reviewer 28-12 at 63e5ad0e4, 2 findings and 2 lows, all taken:
+- 1: a failed settings write was passed over → Spec value 5
+- 2: a second run could overwrite an own number → Spec value 5
+- lows: `night` and `away` name no profile; no copy of a value equal to the project's → Spec value 5
 Owner: agreed 27-12, values 61fa7084, main ef16ab77a
 ## Status
 28-12: checked against main at 0.2.1-dev.86. Tests first is on the branch; no product code. Next: build after #1483. Spec values are as agreed: in value 1, `config-work.js:50` is an old line number and the direct path goes later with the removal story. Not tried: no test run.
