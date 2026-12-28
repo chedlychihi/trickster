@@ -26,7 +26,6 @@ Still in the product; the removal story takes them out and deletes this list.
 |---|---|
 | #1078 | Light and Turbo become numbers of Normal |
 | #1415 | a night is planned by the hour from ready stories |
-| #1417 | settings you type work at night; one usage limit |
 | #1438 | the closing jobs run at each night's end |
 
 ## Three ways today
@@ -50,14 +49,14 @@ Still in the product; the removal story takes them out and deletes this list.
 - Away plans stories in list order while their estimates fit the longest of `modes.awayLengths`, never one without an agreed spec (`scripts/story/needs-you.js`).
 - Low priority is for agents' own work only; check, ship and merge lanes always run at normal priority.
 - Unattended, a risky PR is merged only by the main conversation or trickster's own start.
+- An exact line you type yourself (`set <key> <value>`, `work <profile>`) works at once at night, unless it switches off a safety check. An agent can do neither (`scripts/settings/typed.js`).
 - A looser switch typed at night is refused; "auto merge on" and "night run until …" pass (`scripts/lib/switches.js`, `awayOk`).
 
-## Usage limits (until #1417)
+## Usage limits
 
 | Limit | Set by | Stops work |
 |---|---|---|
-| Night cap | your phrase, "…, cap N" | yes, for that night |
-| Weekly stop `modes.usageCap` (85) | config, or `trickster set` for this clone | yes |
+| Weekly stop `modes.usageCap` (85), day and night, any profile | config, `trickster set` for this clone, or your phrase "night run until 07:00, cap N" (it stays after the night) | yes |
 | Day estimate, 12.5% per day since your reset | computed | never |
 
 ## Work profiles
