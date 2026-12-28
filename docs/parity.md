@@ -325,7 +325,7 @@ done, 29 partial, 43 missing (13 of them project-only, 1 dropped).
 | isolation-reviewer (data, permissions, keys, abuse cases) | .claude/agents/isolation-reviewer.md:1-28 | done agents/isolation-reviewer.md:1-31 | #380 | |
 | release-captain | .claude/agents/release-captain.md:1-24 | missing | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
 | module-reviewer (one area in the background) | .claude/agents/module-reviewer.md:1-23 | done agents/module-reviewer.md:1-17 | #380 | |
-| screens-checker (before / after pictures of a change) | .claude/agents/screens-checker.md:1-29 | done agents/screens-checker.md:1-19 | #380 | Step 1: screen pictures the first project's way. |
+| screens-checker (before / after pictures of a change) | .claude/agents/screens-checker.md:1-29 | done agents/builder.md | #380 | The separate agent is gone (#1228): the builder takes the pictures. |
 | qa-runner (long checks in the background, logs kept out) | .claude/agents/qa-runner.md:1-21 | done agents/qa-runner.md:1-19 | #380 | Its note: the queued QA runner sub-story. |
 | addon-dev | .claude/agents/addon-dev.md:1-39 | missing | project-only: the game add-on | |
 

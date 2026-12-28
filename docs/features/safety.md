@@ -46,6 +46,7 @@ Not done yet; the removal story does it and deletes this list.
 | Trickster's folders | writes into the state or trust folder, except `handoffs/`, `reports/`, `pictures/`, `tmp/` | helper agents | `own-folders.js` |
 | Story ends and records | closing, dropping or merging stories, forced facts, `look-ok`, answers, decisions, restore | helper agents | `fact-guard.js`, `agent-verbs.js` |
 | Researcher | any file but one reference note | researcher | `references-write.js` |
+| Your words | a shell call naming a hook that reads your message (`look-ok-chat`, `lane-ok-chat`, `switch-chat`); running their test files passes | everyone | `fact-guard.js`, `WORDS` in `run.js` |
 
 - A new refusal goes into the gate, never into a setting a project can widen. Safety gates change only through their own config keys, never through an extension.
 - No switch reaches protected branches, `--no-verify`, the secret scan, the copy check or tests first (`scripts/lib/switches.js`).

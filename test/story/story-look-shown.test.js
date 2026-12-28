@@ -17,7 +17,8 @@ function project(t, labels = [], { pr = true } = {}) {
   const gh = path.join(require("node:os").tmpdir(), `look-shown-gh-${process.pid}-${Math.random().toString(36).slice(2)}.json`);
   fs.writeFileSync(gh, JSON.stringify(pr ? [{ number: 1, state: "OPEN", headRefName: "feature/x", headRefOid: PR_HEAD, baseRefName: "main" }] : []));
   t.after(() => fs.rmSync(gh, { force: true }));
-  const p = storyProject(t, { ui: { lookStep: true } }, { TRICKSTER_GH: path.join(ROOT, "test/helpers/fake-gh.js"), FAKE_GH_FILE: gh });
+  // uxReviewer off: these tests are about the ask; the check before it is test/story/try-out.test.js (#1228)
+  const p = storyProject(t, { ui: { lookStep: true, uxReviewer: false } }, { TRICKSTER_GH: path.join(ROOT, "test/helpers/fake-gh.js"), FAKE_GH_FILE: gh });
   p.ok("add", "Cart é"); p.ok("set", "1", "--branch", "feature/x");
   p.runIn = (cwd, ...args) => spawnSync(process.execPath, [CLI, "story", ...args], { cwd, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...p.env } });
   const store = require("../../scripts/story/store").openStore(p.wt);

@@ -10,8 +10,8 @@ Read by the main conversation. Off when `ui.uxReviewer` is off. The brief of eac
 
 ## When
 - **Before the build**: the design way, for every screen story that needs a new or changed target. `Way: long` or `Way: short` (rule `component-sheet`) says how far it goes; a tiny or `Words:` spec has none.
-- **After the build**: every story that changes a file of `ui.files`, after the builder's `built` and before the reviewers. Never on the tiny route, the direct path or a `Words:` spec.
-- `work.profiles.<name>.uxFindings`: `proposals` is the most better forms one screen is offered, `rounds` the number of rounds after the build. `rounds` 0: no round, no hold, no merge gate.
+- **After the build**: every story that changes a file of `ui.files`, after the builder's `built` and before the reviewers, tiny route too. Never on the direct path or a `Words:` spec.
+- `work.profiles.<name>.uxFindings`: `proposals` is the most better forms one screen is offered, `rounds` the number of rounds after the build. `rounds` 0: no proposals; the check stays (`ui.uxReviewer: false` turns it off).
 
 ## The runs before the build
 The main conversation never draws. One run after the other.

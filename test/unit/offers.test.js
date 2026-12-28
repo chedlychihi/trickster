@@ -4,13 +4,11 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { templateSet, gitIn } = require("../helpers/project");
 const { lookProject } = require("../helpers/look-ok-chat");
-const { cli } = require("../helpers/switch");
 const { addStory } = require("../../scripts/story/stories");
 
 const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
-const LOOK_TIP = 'Tip: type "auto look on" and screen work that was checked against the drawing you agreed is added without waiting for your Look OK; you get the pictures afterwards. Screens without a drawing still ask.';
 const MERGE_TIP = 'Tip: type "auto merge on" and checked, reviewed work is added to the main version without asking you. Risky work still waits for you.';
 
 /** stories #1 (open PR), #2 and #3 */
@@ -25,27 +23,12 @@ function shop(t, ui) {
   return p;
 }
 
-test("the auto look tip follows look-shown once two agreed stories were asked for a look, then never again", { timeout: 120000 }, (t) => {
+// #1228 Part 1: the auto look switch is gone, and its tip with it
+test("no auto look tip after look-shown, also with two agreed stories asked for a look", { timeout: 120000 }, (t) => {
   const p = shop(t, { uxReviewer: true });
+  p.say("Skip design check #1"); // look-shown waits for the check (Part 5); the skip passes it
   p.agreed(1); p.agreed(2); p.askedFor(2);
-  const first = p.look();
-  assert.ok(first.includes(LOOK_TIP), first);
-  assert.ok(first.indexOf("Pictures shown") < first.indexOf("Tip:"), "after its output");
-  assert.deepEqual(p.tips(), [[null, "autoLook"]]);
-  assert.doesNotMatch(p.look(), /Tip:/);
-  assert.equal(p.tips().length, 1);
-});
-
-test("no auto look tip for one agreed story, nor once the switch is on or was ever set", { timeout: 120000 }, (t) => {
-  const p = shop(t, { uxReviewer: true });
-  const set = (value) => { const run = cli(["switch", "autoLook", value], p.wt, { ...p.env, TRICKSTER_AGENT: "" }); assert.equal(run.status, 0, run.stderr); };
-  p.agreed(1); p.askedFor(2);
-  assert.doesNotMatch(p.look(), /Tip:/, "story #2 has no agreed spec: one story counts");
-  p.agreed(2);
-  set("on");
-  assert.doesNotMatch(p.look(), /Tip:/, "on");
-  set("off");
-  assert.doesNotMatch(p.look(), /Tip:/, "set before");
+  assert.doesNotMatch(p.look(), /auto look/i);
   assert.deepEqual(p.tips(), []);
 });
 

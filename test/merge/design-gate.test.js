@@ -17,9 +17,9 @@ const T = { timeout: 240000 };
 const ASKS = /ux-reviewer|design check/i;
 
 /** story #1 with an open PR #1 that changes web/page.html; p.verdict(value, sha) records a ux-reviewer's verdict */
-function shop(t, ui = {}, before) {
+function shop(t, ui = {}, before, more = {}) {
   // #1307: review none, so only the design gate speaks here
-  const p = lookProject(t, { lookStep: false, uxReviewer: true, ...ui }, before, { template: tpls, config: { prGate: { profiles: { standard: { review: "none" } } } } });
+  const p = lookProject(t, { lookStep: false, uxReviewer: true, ...ui }, before, { template: tpls, config: { prGate: { profiles: { standard: { review: "none" } } }, ...more } });
   p.verdict = (value, sha = p.head(), mark = { lenses: 4 }) => { // lenses: the mark of a check of the built screen
     const wait = Date.now() + 15; while (Date.now() < wait); // fact times differ by a tick
     p.store.record({ story: "1", kind: "verdict", by: "hook", data: { role: "ux-reviewer", verdict: value, sha, ...mark } });
@@ -39,7 +39,7 @@ function shop(t, ui = {}, before) {
   return p;
 }
 
-test("a confirmed Words spec and the tiny route stay free of the design gate", T, (t) => {
+test("a confirmed Words spec stays free of the design gate", T, (t) => {
   const p = shop(t, {}, (made) => {
     const fs = require("node:fs"), path = require("node:path");
     fs.mkdirSync(path.join(made.main, "web"), { recursive: true });
@@ -73,11 +73,12 @@ test("only the user's own Skip design check lifts the merge gate; an agent's is 
   p.merges("skipped by the user");
 });
 
-test("the tiny route stays exempt where a normal one is refused", T, (t) => {
+// #1228 Part 5 (spec value 7): small screen changes are checked too
+test("the tiny route is held like a normal one", T, (t) => {
   const p = shop(t);
   p.refused("normal route");
   routeOf(p, 1, "tiny");
-  p.merges("tiny");
+  p.refused("tiny");
 });
 
 test("the reviewers are held with no Targets line, no built fact and no branch in the brief", T, (t) => {
@@ -154,4 +155,10 @@ test("a forced design-skipped fact lifts nothing, and no refusal offers to force
   p.refused("a forced skip");
   p.say("Skip design check #1");
   p.merges("the user's words in the chat");
+});
+
+// #1228 Part 5, journey off: ui.uxReviewer false is the one off switch
+test("uxReviewer false holds nothing at the merge; rounds 0 still holds it", T, (t) => {
+  shop(t, { uxReviewer: false }).merges("the off switch");
+  shop(t, {}, undefined, { work: { profiles: { normal: { uxFindings: { proposals: 3, rounds: 0 } } } } }).refused("rounds 0");
 });

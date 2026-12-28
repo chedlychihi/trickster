@@ -113,6 +113,35 @@ test("shot --steps: a click on a missing element exits 1 naming the step, writes
   assert.deepEqual(fs.readdirSync(tmp), []);
 });
 
+// a CI-only failure names itself
+test("a browser that exits says what it wrote", { timeout: 60000 }, async (t) => {
+  const { work, env } = setup(t);
+  const dies = path.join(work, "dies.js");
+  fs.writeFileSync(dies, 'process.stderr.write("no usable sandbox é\\n"); process.exit(1);');
+  const { takeShot } = require("../../scripts/lib/browser");
+  const run = await takeShot({ file: process.execPath, args: [dies] }, URL, path.join(work, "board.png"), { env, steps: [{ waitMs: 0 }] });
+  assert.match(run.error || "", /the browser exited: no usable sandbox é/);
+});
+
+// #1228 Part 2
+test("a page that freezes: the time-out names the last step", { timeout: 60000 }, async (t) => {
+  const { work, env, fake } = setup(t, { freeze: true });
+  const { takeShot } = require("../../scripts/lib/browser");
+  const run = await takeShot({ file: process.execPath, args: [fake.file] }, URL, path.join(work, "board.png"), { env, waitMs: 8000, steps: [{ waitMs: 0 }, { click: "#save" }] });
+  assert.match(run.error || "", /step 2 \(click "#save"\)/);
+  await stopped(fake);
+});
+
+// #1518: a script that loaded the test helpers has a temporary home and temp folders
+test("on Windows the browser starts with the real home, elsewhere with the caller's", { timeout: 60000 }, async (t) => {
+  const { work, env, fake } = setup(t);
+  const { takeShot } = require("../../scripts/lib/browser");
+  await takeShot({ file: process.execPath, args: [fake.file] }, URL, path.join(work, "board.png"), { env: { ...env, HOME: work, USERPROFILE: work }, steps: [{ waitMs: 0 }] });
+  const [call] = fake.calls();
+  const home = process.platform === "win32" ? os.userInfo().homedir : work;
+  assert.deepEqual(call.home, [home, home]);
+});
+
 test("shot --still: a run that fails leaves no old picture to be taken for the new one", (t) => {
   const { work, env } = setup(t, { elements: "missing" });
   fs.writeFileSync(path.join(work, "board.png"), PNG);

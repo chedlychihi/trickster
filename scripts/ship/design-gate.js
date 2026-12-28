@@ -6,8 +6,8 @@ const { gitWith } = require("../checks/files");
 const { isScreenChange, wordsStory } = require("../lib/ui-targets");
 const { refOf } = require("../story/clone");
 
-/** The round is on: a UI project, its ux-reviewer on, and the profile's rounds above 0 */
-const on = (root, config) => Boolean(config.ui) && config.ui.uxReviewer !== false && require("../lib/workflow-mode").profileOf(root, config).uxFindings.rounds > 0;
+/** The check is on: a UI project with its ux-reviewer on (uxFindings.rounds limits proposals only, #1228) */
+const on = (root, config) => Boolean(config.ui) && config.ui.uxReviewer !== false;
 
 const baseOf = (root, base, git) => require("../checks/feature-tests").baseRef(root, base, git);
 
@@ -43,21 +43,32 @@ function results(root, config, facts, base, head, timeout) {
     && (one.data.verdict !== "APPROVED" || (Boolean(one.data.lenses) && unchanged(root, config, base, one.data.sha, head, git))));
 }
 
-/** The tiny route, a `Words:` spec (#973) and the user's own "Skip design check #<id>" need no check */
+/** A `Words:` spec (#973) and the user's own "Skip design check #<id>" need no check */
 function exempt(root, story, facts, base, head) {
-  if (story.route?.path === "tiny" || facts.some((one) => one.kind === "design-skipped" && one.by === "you" && one.via === "chat")) return true;
+  if (facts.some((one) => one.kind === "design-skipped" && one.by === "you" && one.via === "chat")) return true;
   try { return wordsStory(root, baseOf(root, base), head, story.id); } catch { return false; }
+}
+
+const factsOf = (store, story) => {
+  const refs = [String(story.id), refOf(story.id, store.clone())];
+  return require("../story/facts").readFacts(store.factsFile).facts.filter((one) => refs.includes(String(one.story)));
+};
+
+/** #1228: the line the user reads at the look and the merge when the newest check could not try the app, or null */
+function notTried(root, { store, config, story, base, head }) {
+  if (!story || !on(root, config)) return null;
+  const reason = results(root, config, factsOf(store, story), base, head).at(-1)?.data.untried;
+  return reason ? `Not tried in the real app: ${reason}` : null;
 }
 
 /** Why `trickster merge` refuses the story's PR, or null. `files`: the PR's diff, null when unread (then it asks) */
 function refusal(root, { store, config, story, base, head, files }) {
   if (!story || !on(root, config) || (files && !isScreenChange(files, config))) return null;
-  const refs = [String(story.id), refOf(story.id, store.clone())];
-  const facts = require("../story/facts").readFacts(store.factsFile).facts.filter((one) => refs.includes(String(one.story)));
+  const facts = factsOf(store, story);
   if (exempt(root, story, facts, base, head)) return null;
   const last = results(root, config, facts, base, head).at(-1);
   if (last?.data.verdict === "APPROVED") return null;
   return `#${story.id}: design check not passed (${last ? "the newest ux-reviewer verdict on the built screen is CHANGES" : "no ux-reviewer check of the built screen as it is now"}): start the ux-reviewer; only the user's own "Skip design check #${story.id}" lifts it`;
 }
 
-module.exports = { on, screenAt, unchanged, results, exempt, refusal };
+module.exports = { on, screenAt, unchanged, results, exempt, refusal, notTried };

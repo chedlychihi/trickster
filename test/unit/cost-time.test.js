@@ -12,7 +12,7 @@ const { run, github, codex, served } = H;
 test("every role counts to its step, in the steps' order, an unknown one to Other", { timeout: 120000 }, async (t) => {
   const { where, time } = await served(t);
   const roles = ["spec-writer", "spec-reviewer", "test-writer", "builder", "cavecrew-builder", "card-reviewer", "security-reviewer", "isolation-reviewer",
-    "module-reviewer", "cavecrew-reviewer", "screens-checker", "pr-shipper", "ci-fixer", "our-own-agent"];
+    "module-reviewer", "cavecrew-reviewer", "ux-reviewer", "pr-shipper", "ci-fixer", "our-own-agent"];
   roles.forEach((role, at) => run(where, role, 2 ** at, 600 - at * 30));
   codex(where, { seconds: 2 ** 14, from: 420 });
   github(where, 2 ** 15, 20);

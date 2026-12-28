@@ -74,7 +74,7 @@ test("feature-spec.md says the round, not taste ideas", { timeout: 120000 }, () 
 });
 
 test("the line limits of the agent, skill and rule files hold", { timeout: 120000 }, () => {
-  for (const [file, limit] of [["agents/ux-reviewer.md", 40], ["agents/builder.md", 40], ["agents/screens-checker.md", 40], ["skills/orchestrate/notice.md", 90],
+  for (const [file, limit] of [["agents/ux-reviewer.md", 40], ["agents/builder.md", 40], ["skills/orchestrate/notice.md", 90],
     ["skills/orchestrate/ux-round.md", 90], ["skills/orchestrate/ux-draw.md", 90], ["skills/orchestrate/ux-read.md", 90], ["skills/orchestrate/ux-built.md", 90], ["skills/orchestrate/modes.md", 90], ["skills/feature-build/SKILL.md", 90], ["rules/feature-spec.md", 200]]) {
     assert.ok(fs.existsSync(path.join(ROOT, file)), `${file} exists`);
     assert.ok(lines(...file.split("/")) <= limit, `${file}: ${lines(...file.split("/"))} lines, limit ${limit}`);
@@ -88,4 +88,10 @@ test("a spec with a ## UX round section passes the v4 template", { timeout: 1200
   const text = v4Text(892, { sections });
   const { templateProblems } = require(path.join(ROOT, "scripts", "audit", "doc-templates.js"));
   assert.deepEqual(templateProblems({ "docs/specs/fixture é.md": text }).map((one) => one.text), []);
+});
+
+// #1228 Part 3: the words the gate reads
+test("Part 3: ux-built.md gives the Task forms Broken and not tried, and the builder reports an App: line", { timeout: 120000 }, () => {
+  for (const phrase of ["Broken:", "not tried:"]) assert.ok(read(...BUILT).includes(phrase), phrase);
+  assert.match(read("agents", "builder.md"), /App: /);
 });
