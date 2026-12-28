@@ -40,6 +40,7 @@ function config(raw) {
  * update, which restores the backup */
 function state(dir, backup, raw) {
   const Store = require("./main-checkout").cloneSettings;
+  const Settings = require("./settings");
   const stored = Store.readState(dir);
   if (stored.why) return `${stored.why}: left as it is`;
   const read = require("./workflow-mode").gitConfig;
@@ -59,7 +60,7 @@ function state(dir, backup, raw) {
     if (!OLD.includes(chosen)) return;
     for (const [knob, value] of Object.entries({ ...START[chosen], ...raw?.work?.profiles?.[chosen] })) {
       const key = `work.profiles.normal.${knob}`;
-      if (Object.hasOwn(entries, key) || isDeepStrictEqual(value, after[knob])) continue;
+      if (Object.hasOwn(entries, key) || isDeepStrictEqual(value, after[knob]) || Settings.errors(key, value).length) continue; // a removed key is no setting
       entries[key] = { value, at: new Date().toISOString(), by: "owner" };
       moved.push([key, value]);
     }

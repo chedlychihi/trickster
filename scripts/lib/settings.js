@@ -113,7 +113,7 @@ function teamOf(root) {
 function valueOf(config, key) {
   let value = get(config, key);
   if (value !== undefined) return value;
-  const [, , name, ...parts] = key.split("."), knob = parts.join(".");
+  const [, , , ...parts] = key.split("."), knob = parts.join(".");
   if (knob === "codexNever" || knob === "codexPromptPaths") {
     const kinds = require("../codex/kinds");
     return knob === "codexNever" ? kinds.DEFAULT_NEVER : kinds.DEFAULT_PROMPTS;
@@ -122,7 +122,7 @@ function valueOf(config, key) {
   if (knob === "runTokens") return "off";
   if (knob === "lessonMin") return 2;
   if (knob === "handoffDir") return ".trickster/handoffs";
-  if (knob.startsWith("docs")) return get({ docs: Work.docsOf({ default: name, profiles: config.work.profiles }) }, knob);
+  if (knob.startsWith("docs")) return get({ docs: Work.docsOf(config.work) }, knob);
   return null;
 }
 

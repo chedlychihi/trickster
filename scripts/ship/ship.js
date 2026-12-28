@@ -18,7 +18,6 @@ const { results } = require("./ci-result");
 const { refOf, prTitle, ruledTitle } = require("../story/clone");
 const { isProtected } = require("../lib/branches");
 const { acquireHeavy, waiting } = require("../lib/heavy-slot");
-const { currentMode } = require("../lib/workflow-mode");
 const { cheapGates } = require("../checks/cheap-gates");
 
 function options(args) {

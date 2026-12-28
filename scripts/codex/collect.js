@@ -19,7 +19,6 @@ const { git, snapshot, sameTree, clone, checkGitSetup, jobHead, fastForward, fre
 const { baselineOf, said } = require("./excused");
 const { movedOn, treeOn, follow, finish, interrupted } = require("./moved");
 const { acquireHeavy } = require("../lib/heavy-slot");
-const { currentMode } = require("../lib/workflow-mode");
 
 const names = (root) => git(root, ["diff", "--no-ext-diff", "--no-textconv", "--cached", "--name-only", "--no-renames", "-z"]).split("\0").filter(Boolean);
 const apply = (root, text) => { if (text.trim()) git(root, ["apply", "--index", "--binary", "--whitespace=nowarn", "-"], { input: text }); };
