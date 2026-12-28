@@ -23,8 +23,9 @@ function scene(t, src, { work, clone, saved } = {}) {
   }
   p.config = path.join(p.wt, "trickster.config.json");
   p.saved = () => (fs.existsSync(p.settings) ? Object.fromEntries(Object.entries(read(p.settings)).map(([name, one]) => [name, one.value])) : {});
+  p.run = () => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "update", "--source", src.dir], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, TRICKSTER_AGENT: "", CLAUDECODE: "" } });
   p.update = () => {
-    const done = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "update", "--source", src.dir], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, TRICKSTER_AGENT: "", CLAUDECODE: "" } });
+    const done = p.run();
     assert.equal(done.status, 0, done.stdout + done.stderr);
     return done.stdout + done.stderr;
   };
@@ -60,4 +61,32 @@ test("a clone naming no profile, in a project on light with builders 3, stays at
   p.update();
   assert.deepEqual(read(p.config).work.profiles.normal, { builders: 3, heavy: 1, priority: "low" });
   assert.deepEqual(p.saved(), {});
+});
+
+test("the clone's step runs again with trickster.work still light: its own number stays", { timeout: 300000 }, (t) => {
+  const p = scene(t, sourceRepo(t), { work: { default: "light" }, clone: "light", saved: { "work.profiles.light.builders": 2 } });
+  p.update();
+  const own = read(p.settings);
+  own["work.profiles.normal.builders"].value = 4;
+  fs.writeFileSync(p.settings, JSON.stringify(own));
+  fs.writeFileSync(path.join(p.main, ".trickster", "format.json"), JSON.stringify({ format: 25, version: PIN })); // the step again, as after a crash
+  p.update();
+  assert.equal(p.saved()["work.profiles.normal.builders"], 4);
+});
+
+test("a settings write that fails fails the update, and the old settings and config are back", { timeout: 300000 }, (t) => {
+  const p = scene(t, sourceRepo(t), { work: { default: "light" }, clone: "light", saved: { "work.profiles.light.builders": 2 } });
+  const config = fs.readFileSync(p.config, "utf8"), settings = fs.readFileSync(p.settings, "utf8");
+  fs.writeFileSync(path.join(path.dirname(p.settings), "switches.json.lock"), JSON.stringify({ pid: process.pid, at: new Date().toISOString() })); // the settings writer's lock, held by a live process
+  const done = p.run();
+  assert.notEqual(done.status, 0, done.stdout + done.stderr);
+  assert.match(done.stdout + done.stderr, /\.json is locked[\s\S]*backup is restored/i);
+  assert.equal(fs.readFileSync(p.config, "utf8"), config);
+  assert.equal(fs.readFileSync(p.settings, "utf8"), settings);
+});
+
+test("night on at the update, in a project on light: the clone's own light numbers move", { timeout: 300000 }, (t) => {
+  const p = scene(t, sourceRepo(t), { work: { default: "light" }, clone: "night", saved: { "work.profiles.light.builders": 2 } });
+  p.update();
+  assert.deepEqual(p.saved(), { "work.profiles.normal.builders": 2 });
 });
