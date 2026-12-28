@@ -137,7 +137,7 @@ function statusOut(t, columns) {
   const p = project(t);
   fs.mkdirSync(path.join(p.main, ".trickster"), { recursive: true });
   const roles = ["builder", "docs-checker", "retro", "qa-runner", "ci-fixer", "researcher", "pr-shipper"];
-  fs.writeFileSync(path.join(p.main, ".trickster", "agents-active.json"), JSON.stringify(roles.map((role, i) => ({ role, job: `job ${i}`, since: new Date(Date.now() - (i + 2) * M).toISOString() }))));
+  fs.writeFileSync(path.join(p.main, ".trickster", "agents-active.json"), JSON.stringify(roles.map((role, i) => ({ role, job: `job ${i}`, agentId: `a${i}`, since: new Date(Date.now() - (i + 2) * M).toISOString() }))));
   const env = { ...process.env, COLUMNS: String(columns) };
   delete env.TRICKSTER_HOOK_NOW;
   const input = JSON.stringify({ session_id: "s1", cwd: p.main, workspace: { current_dir: p.main }, model: { display_name: "Opus 9" } });

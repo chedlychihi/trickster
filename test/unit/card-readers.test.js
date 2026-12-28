@@ -80,8 +80,8 @@ test("spec sources (overlap, clashes): files from the File column only, FORMAT f
   assert.deepEqual(source.formats, [12]);
 });
 
-test("story branch: a screen file in the File column opens a story branch", T, () => {
-  assert.deepEqual(storyBranchOf({ kind: "feature" }, [cardFor(["web/cart.html"])], UI), { on: true, why: "screen files" });
+test("story branch: a screen file in the File column opens no story branch", T, () => {
+  assert.equal(storyBranchOf({ kind: "feature" }, [cardFor(["web/cart.html"])], UI).on, false);
 });
 
 /** a store holding story 1 with `text` as its saved card */

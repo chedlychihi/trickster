@@ -145,7 +145,7 @@ function judgeTree(ctx, held, main, { story, facts, wait, trees }) {
 /**
  * The verdict for one story (`arg`: its id or ref). `merged` ({ number, head, from }): this command's merge or its retry record;
  * `head` is what it merged, `from` the PR's head before its Version commit, so a local branch one commit behind may go
- * at `from`. Without it the local branch must be the PR's last commit. `wait` keeps the sweep's 2-hour wait on even with a record.
+ * at `from`. A local tip that is in the base may go too (docs/specs/tidy-once.md). `wait` keeps the sweep's 2-hour wait on even with a record.
  * → { id, branch, number, local, remote, tree } each { go, why, sha | dir, exists }; `unread`: nothing was read far enough
  */
 function judge(ctx, arg, { merged = null, wait = !merged, config = ctx.config } = {}) {
@@ -181,14 +181,15 @@ function judge(ctx, arg, { merged = null, wait = !merged, config = ctx.config } 
   const mine = new Set([head]);
   if (merged?.from && String(merged.head).toLowerCase() === head) mine.add(String(merged.from).toLowerCase()); // the Version commit this merge made
   if (have.remote && have.remote !== head) return parts(`GitHub branch moved since the merge (at ${s7(have.remote)}, the PR's last commit is ${s7(head)})`);
-  if (have.local && !mine.has(have.local)) return parts(`local branch moved since the merge (at ${s7(have.local)}, the PR's last commit is ${s7(head)})`);
   try {
-    for (const sha of new Set([have.local, have.remote].filter(Boolean))) {
-      try { local(ctx.root, "merge-base", "--is-ancestor", sha, `refs/remotes/origin/${base}`); } catch (error) {
-        if (error.status === 1) return parts("merged as a new commit, remove by hand");
+    const inBase = (sha) => {
+      try { local(ctx.root, "merge-base", "--is-ancestor", sha, `refs/remotes/origin/${base}`); return true; } catch (error) {
+        if (error.status === 1) return false;
         throw error;
       }
-    }
+    };
+    if (have.local && !mine.has(have.local) && !inBase(have.local)) return parts(`local branch moved since the merge (at ${s7(have.local)}, the PR's last commit is ${s7(head)})`);
+    for (const sha of new Set([have.local, have.remote].filter(Boolean))) if (!inBase(sha)) return parts("merged as a new commit, remove by hand");
   } catch (error) { return none(id, `git cannot be read (${first(error)})`); }
   if (isProtected(config, branch)) return parts("a protected branch");
   let open;
