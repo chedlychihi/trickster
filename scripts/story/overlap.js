@@ -206,16 +206,14 @@ function undeclaredChanges(store, id, changed, options) {
   const draftHits = [...drafts, ...changedScan.drafts.filter((hit) => hit.branch.replace(/^origin\//, "") !== branch)];
   const taken = new Set([...all, ...draftHits].map((hit) => hit.mine));
   const story = all.length > 0 && options?.tree ? store.read().items.find((item) => item.id === id) : null;
-  const hotfix = story ? require("../checks/hotfix").hotfixOf(options.tree, store, story, "HEAD") : null;
-  const why = hotfix?.why && !hotfix.why.startsWith("this story is") ? `. Not a hotfix: ${hotfix.why}` : "";
   const short = all.length > 0 && options?.tree && require("../checks/short-path").pathOf(options.tree, store, "HEAD").path === "short";
   const isFix = story && [story.kind, likeOf(story.kind, extensionKinds(store.config))].includes("fix");
   const clean = options?.tree ? all.filter((hit) => (/^docs\/features\/[^/]+\.md$/.test(hit.mine)
-    || (!listed.includes(hit.mine) && (short || hotfix?.fits || isFix))) && mergesCleanly(store, options.tree, hit.branch, hit.mine, options.git)) : [];
+    || (!listed.includes(hit.mine) && (short || isFix))) && mergesCleanly(store, options.tree, hit.branch, hit.mine, options.git)) : [];
   const action = (hit) => changedOnly.includes(hit) ? "changed" : "declared";
   const warnings = unique([...draftWarnings(draftHits, "mine"), ...clean.map((hit) => `Undeclared change: ${hit.mine} is ${action(hit)} by #${hit.other}; a trial merge of ${hit.branch} is clean`)]);
   const fix = later.length ? ": add it to the card and save it again, or" : ". Add it to Touches or";
-  const lines = unique(all.filter((hit) => !clean.includes(hit)).map((hit) => `Undeclared change: ${hit.mine} is ${action(hit)} by #${hit.other}; #${id} did not declare it${fix} run: trickster story put ${id} into ${hit.other}${why}`));
+  const lines = unique(all.filter((hit) => !clean.includes(hit)).map((hit) => `Undeclared change: ${hit.mine} is ${action(hit)} by #${hit.other}; #${id} did not declare it${fix} run: trickster story put ${id} into ${hit.other}`));
   const free = outside.filter((file) => !taken.has(file));
   return { lines, warnings, notes: free.length ? [`note: ${free.length} changed file${free.length === 1 ? " is" : "s are"} outside #${id}'s declared Touches: ${free.slice(0, 5).join(", ")}${free.length > 5 ? ` and ${free.length - 5} more` : ""}`] : [] };
 }

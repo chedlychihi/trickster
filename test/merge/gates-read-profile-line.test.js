@@ -84,11 +84,11 @@ test("merge keeps the profile it printed: `trickster profile` run at the wait's 
   assert.match(lines(run)[0], /^profile: quick /, "this merge keeps the profile it printed");
 });
 
-test("tests first is asked under quick: a feature story without its tests-written fact is refused (D1, guard)", { timeout: 300000 }, (t) => {
+test("tests first is asked under quick: a feature story without its test first is refused (D1, guard)", { timeout: 300000 }, (t) => {
   const p = train(t, [{ story: { kind: "feature" } }]);
   put(p.trust, "profile.json", JSON.stringify({ stories: { 1: { profile: "quick", at: new Date().toISOString(), by: "owner" } } }));
   const run = p.run("merge", ["1"]);
   assert.equal(run.status, 1, say(run));
-  assert.match(say(run), /#1 has no tests-written fact/);
+  assert.match(say(run), /#1: branch needs a commit with a "Tests first:" line/);
   assert.equal(p.states()[1], "OPEN");
 });

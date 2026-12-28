@@ -40,7 +40,7 @@ user agreed to or a looser safety check. `card save`, `next` name gaps to take: 
 2. Ways out, each the user's yes: `story accept <id> [--track <name>]` makes it a story below the line;
    `story put <id> into <y>` makes it a line of story #y's checklist; `story end <id> answered|dropped --why "<text>"`.
    Work that speeds, cheapens or frees later stories: say so in the question, it goes early above the line.
-3. Accepted work: a bug gets a short spec, one Q&A round, a failing regression test; a feature or behaviour
+3. Accepted work: a bug gets a failing regression test (a story and a spec only as `notice.md` "Small fix" says); a feature or behaviour
    change gets the first round (`--first-round`, rule `feature-spec`), then spec Q&A (skill `feature-build`, `--needs "your spec Q&A"`); a question gets an answer and `story end`.
    An accepted idea wanted now → replan (`plan.md`).
    Screen story (a page's look or content changes; said in the first message): compare first (rule `feature-spec`),
