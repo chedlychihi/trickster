@@ -10,6 +10,7 @@
 - Small changes take the tiny route at card save: docs only, or steps expecting at most `prGate.router.tinyMaxLines`
   changed lines outside tests; a safety gate's, `runtime.protected` or risky path is never tiny (`card save` prints the route).
   Only the main conversation picks one by hand (`card save --route tiny|normal|risky`). One builder (yourself in Light mode), then one `trickster:card-reviewer` at the end, started with `model: haiku` and the brief line `Route: tiny (at most <n> lines)`.
+- Small fix (#1467): one hotfix way for every small fix: no spec, no planned story, not counted in the limit. On a `fix/` branch commit the failing test (`Tests first: …`), then the fix; `trickster ship` makes the story. Git shows the test came first, so the reviewer checks that it failed. Only a big change or a safety check needs a story and a spec.
 - Direct path: a `docs` or `chore` story that changes only docs, rules, skill text, the taste file, or which lane names a
   test file (never code, an agent file, a config value, a safety gate key or a risky path) needs no card and no builder,
   and takes this path, not the tiny route: the main conversation commits it on a `docs/` or `chore/` branch, runs
