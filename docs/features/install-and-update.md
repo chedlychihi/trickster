@@ -64,6 +64,7 @@ Not done yet; the removal story does it and deletes this list.
 | Reload | a line asks for a reload only when a watched part changed |
 
 - A change to the config or state format adds a migration step with its test. A config the old format allowed and a new check refuses gets a repair step.
+- Format 26 moves the numbers of the Light or Turbo profile in use into `work.profiles.normal`, in the project and in the clone; a failed settings write fails the update (`lib/migrations-26.js`).
 - In trickster's own repository the config may stay one format behind the package until the next pull request: the installed git hook refuses a newer one.
 
 ## Release
