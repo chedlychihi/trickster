@@ -1,4 +1,4 @@
-// #1086 (docs/specs/story-pictures.md, Spec value 4, Test plan "Journey story-pictures-end"): seven days after a story is
+// #1086 (docs/features/screen-work.md, Test plan "Journey story-pictures-end"): seven days after a story is
 // done or dropped the daily upkeep removes its working pictures (list and folder) and nothing else.
 const test = require("node:test");
 const assert = require("node:assert/strict");

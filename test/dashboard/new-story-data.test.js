@@ -1,4 +1,4 @@
-// The server's side of docs/specs/new-dashboard-story-window.md: GET /api/state/story/<id> gives `prompt`, `runs` and `codex`,
+// The server's side of docs/features/screens.md: GET /api/state/story/<id> gives `prompt`, `runs` and `codex`,
 // and GET /api/codex/<id>/diff?file=<n> one file's diff. Names the spec leaves open, pinned here: codex.state "unreadable"; the place n counts
 // from 0, as a log part's does; the diff answers { text }.
 const test = require("node:test");
@@ -131,7 +131,7 @@ test("a job that changed its own git settings is unreadable with the refusal, an
   assert.doesNotMatch(answer.body, /onerror/);
 });
 
-// docs/specs/story-window-look.md, values 6 and 7: what the story has, and its facts. docs.spec is the file's name only (Threat model);
+// docs/features/screens.md: what the story has, and its facts. docs.spec is the file's name only (Threat model);
 // docs.card is pinned as truthy or not (the spec names no type); a fact is { kind, by, at } and only the listed kinds are sent.
 test("the story's documents and its listed facts: spec name, branch, a PR with its GitHub address, the card; no other data", T, async (t) => {
   const { where, dashboard } = await served(t);

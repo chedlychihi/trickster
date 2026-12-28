@@ -61,7 +61,7 @@ Rules every session of trickster's development follows, for every person, clone 
 - A changed spec carries every section `doctor --audit` asks for (Touches, Rollout, Contract, Design probe); run `trickster doctor --audit` before reporting.
 - A red is read from its saved cause, never by re-running; never cut a background run's output.
 - Each red also fixes the plan-time step that missed it and is logged (`trickster story retro log`) the same turn.
-- An open PR's new head goes out with `trickster ship`, never `git push`; CI green first, then reviews. An approval stays until its subject changes (`approvalCarry`, `path-by-risk.md`): a changelog commit keeps both, a test, CSS or picture change keeps security's, any other voids both.
+- An open PR's new head goes out with `trickster ship`, never `git push`; CI green first, then reviews. An approval stays until its subject changes (`approvalCarry`, `docs/features/ship-and-merge.md`): a changelog commit keeps both, a test, CSS or picture change keeps security's, any other voids both.
 - Several ready PRs: one `trickster merge --train`. A lone one: merge, wait for CI once, merge again.
 
 ## Releases

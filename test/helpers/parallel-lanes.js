@@ -1,4 +1,4 @@
-// #706 (docs/specs/parallel-lanes.md): a temp project whose lanes mark their start and end, so what ran side by side is
+// #706: a temp project whose lanes mark their start and end, so what ran side by side is
 // read from what happened, never from elapsed time.
 const fs = require("node:fs");
 const path = require("node:path");

@@ -1,4 +1,4 @@
-// Journey story-window-look (docs/specs/story-window-look.md; its pipeline gave way to story-window-checks.md, #1186): where the
+// Journey story-window-look (docs/features/screens.md; its pipeline gave way to docs/features/screens.md, #1186): where the
 // story is, pinned; what waits for the owner on every tab; its documents and history one tab away. The page has no layout, so width,
 // heights and scrolling are screenshot checks; "pinned" is read as the [data-pinned] block holding the part.
 const test = require("node:test");

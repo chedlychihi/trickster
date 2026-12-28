@@ -1,4 +1,4 @@
-// Updates without a chore PR (docs/specs/update-no-chore-pr.md, Test plan 1-5): the config holds a channel and a
+// Updates without a chore PR (docs/features/install-and-update.md, Test plan 1-5): the config holds a channel and a
 // minVersion floor, the settings follow a branch, the CI workflow is one fixed file, and the update policy is a pure
 // function of the channel, this clone's version and the source's tags. Interfaces the tests fix: `pickUpdate` in
 // scripts/lib/dev-version.js; `generate()` ignores any commit it is given.

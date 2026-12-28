@@ -77,7 +77,7 @@ test('(#1258) only a run seen to start and reported completed is remembered', { 
   await w.pass(M)
   await report($, w, 'seen-ended')
   // gone from the list without a report
-  await spawn($, w, 'lost', { type: 'trickster:tracker' })
+  await spawn($, w, 'lost', { type: 'trickster:docs-checker' })
   await w.pass(8 * M)
   w.live = w.live.filter(a => a.id !== 'lost')
   await w.pass(M)
@@ -94,7 +94,7 @@ test('(#1258) only a run seen to start and reported completed is remembered', { 
   w.store['dismissed/s1'] = ['bad', 'halted']
   w.live = []
   await startSession($)
-  for (const [id, type] of [['n1', 'trickster:builder'], ['n2', 'trickster:ux-reviewer'], ['n3', 'trickster:researcher'], ['n4', 'trickster:retro'], ['n5', 'trickster:tracker']]) await spawn($, w, id, { type })
+  for (const [id, type] of [['n1', 'trickster:builder'], ['n2', 'trickster:ux-reviewer'], ['n3', 'trickster:researcher'], ['n4', 'trickster:retro'], ['n5', 'trickster:docs-checker']]) await spawn($, w, id, { type })
   await w.pass(2 * M)
   const ui = await mount($)
   const shown = await screen(ui)

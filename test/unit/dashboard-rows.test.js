@@ -1,4 +1,4 @@
-// The pure rules of the state as data (docs/specs/dashboard-base.md, Spec values 2 and 3; #911 part 1): scripts/dashboard/rows.js.
+// The pure rules of the state as data (docs/features/screens.md; #911 part 1): scripts/dashboard/rows.js.
 // Interface: diffRows(prev[], next[]) -> { upsert, gone } (content decides, key order does not); fromState(body) -> held { boot, seq, rows };
 // apply(held, "hello"|"rows", data) -> { held, resync }; stateAge({ lastAt, goneSince, now }) -> "" | "as of HH:MM".
 const test = require("node:test");

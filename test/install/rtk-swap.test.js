@@ -1,4 +1,4 @@
-// Journey rtk-swap (#908, docs/specs/only-rtk.md value 5 and docs/features/only-rtk-build.md rule k): rtk's own hook (`rtk hook claude`, by any path) is
+// Journey rtk-swap (#908, docs/features/install-and-update.md and docs/features/install-and-update.md rule k): rtk's own hook (`rtk hook claude`, by any path) is
 // replaced by the safety step, `--remove-rtk` puts it back, and `trickster update` refreshes the step's copy. Same fakes as rtk-setup.test.js (the comment
 // block of test/helpers/rtk-setup.js); nothing real: a plain-file rtk, temp homes, a fake registry, no program of ours started.
 const test = require("node:test");

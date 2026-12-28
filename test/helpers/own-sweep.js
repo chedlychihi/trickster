@@ -1,4 +1,4 @@
-// The fixture of the sweep's journeys (docs/specs/own-cleanup.md, part 2: values 4 and 5): the part 1 fixture
+// The fixture of the sweep's journeys (spec own-cleanup, part 2: values 4 and 5): the part 1 fixture
 // (test/helpers/own-cleanup.js) plus what the sweep reads: PRs merged on "GitHub" by hand, the line reached, saved versions in
 // <state>/pkg, the list of running agents, an unattended run. Temp folders and the fake gh only; nothing here writes
 // outside the temp project (HOME is the fake home of test/helpers/project.js).

@@ -1,4 +1,4 @@
-// Ready check (docs/specs/faster-changes.md values 3 and 4, story #987), journey ready-check: the spec-ready command lists
+// Ready check (#987), journey ready-check: the spec-ready command lists
 // everything that would stop a build at once (the `## Parts` sheet against `partItems`, a screen spec's confirmed Targets), the
 // owner fixes it in the same round; a spec agreed before passes; `specReady: warn` lets the failures through.
 // Story #1 is a Feature on feature/x, checked out in the project's worktree. Real CLI and hook.
@@ -100,7 +100,7 @@ test("ready-check: partItems 0 sets no limit", { timeout: 300000 }, (t) => {
   assert.equal(done.status, 0, done.text);
 });
 
-// #1181 (docs/specs/design-polish.md, Spec values 8 and 15, journey target-states)
+// #1181 (docs/features/screen-work.md, journey target-states)
 const CART = { Touches: SCREEN, Parts: sheet(4) };
 
 test("ready-check: a screen spec without a whole States line, or one naming a picture not in Targets, is a stop", { timeout: 300000 }, (t) => {
@@ -171,7 +171,7 @@ test("ready-check: no Way: line, or ui.uxReviewer off, asks for none of the way'
   }
 });
 
-// #1427 (docs/specs/big-story-in-parts.md, Size notice): a big estimate with under two part rows is told before the yes
+// #1427 (spec big-story-in-parts, Size notice): a big estimate with under two part rows is told before the yes
 const sized = (lines) => ({ Touches: `${CODE}\n\n**Build items**: 3, about ${lines} code lines (estimate)`, Parts: sheet(3) });
 
 test("ready-check: an estimate over partLines with one part row warns, also with partItems 0, and never stops", { timeout: 120000 }, (t) => {

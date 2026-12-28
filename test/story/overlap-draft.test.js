@@ -1,4 +1,4 @@
-// Story #1367 (docs/specs/draft-no-block.md): a story with nothing built warns and refuses no other story. Rule tests on
+// Story #1367 (docs/features/planning.md): a story with nothing built warns and refuses no other story. Rule tests on
 // scan, startCheck and undeclaredChanges with a small store and a fake git and gh, then one real journey.
 // Assumed: every git read about the other story (diff, worktree list, status, remote) goes through the `git` option.
 const test = require("node:test");
@@ -164,7 +164,7 @@ test("ship and end check: a file only a draft declares is one bare warning namin
   assert.ok(!s.asked.includes("merge-tree"), "no trial merge");
 });
 
-// #1408 (docs/specs/ship-false-stops.md): what the trial merge's pass may read. Which diffs pass as short change or
+// #1408 (docs/features/ship-and-merge.md): what the trial merge's pass may read. Which diffs pass as short change or
 // hotfix is tested elsewhere, so those two answers are stubbed here.
 const STOPPED = /^Undeclared change: src\/a\.js is declared by #1; #9 did not declare it/;
 const CLEAN = "Undeclared change: src/a.js is declared by #1; a trial merge of feature/a-1-draft is clean";
@@ -173,7 +173,6 @@ const onBase = (args) => args.some((arg) => /(^|\/)main$/.test(arg));
 /** story #9 changes the file #1 declares; `copies`: what rev-parse says of the local and origin's copy (both there by default) */
 function atShip(t, how, { copies = {}, one = {}, diff, mergeBase, read, originBase, held, numstat } = {}) {
   t.mock.method(require("../../scripts/checks/short-path"), "pathOf", () => ({ path: how === "short change" ? "short" : "normal" }));
-  t.mock.method(require("../../scripts/checks/hotfix"), "hotfixOf", () => (how === "hotfix" ? { fits: true } : { fits: false, why: "this story is stubbed" }));
   const answer = (command, args) => {
     if (command === "rev-parse") return /origin\/main\^/.test(args.at(-1)) ? originBase || ok("x\n") : copies[args.at(-1).startsWith("origin/") ? "origin" : "local"] || ok("x\n");
     // the copied-work read; by default the file differs between any two
@@ -200,7 +199,7 @@ test("a copy whose rev-parse exits 1 is absent: the other copy decides", { timeo
 const noOrigin = (held) => ({ originBase: differs, held });
 test("with no origin/<base>, a shared commit in the local base passes", { timeout: 120000 }, (t) => goes(atShip(t, "fix", noOrigin((ref) => (ref === "main" ? ok() : failed)))));
 test("refused: with no origin/<base>, a shared commit the local base lacks", { timeout: 120000 }, (t) => stops(atShip(t, "fix", noOrigin(() => differs))));
-for (const how of ["fix", "short change", "hotfix"]) {
+for (const how of ["fix", "short change"]) {
   for (const [name, world] of [
     ["a rev-parse that times out", { copies: { origin: { status: null, stdout: "", stderr: "", error: new Error("ETIMEDOUT") } } }],
     ["a rev-parse that exits 128", { copies: { origin: failed } }],

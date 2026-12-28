@@ -1,5 +1,5 @@
-// #698 part 1a (docs/specs/status-and-tracks.md values 2, 3, 5-7, 9-12; test plan rows 2-5, 12-14 and the rules in
-// status-and-tracks-tests.md): the pure model `statusModel` (status.js) and text `statusText` (status-print.js) on a list built
+// #698 part 1a (spec status-and-tracks values 2, 3, 5-7, 9-12; test plan rows 2-5, 12-14 and the rules in
+// spec status-and-tracks-tests): the pure model `statusModel` (status.js) and text `statusText` (status-print.js) on a list built
 // by hand (a story has its computed `stage`, as store.read() gives it). The clock is passed in. The CLI rows: test/story/status.test.js.
 // Choices of these tests (the spec names no shape): facts { story: "<id>", kind, ts, data }; checks as readChecks gives them; `specs` is
 // specSources' Map (id -> entry; its `.note` set when the budget ran out); `config` carries the stage extensions.

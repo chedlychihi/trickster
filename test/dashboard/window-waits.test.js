@@ -1,4 +1,4 @@
-// Journey window-waits (docs/specs/story-window-checks-tests.md, "window-waits"; values 1 and 2, #1186). Part A. Hooks:
+// Journey window-waits (docs/features/screens.md; values 1 and 2, #1186). Part A. Hooks:
 // test/helpers/story-window-checks.js. A fake gh, never the network.
 const H = require("../helpers/story-window-checks");
 const test = require("node:test");
@@ -108,7 +108,7 @@ test("part A: a red check shows the record's words and 'Open the check', also wh
   redCheck(w, red, "feature/red");
   redCheck(w, both, "feature/both");
   w.patch(both, { needs: "Which way?" });
-  w.agents([{ role: "builder", job: `#${red} Red`, since: ago(5) }]);
+  w.agents([{ role: "builder", job: `#${red} Red`, agentId: "a1", since: ago(5) }]);
   const dashboard = await w.server();
   const page = await windowOf(t, dashboard, red);
   const block = await waits(page);
@@ -125,7 +125,7 @@ test("part A: a check that is red on GitHub only, with an agent at work, is the 
   const id = building(w, "Red there", "feature/there");
   w.patch(id, { link: { branch: "feature/there", pr: 61 } });
   github(t, w, [pr(61, "feature/there", [["story", "FAILURE"]])]);
-  w.agents([{ role: "builder", job: `#${id} x`, since: ago(5) }]);
+  w.agents([{ role: "builder", job: `#${id} x`, agentId: "a1", since: ago(5) }]);
   const dashboard = await w.server();
   await poll(async () => (await stateOf(dashboard)).views[id]?.check?.failed, "the red check of GitHub");
   const block = await waits(await windowOf(t, dashboard, id));

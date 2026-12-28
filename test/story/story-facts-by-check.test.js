@@ -1,6 +1,6 @@
 // #313 part 3, fix round 1 item 6 (owner 29-11): in Light mode no fact is forced. The check (check --light, which ship
-// runs too) records tests-written (via tool) when it sees the branch's "Tests first:" commit, and built when it goes
-// green with code after it, when no agent wrote them. Other modes keep the gate as it was: a missing fact stays missing.
+// runs too) records built (via tool) when it goes green with code after the "Tests first:" commit and no agent wrote it.
+// Test first is read from git in every mode (#1467): no tests-written fact is recorded or asked.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -22,38 +22,26 @@ function lightProject(t, { mode = "Light", code = true } = {}) {
 }
 const kinds = (p, kind) => p.facts().filter((one) => one.kind === kind);
 
-test("Light mode: a green check records tests-written and built via tool, once", (t) => {
+test("Light mode: a green check records built via tool, once, and no tests-written", (t) => {
   const p = lightProject(t);
   const first = p.check();
   assert.equal(first.status, 0, first.stdout + first.stderr);
-  const [written] = kinds(p, "tests-written");
-  assert.deepEqual([written?.via, written?.data.commit, written?.data.branch], ["tool", p.tests, "feature/x"]);
   const [built] = kinds(p, "built");
   assert.deepEqual([built?.via, built?.data.commit], ["tool", p.code]);
   assert.equal(p.facts().filter((one) => one.via === "forced").length, 0, "nothing forced");
   assert.equal(p.check().status, 0);
-  assert.deepEqual([kinds(p, "tests-written").length, kinds(p, "built").length], [1, 1], "a second check adds no fact");
+  assert.deepEqual([kinds(p, "tests-written").length, kinds(p, "built").length], [0, 1], "a second check adds no fact");
 });
 
-test("Light mode: with only the Tests first commit, tests-written is recorded and built is not", (t) => {
+test("Light mode: with only the Tests first commit, nothing is recorded", (t) => {
   const p = lightProject(t, { code: false });
   p.check();
-  assert.equal(kinds(p, "tests-written").length, 1);
-  assert.equal(kinds(p, "built").length, 0);
-});
-
-test("another mode: a missing tests-written stays missing; the check records nothing", (t) => {
-  const p = lightProject(t, { mode: "Normal" });
-  const run = p.check();
-  assert.equal(run.status, 1);
-  assert.match(run.stderr, /missing tests-written fact/);
   assert.deepEqual([kinds(p, "tests-written").length, kinds(p, "built").length], [0, 0]);
 });
 
-test("Light mode: a tests-written fact an agent wrote is kept, never doubled", (t) => {
-  const p = lightProject(t);
-  assert.equal(p.run("story", ["fact", "1", "tests-written", "--force", "test setup: no tool wrote it", "--data", JSON.stringify({ branch: "feature/x", commit: p.tests, failing: 2 })], { cwd: p.main }).status, 0);
-  p.check();
-  assert.equal(kinds(p, "tests-written").length, 1);
-  assert.equal(kinds(p, "tests-written")[0].data.failing, 2);
+test("another mode: the test commit before the code passes with no record", (t) => {
+  const p = lightProject(t, { mode: "Normal" });
+  const run = p.check();
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.deepEqual([kinds(p, "tests-written").length, kinds(p, "built").length], [0, 0]);
 });

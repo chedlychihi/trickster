@@ -1,4 +1,4 @@
-// #973 (docs/specs/short-route.md, value 7; journey words-only): a confirmed `Words:` line stands in for target pictures,
+// #973 (docs/features/reviews-and-building.md, value 7; journey words-only): a confirmed `Words:` line stands in for target pictures,
 // and ship and merge prove that only those words changed. Real CLI, temp projects, fake gh.
 const test = require("node:test");
 const assert = require("node:assert/strict");

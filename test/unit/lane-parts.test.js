@@ -1,4 +1,4 @@
-// Journey lane-parts (docs/specs/fast-tests.md, Spec value 1, #909): `lanes[].parts: <n>` makes the CI plan print one
+// Journey lane-parts (#909): `lanes[].parts: <n>` makes the CI plan print one
 // name per part (`T.2of3`), and `trickster check --lane T.2of3` runs every third file of the lane's sorted list, from
 // the second on. Real CLI in a fixture project (spaces, non-ASCII letters); every test file appends a marker `.ran-<name>`.
 // Approval belongs to the whole lane; a part's green is never the lane's green. Value 2 (this repository's numbers) is

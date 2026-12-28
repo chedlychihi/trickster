@@ -1,4 +1,4 @@
-// Story #711 (docs/specs/fixture-once-per-file.md, values 1-5): a git fixture is built once per file as a template and
+// Story #711: a git fixture is built once per file as a template and
 // each test takes a private copy of it. Each test below builds its own small template, so the file proves the helper.
 const test = require("node:test");
 const assert = require("node:assert/strict");

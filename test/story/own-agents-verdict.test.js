@@ -1,4 +1,4 @@
-// #1198 (docs/specs/own-agents.md, journey own-agents-verdict): a `stop` agent is a reviewer. Its verdict through
+// #1198 (docs/features/reviews-and-building.md, journey own-agents-verdict): a `stop` agent is a reviewer. Its verdict through
 // `trickster verdict`, the one `approved` fact, the round-cap accept and the refusals. Real hooks and CLI, fake `gh`.
 const test = require("node:test");
 const assert = require("node:assert/strict");

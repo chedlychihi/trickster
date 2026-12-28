@@ -1,4 +1,4 @@
-// #870 (docs/specs/profile-proof.md, Test plan 1, 2, 3, 3b and values 1, 3, 7, 8): the two new profile keys `proof` and
+// #870 (spec profile-proof, Test plan 1, 2, 3, 3b and values 1, 3, 7, 8): the two new profile keys `proof` and
 // `ci.parallel`, their defaults and refusals, the removed `prGate.ciParallel`, and which source wins (the route, the
 // base's requiredChecks). Pure config reads, plus the printed `proof:` line of `trickster profile` (value 3, quoted).
 const test = require("node:test");

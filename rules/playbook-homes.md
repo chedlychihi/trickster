@@ -21,7 +21,7 @@ Sort order: the first row that fits.
 - A line that fits two rows takes the first one that every reader who needs it still reads. In doubt it stays in the team playbook.
 - A line lives in one place, never in two.
 - An area file's `paths:` match at least one tracked file (`git ls-files` shows it).
-- Never a home: a project's `traps.file` (no role reads it) and an override of a core agent (it freezes a copy of the text). A line against a core rule stays an override of that rule.
+- Never a home: an override of a core agent (it freezes a copy of the text). A line against a core rule stays an override of that rule.
 
 ## The clean-up of a full playbook
 

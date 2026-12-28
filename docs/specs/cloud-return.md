@@ -7,7 +7,7 @@ bare `C:/` path in `NODE_OPTIONS`). Agreed with the owner 01-12 (Q&A logged on #
 Flow: the orchestrator launches a cloud build with `trickster story card brief <id> --cloud`; the watcher
 (`scripts/story/watcher.js`, `trickster story watch`) notices the build's last push and records it.
 Reuse: `cli-cards.js` `card brief` (its branch choice); the cloud entry of `<state>/agents-active.json`
-(docs/specs/running-agents.md, value 3: `{ role, job, since, cloud: true }`); `watcher.js` `tick` and `watch`'s report;
+(docs/features/screens.md: `{ role, job, since, cloud: true }`); `watcher.js` `tick` and `watch`'s report;
 the facts log (`codex-done`'s shape and step).
 Touches: `scripts/story/cli-cards.js`, `scripts/story/cards.js`, `scripts/story/watcher.js`, `scripts/story/facts.js`,
 `scripts/story/sync.js`, `skills/orchestrate/job-card.md`.
@@ -23,7 +23,7 @@ Touches: `scripts/story/cli-cards.js`, `scripts/story/cards.js`, `scripts/story/
    `card brief <id>` without `--cloud` is unchanged.
 2. The same command records the cloud session: one entry `{ role: "builder", job: "#<id> <title>", since, cloud:
    true, branch }` in `<state>/agents-active.json` (the brief's branch); a second `--cloud` brief for the story
-   replaces it, never adds one. This answers running-agents.md's open "who writes a cloud session's entry".
+   replaces it, never adds one. This answers docs/features/screens.md's open "who writes a cloud session's entry".
 3. Each watcher tick, for each cloud entry with a branch: `git fetch origin <branch>` in the main checkout; the
    branch's newest commit is the cloud build's last step when every file it touches is a `.md` under `docs/specs/`
    or `README.md` (the Status update). Then, once per sha: a `cloud-done` fact `{ branch, sha }` on the story (by

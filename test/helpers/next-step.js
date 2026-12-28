@@ -1,4 +1,4 @@
-// Shared world of the next-step tests (#1256, docs/specs/next-step-starts.md): a shipping project (fake gh, bare remote,
+// Shared world of the next-step tests (#1256, spec next-step-starts): a shipping project (fake gh, bare remote,
 // spaces and non-ASCII letters in its path) with story #1 "A change" on feature/x. Agents run through the agents-status
 // hook as Claude Code runs it; facts and run rows with an older time are written straight to the state folder, so no test
 // waits for the clock. Every ship and watch the hooks start is stopped with the test.

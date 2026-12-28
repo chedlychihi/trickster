@@ -1,4 +1,4 @@
-// Shared by the typed-setting tests (#1417, docs/specs/typed-setting-at-night.md part A): a chat project whose owner types a
+// Shared by the typed-setting tests (#1417, docs/features/night-and-away.md part A): a chat project whose owner types a
 // line, through the real chat hook. Temp projects only (their own settings.json and git keys, never this clone's).
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -1,4 +1,4 @@
-// Board hotfix #1316 (docs/specs/board-hotfix.md, part A): no box on a row that opens, one head sign, the closed Plan head, the card's
+// Board hotfix #1316 (docs/features/board.md): no box on a row that opens, one head sign, the closed Plan head, the card's
 // sign column. The boxes themselves are measured by hand on a running page; here the rules and the page's elements.
 const { world, open, section, ago, building, line, running, words } = require("../helpers/board-live-sample");
 const test = require("node:test");

@@ -1,4 +1,4 @@
-// #1208 part F (docs/specs/refuse-early.md value 6, Test plan "Journey review-copy"): a reviewer reads in a detached
+// #1208 part F (docs/features/reviews-and-building.md value 6, Test plan "Journey review-copy"): a reviewer reads in a detached
 // folder of its own, `<ref>-review-<role>[-<lens>]`, so the builder can go on committing. The own-cleanup fixture: story
 // #1 on feature/pr1, `node_modules` linked, temp repositories only.
 const test = require("node:test");

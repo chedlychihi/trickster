@@ -1,4 +1,4 @@
-// Journey own-temp (#920, docs/specs/own-cleanup.md values 7 and 8, journey "own-temp"): real children and the real `trickster cleanup`.
+// Journey own-temp (#920, spec own-cleanup values 7 and 8, journey "own-temp"): real children and the real `trickster cleanup`.
 // The interface is the comment block at the top of test/unit/own-temp.test.js. A spawned bin/trickster.js runs with
 // `--require test/helpers/own-temp-root.js` (test/helpers/own-temp.js `bin`): the root is the test's, never the owner's real ~/.trickster.
 // The sweep prints one more line, `temp folders: <n> removed, <n> kept`, in the form of the other kinds.

@@ -28,7 +28,7 @@ test("single dev merge (trickster merge <pr>): a branch behind the base is merge
   assert.ok(ancestor(p, p.heads[0], "refs/heads/main"), "PR 1's own commits reached the base (never reset away)");
 });
 
-// #375 (docs/specs/switch-part-a.md, Spec value 4): the train applies the merge gate's behind-the-base rule to each PR:
+// #375 (spec switch-part-a, Spec value 4): the train applies the merge gate's behind-the-base rule to each PR:
 // only the lanes of what the base changed run (on the tip), the PR's own lanes reuse its head's green check
 test("behind the base: a PR whose head is green re-runs only the lane of the base's change (B), not its own lane A", { timeout: 300000 }, (t) => {
   const p = train(t, [{}], { behind: true });

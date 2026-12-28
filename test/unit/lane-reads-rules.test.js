@@ -1,5 +1,5 @@
 // early: checks what this project's own tests read
-// #1400 (docs/specs/tests-that-read-it.md, Test plan "Rules"): what counts as a read.
+// #1400: what counts as a read.
 // Interface chosen by these tests: `readersOf(root, lanes, { now })` in scripts/lanes/readers.js returns the `readers`
 // input of `makePlan(config, files, { readers })`, whose plan has `readers: { <lane>: [test files] }`.
 const test = require("node:test");

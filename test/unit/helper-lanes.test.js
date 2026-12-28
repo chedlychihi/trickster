@@ -1,4 +1,4 @@
-// #710 (docs/specs/helper-lanes.md, Test plan "Journey helper-lanes"): a helper edit under test/helpers/ selects only the
+// #710: a helper edit under test/helpers/ selects only the
 // lanes whose tests reach it, each run whole; when that is not certain, every lane the globs select runs, with the reason.
 // Real CLI in fixture projects (check --plan, check --light, trickster merge); nothing is read from a printed command.
 // Project: lanes one, two, three (each holds test/helpers/** in its files and lists its own tests) and the fallback rest.

@@ -1,4 +1,4 @@
-// #1318 (docs/specs/night-start.md, "The list"): `story orchestrate --ready`, one row per open story above the line with its
+// #1318 (spec night-start, "The list"): `story orchestrate --ready`, one row per open story above the line with its
 // first matching reason, the counts last. Real CLI in throwaway projects; the fake gh stands in.
 const test = require("node:test");
 const assert = require("node:assert/strict");

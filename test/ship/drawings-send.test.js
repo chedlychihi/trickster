@@ -1,4 +1,4 @@
-// Journey drawings-shared, the send itself (docs/specs/pictures-apart.md, Spec value 6; story #1252): what one clone's sends
+// Journey drawings-shared, the send itself (docs/features/screen-work.md; story #1252): what one clone's sends
 // may never lose or show too early. A real local origin; gh is the fake node script.
 const test = require("node:test");
 const assert = require("node:assert/strict");

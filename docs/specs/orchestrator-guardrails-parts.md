@@ -12,7 +12,7 @@ Each part's tests are its PR's first commit (`Tests first: …`), verified faili
 
 - Verdict line: `verdict: APPROVED|CHANGES|BLOCKED sha=<full sha> [lens=<name>]` (`fact-lines.js`); the report's
   role is `<agent>` or `<agent>/<lens>`. Rules `lens-windows-process` and `lens-performance` hold the lens
-  checklists of `work-router-parts.md`; the orchestrate skill starts the risky route's two lens briefs. The
+  checklists of `../features/reviews-and-building.md`; the orchestrate skill starts the risky route's two lens briefs. The
   agent-started fact keeps the brief's `Lens: <name>` line; a verdict whose `[lens=]` is not that brief's lens (or
   has a lens its brief lacked) is not valid and falls under fail closed below.
 - Reviewer roles, a listed set: `card-reviewer`, `security-reviewer`, `ux-reviewer`, `isolation-reviewer`, and the
@@ -32,7 +32,7 @@ Each part's tests are its PR's first commit (`Tests first: …`), verified faili
   words plus its `decision` entry `source: owner…`, whichever is later. A hand-added question step, a re-route or a
   card save resets nothing.
 - The question: after `review.fixRounds` (default 2) fix rounds, the next CHANGES round makes the agent-stop hook
-  add the `question` step of `work-router.md` Spec values (its text, the 2000-code-point cut, `more: <hand-off>`),
+  add the `question` step of `../features/reviews-and-building.md` Spec values (its text, the 2000-code-point cut, `more: <hand-off>`),
   one per story while open; later findings on its sha join it.
 - The answers, by `trickster story answer <id>.<step> "more|accept|split|drop[: <reason>]"` (refused under
   `TRICKSTER_AGENT`; the step stored `by: owner`, a `decision` entry `source: owner`): more = one more fix round;

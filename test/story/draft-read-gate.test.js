@@ -1,4 +1,4 @@
-// Draft read gate (docs/specs/draft-way.md, value 7 and Test plan "Journey draft-read-gate", story #938): `trickster story spec-ready <id>
+// Draft read gate (docs/features/screen-work.md and Test plan "Journey draft-read-gate", story #938): `trickster story spec-ready <id>
 // --agreed|--unattended` refuses a screen story (a `Targets:` line) whose pictures no ux-reviewer read: the story's newest ux-reviewer
 // APPROVED verdict, or the spec's `Draft read: ux-reviewer <dd-mm> at <sha>` line, must name a commit whose blob of EVERY Targets picture
 // equals the blob at the story's branch head. The refusal names the picture and the run to start and writes nothing. Real command, a
@@ -167,7 +167,7 @@ test("draft-read-gate 5b: a Draft read line after the older verdict (a later com
   p.agreedOk();
 });
 
-// #1181 (docs/specs/design-polish.md, Spec value 15): the pictures of `Components:` are read too
+// #1181 (docs/features/screen-work.md): the pictures of `Components:` are read too
 test("draft-read-gate 6: a component picture changed after the draft read is refused, naming it; unchanged it is agreed", { timeout: 300000 }, (t) => {
   const p = board(t, { component: true });
   p.line(p.at());
@@ -178,7 +178,7 @@ test("draft-read-gate 6: a component picture changed after the draft read is ref
   p.agreedOk();
 });
 
-// #1187 (docs/specs/same-parts-data.md): one critique, one improvement, no second read
+// #1187 (docs/features/screen-work.md): one critique, one improvement, no second read
 test("draft-read-gate 7: the improvement after the critique passes when the line names both; a later picture or no real critique commit is refused", { timeout: 300000 }, (t) => {
   const p = board(t);
   p.verdict(p.ready);

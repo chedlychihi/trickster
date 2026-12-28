@@ -1,4 +1,4 @@
-// Journey new-plan-docs-guards, Part C of docs/specs/dashboard-complete.md (#980; values 3 and 8, the Threat model): fixed sources, links,
+// Journey new-plan-docs-guards, Part C of docs/features/screens.md (#980; values 3 and 8, the Threat model): fixed sources, links,
 // the size cap, escaping, a swapped or deleted file. The data and hooks are in new-plan-docs.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

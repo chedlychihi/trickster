@@ -1,10 +1,10 @@
 # Parity with the first project
 
 Every feature of the first project's original workflow, as core / project-only / dropped on purpose, each with its test; story #25
-owns this file except the Dashboard section (story #404, `docs/specs/dashboard-plan.md`). It is the one checklist for switching the first project to
+owns this file except the Dashboard section (story #404, `docs/features/screens.md`). It is the one checklist for switching the first project to
 the trickster plugin: a missing feature is looked up here first.
 
-**Core rows done: 201 of 279** (01-12; Dashboard 55 of 107, Workflow 146 of 172). Counted from the rows: one per table
+**Core rows done: 199 of 277** (01-12; Dashboard 55 of 107, Workflow 144 of 170). Counted from the rows: one per table
 line, the status the first word of Trickster today, core when its Story cell does not start with project-only or dropped.
 
 **Switch triage (owner 30-11).** Every core row not done is a must before the first project switches. The release
@@ -17,7 +17,7 @@ The first project's dashboard: `tools/dashboard/` (119 files, ~15,800 lines; rea
 127.0.0.1:4777). Trickster's: `scripts/dashboard/` (33 files, ~2,130 lines, parts 1-3 built), measured against main at
 9c8de94 on 27-11 (story #225). Line refs are the first project's unless a cell names a trickster file. Status: **done**,
 **partial** or **missing**, with the trickster file:line. The section's owner is #404 (01-12; #31 is done; its plan:
-`docs/specs/dashboard-plan.md`). Story: the open owner: #75 (part 4, the story panel), #405 (Checks and
+`docs/features/screens.md`). Story: the open owner: #75 (part 4, the story panel), #405 (Checks and
 Runs: the other pages of #404's plan), #222 (linked stories), #232 (gaps without a part); or **project-only**, or **dropped
 (owner decision)** naming the spec that left it out; n/a when done. Counts (27-11, #222 built): 55 done, 31 partial, 45 missing
 (13 of them project-only, 10 dropped), 1 different (path routes, project-only); 2 partial rows are dropped too.
@@ -26,7 +26,7 @@ Runs: the other pages of #404's plan), #222 (linked stories), #232 (gaps without
 and tests `require` them) fetch JSON (`/api/tasks?board=1`, `/api/checks`, `/api/nav`), build escaped HTML and redraw on
 SSE. Trickster draws every page and part on the server (parts.js:18-72, escaped through html.js:5); `/api/events` names
 the parts that changed (events.js:10-25) and live.js swaps them without a reload (live.js:61-102). The owner chose server
-render over a JSON state API (`docs/specs/dashboard.md`, Approach): a port lifts the original dashboard's pure rule
+render over a JSON state API (`docs/features/screens.md`, Approach): a port lifts the original dashboard's pure rule
 modules (board-rules, linked-rules, dashboard-colours, pipeline-render, kept, checks) and moves their render strings
 server-side.
 
@@ -34,23 +34,23 @@ server-side.
 
 | Feature | Original dashboard file:lines | Trickster today | Story | Port notes |
 |---|---|---|---|---|
-| Static page + module script tags | page.html:1-10 | done shell.js:65-73 (server-drawn page, 4 scripts) | n/a: server render (dashboard.md Approach) | Screens/release/guide/map and `/api/role-colours.js` stay out. |
+| Static page + module script tags | page.html:1-10 | done shell.js:65-73 (server-drawn page, 4 scripts) | n/a: server render (features/screens.md Approach) | Screens/release/guide/map and `/api/role-colours.js` stay out. |
 | Client kit: esc, local, request, act, render, refresh | dashboard-app.js:2-53 | done html.js:5 (server esc), board-keys.js:6-7, client.js:6-11, live.js:9-32,61-107 | n/a | `trickster:` storage prefix; the x-trickster-token header kept. |
-| JSON state read, `fresh=1` re-read | dashboard-app.js:74-78 | missing (parts by id instead: server.js:90-94) | dropped (owner decision): dashboard.md Approach, server render | |
+| JSON state read, `fresh=1` re-read | dashboard-app.js:74-78 | missing (parts by id instead: server.js:90-94) | dropped (owner decision): docs/features/screens.md Approach, server render | |
 | Redraw keeps open panel, palette, typed text | dashboard-app.js:83-94 | done live.js:42-53,61-102 (busy guard, panel scroll) | n/a | `changed: refresh` while busy (shell.js:68). |
 | Live updates over SSE, 30 s fallback | dashboard-app.js:151-155; server.js:402-427 | done events.js:4-43, live.js:116-163 | n/a | Signature = data.js versionOf (data.js:36-46). |
 | Live dot with connection state | dashboard-app.js:58-65 | done live.js:117-121,140-150; shell.js:68 | n/a | Reconnect banner after 5 s (live.js:121). |
-| Page cache, dimmed switch, skeleton | dashboard-app.js:101-111 | missing | dropped (owner decision): dashboard.md part 2, with the JSON state API | |
+| Page cache, dimmed switch, skeleton | dashboard-app.js:101-111 | missing | dropped (owner decision): docs/features/screens.md part 2, with the JSON state API | |
 | Error box with Retry per page | dashboard-app.js:76,116 | missing (a failing part keeps its old HTML: parts.js:78-85) | #232 | Part 2 left it out. |
 | Stale-while-revalidate cache | kept.js:9-55; server.js:115-132 | missing (readState per request: server.js:87, data.js:49-73) | #405 | Copy kept.js for the gh reads part 5 brings. |
 | gh/git answers kept 60 s, errors cleaned of tokens | tasks.js:29,125-148,263-279,352-408 | partial lib/gh.js:25-28 (ghAsync; no cache, no `cleanError`) | #405 | Copy `cleanError`, `answers`; drop todo-sync, codex-changes, screens. |
-| GitHub banner: what failed, last good read, Retry | board-page.js:142-148; look.css:19 | missing | #405 | dashboard-part3.md sent it to part 5. |
+| GitHub banner: what failed, last good read, Retry | board-page.js:142-148; look.css:19 | missing | #405 | docs/features/screens.md sent it to part 5. |
 | Sidebar groups (main + More) | layout.js:7-14; shell.js:38 | done shell.js:11-18,33-38,51 | n/a | Extension pages under More; no Today. |
 | Sidebar live counts + `/api/nav` | layout.js:121-139; server.js:101-110,251 | done shell.js:40-52 (part `nav-counts`, over SSE) | n/a | Needs-you badge, Checks dot, Codex jobs. |
 | Checks dot: amber running, red failed | shell.js:9-14; shell-look.css:5-7 | done shell.js:42-48; board.css:46 | n/a | |
 | Tab title "(n) …" | board-rules.js:108; dashboard-app.js:89-90 | done shell.js:63-64; live.js:84-87 | n/a | |
 | Head "N agents working · M checks running" + agents dialog | shell.js:7,18-30; dashboard-app.js:125-128 | done board-head.js:33; board-actions.js:12 | n/a | |
-| Head controls: filters, group switch, + Idea | shell.js:39 | done board-head.js:9-24; shell.js:68 | n/a | Owner line kept (shell.js:20-25; dashboard-part3.md Head). |
+| Head controls: filters, group switch, + Idea | shell.js:39 | done board-head.js:9-24; shell.js:68 | n/a | Owner line kept (shell.js:20-25; docs/features/screens.md Head). |
 | Phone: sidebar becomes a top bar | shell-look.css:11-20 | done look.css:82-93 | n/a | |
 | Hash routes and old-link aliases | layout.js:17-29 | different: path routes server.js | project-only: the original dashboard is a hash SPA | Keep paths; only the alias idea is worth copying. |
 | Page status pills (tone, icon, hint) | layout.js:170-201 | partial look.css:63 `.pill` green/red; checks.js:8 | #405 | Copy `pill` shape and tones; QA/coverage/screens pills are project-only. |
@@ -67,11 +67,11 @@ server-side.
 | Needs-you order: most-unblocking first | board-rules.js:47,52 | done board.js:27,29 | n/a | |
 | Needs-you row buttons: Open, Answer inline | board-page.js:62,177,202-222 | done board.js:34; board-actions.js:14-17,51-71; actions.js:11-25 | n/a | |
 | Needs count toggles "only needs" | board-page.js:62,178; dashboard-app.js:51 | done board-head.js:33; filters.js:27 (`?needs=1`) | n/a | |
-| Soft sound when Needs you grows | dashboard-app.js:66-73 | missing | dropped (owner decision): dashboard-part3.md Not included | |
+| Soft sound when Needs you grows | dashboard-app.js:66-73 | missing | dropped (owner decision): docs/features/screens.md Not included | |
 | Head line (needs, failed checks, release days) | board-rules.js:27-41; look.css:66 | done board-head.js:26-33 | n/a | Release days and the project-specific update command are project-only. |
 | Running now: a row per check, story chip, stage graph, total vs usual | running-strip.js:14-39,64-75 | done run-rows.js:21-43,52-63 | n/a | Lane cells stand in for the stage graph. |
 | Agents with the runs each started, role colour | running-strip.js:48-62; running-agents.js:15-26 | partial run-rows.js:44-51 (role colour, Codex jobs; no runs per agent) | #232 | A check record names its story (data.js:29). |
-| Stop with one inline confirm; Re-run | running-strip.js:24-37,86-106; runner.js:19-25 | partial run-rows.js:41-42, board-actions.js:24-40, actions.js:47-64 (Stop; no Re-run) | #405 | dashboard-part3.md sent Re-run to part 5. |
+| Stop with one inline confirm; Re-run | running-strip.js:24-37,86-106; runner.js:19-25 | partial run-rows.js:41-42, board-actions.js:24-40, actions.js:47-64 (Stop; no Re-run) | #405 | docs/features/screens.md sent Re-run to part 5. |
 | Last 5 runs, Log per row, All runs | running-strip.js:78-83; lifecycle-pieces.js:47-65 | done run-rows.js:57-62 | n/a | |
 | Idle line; ship queue line | pipeline-render.js:122-130; running-strip.js:72 | partial run-rows.js:62 (idle line; no queue line) | #405 | Ship keeps a queue now (scripts/ship/queue.js:6-13). |
 | Check results kept by mtime, usual times, a story's last check | check-results.js:34-107 | partial data.js:18-33 (reads all each time); usual run-rows.js:21-31; a story's check board-card.js:44 | #405 | Copy `createResults`' mtime cache. |
@@ -85,13 +85,13 @@ server-side.
 | Stage glyph SVGs (pie fill per stage) | dashboard-colours.js:15-22 | done stages.js:17-31 | n/a | An extension stage gets the base ring. |
 | Column head: glyph + label + count button | board-page.js:41-46; look.css:5 (.ch) | done lanes.js:8-18 | n/a | Count links `?col=<id>`. |
 | Empty column collapses to a strip | board-page.js:45; look.css:68 | done lanes.js:12-16; board.css:51 | n/a | |
-| Narrow columns (inbox, merge) | board-page.js:46; look.css:86 | missing | #232 | dashboard-part3.md: "to confirm"; Inbox is a strip now (inbox.js:28-31). |
+| Narrow columns (inbox, merge) | board-page.js:46; look.css:86 | missing | #232 | docs/features/screens.md: "to confirm"; Inbox is a strip now (inbox.js:28-31). |
 | Kind chip (+ size) | board-page.js:32; board-rules.js:64 | done board-card.js:36,49 | n/a | |
 | Coloured area/tag chips | board-page.js:26; linked-look.css:3-4 | done board-card.js:50; roles.js:17-19 | n/a | A colour per tag; the milestone chip too. |
 | Parent chip "↑ #id main title" | board-page.js:11-16; linked-look.css:2 | done linked.js:23-28 (`parentChip`, outside lanes: Flat, On hold, After merge) | n/a | Replaces the `[main]` prefix and `part of #p`. |
-| Sub-stories bar (cell per child, N of M) | board-page.js:17-24; linked-rules.js:12-17; linked-look.css:5-7 | done linked.js:16-21,42-58 (lane head bar; Flat main card with 2 lines and `+ n more`) | n/a | No Hide/Show (dashboard-linked.md decision 2). |
-| Segmented step/task bar | story-card.js:62-73; linked-look.css:16 | partial board-card.js:51 (`☑ d/t` text) | dropped (owner decision): dashboard-linked.md decision 4 | Cards keep `☑ d/t`. |
-| Steps / pictures badges | board-rules.js:67-68; look.css:70 | partial board-card.js:51 (steps, green when all done; no pictures badge) | #75 | Part 4's spec draws it (dashboard-story-panel.md, Card pictures). |
+| Sub-stories bar (cell per child, N of M) | board-page.js:17-24; linked-rules.js:12-17; linked-look.css:5-7 | done linked.js:16-21,42-58 (lane head bar; Flat main card with 2 lines and `+ n more`) | n/a | No Hide/Show (features/screens.md decision 2). |
+| Segmented step/task bar | story-card.js:62-73; linked-look.css:16 | partial board-card.js:51 (`☑ d/t` text) | dropped (owner decision): docs/features/screens.md decision 4 | Cards keep `☑ d/t`. |
+| Steps / pictures badges | board-rules.js:67-68; look.css:70 | partial board-card.js:51 (steps, green when all done; no pictures badge) | #75 | Part 4's spec draws it (features/screens.md, Card pictures). |
 | "You" badge + orange left edge | board-rules.js:72; look.css:5 | done board-card.js:48-49; board.css:61 | n/a | |
 | Late/stalled amber edge | board-rules.js:74; look.css:13 | done board-card.js:17-25; board.css:61 | n/a | 24 h, or 1.5x its estimate. |
 | "changed by you" mark | board-page.js:32; board-rules.js:76; look.css:21 | missing (the store sets `changedByYou`: story/extras.js:54) | #75 | Part 4's spec draws it in the panel title only. |
@@ -101,15 +101,15 @@ server-side.
 | Check dots per stage + total minutes | pipeline-render.js:96-103; look.css:102-103 | done board-card.js:53; run-rows.js:16-20 | n/a | |
 | PR dot by state + link | board-rules.js:71; look.css:3 | done board-card.js:26-33 | n/a | URL from the origin remote (prs.js githubRepo); the dot is the PR's GitHub CI state (prs.js, #237). |
 | Codex / work-submitted tag | board-page.js:32; story-card.js:16-23 | partial board-card.js:49; filters.js:14-15 (`· Codex`; no "work submitted") | #232 | Part 4 shows `Submitted` in the panel's hand-off only. |
-| Before/After cover on Your-look cards | board-rules.js:69; look.css:69 | missing | #75 | Part 4's spec draws it (dashboard-story-panel.md, Card pictures). |
+| Before/After cover on Your-look cards | board-rules.js:69; look.css:69 | missing | #75 | Part 4's spec draws it (features/screens.md, Card pictures). |
 | Number pill coloured by state, every page | todo-label.js:18-27; todo-pill.css:4-15 | partial board-card.js:49, run-rows.js:39-48 (cards, Last runs, Running now and agent rows, #237); plain on Inbox rows (inbox.js:30) | #232 | Copy `pill`; drop `#/todo`, drop the forced dark tokens (todo-pill.css:4). |
 | Column sort (rank, else number) | board-rules.js:126-128 | done filters.js:2; board.js:46 | n/a | |
-| Head filters: All/Mine/Codex, Area, Batch | dashboard-app.js:50-52; shell.js:39 | done board-head.js:9-24; filters.js:16-28 | n/a | Area and Batch became Main story and Milestone (dashboard-part3.md). |
+| Head filters: All/Mine/Codex, Area, Batch | dashboard-app.js:50-52; shell.js:39 | done board-head.js:9-24; filters.js:16-28 | n/a | Area and Batch became Main story and Milestone (features/screens.md). |
 | Column filter (click a count) | board-page.js:203 | done lanes.js:16; board.js:47 | n/a | `?col=<stage>`. |
 | Group by main story bands | board-page.js:50-56,65; linked-rules.js:20-30; linked-look.css:8-9 | done lanes.js:19-30; board.js:79 | n/a | `?group=off` is Flat. |
 | Keys j/k/h/l, Enter, 1-5, ?, a, p | board-rules.js:109-124; dashboard-app.js:130-148 | done board-keys.js:45-56,66-86; client.js:103-110 | n/a | `p` opens the panel's Edit on Main story. |
 | Selected card outline; shortcuts sheet | look.css:5; palette.js:158-161 | done board.css:60; shell.js:72 | n/a | |
-| Drag rank in Next with Undo | board-page.js:157-176 | missing | dropped (owner decision): dashboard-part3.md Not included | |
+| Drag rank in Next with Undo | board-page.js:157-176 | missing | dropped (owner decision): docs/features/screens.md Not included | |
 | After-merge band (lanes, sort, Show older) | board-page.js:66-133; board-rules.js:130-138 | done after-merge.js:23-35 | n/a | Extension stages after Merge take the release/live lanes. |
 | Done grouped by release / live day | board-page.js:89-104; release-landing.js:9-20 | done after-merge.js:26-33 (by day) | n/a (release grouping project-only) | Plain day grouping built. |
 | On hold folded line | board-page.js:134-137 | done board.js:62-64 | n/a | `Parked until` trail (board-card.js:54). |
@@ -146,7 +146,7 @@ server-side.
 | Edit: steps add/done/delete with Undo | story-panel.js:221,232,245-255 | missing | #75 (add, tick); delete dropped (owner decision, #22) | |
 | Delete story, delayed Undo, confirm with sub-stories | story-panel.js:256-262; linked-ui.js:137-146 | missing | dropped (owner decision): part 4 spec (#75), an item ends with a resolution (#22) | |
 | Sub-stories section, Add, Link existing, Open next | linked-ui.js:27-58,94-110 | done linked.js:72-83; panel-edit.js:84-131 | n/a | Add posts `/api/stories/<main>/subs`; Link existing uses the Edit POST. |
-| Rolled-up PRs and checks of sub-stories | linked-ui.js:31-39 | done linked.js:62-66 (one compact row per child with a PR) | n/a | No full check graph (dashboard-linked.md decision 8). |
+| Rolled-up PRs and checks of sub-stories | linked-ui.js:31-39 | done linked.js:62-66 (one compact row per child with a PR) | n/a | No full check graph (features/screens.md decision 8). |
 | Parent line, Set parent (P), one level | linked-ui.js:45-46,63-92 | done panel-head.js (`Sub-story of #p` chip); board-keys.js:45-56 (`p`) | n/a | No separate parent line (decision 7); links.parentFrom enforces one level. |
 | Branch facts (not pushed, dirty, last commit) | linked-ui.js:15-25,55-56; tasks.js:170-230 | missing | dropped (owner decision): part 4 spec (#75), the branch log fold | |
 | Technical details JSON fold; h3 section rules | story-panel.js:130; lifecycle.css:72-80 | missing (`.card` boxes, board.js:91-98) | #75 | |
@@ -181,7 +181,7 @@ server-side.
 | Run page hero, pipeline, failing lines box | runs-page.js:124-193,223-244; runs-page.css:31 | partial checks.js:48-55 | #405 | Copy `hero`/`checkLine`/`.fail-box`; drop games, certificate. |
 | Start/Stop runner, one job at a time | runner.js:32-122; runs.js:6-39 | partial actions.js:47-64 (Stop; no Start) | #405 | Start a check from the page; POST behind an ask rule. |
 | Games, suites, replay | runs-page.js:195-220 | missing | project-only: the first project's QA games/sims | Skip. |
-| Ship queue panel | checks-page.js:54-70; checks-data.js:87-93 | missing | #405 | dashboard.md lists the ship queue in merge order; ship keeps one (scripts/ship/queue.js:6-13). |
+| Ship queue panel | checks-page.js:54-70; checks-data.js:87-93 | missing | #405 | docs/features/screens.md lists the ship queue in merge order; ship keeps one (scripts/ship/queue.js:6-13). |
 | main certified, release timeline, How work flows | checks.js:17-56; checks-insights.js:49-59; checks-page.js:72-78 | missing | project-only: release QA certificate | Skip. |
 | Branches tab, code health parts | checks-extra.js:1-62 | missing | project-only: the first project's health baselines | Branches part goes with branch rows. |
 
@@ -204,7 +204,7 @@ server-side.
   `--muted`, `--faint`, `--accent #7b8cff`, `--you #f2994a`, `--green`, `--red`, `--amber`, `--blue`, `--violet`), the
   soft/line/ink triples per status, `--mono`, the spacing scale `--s1..--s6`, `--radius 10px`, a colour, soft and ink
   per stage, and `--you-soft/-line/-pill`. The light theme (more-look.css:20) is dropped (owner, 24-11:
-  `docs/specs/dashboard.md`). A project theme overrides any token (`dashboard.theme`, tokens.js:24-28).
+  `docs/features/screens.md`). A project theme overrides any token (`dashboard.theme`, tokens.js:24-28).
 - **Fonts.** Both Inter / Segoe UI 13px; line-height 1.4 in the original dashboard, 1.45 in trickster (look.css:26); the
   same mono stack (`--mono`, look.css:13).
 - **Stage colours.** The original dashboard's dashboard-colours.js:5-12 (colour, glyph, soft background and text per
@@ -291,7 +291,7 @@ done, 29 partial, 43 missing (13 of them project-only, 1 dropped).
 | pr-format | .claude/skills/pr-format/SKILL.md:1-65 | done skills/pr-format/SKILL.md:1-28 | n/a | |
 | project-cleanup | .claude/skills/project-cleanup/SKILL.md:1-54 | done skills/project-cleanup/SKILL.md:1-19 | n/a | Test databases and QA nights are project-only. |
 | retro (with its lenses) | .claude/skills/retro/SKILL.md:1-70, lenses.md:1-19 | done skills/retro/SKILL.md:1-41; story/retro-lenses.js:1-117 | n/a | |
-| Retro intake: problems recorded as they happen, gathered and closed by the retro | .claude/skills/session-end/SKILL.md:18; orchestrate/batch.md:33 | done scripts/story/retro-log.js:1-178 (the writer, close); story/retro-record.js:1-46 (tools and hooks); story/retro.js:119-205 (gather, report, log, close); hooks/agents-status-lib.js:1-43, known-errors.js, guided-collab.js, fact-guard.js; skills/session-end/SKILL.md:21-22 | #395 | Spec docs/specs/retro-intake.md. |
+| Retro intake: problems recorded as they happen, gathered and closed by the retro | .claude/skills/session-end/SKILL.md:18; orchestrate/batch.md:33 | done scripts/story/retro-log.js:1-178 (the writer, close); story/retro-record.js:1-46 (tools and hooks); story/retro.js:119-205 (gather, report, log, close); hooks/agents-status-lib.js:1-43, known-errors.js, guided-collab.js, fact-guard.js; skills/session-end/SKILL.md:21-22 | #395 | Spec docs/features/how-trickster-learns.md. |
 | reuse-first | .claude/skills/reuse-first/SKILL.md:1-21 | done skills/reuse-first/SKILL.md:1-33 | n/a | |
 | session-end | .claude/skills/session-end/SKILL.md:1-25 | done skills/session-end/SKILL.md:1-29 | n/a | |
 | ship-a-branch | .claude/skills/ship-a-branch/SKILL.md:1-32 | done skills/ship-a-branch/SKILL.md:1-36 | n/a | |
@@ -320,7 +320,7 @@ done, 29 partial, 43 missing (13 of them project-only, 1 dropped).
 | retro | .claude/agents/retro.md:1-22 | done agents/retro.md:1-21 | n/a | |
 | spec-reviewer | .claude/agents/spec-reviewer.md:1-27 | done agents/spec-reviewer.md:1-27 | n/a | |
 | test-writer | .claude/agents/test-writer.md:1-26 | done agents/test-writer.md:1-36 | n/a | |
-| tracker | .claude/agents/tracker.md:1-25 | done agents/tracker.md:1-25 | n/a | |
+| tracker | .claude/agents/tracker.md:1-25 | dropped: the agent is gone (#1438) | dropped (owner decision): #1438 | |
 | ux-reviewer | .claude/agents/ux-reviewer.md:1-29 | done agents/ux-reviewer.md:1-30 | n/a | |
 | isolation-reviewer (data, permissions, keys, abuse cases) | .claude/agents/isolation-reviewer.md:1-28 | done agents/isolation-reviewer.md:1-31 | #380 | |
 | release-captain | .claude/agents/release-captain.md:1-24 | missing | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
@@ -429,7 +429,7 @@ gaps.
 | Estimates and plans that fit a time | scripts/qa/story-estimate.js:1-233 | done story/estimates.js:1-118; cli-more.js:2-3 | n/a | |
 | Retro: numbers, report, page, picks | scripts/qa/retro.js:1-422, retro-lenses.js:1-202, retro-page.js:1-53 | done story/retro.js:1-178, retro-lenses.js:1-117 | n/a | |
 | Agent run log from transcripts | scripts/qa/run-log.js:1-453 | done scripts/lib/agent-runs.js (SubagentStop row in `<state>/runs.jsonl`); scripts/dashboard/checks.js `agentRunsSection` | n/a (built #378) | Tokens, time and outcome per agent; no money cost. |
-| Trap updates as their own PR | scripts/qa/traps-pr.js:1-165 | done scripts/lib/traps.js (`trickster traps add|flush`, branch docs/traps) | n/a (built #378) | The flush pushes the branch; `trickster ship` opens the PR and the merge gate merges it. |
+| Trap updates as their own PR | scripts/qa/traps-pr.js:1-165 | dropped: the queue is gone (#1438) | dropped (owner decision): #1438 | |
 | Orchestrator's check: stories the list no longer tells the truth about | scripts/qa/orchestrate-check.js:1-179 | done story/orchestrate.js:1-133 | n/a | |
 | Batch line for the status line | scripts/qa/batch-line.js:1-50 | done story/orchestrate.js:77 | n/a | |
 | Watcher of merged and closed PRs | scripts/qa/story-watcher.js:1-123 | done story/watcher.js:1-7 | n/a | |

@@ -18,7 +18,7 @@ Part of `dashboard-look.md`; paths are under `dashboard-src/`.
 
 ## Movement
 
-The only movements (`shared/motion.js`, `motion.css`; rules in `docs/specs/board-follow-ups-motion.md`). "Animations" at the foot of the left menu switches them; the system's own setting is the start.
+The only movements (`shared/motion.js`, `motion.css`; rules below). "Animations" at the foot of the left menu switches them; the system's own setting is the start.
 
 | Name | When | What moves | Time |
 |---|---|---|---|

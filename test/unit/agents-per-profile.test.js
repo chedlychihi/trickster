@@ -15,7 +15,7 @@ const SHIPPED = Object.fromEntries([
   ["sonnet", "medium", ["builder", "test-writer", "card-reviewer", "ci-fixer", "pr-shipper", "screens-checker", "module-reviewer", "spec-writer"]],
   ["opus", "medium", ["security-reviewer", "spec-reviewer", "ux-reviewer"]],
   ["sonnet", "low", ["docs-checker", "researcher", "retro"]],
-  ["haiku", "low", ["explore-cheap", "prompt-reader", "qa-runner", "tracker"]],
+  ["haiku", "low", ["explore-cheap", "prompt-reader", "qa-runner"]],
 ].flatMap(([model, effort, kinds]) => kinds.map((kind) => [kind, [model, effort]])));
 const LATER = ["spec-reviewer", "ux-reviewer"]; // their move to opus comes with #1181: the model is not checked here
 

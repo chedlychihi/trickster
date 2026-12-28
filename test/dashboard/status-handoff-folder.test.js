@@ -1,4 +1,4 @@
-// The hand-off folder (docs/specs/dashboard-status-band.md, #873, Test plan 6 and 7). Contract the tests pin:
+// The hand-off folder (docs/features/screens.md, #873, Test plan 6 and 7). Contract the tests pin:
 //  - `scripts/story/handoff-folder.js` `handoffDir(root, config)` -> the absolute folder: `<root>/.trickster/handoffs` by
 //    default, else `<root>/<work.profiles.<current profile>.handoffDir>` (the profile of workflow-mode.js profileName);
 //  - the job card (`cards.js` rules) names the hand-off and PR body files in that folder;

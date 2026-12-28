@@ -8,7 +8,7 @@ doctor`, keeps the project's own rows).
 
 | The excuse | Why it's wrong |
 |---|---|
-| "Small change, no spec needed" | A change users notice needs an agreed spec; a fix gets a short spec and one Q&A round. |
+| "Small change, no spec needed" | A change users notice needs an agreed spec; which fix needs one: skill `orchestrate`, `notice.md`, "Small fix". |
 | "I'll write the test after the code" | The failing test is the branch's first commit; a test written after pins the code, not the behaviour. |
 | "The test fails, good enough" | It must fail because the feature is missing, never a typo, a missing import or a broken fixture. |
 | "My one test passes, so it's done" | The tests the change affects pass too, not only the new one. |

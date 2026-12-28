@@ -1,4 +1,4 @@
-// #698 part 2 (docs/specs/status-and-tracks-parts.md values 18-26; test plan rows 27-38 in status-and-tracks-tests.md): every
+// #698 part 2 (spec status-and-tracks-parts values 18-26; test plan rows 27-38 in spec status-and-tracks-tests): every
 // reader prints the one view of `story status`. Temp projects (spaces, non-ASCII); children end before their test; gh is fake.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -69,17 +69,6 @@ test("story orchestrate prints the view once, after the left-out rows and before
   const bare = p.orchestrate("--no-status");
   assert.equal(count(bare, STATE), 0, "--no-status leaves the view out");
   assert.match(bare, /\[issue-without-story\]/);
-});
-
-test("session start keeps the view, once, when the orchestrate probe times out, and runs the probe with --no-status", { timeout: 180000 }, (t) => {
-  const p = project(t, [story(1)], batch([1]));
-  const log = path.join(p.dir, "probe argv.txt");
-  const env = p.preload(`if (process.argv.includes("orchestrate")) { require("node:fs").appendFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(" ") + "\\n"); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 60000); }\n`);
-  const context = p.welcome("startup", { ...env, TRICKSTER_LOAD_FACTOR: "1" });
-  assert.equal(count(context, STATE), 1, context);
-  assert.equal(count(context, "## Needs you"), 1, context);
-  assert.match(viewOf(context), /Ship the readers/);
-  assert.match(fs.readFileSync(log, "utf8"), /^story orchestrate --no-status$/m);
 });
 
 test("a compact clears the context mark, writes status.md and leaves session.json byte for byte; a later fact shows at the next start", { timeout: 180000 }, (t) => {

@@ -90,16 +90,15 @@ test("codex run is refused past Away's end, as a builder start is", (t) => {
 
 const guard = (p, command, agent = true) => run("fact-guard", p, { hook_event_name: "PreToolUse", tool_name: "Bash", ...(agent ? { agent_id: "a1", agent_type: "builder" } : {}), tool_input: { command } });
 
-test("fact-guard refuses a subagent touching Away's end marker, its mode keys or the traps flush, also quoted or split", (t) => {
+test("fact-guard refuses a subagent touching Away's end marker, or its mode keys, also quoted or split", (t) => {
   const p = owned(t);
   for (const command of ["git config --local --unset trickster.awayEndedAt", 'git config --unset "trickster.away""EndedAt"', "git config --remove-section trickster",
-    "git config trickster.mode away", "git config --local trickster.awayUntil 2099-01-01T00:00:00Z", 'trickster traps "flush"', "trickster traps fl''ush --batch",
-    "T=flush; trickster traps $T", "cat .git/config"]) {
+    "git config trickster.mode away", "git config --local trickster.awayUntil 2099-01-01T00:00:00Z", "cat .git/config"]) {
     const r = guard(p, command);
     assert.equal(r.status, 2, command);
     assert.match(r.stderr, /owner's/, command);
   }
-  for (const command of ["git config user.name", "trickster traps add \"A trap line that is long enough\"", "git log --oneline -3"]) assert.equal(guard(p, command).status, 0, command);
+  for (const command of ["git config user.name", "git log --oneline -3"]) assert.equal(guard(p, command).status, 0, command);
   assert.equal(guard(p, "git config --remove-section trickster", false).status, 0, "the main conversation may");
 });
 

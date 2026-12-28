@@ -1,4 +1,4 @@
-// Retro intake (#395, docs/specs/retro-intake.md, tests plan 7, 8, 10, 13, 18 for failed commands): a forced fact, the
+// Retro intake (#395, docs/features/how-trickster-learns.md, tests plan 7, 8, 10, 13, 18 for failed commands): a forced fact, the
 // agents-status hook, the guided-collab reminder and the known-errors hook leave (or write) what the spec says. Hooks
 // run as Claude Code runs them: one event on stdin, in a throwaway project (spaces and non-ASCII letters in its path).
 const test = require("node:test");

@@ -1,4 +1,4 @@
-// Journey rtk-setup, part 2 (#908, docs/specs/only-rtk.md, Spec value 8 and Build rules d to f; Test plan lines 5 and 9): `trickster setup --remove-rtk`
+// Journey rtk-setup, part 2 (#908, docs/features/install-and-update.md and Build rules d to f; Test plan lines 5 and 9): `trickster setup --remove-rtk`
 // takes back only what ~/.trickster/rtk.json names, and `--remove-shim` keeps the PATH entry while rtk is installed. Same fakes as part 1;
 // the interface the builder must meet is the comment block of test/helpers/rtk-setup.js.
 const test = require("node:test");

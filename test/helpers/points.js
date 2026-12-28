@@ -1,4 +1,4 @@
-// Shared by test/story/points-*.test.js and test/unit/points-rules.test.js (#689, docs/specs/stories-stay-true.md): made-up
+// Shared by test/story/points-*.test.js and test/unit/points-rules.test.js (#689, spec stories-stay-true): made-up
 // stories with dated points written into a throwaway project's list, a base on `origin/main` to quote code from, and the
 // answers file of `story points <id> --apply`.
 const assert = require("node:assert/strict");

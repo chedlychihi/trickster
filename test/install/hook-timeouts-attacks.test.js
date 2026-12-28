@@ -1,4 +1,4 @@
-// #410 attack list (docs/specs/hook-timeouts.md "Attacks", security spec pass): what the combined shell-gates hook must not
+// #410 attack list (docs/features/safety.md "Attacks", security spec pass): what the combined shell-gates hook must not
 // weaken. A1 order and a bounded pr-format read, A2 one try/catch per gate, A3 a prompting result never ends the loop, A4 one
 // JSON object and never an allow, A6 every input field reaches the gates, A10 one node start; B1 pinned.js's own timeout.
 const test = require("node:test");

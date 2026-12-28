@@ -1,4 +1,4 @@
-// Retro intake (#395, docs/specs/retro-intake-tests.md test 22): the counts line of docs/parity.md equals the rows
+// Retro intake (#395, docs/features/how-trickster-learns.md test 22): the counts line of docs/parity.md equals the rows
 // counted, per section (core rows = rows whose Story cell does not start with project-only or dropped; done = the first
 // word of "Trickster today"). Pure file reading, no process.
 const test = require("node:test");

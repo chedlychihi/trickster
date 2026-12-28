@@ -1,4 +1,4 @@
-// #1208 parts C and D (docs/specs/refuse-early.md values 3 and 4, refuse-early-data.md, Test plan "Journey old-tests").
+// #1208 parts C and D (docs/features/reviews-and-building.md values 3 and 4, docs/features/reviews-and-building.md, Test plan "Journey old-tests").
 // C: `trickster tests old <story>` and the ready check name the old tests a spec's `Gone or changed` entries hit.
 // D: the end check and the ship refuse what still calls a gone thing, before anything is pushed. Run one part with
 // `--test-name-pattern "^C:"` or `"^D:"`.

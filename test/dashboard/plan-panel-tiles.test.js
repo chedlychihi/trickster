@@ -1,5 +1,5 @@
-// Journey plan-panel-tiles (docs/specs/plan-panel.md, parts C and D, values 5 and 6, #1096): what waits, what drifted, what joined and what
-// is finished, as four lists of the open Plan (the look and the sizes: docs/specs/board-look.md, #965). A real server; the built file in a
+// Journey plan-panel-tiles (docs/features/screens.md, parts C and D, values 5 and 6, #1096): what waits, what drifted, what joined and what
+// is finished, as four lists of the open Plan (the look and the sizes: docs/features/board.md, #965). A real server; the built file in a
 // page without a browser (icons, colours and heights are screenshot checks).
 // HOOKS: [data-list="needs|drift|detours|done"], its count in the group line's <em>; [data-gap] a row of Drift; [data-command] a command
 // whose copy was refused; [data-gaps] "n drift" on the Plan row. The section [data-needs] stays while the Plan is open.

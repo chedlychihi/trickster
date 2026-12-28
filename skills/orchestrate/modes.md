@@ -4,16 +4,18 @@ Two choices, per clone: the work profile (how much runs) and away (off, or on un
 time). `trickster show` prints both and never asks (a change runs as its own command); `trickster work <profile>` sets the profile (unset: `work.default`, normal);
 `trickster work --away <hours|HH:MM|open|off>` sets away on top of any profile. Say both at start. Offer `light`
 to a busy user or after a usage limit. A profile changes parallelism, never checks.
-Every mode has three usage limits, each on its own (`notice.md` "Slots"):
-- night cap: percent of the weekly plan limit for one night run, given only with its phrase, ending with it;
-- weekly stop: `modes.usageCap` (team value, default 85); the owner's `trickster set modes.usageCap <50-100|off>` for this clone, `--unset` for the team value;
-- day estimate: 12.5% for each day since the user's own weekly reset, at most 100; the day estimate never stops work. The reset day is day 1, a day ends at 06:00 local, last reset = next reset minus 7 days; no reset time: print none.
+Every mode has one usage limit, day and night (`notice.md` "Slots").
+
+| Name | Rule |
+|---|---|
+| weekly stop | `modes.usageCap` (team value, default 85); the owner's `trickster set modes.usageCap <50-100\|off>` for this clone, `--unset` for the team value. The night phrase's `cap` sets this same limit, which stays after the run. |
+| day estimate | 12.5% for each day since the user's own weekly reset, at most 100; the day estimate never stops work. The reset day is day 1, a day ends at 06:00 local, last reset = next reset minus 7 days; no reset time: print none. |
 
 | Day (reset Friday night) | Fri | Sat | Sun | Mon | Tue | Wed | Thu | Fri |
 |---|---|---|---|---|---|---|---|---|
 | Day estimate | 12.5 | 25 | 37.5 | 50 | 62.5 | 75 | 87.5 | 100 |
 
-At the night cap or weekly stop no new job starts; the hand-off says "paused: night cap N% reached" or "paused: weekly stop N% reached".
+At the weekly stop no new job starts; the hand-off says "paused: weekly stop N% reached".
 Each profile's knobs (`work.profiles.<name>`: `builders`, `heavy`, `priority`, `stories`, `uxFindings`, `agents`, `recap`) are config rows (`trickster settings`).
 Away or a night run: the UX round waits for no answer: breaks and `small` proposals are built, `big` ones drawn for the return report (`ux-round.md` "Away and night"). Under `autoLook` an approved screen merges with no Look and the return report carries its pictures (skill `ship-a-branch`).
 
@@ -40,7 +42,7 @@ Away or a night run: the UX round waits for no answer: breaks and `small` propos
   - Preparation (`preparation.md`), after the phrase or `work --away <time>`: `story orchestrate --ready`, one message with every open
     question, after 10 minutes the recommended answers.
   - The morning recap starts with the goal ("6 planned, 5 merged") and why the rest is not.
-  - The owner types "night run until HH:MM", or with a night cap "night run until HH:MM, cap X" (the `nightRun` switch) and, to merge, "auto merge on" (the `autoMerge` switch);
+  - The owner types "night run until HH:MM", or sets the same weekly stop with "night run until HH:MM, cap <50-100|off>" (the `nightRun` switch) and, to merge, "auto merge on" (the `autoMerge` switch);
     the session sets neither. Both pass in Away too; a typed "auto merge on" stays. So does a typed `set …` or `work <profile>` that loosens no safety check.
   - It lapses at its time; "night run off" ends it sooner, as does "end the session and the night run".
     At its end time start nothing new and merge nothing until the owner's next message.
@@ -61,9 +63,10 @@ Away or a night run: the UX round waits for no answer: breaks and `small` propos
     risky stories whose spec the owner agreed (card, tests first and security review stay), and merges risky PRs until its
     time, from the main conversation or trickster's own start, and leaves a ship-blocker's or hotfix's fix for the owner;
     `work.awayMerge` does not apply to it;
-  - stop at the length, an empty plan or a usage limit (the night cap or the weekly stop), list updated, session hand-off saved,
+  - stop at the length, an empty plan or the weekly stop (`modes.usageCap`), list updated, session hand-off saved,
     then `trickster story status`: it and `status.md` are the night report, no other report file.
-- First the lens pair (`batch.md`, "Line reached"); a night run or an Away block ends with one recap of it (skill `recap`), then skill `questions`, unasked, then what comes
+- A night's end: `trickster story orchestrate`, the issue intake, learn and lessons (`batch.md`, "Night's end"), then the
+  lens pair (`batch.md`, "Line reached"); an Away block ends with the lens pair too. A night run or an Away block ends with one recap of it (skill `recap`), then skill `questions`, unasked, then what comes
   next. Nothing open: only what comes next. Also when "night run off" ended it.
 - Only a whole-message "back", "stop away" or "normal mode" ends Away (keys unset; profile `night` returns to
   `work.default`): tell only what changed while away (the hook adds it and names the `story status --since` to show), never the

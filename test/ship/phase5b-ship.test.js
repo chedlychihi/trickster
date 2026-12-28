@@ -53,16 +53,16 @@ test("a saved HEAD never bypasses revoked lane approvals or a story gate", (t) =
   const store = require("../../scripts/story/store").openStore(p.wt);
   store.change((list) => require("../../scripts/story/stories").addStory(list, { title: "Feature", kind: "feature", branch: "feature/x" }));
   const story = p.run("check", ["--light"]);
-  assert.equal(story.status, 1); assert.match(story.stderr, /tests-written/);
+  assert.equal(story.status, 1); assert.match(story.stderr, /before its first code commit/);
 });
 
-test("cheap gates stop before lanes: feature fact, branch secret diff; docs impact is a note", (t) => {
+test("cheap gates stop before lanes: feature test first, branch secret diff; docs impact is a note", (t) => {
   const p = shipping(t, { runtime: { docsMap: { "A/": "docs/A.md" } } });
   const { openStore } = require("../../scripts/story/store"); const { addStory } = require("../../scripts/story/stories");
   const store = openStore(p.wt); store.change((list) => addStory(list, { title: "Feature", kind: "feature" }));
   p.commit("A/input.txt", "two");
   const red = p.run("check", ["--light", "--story", "1"]);
-  assert.equal(red.status, 1); assert.match(red.stderr, /tests-written/); assert.equal(count(p, "A"), 0);
+  assert.equal(red.status, 1); assert.match(red.stderr, /before its first code commit/); assert.equal(count(p, "A"), 0);
   const green = p.run("check", ["--light"]);
   assert.equal(green.status, 0, green.stderr); assert.match(green.stdout, /docs\/A.md/);
   p.commit("A/secret.txt", `token = "${"ghp_" + "a".repeat(30)}"`);
@@ -102,7 +102,7 @@ test("ship syncs base by merge, pushes, creates one PR, posts after push and rec
   assert.deepEqual(log(p).filter((row) => row.kind === "ship").map((row) => row.status), ["green", "green"]);
   assert.ok(p.allRepo(), JSON.stringify(p.calls()));
   assert.ok(calls.findIndex((args) => args[0] === "auth") < calls.findIndex((args) => args[1] === "create"), "gh login checked before the push");
-  // #342 (docs/specs/board-redesign.md, In flight band): the ship's check record carries its steps for the band's graph
+  // #342 (docs/features/screens.md, In flight band): the ship's check record carries its steps for the band's graph
   const records = fs.readdirSync(path.join(p.state, "checks")).filter((name) => name.endsWith(".json")).map((name) => JSON.parse(fs.readFileSync(path.join(p.state, "checks", name), "utf8")));
   const ships = records.filter((one) => one.kind === "ship");
   assert.ok(ships.length >= 1, "a ship's check record");
@@ -130,7 +130,7 @@ test("base conflict exits 3 with files; red check exits 4 without a push or PR",
   const red = q.run("ship", q.args);
   assert.equal(red.status, 4, red.stderr); assert.equal(q.calls().length, 0);
   assert.equal(gitIn(q.dir, "--git-dir", q.remote, "branch", "--list", "feature/x").trim(), "");
-  // #342 (board-redesign.md, In flight band): a red ship's record ends with sync done and push, PR skipped (none pending)
+  // #342 (docs/features/screens.md, In flight band): a red ship's record ends with sync done and push, PR skipped (none pending)
   const records = fs.readdirSync(path.join(q.state, "checks")).filter((name) => name.endsWith(".json")).map((name) => JSON.parse(fs.readFileSync(path.join(q.state, "checks", name), "utf8")));
   const ships = records.filter((one) => one.kind === "ship");
   assert.equal(ships.length, 1, "the red ship's check record");

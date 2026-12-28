@@ -1,4 +1,4 @@
-// #1256 Part A, journey github-route (docs/specs/next-step-starts.md, Spec values 1-3): a built head is shipped once, by
+// #1256 Part A, journey github-route (spec next-step-starts, Spec values 1-3): a built head is shipped once, by
 // no agent. Choices of the helper: test/helpers/next-step.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

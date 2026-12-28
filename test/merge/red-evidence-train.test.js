@@ -1,4 +1,4 @@
-// Story #703 (docs/specs/red-evidence.md, Test plan 7): `merge --train` leaves one cause record per red gate, and its
+// Story #703: `merge --train` leaves one cause record per red gate, and its
 // `Needs you:` line ends ` (cause: <record path>)`; the run stays exit 0. The train's other journeys: merge-train.test.js.
 // Choices of this test (the spec leaves them open): a group of several PRs has `pr` null; the record's `head` is a commit id
 // (the gated tip is built without a branch, so only its shape is asserted); a conflict record has no lanes.

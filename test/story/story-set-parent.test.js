@@ -1,4 +1,4 @@
-// #407 (docs/specs/story-management.md, "Unknown flags"): `story set` refuses a flag it doesn't know and names the close
+// #407 (spec story-management, "Unknown flags"): `story set` refuses a flag it doesn't know and names the close
 // match. The parent loops went with main stories (#1192).
 const test = require("node:test");
 const assert = require("node:assert/strict");

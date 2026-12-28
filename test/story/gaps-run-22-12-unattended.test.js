@@ -1,4 +1,4 @@
-// #1172 value 16 (docs/specs/workflow-gaps-run-22-12.md, Test plan): unattended (Away, or nightRun on and not past its end) the
+// #1172 value 16 (workflow-gaps-run-22-12 spec, folded, Test plan): unattended (Away, or nightRun on and not past its end) the
 // orchestrator answers a round cap with `story answer <id>.<step> <answer> --unattended`: more, accept or split, once per story
 // and night, named `orchestrator`. The question and the owner's four answers: guardrails-answers.test.js.
 const test = require("node:test");

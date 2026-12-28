@@ -1,4 +1,4 @@
-// #877 part 1 (docs/specs/own-cleanup.md, values 1, 2 and 9; journeys own-cleanup 1, 2 and the `local` and `off` of 4):
+// #877 part 1 (spec own-cleanup, values 1, 2 and 9; journeys own-cleanup 1, 2 and the `local` and `off` of 4):
 // `trickster worktree add` makes a story's folder, `trickster merge` cleans up after itself, the knob says how far.
 // What must stay is in test/ship/own-cleanup-keeps.test.js and own-cleanup-remove.test.js. Temp repositories with
 // a bare remote and the fake gh (test/helpers/own-cleanup.js); no test touches this repository's branches or remote.

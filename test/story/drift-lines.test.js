@@ -1,4 +1,4 @@
-// docs/specs/plan-upkeep.md part C (#1007, parent #1005), Behaviour 5 and the story's parity note (owner 17-12): `story status` prints one
+// spec plan-upkeep part C (#1007, parent #1005), Behaviour 5 and the story's parity note (owner 17-12): `story status` prints one
 // line per gap of this clone's own stories, each naming its one fix command; zero lines is the normal case; the dashboard's Needs-you strip
 // reads the SAME source, so an id in one and not the other is itself a drift.
 // Choices of these tests (the spec leaves them open, named in the report): the line wording is the spec's own words (/no track/, /in General/,
@@ -136,7 +136,7 @@ test("drift: session start shows each gap once and the night report saves the sa
   });
   assert.equal(run.status, 0, run.stderr);
   const context = JSON.parse(run.stdout).hookSpecificOutput.additionalContext;
-  assert.equal(lineOf(driftOf(context), 1).length, 1, "the orchestrate probe and status view share the gap");
+  assert.equal(lineOf(driftOf(context), 1).length, 1, "the status view shows the gap once");
   assert.equal(p.run("status").status, 0);
   const stored = fs.readFileSync(path.join(p.state, "status.md"), "utf8"); // stored by number, printed title first
   assert.deepEqual(driftOf(require("../../scripts/story/short").renamed(stored, items)), driftOf(p.text()));

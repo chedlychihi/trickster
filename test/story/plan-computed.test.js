@@ -1,5 +1,5 @@
-// #981 (docs/specs/plan-computed.md): the next steps are computed from the list and the active tracks, in the one order
-// (#1191, docs/specs/story-list-line.md value 1); typed steps and the batch are gone. A temp project (spaces, non-ASCII letters) through the CLI.
+// #981 (spec plan-computed): the next steps are computed from the list and the active tracks, in the one order
+// (#1191, spec story-list-line value 1); typed steps and the batch are gone. A temp project (spaces, non-ASCII letters) through the CLI.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

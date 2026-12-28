@@ -100,8 +100,8 @@ Your project keeps its `trickster.config.json`, what the setup pull request show
 - `ship`, `merge <pr>` (`--train`): sync, check, push and open a PR; the local merge gate.
 - `dashboard` (`--port`, `--restart`, `--ensure`), `runs`, `changes`, `shot <url> <out.png> [--breaks]` (`shot --diff <built.png> <target.png>`):
   the local dashboard, run history, merged work, screenshots and their differences.
-- `codex run|collect <story>`, `references`, `traps`, `rule`, `tools`, `import --from <adapter>`: optional Codex jobs,
-  picked references, agent traps, rules as agents read them, suggested tools, importing another workflow's stories.
+- `codex run|collect <story>`, `references`, `rule`, `tools`, `import --from <adapter>`: optional Codex jobs,
+  picked references, rules as agents read them, suggested tools, importing another workflow's stories.
 
 ### Config
 `trickster.config.json` is checked against its schema; `trickster doctor` names a bad key. The main keys:

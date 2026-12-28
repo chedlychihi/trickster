@@ -1,4 +1,4 @@
-// #953 (docs/specs/one-check-per-merge.md, Test plan 1, 2, 4): on the GitHub route of the dev channel the Version commit carries the PR
+// #953 (spec one-check-per-merge, Test plan 1, 2, 4): on the GitHub route of the dev channel the Version commit carries the PR
 // head's green when only the version number changed (case a), or when main was merged in first (case b, merge.behindOk); the one wait is
 // on the PR's own head, before the push. Fixture: test/helpers/one-check.js. Next: one-check-merge-2.test.js (5 to 10).
 // Lasting (owner rule #869): every test here.

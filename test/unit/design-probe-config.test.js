@@ -1,4 +1,4 @@
-// #675 design probe (docs/specs/design-probe.md), Test plan 4 and value 3: `designProbe.kinds` is a list of strings or
+// #675 design probe (docs/features/reviews-and-building.md), Test plan 4 and value 3: `designProbe.kinds` is a list of strings or
 // false (a number is refused), a project kind that behaves `like: feature` gets the probe, a kind list without
 // feature leaves a normal feature card alone, and a risky card is always checked. No migration: a missing key
 // means the default (`["feature"]`), which the card tests of test/unit/design-probe-card.test.js run on.

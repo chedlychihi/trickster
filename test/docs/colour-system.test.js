@@ -1,5 +1,5 @@
-// Journey palette-texts (docs/specs/colour-system.md, Test plan 6, story #1278); journeys motion-texts and font-texts
-// (the Tests of colour-system-motion.md and colour-system-fonts.md): what the texts of the design way must hold.
+// Journey palette-texts (docs/features/screen-work.md, Test plan 6, story #1278); journeys motion-texts and font-texts
+// (the Tests of docs/features/screen-work.md): what the texts of the design way must hold.
 // Read-only tests of this checkout's files.
 const test = require("node:test");
 const assert = require("node:assert/strict");

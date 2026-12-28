@@ -1,4 +1,4 @@
-// The projects and page tools of the sections-and-kanban tests (docs/specs/board-sections.md, #965). Over project.js, dashboard-live.js
+// The projects and page tools of the sections-and-kanban tests (docs/features/board.md, #965). Over project.js, dashboard-live.js
 // and new-page.js. A folder with spaces and non-ASCII letters; GitHub is a small fake gh of its own.
 //   THE HOOKS the page tests read (the spec names none: the builder gives the page these):
 //   sections  <details data-section="needs|checks|agents|plan|reports"> with a <summary>

@@ -1,4 +1,4 @@
-// #438 Fix 7 (docs/specs/workflow-simplify-part2.md "Every stage reader moves to `stageOf`"): the in-flight caps keep working
+// #438 Fix 7 (spec workflow-simplify-part2 "Every stage reader moves to `stageOf`"): the in-flight caps keep working
 // on derived stages: `inFlight` counts the stories whose derived stage is doing or merge (#1192: no cap per main story), a done
 // story counts for neither, and a stale view never lets a hook act on a done story (a local `merged` fact decides). The
 // agents-status hook is run as Claude Code runs it, in a temp project (spaces, non-ASCII letters); stories are chores so

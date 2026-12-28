@@ -1,5 +1,5 @@
 // The call log (#313 part 3): the fact-guard hook appends each Bash, PowerShell and Monitor call with its agent (null: the main conversation) to
-// <state>/hook-calls.jsonl, { at, agent, agentId, cwd, cmd, verdict }, the last ~200 kept; cmd holds only story-write, traps flush and work
+// <state>/hook-calls.jsonl, { at, agent, agentId, cwd, cmd, verdict }, the last ~200 kept; cmd holds only story-write and work
 // text (#901), verdict the verdict command's text (#884). callerAgent: the latest line in WINDOW_MS whose cmd matches the call decides;
 // no match: a main line of the same verb (its text cut or split, none of that verb by an agent, #1142) passes, else any agent line in the window refuses; none: nobody. Limits: an agent whose call reaches the CLI after the window passes; the
 // file is no more guarded than the hook's text layer. `merge` is read by its own rule (mergeCaller, #934). Tests: test/story/story-facts-by-tool.test.js, test/merge/merge-caller.test.js.
@@ -21,7 +21,7 @@ const claimed = new Set();
 const VERBS = { add: 0, idea: 0, "main add": 0, log: 1, fact: 2, refact: 1, set: 1, undo: 1, restore: 1, reopen: 1, "spec-ready": 1, answer: 1,
   triage: 2, track: 1, move: 1, line: 1, low: 0, notes: 0, "batch (?:set|add|remove|order|done|clear)": 0, "card brief": 0, "sweep apply": 0,
   put: 3, end: 2, accept: 1, tick: 1, untick: 2, step: 2, hold: 1, resume: 1, "look-shown": 1, retro: 1, orchestrate: 0, points: 1, watch: 0 };
-const VERB = `(?:story\\s+(?:${Object.keys(VERBS).join("|").replace(/ /g, "\\s+")})|traps\\s+flush|codex\\s+review)\\b`;
+const VERB = `(?:story\\s+(?:${Object.keys(VERBS).join("|").replace(/ /g, "\\s+")})|codex\\s+review)\\b`;
 const CLI = "(?<=\\btrickster(?:\\.(?:exe|cmd|ps1|js))?\\s+)";
 const STORY = new RegExp(`\\b${VERB}.*|${CLI}(?:work|set|unset|switch|profile|lanes\\s+--unapproved|audit\\s+--stories)\\b.*|${CLI}merge\\b(?:(?!\\s#)[^)}])*`, "gi");
 const CALLS_MAX = 20;
@@ -47,7 +47,7 @@ function everyCall(text) {
 
 /** The story writes (including triage and sweep apply) of a command as a list, one per call (call-split.js), or null */
 function storyText(text, mark = null, tool) { // mark.cut: a part the hook itself cut at its cap (#1142: only the hook says so)
-  if (!/story|trickster|traps|codex/i.test(String(text).replace(/["'`\\]/g, ""))) return null; // #661: most commands hold no call, so the splitter is not loaded
+  if (!/story|trickster|codex/i.test(String(text).replace(/["'`\\]/g, ""))) return null; // #661: most commands hold no call, so the splitter is not loaded
   const found = mark?.agent ? everyCall(text) : require("./call-split").splitCalls(text, tool).flatMap((call) => [...call.text.replace(/\r/g, " ").matchAll(STORY)].filter((one) => !call.quoted[one.index])).map((one) => one[0].trim());
   const decision = (part) => /^story\s+log\b.*\s--kind\s+decision(?:\s|$)/i.test(part); // the one `story log` kind an agent is refused (#1299)
   const parts = found.filter((part) => !/^story\s+log\b/i.test(part) || decision(part))
@@ -111,7 +111,6 @@ function matches(cmd, args) {
     const words = (text) => String(text).replace(/["'`\\]/g, "").trim().split(/\s+/).sort().join(" ");
     return parts.some((part) => words(part) === words(args.join(" ")));
   }
-  if (args[0] === "traps") return parts.some((part) => /^traps\s+flush\b/.test(part.trim())); // the traps CLI: ["traps", "flush"]
   const flags = args.slice(2).map(String).filter((one) => /^--[\w-]+$/.test(one) && !/^--(data|by)$/.test(one));
   return parts.some((part) => {
     if (args[0] === "log") { // whole words, so flag-like words in the text count too

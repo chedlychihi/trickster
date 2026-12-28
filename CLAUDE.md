@@ -38,7 +38,7 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22.5, no depend
 
 - A new feature or behaviour change: a spec Q&A (question tool, never a wall of text), the spec updated, then the
   failing tests as the branch's first `Tests first: …` commit (verified failing; a spec commit may precede it), before any code.
-- A bug fix: a short spec, one Q&A round, then its failing regression test; a real hotfix (owner playbook) has no spec and no Q&A.
+- A bug fix: its failing regression test first. Which fix needs a story and a spec: skill `orchestrate`, `notice.md`, "Small fix".
 - How we work (screens, real runs, reviews, issues, agents): the team playbook `docs/rules/team-playbook.md`; the
   owner's own workflow: `docs/rules/owner-playbook.md`.
 
@@ -76,6 +76,6 @@ never waited for and never enforced (`docs/checks.md`).
 ## Releases
 
 - `package.json` and `.claude-plugin/plugin.json` share one version; bump both.
-- Release (owner's yes): a release commit with parents [old `stable`, base head] and the version; the GitHub run green on both systems on it; `stable` (never force-pushed or deleted) and tag `v<version>` pushed by commit id in one `git push --atomic`, never `--tags`; then one merge on `main` (`docs/specs/simple-install.md`).
+- Release (owner's yes): a release commit with parents [old `stable`, base head] and the version; the GitHub run green on both systems on it; `stable` (never force-pushed or deleted) and tag `v<version>` pushed by commit id in one `git push --atomic`, never `--tags`; then one merge on `main` (`docs/features/install-and-update.md`).
 - A change to the config or state format adds a step in `scripts/lib/migrations.js` with its test.
 - A config the format allowed that a later check refuses gets a `REPAIRS` step run by every update, with its test.

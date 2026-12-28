@@ -80,7 +80,7 @@ function listTree(dir, rel = "", out = {}) {
 const removeQuietly = (dir) => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } };
 
 /**
- * The git fixture built once per test file (#711, docs/specs/fixture-once-per-file.md): the template holds the main
+ * The git fixture built once per test file (#711): the template holds the main
  * checkout only; `copy(t)` takes a private folder with a copy of it and one worktree add, the shape `project(t)` returns.
  * check() throws `fixture template changed: <names>` when a test wrote into the template; dispose() never throws.
  */
@@ -166,7 +166,7 @@ function saveCopy(main, { state = ".trickster", change } = {}) {
 }
 
 /**
- * The per-clone switch dashboardStart off (docs/specs/dashboard-session-start.md, value 5). A fixture with a verified
+ * The per-clone switch dashboardStart off (docs/features/screens.md). A fixture with a verified
  * pinned copy that runs the welcome hook calls it, so no test starts a real dashboard and leaves it behind.
  */
 function dashboardStartOff(main) {

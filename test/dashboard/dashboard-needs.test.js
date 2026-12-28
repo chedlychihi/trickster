@@ -1,4 +1,4 @@
-// Journey dashboard-needs, job A of docs/specs/new-dashboard-data.md (#947, Test plan): `status.needsList` of GET /api/state is one list
+// Journey dashboard-needs, job A of docs/features/screens.md (#947, Test plan): `status.needsList` of GET /api/state is one list
 // of every kind that waits for the owner, one row a story, and `short` is a story field of the story commands.
 // THE INTERFACE these tests pin (names the spec leaves open; the builder follows them):
 //   status.needsList: [{ kind, id, updatedAt, address?, command?, answers? }] in the order of the spec table; `id` is the story,
@@ -46,7 +46,7 @@ function sample(t) {
   const busy = add(where, { title: "Busy red", kind: "fix" });
   legacyMove(where.store, busy.id, "building", { branch: "fix/a-11-busy" });
   const list = JSON.parse(fs.readFileSync(path.join(where.dir, "agents-active.json"), "utf8"));
-  fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify([...list, { role: "builder", job: `#${busy.id} Busy red`, since: ago(5) }]));
+  fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify([...list, { role: "builder", job: `#${busy.id} Busy red`, agentId: "busy", since: ago(5) }]));
   record(where, "4000-idle", red("fix/a-10-idle", idle.id, 10));
   record(where, "4100-busy", red("fix/a-11-busy", busy.id, 9));
   where.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.details ? one : { ...one, details: "Why and what" })) } } )); // every story is described: no drift row

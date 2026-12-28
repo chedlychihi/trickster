@@ -1,4 +1,4 @@
-// docs/specs/story-list-line.md, value 8, journey same-dashboard (#1191): what stays true of the dashboard over the one
+// spec story-list-line, value 8, journey same-dashboard (#1191): what stays true of the dashboard over the one
 // list. The saved answers of the old model (parts under a main story) went with #1192.
 const test = require("node:test");
 const assert = require("node:assert/strict");

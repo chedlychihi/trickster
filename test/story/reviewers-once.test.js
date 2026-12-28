@@ -1,4 +1,4 @@
-// #966 (docs/specs/reviewers-once.md, Test plan "Journey reviewers-once"): on a screen change a card, lens card, security or
+// #966 (docs/features/reviews-and-building.md, Test plan "Journey reviewers-once"): on a screen change a card, lens card, security or
 // isolation reviewer does not start until the story has its picture check (a ux-reviewer verdict after the `built` fact: APPROVED,
 // or CHANGES followed by a newer `built`); later heads never ask again. Through the hook's input, in story #1 on feature/x.
 // Choices of these tests (the spec leaves them open):

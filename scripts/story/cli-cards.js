@@ -1,5 +1,5 @@
 // `trickster story …`, the orchestrator's part (cli.js keeps the list, cli-more.js the memory):
-//   card save <id> <card.md> [--for builder|codex|either] [--route tiny|normal|risky] [--check] | card show <id> | card brief <id> [--cloud]
+//   card save <id> <card.md> [--for builder|codex|either] [--route tiny|normal|risky] [--check] | card show <id> | card brief <id>
 //   card check <card.md> [--for builder|codex|either] | card review <card.md> <diff-stat.txt> [--base <ref> --branch <b>]
 //   card rules builder|codex|either [--scratchpad <dir>]
 //   orchestrate [--fix] [--limits]  the usage limits, then the left-out stories (orchestrate.js)
@@ -62,7 +62,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
         const { route, who: forWho } = checked;
         const items = Route.buildItems(text), big = items > Route.NIGHT_ITEMS && !require("./spec-parts").partSteps(found.item).length; // #438 Fix 9c: the mark rides on the route, which each save replaces
         const { tooBig: _, ...plain } = route;
-        const stored = store.change((list) => withItem(list, id, (item) => { const { freed, ...own } = item; return { item: { ...own, route: big ? { ...plain, tooBig: true } : plain, storyBranchRule: Branch.ruleOf(store, item, text) } }; }, { now: store.now() }));
+        const stored = store.change((list) => withItem(list, id, (item) => { const { freed, ...own } = item; return { item: { ...own, route: big ? { ...plain, tooBig: true } : plain, storyBranchRule: Branch.ruleOf(store, item) } }; }, { now: store.now() }));
         if (stored.error) return fail(stored.error);
         Cards.saveCard(store.dir, id, text, { for: forWho, now: store.now() });
         if (forWho !== who) err(`note: #${id} is on the tiny route: saved --for builder (its builder writes the test)`);
@@ -118,10 +118,6 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       if (base) out(`Part base: origin/${base}`);
       const building = require("./steps-ship").openPartStep(found.item);
       if (building) out(`Builds Part ${require("./spec-parts").partLetter(building)}: the report's built line ends with part=${require("./spec-parts").partLetter(building)}`);
-      if (!rest.includes("--cloud")) return 0;
-      // a cloud build: the Windows rules, and its session recorded for the watcher
-      out(`\n${Cards.cloudRules({ root: cwd, config: store.config })}`);
-      require("./cloud").recordCloud(store, found.item, branch);
       return 0;
     }
     case "review": {

@@ -98,7 +98,7 @@ Leaving and off:
 13. **A part starts on its own files.** With a `## Parts` table the start check compares only the card's files.
     - The files of every card saved on the story count at ship: a new save keeps the earlier cards' file list, and that list is also the story's claim when another story starts. With no card, or a card without files, the whole spec counts as today.
     - **Still stops**: at ship and at the builder's end check, a changed file outside the saved cards that another story declares. For a spec with Parts the refusal says: add it to the card and save it again.
-    - For a file that the story's own spec lists, another story's real change counts too (also undeclared), and a clean trial merge does not turn it into a warning, except for `docs/features/*.md` under [Ship false stops](ship-false-stops.md) (#1408). `planner.overlap: warn` warns as today.
+    - For a file that the story's own spec lists, another story's real change counts too (also undeclared), and a clean trial merge does not turn it into a warning, except for `docs/features/*.md` under [Ship false stops](../features/ship-and-merge.md) (#1408). `planner.overlap: warn` warns as today.
 
 ## Touches
 **Files and callers**:

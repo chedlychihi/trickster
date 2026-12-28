@@ -1,4 +1,4 @@
-// #1172 value 7 (docs/specs/workflow-gaps-run-22-12.md): the old-key notice prints only while git key trickster.autoMerge is
+// #1172 value 7 (workflow-gaps-run-22-12 spec, folded): the old-key notice prints only while git key trickster.autoMerge is
 // true and the switch autoMerge is not on. The real `trickster update` from a worktree, a local source, no network.
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -1,4 +1,4 @@
-// The GitHub checks route through the CLI (docs/specs/ci-route.md, values 3-5; Build parts 9c-a 3-4): ship, merge,
+// The GitHub checks route through the CLI (docs/features/ship-and-merge.md, values 3-5; Build parts 9c-a 3-4): ship, merge,
 // the fallback to the local gate and the dev channel. Fake gh, a bare remote, gate-lane.js lanes (p.ran() = what ran).
 // The wait's clock is faked in the CLI process (test/helpers/ci-clock.js).
 const test = require("node:test");
@@ -31,7 +31,7 @@ test("ship on github: the cheap gates still refuse before the push; a clean bran
   openStore(p.wt).change((list) => addStory(list, { title: "Feature", kind: "feature" }));
   p.commit("A/input.txt", "two");
   const untested = p.run("ship", [...p.args, "--story", "1"]);
-  assert.notEqual(untested.status, 0); assert.match(p.say(untested), /tests-written/);
+  assert.notEqual(untested.status, 0); assert.match(p.say(untested), /before its first code commit/);
   p.commit("A/secret.txt", `token = "${"ghp_" + "a".repeat(30)}"`);
   const secret = p.run("ship", p.args);
   assert.notEqual(secret.status, 0); assert.match(p.say(secret), /secret\.txt/);
@@ -205,7 +205,7 @@ require(${JSON.stringify(path.join(ROOT, "test", "helpers", "fake-gh.js"))});
   return p;
 }
 
-// #953 (docs/specs/one-check-per-merge.md): the version number starts no second check; the PR head's green is carried
+// #953 (docs/features/ship-and-merge.md): the version number starts no second check; the PR head's green is carried
 test("dev merge on github: the version commit carries the PR head's green: pushed, its checks pending, merged pinned to it; no status, no lane", slow, (t) => {
   const p = dev(t);
   const result = p.merge();
@@ -232,7 +232,7 @@ test("dev merge on github: the old head's green does not count for a version com
   assert.deepEqual(p.states(), { 1: "OPEN" });
 });
 
-// #733 (docs/specs/version-only-second-gate.md): the fallback keeps no lane evidence, so a lane that runs on the PR head
+// #733 (docs/features/ship-and-merge.md): the fallback keeps no lane evidence, so a lane that runs on the PR head
 // and again on the Version commit runs twice; the dev channel gates once, on the Version commit
 test("dev merge with a workflow edit runs each lane once, in one gate, on the Version commit (#733, #870)", slow, (t) => {
   const p = dev(t, undefined, { files: { ".github/workflows/x.yml": OTHER, "A/pr1.txt": "change 1\n" } });

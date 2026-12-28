@@ -1,4 +1,4 @@
-// Journey checks-history (docs/specs/story-window-checks-tests.md, "checks-history"; values 10 and 11, #1186). Part F: GitHub's runs
+// Journey checks-history (docs/features/screens.md; values 10 and 11, #1186). Part F: GitHub's runs
 // kept, not read, read again. Hooks and the fake gh: test/helpers/checks-page.js. The kept file's runs carry `id`.
 const H = require("../helpers/checks-page");
 const test = require("node:test");

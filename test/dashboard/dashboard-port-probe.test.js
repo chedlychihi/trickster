@@ -1,4 +1,4 @@
-// Journey dashboard-port, failure and recovery (docs/specs/two-projects-on-one-pc-each-get-a-dashbo.md, #1065, Spec values 3, 4, 7):
+// Journey dashboard-port, failure and recovery (docs/features/screens.md, #1065, Spec values 3, 4, 7):
 // a taken, reserved or colliding port goes to the next free one, 20 taken ports refuse with the exact line, an explicit port is never
 // probed, another clone's or a foreign program's answer is never stopped, adopted or sent the key. The range is the env knob and a
 // preload tripwire fails any listen on 7777-8776; every dashboard and fake server a test starts is stopped by it.

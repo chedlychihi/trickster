@@ -1,4 +1,4 @@
-// Fixtures of the dev pin's tests (docs/specs/dev-pin.md): a later dev version, saved copies of any version, a trickster
+// Fixtures of the dev pin's tests (docs/features/install-and-update.md): a later dev version, saved copies of any version, a trickster
 // package tagged at a version (the plugin that runs an update and the source it fetches), a repository of bare tags
 // (what `update --latest` lists), a temp home with the fake `claude` (TRICKSTER_CLAUDE) and the new plugin in Claude
 // Code's plugin cache: a stand-in for that plugin's `trickster update` that records its run and moves current.json.

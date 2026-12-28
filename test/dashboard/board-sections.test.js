@@ -1,4 +1,4 @@
-// Journey board-sections (docs/specs/board-sections.md with board-lists.md and board-look.md, #965). Parts 1, 2 and 6 (the name says which).
+// Journey board-sections (docs/features/board.md with docs/features/board.md, #965). Parts 1, 2 and 6 (the name says which).
 const { world, stateOf, planOf, open, need, section, words, ago, ask, json, lines, line, notes, building, red, movedAt, summary, put, bytes, sorting } = require("../helpers/board-live-sample");
 const test = require("node:test");
 const assert = require("node:assert/strict");

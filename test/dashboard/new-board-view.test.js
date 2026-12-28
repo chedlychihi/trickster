@@ -1,4 +1,4 @@
-// Journey new-board (second file), part 3 of docs/specs/new-dashboard.md (#939, values 4, 5, 8, 10): the strips that open in place and stay open,
+// Journey new-board (second file), part 3 of docs/features/screens.md (#939, values 4, 5, 8, 10): the strips that open in place and stay open,
 // the cards per stage with the empty stages as one slim rail, the short titles, search and filter in the address, a change that moves only its own
 // card. The hooks are listed in test/helpers/new-board-sample.js. Done and "since you left" are in done-section*.test.js.
 const test = require("node:test");

@@ -1,4 +1,4 @@
-// Screens from the same parts (docs/specs/same-parts.md, story #1187, journey same-parts): the ready check asks for the
+// Screens from the same parts (docs/features/screen-work.md, story #1187, journey same-parts): the ready check asks for the
 // word before each part, the layout note of a long way and takes several sheets in `States:`; the trial goes at the yes;
 // a project's own file overrides rule `screen-look`. Real CLI, temp projects.
 const test = require("node:test");

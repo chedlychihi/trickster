@@ -1,4 +1,4 @@
-// #1181 (docs/specs/design-polish.md, Spec value 2, journey shot-breaks): the page measures, a plain function judges. No browser here.
+// #1181 (docs/features/screen-work.md, journey shot-breaks): the page measures, a plain function judges. No browser here.
 // Choices of this test (the spec leaves them open): scripts/lib/shot-breaks.js exports `judge(records, { known })` → the printed lines.
 // A record is one thing the page found: { kind, path, text, w, h, intended? } and per kind: scrollbar { room, style: none|standard|own },
 // cut row { overflow, hidden, shown } (px of the crossed line outside and inside the edge), cut text { clipped, ellipsis, full },
@@ -77,7 +77,7 @@ test("shot --breaks with no browser says the breaks were not checked", { timeout
   assert.match(run.stdout + run.stderr, /^breaks: not checked$/m);
 });
 
-// #1187 value 3 of docs/specs/early-findings.md. Choice (the spec leaves it open): each element with data-part is one record
+// #1187 value 3 of docs/features/screen-work.md. Choice (the spec leaves it open): each element with data-part is one record
 // { kind: "part", path, text, w, h, part, state, look: { size, weight, corner, space }, kids: [look of each direct child] }.
 const LOOK = { size: "14px", weight: "400", corner: "6px", space: "8px 12px" };
 const piece = (path, facts = {}) => ({ kind: "part", path, text: "Row é", w: 300, h: 40, part: "row", state: "", look: LOOK, kids: [LOOK], ...facts });
@@ -107,7 +107,7 @@ test("changed part: a page's part name is printed clean and cut", { timeout: 600
   assert.doesNotMatch(found[0], /[\u0000-\u001f]|x{41}/);
 });
 
-// journey font-missing (docs/specs/colour-system-fonts.md, test 3, #1278): a real installed Chrome or Edge, a local server on port 0.
+// journey font-missing (docs/features/screen-work.md, test 3, #1278): a real installed Chrome or Edge, a local server on port 0.
 // "Here Sans" loads from a font of the computer (Arial, or DejaVu or Liberation on Linux)
 const FONT_PAGE = `<!doctype html><meta charset="utf-8"><style>
 @font-face { font-family: "Gone Sans"; src: url(/gone.woff2) format("woff2"); }
@@ -132,7 +132,7 @@ test("shot --breaks names a declared font whose file is missing, not a loaded on
     assert.deepEqual(run.stdout.split(/\r?\n/).filter((line) => /^break/.test(line)), ['break: font not loaded "Gone Sans"', "breaks: 1"], run.stdout);
   });
 
-// #1322 (docs/specs/measured-alignment.md, journeys sign-finds and jumps-open): the real CLI on a real browser, one run a page.
+// #1322 (docs/features/screen-work.md, journeys sign-finds and jumps-open): the real CLI on a real browser, one run a page.
 const { pathToFileURL } = require("node:url");
 const { FAULTS, CLEAN, JUMPS, CLICKS, ENDLESS, MANY } = require("../helpers/align-pages");
 const REAL = { skip: findBrowser(process.env) ? false : NO_BROWSER, timeout: 120000 };

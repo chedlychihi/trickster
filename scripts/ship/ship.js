@@ -5,7 +5,7 @@ const { context, source, git, template, requireRepo, baseGate } = require("./con
 const { checkBody, healBody } = require("../hooks/pr-format");
 const { withTurn } = require("./queue");
 const { syncBase } = require("./base");
-const { linkedStory, shipRank } = require("./story");
+const { linkedStory, fixStory, shipRank } = require("./story");
 const { runCheck } = require("../lanes/check");
 const { changedFiles } = require("../lanes/plan");
 const { auditChanged } = require("./merge-gate");
@@ -74,6 +74,7 @@ async function ship(ctx, opts) {
     const format = healed(template(ctx.root, ctx.config));
     if (!format.ok) return stop(2, format.errors.join("\n"));
     const linked = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
+    if (!linked.story && !opts.story) linked.story = fixStory(ctx.root, ctx.config, ctx.branch, opts.title);
     const wait = linked.story && require("../story/on-top").waits(linked.store, linked.story.id); // #1273: built on an unmerged story
     if (wait) { held = true; return stop(2, wait); } // waiting is no failure: no ship row
     // #1180: a story reopened over its merged PR ships again, from its own branch only

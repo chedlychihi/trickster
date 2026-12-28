@@ -1,4 +1,4 @@
-// #438 Fix 1 (docs/specs/workflow-simplify.md "Fix 1: one story, one branch, one PR"): the story CLI, the fact sync and
+// #438 Fix 1 (spec workflow-simplify "Fix 1: one story, one branch, one PR"): the story CLI, the fact sync and
 // ship in a temp project (spaces, non-ASCII letters), gh a fake node script. A story keeps one PR: a second `--pr` or
 // `--branch` is refused with the text, a second `pr` fact keeps the link and logs a note, a PR closed unmerged may be
 // replaced (read from view.json; no view: refused), ship refuses a merged story's branch, a child's merge leaves its

@@ -1,4 +1,4 @@
-// Journey lessons-close (#689, docs/specs/stories-stay-true.md value 7): only an open lesson (a `correction`) keeps a story
+// Journey lessons-close (#689, spec stories-stay-true value 7): only an open lesson (a `correction`) keeps a story
 // out of the archive; a lesson is numbered and closes with its home or a reason; a ship that changes a playbook names the
 // open ones. Throwaway projects, a fake gh.
 const test = require("node:test");

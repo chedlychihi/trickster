@@ -1,4 +1,4 @@
-// Updates without a chore PR (docs/specs/update-no-chore-pr.md, Test plan 12-16): session start (`update --latest`) on the
+// Updates without a chore PR (docs/features/install-and-update.md, Test plan 12-16): session start (`update --latest`) on the
 // stable channel, and the hooks' floor. The source is a temp repository of bare tags, `claude` the fake script
 // (TRICKSTER_CLAUDE): no network, no real claude. Interfaces the tests fix: `update --latest` hands `--auto` to the new
 // plugin's update; a refused take prints `needs the owner`; an unreachable source prints `Update skipped:` and exits 0.

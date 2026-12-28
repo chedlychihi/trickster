@@ -1,4 +1,4 @@
-// Picture steps (docs/specs/picture-steps.md, story #670), Test plan 3 and 5 for the shooter: `trickster shot <url> <out.png>
+// Picture steps (docs/features/screen-work.md, story #670), Test plan 3 and 5 for the shooter: `trickster shot <url> <out.png>
 // --steps <file.json>` against the fake browser (test/helpers/fake-browser.js answers the step calls) and shoot.js, which
 // takes the steps over IPC (`child.send({ steps: [stepsOfUrl0, …] })` after the start, never in argv) and answers
 // { pictures: [base64|null], errors: [string|null], notes } with a failed page as null and its error.
@@ -171,7 +171,7 @@ test("shot --steps: a page taller than the cap is cut at 20000 px and says so on
   assert.match(fs.readFileSync(path.join(work, "board.png")).subarray(8).toString(), /h=20000$/);
 });
 
-// ---------- still-shot (docs/specs/colour-system-motion.md, test 3, #1278): a real installed Chrome or Edge, a local server on port 0
+// ---------- still-shot (docs/features/screen-work.md, test 3, #1278): a real installed Chrome or Edge, a local server on port 0
 
 // the mark is green only when the page's first script already sees reduced motion; the panel then opens at once, else over 600 s
 const movingPage = (classes) => `<!doctype html><html class="${classes}"><meta charset="utf-8">

@@ -1,4 +1,4 @@
-// The planner's pure rules (docs/specs/planner.md, "Ranking", "Carried over", "Parallel now", "Parked", Test plan
+// The planner's pure rules (spec planner, "Ranking", "Carried over", "Parallel now", "Parked", Test plan
 // "Rules", story #87) on a fake list and facts, nothing read from disk. The shapes these tests fix (the spec names the
 // functions, not their results): rankPath(list, ctx) → { path: [{ id, unblocks: [ids], … }], cycles: [[ids]] };
 // parallelNow(path, list, facts, slots) → { you, agents: [ids], testWriter }.
@@ -67,7 +67,7 @@ test("parallel: the agents' lane respects the slot count", { timeout: 120000 }, 
   assert.deepEqual([...planner().parallelNow(path_, list, written, 2).agents].sort(), [5, 6]);
 });
 
-// The spec-aware planner (docs/specs/spec-aware-planner.md, Test plan "Rules", story #326). The shapes these tests fix:
+// The spec-aware planner (spec spec-aware-planner, Test plan "Rules", story #326). The shapes these tests fix:
 // ctx.specs is specSources' Map(id → { files, depends, formats }) (its `.note` the "Specs not read" reason) and ctx.config
 // the project's { version, planner: { sharedFiles } }; clashesOf(path, specs, { version, shared }) → [{ a, b, files, format }].
 const CONFIG = { version: 3, planner: { sharedFiles: ["README.md", "CHANGELOG.md"] } };

@@ -1,4 +1,4 @@
-// Workflow gaps run 23-12 (#1189), Spec values 11 and 12 (docs/specs/workflow-gaps-run-23-12.md): a reopened story takes
+// Workflow gaps run 23-12 (#1189), Spec values 11 and 12 (workflow-gaps-run-23-12 spec, folded): a reopened story takes
 // its own card again, and a damaged story list is restored from a copy. Real CLI in a temp project.
 const test = require("node:test");
 const assert = require("node:assert/strict");

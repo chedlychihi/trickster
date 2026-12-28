@@ -90,7 +90,7 @@ test("findingsOf reads a path in backticks or bold, with the line number inside 
   assert.deepEqual(bare(report), ["scripts/a.js:1 ticked", "scripts/a.js:2 ticked path", "scripts/a.js:3 bold", "scripts/a.js:4 bold path", "scripts/a.js:5: numbered and ticked", "scripts/a.js:6 bold ticked path"]);
 });
 
-// ---- the line for the user (#1186 part G, docs/specs/story-window-checks-words.md, rule 1, Tests 1 and 2)
+// ---- the line for the user (#1186 part G, docs/features/screens.md, rule 1, Tests 1 and 2)
 const fs = require("node:fs");
 const path = require("node:path");
 const { testsLine } = require("../helpers/tests-first-line");

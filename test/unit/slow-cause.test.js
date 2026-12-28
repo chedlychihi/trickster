@@ -1,4 +1,4 @@
-// Journey slow-cause (docs/specs/fast-tests.md, part 3 = story #916, Spec values 5 and 6): `trickster tests why <file>`
+// Journey slow-cause (#916): `trickster tests why <file>`
 // runs one test file alone and names one cause with one fix; at Batch done the 3 longest new slow findings are measured
 // one after the other, each in a heavy slot, one line each on the finding's idea.
 // New code: scripts/lanes/why.js, which exports batchDone(ctx, { limitMs, slot }) → measures the new slow findings of

@@ -1,4 +1,4 @@
-// #1197 rules of the section (docs/specs/menu-section.md, Test plan "Rules"; Contract): the menu-section program (part B) and the
+// #1197 rules of the section (docs/features/screens.md, Test plan "Rules"; Contract): the menu-section program (part B) and the
 // switch hook's one new whole-message pattern (part C). The order of the rows stands in test/unit/agents-band-rules.test.js; the
 // widths and words in hooks/band/section-*.test.tsx.
 const test = require("node:test");
@@ -40,7 +40,7 @@ test("menu-section answers the state of the clone in the contract's shape and ne
   assert.ok(!text.includes(key), "the answer holds the dashboard key");
 });
 
-// #1258 (docs/specs/section-by-kind.md, Spec value 5 and Contract): how many are open, and which story a pull request is
+// #1258 (docs/features/screens.md and Contract): how many are open, and which story a pull request is
 const merged = (fields) => (list) => ({ status: 200, list: { ...list, ...fields(list) } });
 const set = (store, id, fields) => assert.equal(store.change(merged((list) => ({ items: list.items.map((one) => (one.id === id ? { ...one, ...fields } : one)) }))).status, 200);
 const storyProjectOf = (t, count) => {
@@ -115,7 +115,7 @@ test("the switch words end a night with the session only as that whole message",
   }
 });
 
-// #1206 (docs/specs/section-small-buttons.md): the chip that is a button's only card
+// #1206 (docs/features/screens.md): the chip that is a button's only card
 async function chipsModule() {
   const found = await import(require("node:url").pathToFileURL(path.join(ROOT, "hooks", "band", "chips.mjs")).href);
   assert.equal(typeof found.chip, "function", "hooks/band/chips.mjs exports no chip: the small chips are not built");

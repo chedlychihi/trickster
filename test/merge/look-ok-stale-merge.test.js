@@ -1,4 +1,4 @@
-// One staleness rule for every way to give the Look OK (#962, docs/specs/look-ok-in-chat.md value 6, Test plan
+// One staleness rule for every way to give the Look OK (#962, docs/features/screen-work.md, Test plan
 // "look-ok-stale-merge"): at merge a look-ok of any kind (typed, dashboard, forced, chat) is stale when it is older than the
 // newest look-asked of the story, or when that ask's head is not the PR head; a standing Look OK and a look-ok made with no
 // ask at all stay valid. Facts are recorded straight into the store, so the rule is tested without the new command or hook.
@@ -40,7 +40,7 @@ test("a push after the ask makes every look-ok stale, a new ask at the new head 
   ask(p); ok(p, "typed"); passes(p);
 });
 
-// #1328 (docs/specs/auto-look.md value 10, journey look-early)
+// #1328 (docs/features/screen-work.md, journey look-early)
 test("a Look OK given before the PR opens still counts after a push that changes no screen file", { timeout: 120000 }, (t) => {
   const p = lookProject(t);
   const open = fs.readFileSync(p.file, "utf8");

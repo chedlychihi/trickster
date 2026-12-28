@@ -1,4 +1,4 @@
-// The dashboard's key, fix round 1 (docs/specs/dashboard-key.md; story #900): the codes die with the key, a link opened in a tab that
+// The dashboard's key, fix round 1 (docs/features/screens.md; story #900): the codes die with the key, a link opened in a tab that
 // already shows the dashboard is swapped (hashchange), and the guard names only the key file itself. The CLI cases: key-cli.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -1,4 +1,4 @@
-// Shared fixture of the parts tests (docs/specs/parts-as-stories.md #993, docs/specs/one-pr-per-story.md #1164): story #1 "Cart totals"
+// Shared fixture of the parts tests (spec parts-as-stories #993, spec one-pr-per-story #1164): story #1 "Cart totals"
 // on feature/x (checked out in p.wt) with a ready spec whose `## Parts` table has the given rows; `p.agreed(...flags)` runs
 // `story spec-ready 1 <flags>`. Rows are [part, concern, items = 2]; `body` adds lines after the table (a `Split:` line).
 const assert = require("node:assert/strict");

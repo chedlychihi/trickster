@@ -1,4 +1,4 @@
-// Fixtures of the "updates without a chore PR" tests (docs/specs/update-no-chore-pr.md): a stable-channel project in a
+// Fixtures of the "updates without a chore PR" tests (docs/features/install-and-update.md): a stable-channel project in a
 // temp folder with spaces and non-ASCII letters, release packages tagged in a temp repository (no network), the CLI of a
 // package run as a child process.
 const fs = require("node:fs");

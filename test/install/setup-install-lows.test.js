@@ -1,4 +1,4 @@
-// Setup and install, part 2: the lows of issues #59 and #31 built with it (docs/specs/setup-install.md, "Lows built with
+// Setup and install, part 2: the lows of issues #59 and #31 built with it (docs/features/install-and-update.md, "Lows built with
 // part 2", items a-g; item d is the spacing fix in test/install/setup-install.test.js, made in the same commit).
 const test = require("node:test");
 const assert = require("node:assert/strict");
