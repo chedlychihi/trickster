@@ -17,7 +17,7 @@ KINDS.push("capped"); // a start held by an in-flight cap (data.cap names it: in
 KINDS.push("verdict"); // a reviewer's verdict line as the agent-stop hook read it, on the full head sha (#392); never typed by hand
 KINDS.push("first-use"); // old logs only: the first-use wait is gone (#1438)
 KINDS.push("workflow-migrated"); // format 8: the migration's changes, with before-part backups retaining every old field
-KINDS.push("story-branch"); // origin's branch opened by the brief, through the refs API
+KINDS.push("story-branch"); // written before #1483, when a big story had its own branch: old facts stay read
 KINDS.push("profile-set"); // a clone or story's effective check profile changed (trickster profile)
 KINDS.push("switch-set"); // a per-clone switch changed (trickster switch, #749)
 KINDS.push("look-back"); // #1187: the user was asked about a page in use (look-back.js)

@@ -3,7 +3,6 @@
 //   estimate <id>                           a story's phases and total
 //   notes --for <id> [--take <list>.<n>,…]  the punch-list notes on a story's files; take closes them (list-notes.js, #917)
 //   low <id>.<n> idea | "drop <reason>"     the main conversation answers a reviewer's low (verdict-lows.js, #1151)
-//   catch-up --merged <sha>                 after a merge: each open story branch merges the new base, never pushes (ship/base-sync.js)
 //   of --branch <b> [--pr <n>]              the open story of a running check (exit 1: none)
 //   decision add "<what>" [--why …] [--asked-by …] [--path <p>]… [--pr n] | decisions [--path <p>]…
 //   round add <round.json> | round previous <area> | round outcome <round> <finding> '<json>'
@@ -20,7 +19,7 @@ const { storyFor } = require("./check-story");
 const memory = require("./memory");
 const handoffs = require("./handoffs");
 
-const COMMANDS = ["hold", "resume", "estimate", "of", "decision", "decisions", "round", "handoff", "retro", "catch-up", "spec-ready", "notes", "low", "reopen", "recap"];
+const COMMANDS = ["hold", "resume", "estimate", "of", "decision", "decisions", "round", "handoff", "retro", "spec-ready", "notes", "low", "reopen", "recap"];
 
 const roundLine = (round) => `Round ${round.id} (${round.area}, ${round.kind}): ${round.counts.open} open, ${round.counts.fixed} fixed, ${round.counts.dropped} dropped`;
 const readInput = (value) => JSON.parse(fs.existsSync(value) ? fs.readFileSync(value, "utf8") : value);
@@ -129,7 +128,6 @@ function run(command, rest, { store, env = process.env, out = console.log, err =
     case "recap": return require("./recap").run(rest, { store, out, err, local, terminal: process.stdout.isTTY, columns: process.stdout.columns }); // #1010
     case "low": return require("./verdict-lows").run(rest, { store, env, out, err, local, caller });
     case "notes": return require("./list-notes").run(rest, { store, env, out, err, local, caller });
-    case "catch-up": return require("../ship/base-sync").catchUp(store, { merged: option("--merged"), env, out, err });
     case "retro": return require("./retro").run(rest, store, { env, out, err, caller });
     default: return null;
   }

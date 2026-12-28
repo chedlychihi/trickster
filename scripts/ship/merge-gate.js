@@ -142,8 +142,7 @@ async function auditChanged(ctx, gate, { dir, base, files }) {
 
 /** Runs the gate for `pr` (number, headRefOid, baseRefName) against the base's `gate.config`; throws where it stops the merge.
  *  `local`: headRefOid is an unpushed commit of this clone (the dev channel's version commit), gated before its push */
-async function runGate(ctx, gate, pr, { local = false, proof = gate.proof } = {}) {
-  const full = require("./proof").byProfile(gate, proof);
+async function runGate(ctx, gate, pr, { local = false } = {}) {
   const { root, trust } = ctx, sha = pr.headRefOid.toLowerCase(), base = pr.baseRefName || gate.config.branches.base;
   const ref = `${REFS}/${process.pid}`, short = sha.slice(0, 7);
   clearStaleRefs(root);
@@ -158,7 +157,7 @@ async function runGate(ctx, gate, pr, { local = false, proof = gate.proof } = {}
     const merged = !local && tempMerge(root, base, sha);
     const froms = merged ? [sha] : [], commit = merged || sha;
     const own = gateWithoutLanes(root, gate.config, commit); // #1193: a base without a lane
-    const config = own?.config ?? gate.config, pass = config.env.pass, every = full || Boolean(own);
+    const config = own?.config ?? gate.config, pass = config.env.pass, every = Boolean(own);
     return await withBase(ctx, base, async (dir) => {
       const filesOf = (head) => git(root, "diff", "--name-only", "--no-renames", "-z", mergeBase(root, base, head), head).split("\0").filter(Boolean);
       const expand = (lane) => require("../lanes/globs").expandLane(dir, lane);
@@ -190,7 +189,7 @@ async function runGate(ctx, gate, pr, { local = false, proof = gate.proof } = {}
         .filter((row) => row.why !== null);
       if (refused.length) throw require("./away-merge").owners(unapprovedText(refused, root, `${own?.fromHead ? "The PR's own lanes run here (the base has none): approve from this PR's checkout" : `The base's lanes run here: approve from a checkout of ${base}`}, then run trickster merge ${pr.number} again. Agents never approve: report this list.`));
       const content = sourceVersion(dir), keys = Status.keysOf(certified, lanes, dir);
-      const found = full || content.dirty ? new Map() : Status.findGreens(certified, commit, lanes.filter((lane) => !plan.readers?.[lane.name]?.length && (!behind || !behind.readerChanges.has(lane.name))), { root: dir, forced: plan.forced });
+      const found = content.dirty ? new Map() : Status.findGreens(certified, commit, lanes.filter((lane) => !plan.readers?.[lane.name]?.length && (!behind || !behind.readerChanges.has(lane.name))), { root: dir, forced: plan.forced });
       const reusedFrom = {};
       if (behind) for (const name of plan.forced || []) {
         if (behind.readerChanges.has(name)) continue;
@@ -216,7 +215,7 @@ async function runGate(ctx, gate, pr, { local = false, proof = gate.proof } = {}
         for (const lane of [...lanes.filter((one) => !reused.includes(one)), ...readers]) {
           console.log(`${lane.name}: running ${lane.readerFiles ? `${lane.readerFiles.length} reader files: ${lane.readerFiles.join(" ")}` : lane.command}`);
           const result = lane.readerFiles ? await require("../lanes/runner").runLane(dir, lane, { trust, pass, reuse: () => subset(lane, testParts(lane.command), lane.readerFiles) })
-            : await runCachedLane(dir, lane, { trust, pass, cache, noCache: full || plan.forced?.includes(lane.name) || !lane.files?.length });
+            : await runCachedLane(dir, lane, { trust, pass, cache, noCache: plan.forced?.includes(lane.name) || !lane.files?.length });
           console.log(`${lane.name}: ${result.status}${result.reason ? ` ${result.reason}` : ""}`);
           if (result.status === "red") {
             Status.invalidate(certified, commit, [lane], { root: dir, keys });
@@ -238,7 +237,6 @@ async function runGate(ctx, gate, pr, { local = false, proof = gate.proof } = {}
       const oversize = files.filter((file) => fs.existsSync(path.join(dir, file))).flatMap((file) => lintFile(file, fs.readFileSync(path.join(dir, file), "utf8"), { ...gate.config.lint, specCases: specCasesOf(gate.config.work) }, linesOnBase(root, base, file))); // a deleted file has nothing to lint
       if (oversize.length) throw redError(["Merge gate: lint finds problems in files this PR changes:", ...oversize.map((line) => `- ${line}`)].join("\n"), "lint", oversize);
       if (notes.length) console.log(`Audit note (not blocking): ${notes.join(", ")}`);
-      if (full) gate.proofSha = commit; // the merged fact records the exact full run, including a temp merge
       console.log(`Merge gate green: ${lanes.map((lane) => lane.name).join(", ")}; no new audit findings in changed files`);
       for (const name of newCommands(root, config, commit)) warn(`lane ${name}: this PR adds it or changes its command; this local check used the base branch's lanes, so the new command did not run here`);
     }, { ...WORKTREES, commit, config: gate.config });

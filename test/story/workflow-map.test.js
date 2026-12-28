@@ -3,7 +3,7 @@
 //
 // THE INTERFACE THESE TESTS ASSUME (the builder is bound to it; everything else is the builder's choice)
 //  scripts/story/workflow-map.js  exports { ENTRIES }: plain data, an array of entries
-//    { id, kind, name, line, ... }  kind: step | mode | profile | route | proof; `line` is one plain-words line, `name` a short verb or noun
+//    { id, kind, name, line, ... }  kind: step | mode | profile | route; `line` is one plain-words line, `name` a short verb or noun
 //    step (id = a state word of scripts/story/status-state.js): actor ("the builder or Codex"), skill or agent (optional),
 //      command (optional, "<id>" is replaced by the story's number), yours (the owner's part now, or null: nothing),
 //      after (the id of the step that follows), settings (config keys, most important first; "<profile>" stands for the clone's
@@ -11,7 +11,7 @@
 //      { tiny|normal|risky: { after?, yours? } } overrides of the route), typed (never needed by the tests)
 //    a part that is not workflow: { id, kind: "skill" | "agent", name, line, part: false, reason }
 //    mode ids: the lower-case names of MODES (scripts/lib/config.js); profile ids: work profiles (config-work NAMES);
-//    route ids: "local", "github" (config-ci SCHEMA.ci); proof ids: scripts/ship/proof MODES
+//    route ids: "local", "github" (config-ci SCHEMA.ci)
 //  scripts/story/next.js  exports main(args, cwd) (the command) and linesFor(story, { entries = ENTRIES }) -> string[]
 //    where story = { id, title, state: { id, text } }: the lines of the text below, for a state that may have no entry
 //  bin/trickster.js: `trickster next [<ref>] [--json]`, a help line; <ref> is `7`, `#7` or a clone's `a-7`

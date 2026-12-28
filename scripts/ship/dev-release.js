@@ -159,7 +159,7 @@ async function devHead(ctx, gate, repo, pr, before, { wait = true } = {}) {
     const merged = accepted?.versionTouched ? { ...onto, sha: accepted.since } : onto; // case b merges the commit acceptBehind judged
     const built = versionCommit(ctx, gate, repo, pr, accepted && !accepted.versionTouched ? null : merged);
     // #1232: the story test guards a merge-in acceptBehind did not accept; local only so far, nothing is pushed
-    if (github && !clear && !holds(ctx.root, onto.sha, pr.headRefOid)) require("./bring-in").ownerMerges(ctx, gate.config, pr, base, said.why);
+    if (github && !clear && !holds(ctx.root, onto.sha, pr.headRefOid)) require("./behind-ok").ownerMerges(ctx, gate.config, pr, base, said.why);
     return { ...built, since: merged.sha, carry: route ? carrying(ctx.root, built.head, pr, accepted?.versionTouched ? accepted.since : null) : null }; // a main commit acceptBehind did not accept is never carried
   };
   let built = build();
@@ -200,7 +200,6 @@ async function publish(ctx, gate, repo, pr, { head, version, before }) {
   await mergeable(ctx, repo, pr);
   push(ctx, pr, head, version);
   await shown(ctx, repo, pr.number, head);
-  if (require("./proof").byProfile(gate, gate.proof)) return head; // the full local/tip run is the only reader, unless requiredChecks is named (#870)
   const required = gate.config.prGate.requiredChecks;
   if (gate.config.prGate.ci === "github") {
     if (!gate.githubFallback) await waitChecks(ctx, repo, { ...pr, headRefOid: head }, required, { minutes: gate.config.prGate.ciWaitMinutes, list: required });

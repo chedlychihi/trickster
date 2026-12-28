@@ -14,7 +14,7 @@ Story #64 asked for a suite that passes alone and under load, in one folder per 
 | Still open | Story / step | State |
 |---|---|---|
 | The move to `test/<lane>/` (PR 2 of #667): 467 of 619 test files: flat (238), `test/journeys/` (222), `test/tools/` (5), `test/hooks/` (2) | step 20 part 2, step 30, #667 PR 2 | spec written 06-12, "not built" |
-| Hard-killed lane worker leaves processes | #340 | built under `docs/specs/worker-reaper.md` |
+| Hard-killed lane worker leaves processes | #340 | built |
 | Card review misses `test/** except ...` and "every other file under ..." in Don't touch | steps 38/39/42/43 | `scripts/story/cards.js:193` `review()` |
 | Transitional tests dropped once proven | #869 (Inbox) | no rule text yet |
 | Fewer process starts per check | #709 (Inbox) | own design, left out (Q4) |
@@ -37,7 +37,7 @@ Part details:
 
 Order: A, B, C are one PR (the move; A is its first commit, tests first). D and E are two separate small PRs, in any order, none depends on the move.
 
-#340 is not a part here: it is built once, under `docs/specs/worker-reaper.md`.
+#340 is not a part here: it is built once.
 
 ## Use cases
 - A builder adds a test: it goes into `test/<lane>/`, no config line changes → Spec value 1

@@ -46,7 +46,7 @@ Leaving and off: old settings load without the removed keys → test: ship-simpl
 
 ## Touches
 
-### What goes (files under `scripts/`)
+### What goes (files under scripts, paths from there)
 
 | Part | Files | Tests | Keys | Texts |
 |---|---|---|---|---|
@@ -59,18 +59,18 @@ Leaving and off: old settings load without the removed keys → test: ship-simpl
 
 Test files (named: a whole folder claims other stories' tests):
 
-- `test/dashboard/board-*` `test/dashboard/dashboard-needs.test.js`
-- `test/helpers/fake-gh*` `test/helpers/fixture-budget.js` `test/helpers/github-*` `test/helpers/merge-train.js` `test/helpers/own-cleanup.js`
-- `test/install/profile-proof-workflow.test.js` `test/install/setup-install.test.js`
-- `test/lib/attended-away-rules.test.js` `test/lib/git-guard-delete.test.js` `test/lib/load-safe.test.js` `test/lib/red-evidence-security.test.js` `test/lib/session-settings*`
-- `test/merge/auto-look-switch.test.js` `test/merge/away-merge.test.js` `test/merge/ci-route-*` `test/merge/dev-ordinary.test.js` `test/merge/first-review.test.js` `test/merge/gaps-run-22-12-unattended.test.js` `test/merge/gates-read-profile*` `test/merge/github-merge-train*` `test/merge/low-gate.test.js` `test/merge/merge-caller.test.js` `test/merge/merge-lock.test.js` `test/merge/merge-pipeline.test.js` `test/merge/merge-train*` `test/merge/merge-waits.test.js` `test/merge/night-run.test.js` `test/merge/no-lanes.test.js` `test/merge/one-proof*` `test/merge/profile-proof*` `test/merge/red-evidence-train.test.js` `test/merge/required-ci-run-merge.test.js` `test/merge/review-release-merge.test.js` `test/merge/settings-*` `test/merge/ship-merge-test-only-train.test.js` `test/merge/train-skips-green-lanes.test.js` `test/merge/version-only-checks-2.test.js`
-- `test/ship/approval-carry-merge.test.js` `test/ship/behind-ok-merge.test.js` `test/ship/own-cleanup-github.test.js` `test/ship/retro-intake-signals.test.js` `test/ship/review-once.test.js` `test/ship/risky-approval.test.js` `test/ship/short-path.test.js` `test/ship/story-branch-gates.test.js`
-- `test/story/catch-up*` `test/story/story-branches*` `test/story/took-line.test.js` `test/story/workflow-map.test.js`
-- `test/unit/ask-gate*` `test/unit/behind-ok.test.js` `test/unit/check-github.test.js` `test/unit/isolation-verdict-gate.test.js` `test/unit/lane-guard.test.js` `test/unit/local-gate-switch-registry.test.js` `test/unit/one-proof-ci.test.js` `test/unit/parallel-builds-config.test.js` `test/unit/profile-proof*` `test/unit/retro-intake-sizes.test.js` `test/unit/review-approval-head-trains.test.js` `test/unit/ship-simpler-config.test.js` `test/unit/switch*` `test/unit/work-profiles.test.js` `test/unit/workflow-map.test.js`
+- `test/dashboard/board-cards.test.js` `test/dashboard/board-columns.test.js` `test/dashboard/board-one-record.test.js` `test/dashboard/dashboard-needs*`
+- `test/helpers/fake-gh*` `test/helpers/fixture-budget.js` `test/helpers/github-*` `test/helpers/merge-train.js` `test/helpers/own-cleanup.js` `test/helpers/one-check*` `test/helpers/parallel-builds*`
+- `test/install/profile-proof-workflow*` `test/install/setup-install*`
+- `test/lib/attended-away-rules*` `test/lib/git-guard-delete*` `test/lib/load-safe*` `test/lib/red-evidence-security*` `test/lib/session-settings*`
+- `test/merge/auto-look-switch*` `test/merge/away-merge*` `test/merge/ci-route-*` `test/merge/dev-ordinary*` `test/merge/first-review*` `test/merge/gaps-run-22-12-unattended*` `test/merge/gates-read-profile*` `test/merge/github-merge-train*` `test/merge/low-gate*` `test/merge/merge-caller*` `test/merge/merge-lock*` `test/merge/merge-pipeline*` `test/merge/merge-train*` `test/merge/merge-waits*` `test/merge/night-run*` `test/merge/no-lanes*` `test/merge/one-proof*` `test/merge/profile-proof*` `test/merge/red-evidence-train*` `test/merge/required-ci-run-merge*` `test/merge/review-release-merge*` `test/merge/settings-*` `test/merge/ship-merge-test-only-train*` `test/merge/train-skips-green-lanes*` `test/merge/version-only-checks-2*` `test/merge/risk-follows*`
+- `test/ship/approval-carry-merge*` `test/ship/behind-ok-merge*` `test/ship/own-cleanup-github*` `test/ship/retro-intake-signals*` `test/ship/review-once*` `test/ship/risky-approval*` `test/ship/short-path*` `test/ship/story-branch-gates*` `test/ship/base-sync*` `test/ship/cause-records-writers*` `test/ship/one-check*`
+- `test/story/catch-up*` `test/story/story-branches*` `test/story/took-line*` `test/story/workflow-map*` `test/story/checked-waits-2*` `test/story/gaps-run-22-12-loops*` `test/story/overlap-draft*`
+- `test/unit/ask-gate*` `test/unit/behind-ok*` `test/unit/check-github*` `test/unit/isolation-verdict-gate*` `test/unit/lane-guard*` `test/unit/local-gate-switch-registry*` `test/unit/one-proof-ci*` `test/unit/parallel-builds-config*` `test/unit/profile-proof*` `test/unit/retro-intake-sizes*` `test/unit/review-approval-head-trains*` `test/unit/ship-simpler-config*` `test/unit/switch*` `test/unit/work-profiles*` `test/unit/workflow-map*` `test/unit/card-readers*` `test/unit/check-profiles*` `test/unit/profile-command*`
 
 Before the train delete: the plain GitHub fixture in `helpers/github-train.js` (`gtrain`, `GITHUB`) moves to `helpers/github-project.js`. It is used by `helpers/own-cleanup.js` (required at load; `ghTrain` case in `ship/own-cleanup-github`), `merge/dev-ordinary`, `merge/auto-look-switch`, `merge/night-run`, `merge/gates-read-profile-ci`, `merge/away-merge`, `ship/review-once`.
 
-Each step also takes its lines off the page's "Agreed to go" list, updates the page's tables, and adds a `docs/changes/` fragment.
+Each step also takes its lines off the page's "Agreed to go" list, updates the page's tables, and adds a `docs/changes/1483-ship-simpler.md` fragment.
 
 ### Build order
 
@@ -150,11 +150,11 @@ Also stays: `--part` with one draft PR, approval carry, the fact kind `story-bra
 
 | Failing first | File |
 |---|---|
-| No `merge` key: a behind, disjoint PR merges as it is | `test/ship/behind-ok-merge.test.js` |
-| `mergeStateStatus` `BEHIND`, no shared file: the base is merged in | `test/ship/behind-ok-merge.test.js` |
-| Behind with a shared file: story branch merged in and merged; other branch refused, nothing pushed | `test/ship/behind-ok-merge.test.js` |
-| Config with every removed key loads; update drops them once | `test/unit/ship-simpler-config.test.js` (new, in the `unit` lane) |
-| Deleting a merged branch passes, an unmerged one and a failed fetch are refused, `story/x` alike | `test/lib/git-guard-delete.test.js` (new, in the `lib` lane) |
+| No `merge` key: a behind, disjoint PR merges as it is | `test/ship/behind-ok-merge*` |
+| `mergeStateStatus` `BEHIND`, no shared file: the base is merged in | `test/ship/behind-ok-merge*` |
+| Behind with a shared file: story branch merged in and merged; other branch refused, nothing pushed | `test/ship/behind-ok-merge*` |
+| Config with every removed key loads; update drops them once | `test/unit/ship-simpler-config*` (new, in the `unit` lane) |
+| Deleting a merged branch passes, an unmerged one and a failed fetch are refused, `story/x` alike | `test/lib/git-guard-delete*` (new, in the `lib` lane) |
 
 ## Status
 

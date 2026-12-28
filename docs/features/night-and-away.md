@@ -62,7 +62,8 @@ Still in the product; the removal story takes them out and deletes this list.
 
 ## Work profiles
 
-`trickster settings` shows and sets every knob under `work.profiles.<name>`.
+`trickster settings` shows and sets every knob under `work.profiles.<name>`. A value set that way counts in this clone
+only (all its worktrees); the merge gate and CI read the committed config (`scripts/lib/settings.js`).
 
 | Profile | builders | heavy | priority | stories in flight |
 |---|---|---|---|---|

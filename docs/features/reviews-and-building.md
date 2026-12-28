@@ -38,7 +38,9 @@ Still in the product; the removal story takes them out and deletes this list.
 | Only the main conversation writes your yes (`story spec-ready <id> --agreed`, `--unattended`) | `spec-agree.js`, `scripts/hooks/fact-guard.js` |
 | A spec is stale after merges in its area or changed values: compare (`--changes`), then `--still-right "<why>"` or a new round | `stale-specs.js` |
 | Unattended, a risky story starts only in a night run and only with your own yes; in Away it does not start | `spec-ready.js` `riskyHeld` |
-| Every gate that stops a start is listed at once (`story can-start <id> --as <role>`) | `scripts/hooks/start-list.js` |
+| Every gate that stops a start is listed at once (`story can-start <id> --as <role>`); `story card save <id> <card.md> --check` lists what a card lacks and saves nothing | `scripts/hooks/start-list.js`, `card-list.js` |
+| One critique and one yes cover every story the spec's first heading lists side by side, `(#12, #13)` | `spec-heading.js`, `specs.js` |
+| Your yes fills an empty Done when from the spec's `Done when:` head line, else the first sentence of `Goal:` | `spec-parts.js` |
 
 ## Who builds
 
@@ -54,6 +56,9 @@ Still in the product; the removal story takes them out and deletes this list.
 - One card shape, checked at save; the spec is linked, never copied (`card-shape.js`, skill `orchestrate`, `job-card.md`).
 - A branch of only tests, or only documents under `docs/`, needs no failing test (`scripts/checks/feature-tests.js`).
   A `docs` or `chore` story that holds code counts as a fix.
+- A story may start on top of an unmerged one (`story set <id> --after <other>`, branched from it); its ship waits for that merge (`on-top.js`).
+- A changed file that an area page covers needs that page's new line in the same branch, or a commit line
+  `Area: none, <why, 4 words or more>` (`scripts/checks/area-pages.js`; knob `docs.fold`: `on`, `ask`, `off`).
 - Old tests are named in the spec and settled in the same commit; a call of something `gone` is refused before the push
   (`scripts/checks/old-tests.js`).
 - Where GitHub checks, no agent or main conversation runs the whole suite on this PC (`wideRun`, `scripts/hooks/wide-run.js`).

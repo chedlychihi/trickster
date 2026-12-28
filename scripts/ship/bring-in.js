@@ -3,19 +3,11 @@
 // file merges as it is (behind-ok.js); #1232: only a story's branch of this clone is merged into. A conflict stops with a line and
 // pushes nothing; a fork's PR is left as it is. Tests: test/merge/merge-pipeline.test.js, test/ship/behind-ok-merge.test.js.
 const { git } = require("./context");
-const { clean } = require("./pr-checks");
 const { ghJson } = require("../lib/gh");
 const { remoteBase, isProtected } = require("../lib/branches");
 
 const ok = (root, ...args) => { try { git(root, ...args); return true; } catch { return false; } };
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/** #1232: a merge puts the base into a story's branch of this clone only; the story's link decides, never its title */
-function ownerMerges(ctx, config, pr, base, why) {
-  const items = require("../story/store").openStore(ctx.root, { config }).read().items;
-  if (items.some((one) => one.link?.pr === pr.number || one.link?.branch === pr.headRefName)) return;
-  throw new Error(`behind ${base}: the branch's owner merges the base in${why ? ` (${clean(why).slice(0, 200)})` : ""}`);
-}
 
 /**
  * → the PR as GitHub shows it after the push (or `pr` itself when it is not behind, or not ours to push to: a fork, a protected
@@ -38,7 +30,7 @@ async function bringIn(ctx, gate, repo, pr, fields, gates) {
     if (error.conflict) throw new Error(`behind ${base} with a conflict in ${error.conflict.files.join(", ")}: the pr-shipper resolves it`);
     throw error;
   } finally { ok(ctx.root, "update-ref", "-d", ref); }
-  ownerMerges(ctx, gate.config, pr, base, said.why);
+  require("./behind-ok").ownerMerges(ctx, gate.config, pr, base, said.why);
   await gates();
   git(ctx.root, "push", "--quiet", "origin", `${merge}:refs/heads/${pr.headRefName}`); // a fast-forward: a head that moved since refuses it
   require("./own-start").moved(ctx, merge);
@@ -51,4 +43,4 @@ async function bringIn(ctx, gate, repo, pr, fields, gates) {
   throw new Error(`PR #${pr.number} does not show the merged-in head ${merge.slice(0, 7)} yet; run trickster merge ${pr.number} again`);
 }
 
-module.exports = { bringIn, ownerMerges };
+module.exports = { bringIn };
