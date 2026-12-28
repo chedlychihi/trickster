@@ -150,6 +150,18 @@ test("a green run whose head contains the PRs' merge commits clears them (the me
   assert.equal(judged(r, marksAt(sha), { at: 1, headSha: sha }).ok, true);
 });
 
+test("twelve past behind merges take as many git calls as three: the time limit never says 'no green run' (#1487)", T, (t) => {
+  const r = withState(t), sha = r.git("rev-parse", "origin/main"), trace = path.join(r.state, "trace.txt");
+  const calls = (count) => {
+    const marks = Object.fromEntries(Array.from({ length: count }, (_, i) => [i + 1, { at: NOW, sha }]));
+    fs.rmSync(trace, { force: true });
+    process.env.GIT_TRACE = trace;
+    try { assert.equal(judged(r, marks, { at: 1, headSha: sha }).ok, true); } finally { delete process.env.GIT_TRACE; }
+    return fs.readFileSync(trace, "utf8").split("\n").filter((line) => line.includes("trace: built-in")).length;
+  };
+  assert.equal(calls(12), calls(3));
+});
+
 test("a green run of an EARLIER main commit, finished after the marks, clears nothing", T, (t) => {
   const r = withState(t);
   const sha = r.git("rev-parse", "origin/main"), earlier = r.git("rev-parse", "origin/main~1");
