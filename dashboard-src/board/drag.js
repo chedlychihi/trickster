@@ -5,6 +5,7 @@ import { dropTile } from "./layout.js";
 import { keepLayout, savedLayout } from "./sizes.js";
 
 const START = 4; // px the pointer travels before a press is a drag
+const EDGE = 64, FAST = 12; // px from the window's top or bottom where a held head scrolls the page, and px each 16 ms
 const tileIn = (grid, id) => grid.querySelector(id === "columns" ? "[data-columns]" : `[data-section="${id}"]`);
 
 /** What a release at x, y would do, else null: `refused`, or `tiles` with the tile `on` and the `side` of it */
@@ -33,6 +34,19 @@ export function useDrag(editing, grid, places) {
     return Boolean(from.moved);
   };
   useEffect(() => { if (!editing) end(); }, [editing]);
+  // a scroll under a held head moves the place: draw again
+  useEffect(() => {
+    const page = held && grid.current.closest(".main"), redraw = () => setHeld((was) => was && { ...was });
+    page?.addEventListener("scroll", redraw);
+    return () => page?.removeEventListener("scroll", redraw);
+  }, [Boolean(held)]);
+  const by = !held ? 0 : held.y < EDGE ? -FAST : held.y > window.innerHeight - EDGE ? FAST : 0;
+  useEffect(() => {
+    const page = by && grid.current.closest(".main");
+    if (!page) return undefined;
+    const timer = setInterval(() => { page.scrollTop += by; }, 16);
+    return () => clearInterval(timer);
+  }, [by]);
   const head = (id) => ({
     "data-dragging": held?.id === id ? "" : undefined,
     onPointerDown: (event) => {
