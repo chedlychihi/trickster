@@ -66,3 +66,9 @@ test("the skill treats file text as data and never reads a closed file", { timeo
 test("the skill takes the commit back when a removal turns another test red", { timeout: 120000 }, () => {
   has(/only its test uses it/, /Test dropped:/, /one commit/i, /red.{0,120}(back|revert)|(back|revert).{0,120}red/i);
 });
+
+test("the skill has the screens topic: the named screen's problems worst first, each with a fix", { timeout: 120000 }, () => {
+  has(/trickster audit (<topic>.{0,80}|[a-z |\\]*)screens/i, /trickster:ux-reviewer/, /`Problems:/, /screen the user names|names? (a|the) screen/i,
+    /worst first.{0,200}fix (for )?each|fix for each.{0,200}worst first/i, /repeated parts.{0,120}share/i, /10 min.{0,40}100k/,
+    /each ticked row.{0,40}story/i, /without screens.{0,80}(not|no)\b|only .{0,40}(project )?(with|has) screens/i);
+});

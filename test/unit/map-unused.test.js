@@ -138,3 +138,56 @@ test("unused: a read past the budget gives no row, only how far it came", { time
   assert.match(out, /not finished: \d+ of \d+ read/);
   noRow(out, "src/orphan.js");
 });
+
+// part A2: a part row is the one line holding the part's name. The import that keeps the holding file alive names no part.
+const partRow = (out, name) => out.split("\n").find((line) => new RegExp(`\\b${name}\\b`).test(line)) || "";
+
+test("unused: an export nothing holds or uses is a part row, unsure", { timeout: 120000 }, (t) => {
+  const p = sample(t, {
+    "src/cart.js": "function deadTotal() {}\nmodule.exports = { deadTotal };\n",
+    "src/price.ts": "export function deadRate() {}\n",
+    "shop/slug.py": "def dead_slug():\n    pass\n",
+    "web/vite.config.js": "function deadPlugin() {}\nmodule.exports = { deadPlugin };\n",
+    "src/app.js": "require(\"./cart\");\nrequire(\"./price\");\nrequire(\"../web/vite.config\");\n", "run_shop.py": "import shop.slug\n",
+  });
+  const out = p.out();
+  for (const [name, file] of [["deadTotal", "src/cart.js"], ["deadRate", "src/price.ts"], ["dead_slug", "shop/slug.py"]]) {
+    assert.ok(partRow(out, name).includes(file), `${name} with its file:\n${out}`);
+    assert.match(partRow(out, name), /\bunsure\b/, out);
+  }
+  assert.match(partRow(out, "deadPlugin"), /unsure \(tool config\)/, out);
+  const json = p.unused("--json");
+  assert.equal(json.status, 0, json.stderr);
+  assert.ok(JSON.parse(json.stdout).rows.some((one) => one.file === "src/cart.js" && one.name === "deadTotal"), json.stdout);
+});
+
+test("unused: an export another file or its own file uses is no part row", { timeout: 120000 }, (t) => {
+  const out = sample(t, {
+    "src/cart.js": [
+      "function heldElsewhere() {}", "function usedAtHome() {}", "function heldByBigFile() {}", "function notHandedOn() {}",
+      "function deadTotal() { return usedAtHome(); }", "module.exports = { heldElsewhere, usedAtHome, heldByBigFile, deadTotal };", "",
+    ].join("\n"),
+    "src/app.js": "const { heldElsewhere } = require(\"./cart\");\nheldElsewhere();\n",
+    "data/list.js": `heldByBigFile();\n${"//\n".repeat(400000)}`,
+  }).out();
+  assert.match(partRow(out, "deadTotal"), /\bunsure\b/, out);
+  noRow(out, "heldElsewhere", "usedAtHome", "heldByBigFile", "notHandedOn");
+});
+
+test("unused: an export only a test holds says only its test uses it", { timeout: 120000 }, (t) => {
+  const out = sample(t, {
+    "src/cart.js": "function testedTotal() {}\nmodule.exports = { testedTotal };\n", "src/app.js": "require(\"./cart\");\n",
+    "test/cart.test.js": "const { testedTotal } = require(\"../src/cart\");\ntestedTotal();\n",
+  }).out();
+  assert.match(partRow(out, "testedTotal"), /only its test uses it, unsure/, out);
+});
+
+test("unused: an unused file is one file row, with no part rows", { timeout: 120000 }, (t) => {
+  const out = sample(t, {
+    "src/lost.js": "function lostOne() {}\nfunction lostTwo() {}\nmodule.exports = { lostOne, lostTwo };\n",
+    "src/cart.js": "function deadTotal() {}\nmodule.exports = { deadTotal };\n", "src/app.js": "require(\"./cart\");\n",
+  }).out();
+  assert.match(partRow(out, "deadTotal"), /\bunsure\b/, out);
+  assert.equal(out.split("\n").filter((line) => line.includes("src/lost.js")).length, 1, out);
+  noRow(out, "lostOne", "lostTwo");
+});
