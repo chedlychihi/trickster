@@ -44,11 +44,11 @@ Leaving and off: none: there is no switch to turn off
 | Part | One concern | Build items |
 |---|---|---|
 | A | Own story: `linkedStory` with a PR number takes the story whose `link.pr` it is; else the one whose `link.branch` is the head branch, when the PR is from this repository and the story records no other PR (a specs-only PR does not count) | 1 |
-| B | No story: the merge makes one and saves the PR as open; the `!story` texts go | 2 |
-| C | Pushes (base and Version commit): only when the PR's author is the login `gh` is signed in with | 3 |
-| D | Queue: the entry keeps `head`; another head refuses before any push | 4 |
-| E | Pick-up: `moveOwn` keeps a hand-named branch that holds no spec of the story | 5 |
-| F | Test cost: first list the failing files, then fix the fixture setup | 6 |
+| B | No story: the merge makes one and saves the PR as open; the `!story` texts go | 1 |
+| C | Pushes (base and Version commit): only when the PR's author is the login `gh` is signed in with | 1 |
+| D | Queue: the entry keeps `head`; another head refuses before any push | 1 |
+| E | Pick-up: `moveOwn` keeps a hand-named branch that holds no spec of the story | 1 |
+| F | Test cost: first list the failing files, then fix the fixture setup | 1 |
 
 - The watcher (`factsOf`) asks the record first. It may use a name only for a story that records no PR and no branch, never for a fork's PR (`isCrossRepository`).
 - C: `ownerMerges` compares authors, not stories. `author` joins `PR_FIELDS`; the login is one `gh api user` call (as `doctor.js:16`), only before a push.
@@ -124,7 +124,7 @@ Area page `docs/features/ship-and-merge.md`: "No story", the behind-base table, 
 Uncovered: a hand-written queue entry -> left: its `by` decides who asks (`merge.js:122`), every merge gate still runs
 General form: `linkedStory` alone finds a PR's story; the PR's author alone says whose branch it is.
 Wins: nothing to type.
-Cost: item 6.
+Cost: part F.
 Changeability: one function.
 Loop: closed by the merge; a PR closed unmerged shows on the board
 
@@ -177,11 +177,11 @@ Critic: spec-reviewer 28-12 at 4cb6d1b3d, 8 findings
 - 4 push after linking → user: never → Spec value 3
 - 5 who else has no story → user → Spec value 2
 - 6 kind guessed from title words → always `other`
-- 7 test cost → build item 6
+- 7 test cost → part F
 - 8 Status wrong on dev → corrected, Part C
 ## Status
 
 - Today a story takes a PR it did not record (`story.js:24-33`), and a queued merge runs at any head (`merge-queue.js`).
 - The push into a teammate's branch is closed only for the base; on dev the Version commit is still pushed unchecked (`dev-release.js:126-128`).
 - Not tried: a reviewer's start, verdict and the clean-up on `pull/7/head`; the author GitHub gives a Claude app PR; which tests fail.
-- Next: the user's yes.
+- Next: the failing tests; agreed by the user 28-12.
