@@ -1,7 +1,9 @@
 // Measured costs stay separate by kind: agent, main and check clocks can overlap.
 const path = require("node:path");
+const fs = require("node:fs");
 const { retainRuns } = require("./retention");
 const { time } = require("./runs");
+const { clockWords } = require("./story-clock");
 const recordMain = (...args) => require("./cost-main").recordMain(...args);
 const rowsOf = (file) => require("./cost-main").rowsOf(file);
 const FIELDS = ["input", "output", "cacheRead", "cacheWrite"];
@@ -184,10 +186,37 @@ function builtLine(store, fact) {
   require("../hooks/agents-status-lib").push(store.dir, session, `#${story}: built in ${time(seconds)}${tokenLine(ctx, build.length ? build : rows)}`, true);
 }
 
+function mergeEnd(facts, number, linked, now) {
+  let pr = linked, ended = null;
+  for (const fact of facts) {
+    if (["pr", "shipped"].includes(fact.kind)) {
+      pr = fact.data?.pr ?? pr;
+      if (pr === number) ended = null;
+    }
+    if (fact.kind !== "merged") continue;
+    pr = fact.data?.pr ?? pr;
+    if (pr === number) ended = Date.parse(fact.ts);
+  }
+  return ended ?? now;
+}
+
+function runningFor(ctx, story, now) {
+  const read = (file, fallback) => { try { return JSON.parse(fs.readFileSync(path.join(ctx.state, file), "utf8")); } catch { return fallback; } };
+  const entries = read("agents-active.json", []), background = read("background.json", []);
+  const running = (Array.isArray(entries) ? entries : []).filter((entry) => entry
+    && idOf(entry.story ?? /^#(\d+)(?!\d)/.exec(String(entry.job ?? ""))?.[1]) === story
+    && require("../story/agent-pulse").listed(entry, Array.isArray(background) ? background : [], now))
+    .map((entry) => ({ kind: "agent", startedAt: entry.since }));
+  const job = read(path.join("codex", `${story}.json`), null);
+  if (job?.state === "running") running.push({ kind: "codex", startedAt: job.startedAt });
+  return running;
+}
+
 function afterMerge(ctx, merges) {
   recordMain(ctx);
+  // Read the facts before costs: a damaged log must not hide the facts already available to the clock.
   const store = require("../story/store").openStore(ctx.root), list = store.read(), rows = readCosts(ctx);
-  const oldest = Date.now() - ctx.config.state.retentionDays * 86400000;
+  const now = Date.now(), oldest = now - ctx.config.state.retentionDays * 86400000;
   for (const merge of merges) {
     const linked = list.items.filter((one) => one.link?.pr === merge.number);
     // The watcher may not have attached the PR yet; an approval at its exact head is also evidence.
@@ -195,11 +224,13 @@ function afterMerge(ctx, merges) {
       && fact.kind === "approved" && fact.data?.sha && [merge.head, merge.from].includes(fact.data.sha)));
     const story = candidates.length === 1 ? candidates[0] : null;
     if (!story || !Number.isFinite(Date.parse(story.addedAt)) || Date.parse(story.addedAt) < oldest) continue;
-    // a main row or a check before the first run does not start the clock; the merged fact ends it, as in the window
-    const own = rows.filter((row) => row.story === story.id), start = startOf(own.filter((row) => row.kind === "agent" || row.kind === "codex"));
-    if (start === null) continue;
-    const ended = Math.max(0, ...list.facts.filter((fact) => fact.kind === "merged" && idOf(fact.story) === story.id).map((fact) => Date.parse(fact.ts) || 0));
-    const line = `#${story.id}: merged, ${time(Math.max(0, ((ended || Date.now()) - start) / 1000))} after the start${tokenLine(ctx, own)}`;
+    const own = rows.filter((row) => row.story === story.id);
+    const facts = list.facts.filter((fact) => idOf(fact.story) === story.id && Number.isFinite(Date.parse(fact.ts)) && Date.parse(fact.ts) <= now)
+      .sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
+    const end = mergeEnd(facts, merge.number, story.link?.pr, now);
+    const clock = clockWords({ kind: "merged", done: own, running: runningFor(ctx, story.id, now), facts, end });
+    if (clock.seconds === null) continue;
+    const line = `#${story.id}: merged, ${clock.total} after the start${clock.parts ? `: ${clock.parts}` : ""}${tokenLine(ctx, own)}`;
     console.log(line);
     const session = list.facts.findLast((fact) => idOf(fact.story) === story.id && fact.data?.session)?.data.session;
     if (session && (require("./switches").nightOn(ctx.root) || require("./workflow-mode").currentMode(ctx.root, ctx.config) === "Away")) require("../hooks/agents-status-lib").push(ctx.state, session, line, true);
