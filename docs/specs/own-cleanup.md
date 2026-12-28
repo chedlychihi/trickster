@@ -58,7 +58,7 @@ Leaving and off:
    was merged (`git update-ref -d <ref> <sha>`, `git push --force-with-lease=<branch>:<sha> origin :<branch>`), so a later commit or push keeps the branch. `git branch -d` is not used: it lets an unfinished branch go when it was
    pushed. A failed step is one line and never makes the merge red. Printed: `Cleaned up #<id>: worktree, branch, GitHub branch`, or what stayed with its reason.
 3. A branch may go only when all of this is true: it is the branch linked to the story in this clone's list, and the story's linked PR is the one that merged it (exact PR number and branch, never the name's number); GitHub says that PR
-   is merged and its last commit is the branch's tip; that tip is in the freshly fetched base; it is no protected branch and no other open PR builds on it. A squash or rebase merge is named: `kept: merged as a new commit, remove by hand`.
+   is merged; the branch's tip is in the freshly fetched base (the GitHub branch only at the PR's last commit); it is no protected branch and no other open PR builds on it. A squash or rebase merge is named: `kept: merged as a new commit, remove by hand`.
    A worktree may go only when its branch may go, or when it has no branch and every commit in it is also on a branch; and it has no changed or untracked file; no listed agent younger than 12 hours works on its story; no file in it changed in the last 2 hours
    (after a merge by this command: no such wait); and it is not the main folder or the one the command runs from. Ignored files (an `.env`, local output) go with the folder; the line at the merge says how many.
    When git, GitHub or the story list cannot be read, nothing of that kind goes.

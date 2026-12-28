@@ -32,7 +32,7 @@ function line(cwd, { input = sent(cwd), columns } = {}) {
   return { out: ran.stdout, raw, text: raw.map((one) => one.replace(SGR, "")) };
 }
 
-const agent = (role, minutes = 4, more = {}) => ({ role, job: "no story here", since: new Date(Date.now() - minutes * MIN - 5000).toISOString(), ...more });
+const agent = (role, minutes = 4, more = {}) => ({ role, job: "no story here", agentId: "a1", since: new Date(Date.now() - minutes * MIN - 5000).toISOString(), ...more });
 function listed(t, entries) {
   const p = project(t);
   fs.mkdirSync(path.join(p.main, ".trickster"), { recursive: true });

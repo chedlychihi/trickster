@@ -163,9 +163,9 @@ Journey handoffs-kept (`test/ship/merge-cleanup-loop.test.js`):
 
 Journey sweep-retries (same file):
   1. Kept at the merge for a listed agent, local branch one behind → agent goes → next sweep removes folder and branches, record gone.
-  2. The same without a record → stays `local branch moved since the merge`.
+  2. The same without a record → goes, its tip being in the base ([tidy-once](tidy-once.md)); a tip that is not stays `local branch moved since the merge`.
   3. A file changed within 2 hours, a later commit, `--dry-run` → nothing removed; `off` → no record.
-  4. Lock `initializing` 2 hours old, clean folder → removed; 1 minute old, another reason, or a changed file → stays; no record and one commit behind → stays, still locked.
+  4. Lock `initializing` 2 hours old, clean folder → removed; 1 minute old, another reason, or a changed file → stays; no record and one commit behind → goes ([tidy-once](tidy-once.md)).
   5. A folder with only deleted files → stays with its reason.
 
 Rules (unit tests): stale lock (reason, age, unreadable file); deleted-only status.

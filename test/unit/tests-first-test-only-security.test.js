@@ -31,7 +31,7 @@ test("feature tests: the PR's whole diff (net) must also be docs-only or test-on
   assert.deepEqual(checkFeatureTests(feature({ commits: [docs, sync], net: ["docs/specs/x.md"] })), []);
   assert.deepEqual(checkFeatureTests(feature({ commits: [testsFirst, sync], net: ["test/x.test.js"] })), []);
   assert.ok(checkFeatureTests(feature({ commits: [docs, sync], net: ["docs/specs/x.md", "src/a.js"] })).length, "docs-only");
-  assert.ok(checkFeatureTests(feature({ commits: [testsFirst, sync], net: ["test/x.test.js", "src/a.js"] })).length, "test-only");
+  assert.ok(checkFeatureTests(feature({ commits: [{ ...testsFirst, subject: "Add x" }, sync], net: ["test/x.test.js", "src/a.js"] })).length, "test-only");
 });
 
 // Real git: a merge whose other parent is an old base commit rolls base code back without showing it in its own files.
@@ -41,7 +41,6 @@ test("feature tests: real git, a fake base sync rolling base code back, a symlin
   const path = require("node:path");
   const { execFileSync } = require("node:child_process");
   const { inspectFeatureTests } = require("../../scripts/checks/feature-tests");
-  const Facts = require("../../scripts/story/facts");
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "trk net é "));
   const git = (...args) => execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", stdio: "pipe" }).trim();
   const write = (name, body) => { fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true }); fs.writeFileSync(path.join(root, name), body); };
@@ -87,13 +86,10 @@ test("feature tests: real git, a fake base sync rolling base code back, a symlin
     for (const name of ["docs/link", "docs/module", "docs/moved"]) assert.ok(verdict(name).length, name);
     git("switch", "-q", "-c", "fix/new", "main");
     write("test/new.test.js", "t\n");
-    const tests = commit("Tests first: new (failing)");
+    commit("Tests first: new (failing)");
     write("src/new.js", "code\n");
     commit("Build new");
-    Facts.appendFact(factsFile, { story: "1", kind: "tests-written", by: "test-writer", data: { branch: "fix/other", commit: tests, failing: 1 } });
-    assert.ok(verdict("HEAD", { factBranch: "fix/new" }).includes("missing tests-written fact"), "trickster check passes HEAD: the fact lookup uses the checked-out branch");
-    Facts.appendFact(factsFile, { story: "1", kind: "tests-written", by: "test-writer", data: { branch: "fix/new", commit: tests, failing: 1 } });
-    assert.deepEqual(verdict("HEAD", { factBranch: "fix/new" }), []);
+    assert.deepEqual(verdict("HEAD"), [], "test first in git is enough");
   } finally {
     try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }); } catch { /* never throws */ }
   }

@@ -4,6 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
+const { edit, expiredStart } = require("../hooks/agents-status-lib");
 
 const FILE = "background.json";
 const EXPIRE_MS = 2 * 3600000;
@@ -50,9 +51,9 @@ function ended(row) {
 }
 const rowsOf = (dir, now = Date.now()) => alive(readJson(path.join(dir, FILE), [], { warn: () => {} }), now).filter((row) => !ended(row));
 
-/** Read-side filtering leaves ship and slot bookkeeping unchanged. */
+/** Hide expired starts before the next list write; an agent that stopped by itself stays while its commands run. */
 function listed(entry, rows, now = Date.now()) {
-  if (!entry || entry.handed || now - (Date.parse(entry.since) || 0) >= 12 * 3600000) return false;
+  if (!entry || entry.handed || expiredStart(entry, now) || now - (Date.parse(entry.since) || 0) >= 12 * 3600000) return false;
   return !entry.stoppedAt || rows.some((row) => row.agentId && row.agentId === entry.agentId);
 }
 
@@ -66,7 +67,7 @@ function editRows(dir, change) {
   });
 }
 
-/** A tool use that starts a background command (Bash with run_in_background) or stops one (TaskStop); true when one started. Never throws */
+/** A tool use that starts a background command (Bash with run_in_background) or stops a command or an agent (TaskStop: Claude Code ends the agent's commands with it); true when one started. Never throws */
 function note(dir, input, now) {
   try {
     const args = input.tool_input || {};
@@ -74,7 +75,12 @@ function note(dir, input, now) {
     const back = (row) => row.stopped && row.agentId === input.agent_id;
     if (input.agent_id && rowsOf(dir, now).some(back)) editRows(dir, (rows) => rows.filter((row) => !back(row)));
     if (input.hook_event_name === "PostToolUseFailure") return false; // a failed stop (any agent, any id) ends nothing
-    if (input.tool_name === "TaskStop" && args.task_id) { editRows(dir, (rows) => rows.filter((row) => row.id !== String(args.task_id))); return false; }
+    if (input.tool_name === "TaskStop" && args.task_id) {
+      const id = String(args.task_id);
+      editRows(dir, (rows) => rows.filter((row) => row.id !== id && row.agentId !== id));
+      edit({ agentsFile: path.join(dir, "agents-active.json"), now }, (entries) => entries.filter((entry) => entry.agentId !== id));
+      return false;
+    }
     const id = input.tool_response?.backgroundTaskId;
     if (!SHELLS.includes(input.tool_name) || !args.run_in_background || !id) return false;
     if (!WATCH.test(args.command || "")) {
