@@ -19,6 +19,14 @@
 .tiles[data-editing] :is(.section-head,.way,.way *){cursor:grab;user-select:none}
 .tiles[data-editing] [data-dragging],.tiles[data-editing] [data-dragging] *{cursor:grabbing}
 .tile-grip{touch-action:none}
+/* a dragged head (frames 17 to 22): its tile stays, dimmed; a copy follows the pointer; the line where it lands */
+.tiles>.s4:has(>summary[data-dragging]),.tiles>.kboard:has(>.wayrow[data-dragging]){opacity:.45}
+.tiles>.s4:has(>summary[data-dragging]){border-style:dashed}
+.drop-line{position:fixed;z-index:7;border-radius:2px;background:var(--accent);pointer-events:none}
+.drop-held{position:fixed;z-index:8;display:grid;justify-items:end;gap:10px;width:300px;pointer-events:none}
+.tile-ghost{display:grid;grid-template-columns:16px 16px minmax(0,1fr);column-gap:10px;align-items:center;justify-self:stretch;height:58px;padding:0 16px 0 14px;border:1px solid var(--accent);border-radius:10px;background:var(--card-h);box-shadow:var(--shadow-pop);white-space:nowrap;overflow:hidden}
+.tile-ghost>:is(.h-mid,.h-lead){display:none}
+.drop-held>.layout-say{background:var(--card-h)}
 .tile-grip:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .wayrow>.tile-grip{flex:none;width:40px;height:40px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line2));border-radius:10px;background:var(--panel)}
 .head .sub[data-waits]{color:var(--you);font-weight:600}

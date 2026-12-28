@@ -28,6 +28,7 @@ import { Tiles, nameOf } from "./Section.jsx";
 import { inRows, moveTile, placeLayout, widen } from "./layout.js";
 import { over } from "../shared/wheel.js";
 import { useDrag } from "./drag.js";
+import { Drop } from "./Drop.jsx";
 import { watch } from "../shared/measured.js";
 import { keepLayout, savedLayout, useLayout } from "./sizes.js";
 import { plural } from "../shared/words.js";
@@ -151,6 +152,7 @@ export function Board({ state, store, queue, seen, windowId }) {
           tools={<FilterRow filter={route.f} counts={counts} onFilter={(f) => update({ f })} wide={wide} onEdit={layout.edit} />} />
         </CardData.Provider>
         </div>
+        <Drop drag={drag} />
         </Tiles.Provider>
         <QuickLook open={look} onOpen={setLook} meta={meta} rows={state.rows} clock={state.now} askOf={askOf} onPicture={onPicture} />
         {shot && <PictureWindow {...shot} onClose={() => setShot(null)} />}
