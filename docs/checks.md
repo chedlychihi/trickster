@@ -34,6 +34,7 @@ Still in the product; the removal story takes them out and deletes this list.
   reach it; when that is not certain, the lane runs. A test that names a changed file runs too, alone (`_reads`).
 - A lane with `files: []` runs only with `--all` or `--lane`; the check names it (`left out: …`). A config edit selects
   the lanes whose entry changed; a setting it does not know selects every lane.
+- The PR that adds a project's first lane is proven by that lane: approve it from the PR's checkout.
 - Missing dependencies stop before any lane: [dependencies](features/checks-dependencies.md).
 - Lanes with one `lockGroup` run one at a time, also across ships.
 - With `ui.screenshotLane`, a screen story's pages are pictured on base and branch; a page broken on the branch fails the
@@ -117,6 +118,8 @@ A risky file or route, or an unread diff or base, forces `strict`. Definitions a
 
 - Turn on: `prGate.ci: "github"`, then setup or `trickster update --workflow`. The generated `trickster-ci` workflow runs
   the pinned trickster, read-only, approves the checked-out lanes in its own fresh clone and runs `check --no-post`.
+- Only the setup PR, with no config on its base nor on the default branch, is checked with its own config. After
+  that the base picks the trickster version that judges a PR.
 - The required names are `prGate.requiredChecks`. A generated run outside the list never blocks and is printed; a red
   check of another workflow does block. No other workflow may claim a required name.
 - A test lane runs as parallel jobs. `lanes[].parts` (1-8) fixes their number; else job times on main decide, to stay

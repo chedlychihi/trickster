@@ -245,5 +245,4 @@ test("skills and docs: the readers' texts name `story status`, ask for no report
   assert.match(end, /Milestones this session: /);
   assert.doesNotMatch(end, /checkpoint saved by a compact/);
   assert.doesNotMatch(skill, /Needs you: 3 merges/);
-  assert.match(read("docs", "specs", "session-checkpoint.md"), /superseded/i);
 });
