@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Board tiles (#1411): old tests and removals
+# Board tiles: old tests and removals
 
 Part of `board-tiles.md`.
 
