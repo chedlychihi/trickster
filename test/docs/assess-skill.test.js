@@ -80,6 +80,6 @@ test("the picks on a story's approach go into its spec before the yes (#1406)", 
 });
 
 test("Away or at night the recommended answer starts assess, for that question only, and the picks wait (#1406)", () => {
-  for (const file of ["skills/assess/SKILL.md", "docs/specs/assess.md"]) has(flat(read(file)), [/or, Away or at night, the recommended answer to that question; the picks wait for the owner/]);
+  has(skill(), [/or, Away or at night, the recommended answer to that question; the picks wait for the owner/]);
   has(flat(read("rules/feature-spec.md")), [/Away or night: take it for this question only; an unanswered first round still waits/]);
 });

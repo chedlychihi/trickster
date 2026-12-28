@@ -19,7 +19,7 @@ Ends / cleanup: a part switched off loads no text and starts no hook; its data s
 Settings: step 2 is about them.
 Notifications: none.
 Reuse: `scripts/audit/baseline.js` with its areas and `scripts/audit/doc-sizes.js` (a ceiling that only goes down), `test/helpers/git-count.js` (counts instead of seconds, #914), the work profiles in `scripts/lib/config-work.js`, the draft of #631
-  (`docs/specs/session-settings.md` on its branch), the workflow map (#874). A project's own extensions stay what they are; parts are trickster's own.
+  the workflow map (#874). A project's own extensions stay what they are; parts are trickster's own.
 Not included: removing a feature; a paid or hosted version; a marketplace for other people's packs; moving the repository to another language.
 Open questions: none.
 
@@ -58,7 +58,7 @@ Leaving and off:
    owner confirms it then.
 5. How a part is switched off, from the Claude Code docs read on 13-12: one skill, agent or hook of a plugin cannot be switched off for a project, only a whole plugin can. One repository may hold several plugins that depend on each other,
    fixed to one commit. So a part is a plugin of its own in this repository: `trickster` is the core, `trickster-dashboard` and the others depend on it, all with one version. On or off is the project's decision, in its
-   `.claude/settings.json`, through `trickster parts on|off <name>`. The pinned copy stays one and holds all code. Step 3 begins with a trial of one part on both systems; if it fails, the owner gets the other way: one plugin, and hooks that do
+   `.claude/settings.json`, through a new command, `parts on|off <name>`. The pinned copy stays one and holds all code. Step 3 begins with a trial of one part on both systems; if it fails, the owner gets the other way: one plugin, and hooks that do
    nothing for a part that is off.
 6. Guards are never part of a part: the shell guard, the fact guard, the secret scan, the pinned-copy check, the merge gate. The core never loads a part's code to start: today it does (`config.js` reads `dashboard/tokens`, `statusline.js`
    `dashboard/running`, `orchestrate.js` three dashboard files, `cli-cards.js` `codex/kinds`). A test starts the core with every part's folder missing.
@@ -97,7 +97,7 @@ Files of the later steps, named in their own specs: step 2, see #631; step 3, `.
 
 ## Contract
 
-Kept through all steps: command names, the state, overrides and extensions, the gates. New in step 3: the part plugins and `trickster parts`.
+Kept through all steps: command names, the state, overrides and extensions, the gates. New in step 3: the part plugins and the `parts` command.
 
 ## Test plan
 
