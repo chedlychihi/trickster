@@ -79,6 +79,9 @@ test("factsOf leaves a story open when a fork's PR only carries its branch name"
   const pr = { ...merged(90, "Fix the cart", "fix/cart"), isCrossRepository: true };
   const found = Watcher.factsOf({ items: [{ id: 1, link: { branch: "fix/cart" } }] }, [pr], [], null);
   assert.deepEqual(found.facts, []);
+  const mine = { ...merged(7, "Fix the cart", "fix/cart") }, old = { id: 1, link: { branch: "fix/cart", pr: 3 } };
+  assert.deepEqual(Watcher.factsOf({ items: [old] }, [mine], [], null).facts, [], "a branch story that records another PR");
+  assert.deepEqual(Watcher.factsOf({ items: [old, { id: 2, link: { branch: "fix/cart", pr: 7 } }] }, [mine], [], null).facts.map((one) => one.story), ["2"]);
 });
 
 test("a full fresh tick repairs an old missed merge under the lock, dated by mergedAt, once", { timeout: 120000 }, (t) => {

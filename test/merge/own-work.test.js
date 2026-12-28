@@ -102,10 +102,41 @@ for (const [who, fork] of [["the user's claude/x", false], ["a fork's", true]]) 
     const next = p.run("next", ["1"], { cwd: p.main });
     assert.ok(next.stdout.split(/\r?\n/).some((line) => line.includes("card-reviewer") && line.includes(short)), say(next));
     p.review("card-reviewer", { branch, verdict: "APPROVED", sha: p.sha });
-    merges(p, p.merge());
+    const done = p.merge();
+    merges(p, done);
     assert.equal(stories(p).length, 1);
+    if (fork) assert.doesNotMatch(say(done) + say(p.run("cleanup", [], { cwd: p.main })), /Kept #|Cleaned up|pull\/7/, "a pull/<n>/head story has nothing to clean");
   });
 }
+
+test("made: a new PR on the branch of an unfinished story that records another PR is refused, naming the way on", T, (t) => {
+  const p = unrecorded(t, { extra: {} });
+  link(p, "claude/x");
+  assert.equal(p.run("story", ["set", "1", "--pr", "3"], { cwd: p.main }).status, 0);
+  fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story: 1, kind: "verdict", by: "card-reviewer", data: { role: "card-reviewer", verdict: "CHANGES", sha: p.sha } })}\n`);
+  refused(p, p.merge(), "PR #7 names #1, which does not record it: trickster story watch --once, then trickster story set 1 --pr 7, or fix the title");
+  assert.deepEqual(stories(p).map((one) => [one.link.pr, one.stage === "done"]), [[3, false]], "no story made, #1 stays open");
+  put(p.dir, "github.json", JSON.stringify([...read(p.file), { number: 3, state: "CLOSED", headRefName: "claude/x", baseRefName: "main", closedAt: new Date().toISOString() }]));
+  for (const args of [["watch", "--once"], ["set", "1", "--pr", "7"]]) assert.equal(p.run("story", args, { cwd: p.main }).status, 0, args.join(" "));
+  refused(p, p.merge(), "open CHANGES");
+});
+
+test("own: the base pushed into a PR with no local branch moves its pull/<n>/head ref too", T, (t) => {
+  const p = behind(t, { story: false });
+  gitIn(p.wt, "branch", "-m", "elsewhere");
+  const run = p.merge({ FAKE_GH_FOLLOW: "1" });
+  assert.match(say(run), /behind main: merged it in/);
+  assert.equal(gitIn(p.main, "rev-parse", "refs/remotes/origin/pull/1/head").trim(), tip(p, "refs/heads/feature/x"), say(run));
+});
+
+test("queue: only a plain ask moves a plain entry's head", T, (t) => {
+  const p = gating(t, { template: templates }), Queue = require("../../scripts/ship/merge-queue");
+  const add = (pr, head, ...more) => Queue.add(p.main, [pr, ...more], null, null, null, head);
+  add("7", "a1");
+  assert.match(add("7", "b2", "--auto"), /your ask changed nothing/);
+  add("8", "a1"); add("8", "b2");
+  assert.deepEqual([Queue.take(p.main).head, Queue.take(p.main).head], ["a1", "b2"]);
+});
 
 test("made: under review none the story is made, --auto refuses it and the plain merge merges it", T, (t) => {
   const p = unrecorded(t, { extra: {} });
