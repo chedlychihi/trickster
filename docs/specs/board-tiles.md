@@ -5,89 +5,127 @@ Feature: the board's sections are tiles you place and size yourself.
 Targets: `docs/specs/pictures/board-tiles-part-grip.png@99a20ca`, `docs/specs/pictures/board-tiles-part-bar.png@9625a75`, `docs/specs/pictures/board-tiles-part-move.png@f745979`, `docs/specs/pictures/board-tiles-part-narrow.png@39fe2d2`, `docs/specs/pictures/board-tiles-part-outline.png@8310b5a` (owner confirmed)
 Way: long
 States: full docs/specs/pictures/board-tiles-part-narrow.png; empty docs/specs/pictures/board-tiles-part-narrow.png; narrow docs/specs/pictures/board-tiles-part-narrow.png
-Components: same section; same list foot; same button; variant View menu docs/specs/pictures/board-tiles-part-bar.png@9625a75 (one more entry under a line, greyed with its reason under 900 px); variant grip docs/specs/pictures/board-tiles-part-grip.png@99a20ca (shows at rest, moves by pixels, no size word); variant section row docs/specs/pictures/board-tiles-part-narrow.png@39fe2d2 (its words stand under the title under 786 px); new edit bar docs/specs/pictures/board-tiles-part-bar.png@9625a75 (nearest toast: that one leaves by itself); new move grip and drop line docs/specs/pictures/board-tiles-part-move.png@f745979 (nearest divider: it sizes, never places); new tile corner docs/specs/pictures/board-tiles-part-bar.png@9625a75 (nearest grip: one direction only)
+Components: same section; same list foot; same button; variant View menu docs/specs/pictures/board-tiles-part-bar.png@9625a75 (one more entry); variant grip docs/specs/pictures/board-tiles-part-grip.png@99a20ca (shows at rest, moves by pixels); variant section row docs/specs/pictures/board-tiles-part-narrow.png@39fe2d2 (narrow); new edit bar docs/specs/pictures/board-tiles-part-bar.png@9625a75 (nearest toast: that one leaves by itself); new move grip and drop line docs/specs/pictures/board-tiles-part-move.png@f745979 (nearest divider: it sizes, never places)
 Goal: the owner arranges the board to fit their screen and the page never breaks.
-Concepts: problem fixed layout; design tiled dashboard, direct manipulation, edit mode; implementation column spans, local persistence, pointer capture; code shared component
+Concepts: problem fixed layout; design tiled dashboard, direct manipulation, edit mode; implementation flex wrap, column spans, local persistence, pointer capture; code shared component
 What it is: You put the board's sections side by side, reorder them and drag their height and width.
-Why: every section is full width, height jumps a row (51 px), some grips do nothing and none shows at rest.
+Why: every section is full width, height jumps a row (51 px), some grips move nothing and none shows at rest.
 How it works for you: drag a lower edge any time; View, Edit layout to move and widen.
-What changes: your layout stays in this browser, with no overlap; room stays empty only under a short, closed or set-height section.
+What changes: your layout stays in this browser, and nothing overlaps.
 Who: the owner, on the Board.
 Flow:
   1. owner drags a section's lower edge → it stays under the pointer
-  2. owner picks View, Edit layout → the first tile comes into view, with grips, corners and a bar
-  3. owner drags a head beside, above or below another → a drop line; on release it stands there
+  2. owner picks View, Edit layout → the first tile comes into view, with move grips, width lines and a bar
+  3. owner drags a head beside, above or below another tile → a drop line; on release it stands there
   4. owner presses Done or Esc → the layout stays
 Who can do what: anyone who sees the Board may arrange it, key or no key: it changes only their browser.
 Created / changed: one browser entry `trickster-layout:<project>`, written at the first change, never on open.
-Ends / cleanup: Standard layout removes the entry and `half`, `done-half`; Undo restores both.
+Ends / cleanup: Standard layout removes the entry; Undo restores it.
 Settings: none.
 Notifications: none.
-Reuse: `Splitter.jsx` (`unit` kept: vertical lines, the new width line), `sizes.js` (`useSize`: `half`, `done-half`), `Section.jsx`, `CutList`, `useMoves`, `FilterRow`; new: tile layout in `dashboard-src/board/`.
-Not included: a free x, y grid, a narrow tile alone in a row, hiding a section, named layouts, sync between browsers, other pages.
-Open questions: making a short section smaller beside a tall one: only that one shrinks (recommended, taken here), or the whole row?
+Reuse: `Splitter.jsx` (height in px, width line); `sizes.js` `useSize` (half shares); `Foot.jsx` `CutList` (`rows` = all it has); `Opener`'s `data-open`; `Done.jsx` `--high`; `Tools.jsx` View menu; new: none exists for tile order and width, `dashboard-src/board/layout.js`.
+Not included: a free x, y grid, hiding a section, named layouts, sync between browsers, other pages, a tile glide, the saved layout in the loading skeleton.
+Open questions: the three under "Waiting on your answer". Each recommendation is a cut; until answered, what you agreed stays.
+
+## Waiting on your answer
+| Question (recommended answer) | If you keep it | Frames that change if cut |
+|---|---|---|
+| 1. Drop stacks, two sections in one place beside a tall one? (drop) | a place holds a list of tiles; drop "Under Checks"; key S | 20, 25, 31 |
+| 2. Drop "a shorter neighbour first shows more rows"? (drop: it ends after its own rows) | rows are fitted to the row's height, measured | caption of 26 |
+| 3. Drop the corners? (drop: lower edge and width line do both) | a corner sizes height and width at once | 13, 15, 16, 18 |
+
+Frames that no longer fit in any case: 3 (a sized section shows all its rows, no "2 more") and 9 (only the dragged section moves).
+
+## The rules
+| Item | Rule |
+|---|---|
+| Layout | one ordered list of tiles, each with a width in 12ths and maybe a height |
+| Rows | tiles flow in order; a row is what fits in 12 and always fills the full width (flex wrap, not tried) |
+| Width | whole columns, 4 to 12, so three in a row at most; every move leaves each row adding up to 12 |
+| Columns | one tile, always 12 wide: it moves only up or down |
+| Height | the most a section's body may be, in px; more scrolls inside; with less content the card ends after it |
+| Sized section | its lists show every row they have, no "n more"; Done keeps its two scrolling halves at that height |
+| Something open inside | the set height and the grip step aside until it is closed |
+| Shared row | cards share their top; an edge drag changes only the dragged one; room under a shorter one stays empty |
+| Lower edge | every open section, at every width; a quiet mark at rest; none where there is nothing to size |
+| Missing or hidden tile | the others in its row take the width; nothing saved changes |
+| Board under 900 px | one column in the saved order; heights work; move grips, width lines and bar are not drawn |
+| Narrow tile | Done and the Plan put their halves under each other below 786 px; other rows as in frames 24, 26 |
+
+## Edit mode
+| Item | Rule |
+|---|---|
+| Entry | View, "Edit layout"; greyed "needs a wider window" under 900 px |
+| Bar | stays at the top: "Drag a section by its head. Drag the lines to size it.", Done, Undo, Standard layout |
+| Head | does not open; six dots where the arrow was; mouse drags the head, touch only the dots |
+| Drop | left or right of a tile: beside it, equal widths; above or below a row: a row of its own |
+| No place | no line, words say why: "Three in a row is the most", "The columns stay full width" |
+| Width line | between two neighbours; one gains the columns the other gives; says "8 and 4 of 12" |
+| Undo | one step back each (move, width, height), to the start of this edit |
+| Esc | one thing each press: running drag, open menu or window, the list with the wheel, edit mode (changes kept) |
+| Keys on the move grip | Up, Down: own row above or below; Left, Right: swap, or if alone join the row above or below; Shift+Left, Shift+Right: width |
+| Keys on the lower edge | Up, Down 16 px; Home, End; Enter or double-click: no set height |
+| Read aloud | "Checks, row 2, left, 6 of 12", polite; focus stays on the grip |
+
+## Saved layout
+`{ "v": 1, "tiles": [{ "id": "needs", "w": 6 }, { "id": "checks", "w": 6, "h": 420 }] }`
+
+| Case | Result |
+|---|---|
+| No entry, broken, unknown `v` | standard order, all 12 wide; the entry is overwritten only by the owner's next change |
+| Unknown or repeated id | skipped |
+| A section it does not name | after the one before it in the standard order, 12 wide |
+| Bad `w`, or `columns` under 12 | read as 12 |
+| Bad `h` | no height |
+| Storage refused | lasts until the page closes |
+
+Standard order: Needs you, Checks, Agents and reports, Plan, Done, columns.
 
 ## Screen brief
 Opened to change the order; it fails when the page breaks or an edge does not follow.
 
 ## Content
-No new data: the five sections as tiles, and the columns as one full-width row.
+No new data: five sections and the columns.
 
 ## Components
-Part by part, with what each gives up: `board-tiles-parts.md`.
+| Part | Frames | Note |
+|---|---|---|
+| Grip | 1 to 8 | 32 x 4 px, grey at rest, accent with the whole edge when near; no size words, a screen reader hears px |
+| View menu, edit bar | 10 to 14 | Undo and Standard layout greyed when they would do nothing |
+| Width line | 15 | in edit mode only, in the 8 px gap |
+| Move grip, dragged head, drop line | 12, 17 to 23 | the head alone follows the pointer; the section stays in place, faded |
+| Narrow rows | 24 to 29 | a question under its title; under 480 px the story under an agent's name, and no head lead |
 
 ## Layout note
-Standard: Needs you, Checks, Agents, Plan, Done, columns, each alone in its row. The outline sheet: one wide, two beside each other, two stacked beside a tall one.
-
-## Grid
-| Item | Rule |
-|---|---|
-| Layout | a list of rows; a row holds 1 to 3 places; a place holds one tile or a stack of tiles |
-| Width | a place's, in steps of one column, adding up to 12; smallest 4 (294 px on a 900 px board); alone in a row: 12 |
-| Height | belongs to a tile, in px, or none: as high as its content |
-| Row height | its tallest place (a stack: its tiles and the 8 px between) |
-| No overlap | places of a row share their top, not their lower edge |
-| Short or closed beside tall | an open card **without a set height** first shows more rows, up to the row's height; with all shown it ends after the last one; a closed card stays head high; the room below stays empty and takes a dropped section |
-| Smallest, largest | header and two list rows; all content, lists up to 20 rows |
-| Drag of a row's lower edge | moves the dragged tile and the last tiles whose lower edge is level with it when the drag starts, each between its smallest and largest. Every other tile, and every closed one, keeps its height. A set height wins over filling the row: room below stays empty. The drag is one Undo step; Enter clears the heights that drag would move |
-| Something opened in a tile | adds its height on top, what is below moves down |
-| All tiles closed | set heights wait |
-| Columns | always 12 wide and alone; moves only up or down |
-
-## In the parts file
-`board-tiles-parts.md`: "Height inside a tile", "What moves", "Empty, hidden, narrow", "Grips and edit mode" (View menu), "Keys", "Saved layout" (`trickster-layout:<project>`).
-
-## Parts
-Each ships alone.
-
-| Part | One concern | Build items |
-|---|---|---|
-| 0 | Grips show at rest; a grip that cannot move is hidden (`Section.jsx`, `PlanStrip.jsx`); before #1413 | 2 |
-| A | Free height in px, `heights`, body scroll; after #1413 A and A2, the body rule (the Plan needs it most) after #1413 D | 6 |
-| B1 | First the try (not tried yet): is a moved tile kept, not rebuilt? Then `layout.js`, `rows`, one keyed container with the columns in it, edit mode, bar, Undo, keys | 8 |
-| B2 | Pointer drag, drop line, edge scroll, glide | 4 |
-| C | Side by side and width: shared rows, narrow tiles, short and closed cards | 5 |
-| D | Stacks, may ship last. First: do unequal stacks need measured positions (not tried)? Holds the drop into empty room | 3 |
-
-Tiles are keyed siblings in one container (a wrapper would rebuild a moved tile).
+Standard looks like today. Arranged: frame 31.
 
 ## Use cases
-- The owner wants a list taller or shorter exactly to the pointer → Spec value 7
+- The owner wants a list taller or shorter, to the pointer → Spec value 7
 - The owner wants two sections side by side, one wider → Spec value 1
-- The owner wants two sections stacked beside a tall one → Spec value 5
-- The owner wants the columns higher up, or today's board back → Spec value 6
+- The owner wants another order, or today's board back → Spec value 6
+- The owner wants the columns higher up → Spec value 4
 - The owner wants a section gone → Not included
 
 ## User journeys
 First and daily:
 - 1. drag an edge 2. reload → test: board-tiles-height
-- 1. View, Edit layout 2. drag Checks beside Needs you 3. stack Agents under it 4. widen, Done → test: board-tiles-edit
+- 1. View, Edit layout 2. drag Checks beside Needs you 3. widen it 4. Done → test: board-tiles-edit
 Failure and recovery:
 - 1. a wrong drop 2. Undo, or Standard layout → test: board-tiles-edit
-- 1. open with a broken or older saved layout → test: board-tiles-saved
+- 1. open with a broken saved layout → test: board-tiles-saved
 Another person or machine: none: a layout belongs to one browser
 Leaving and off:
-- 1. Esc 2. open the page narrow, then wide again → test: board-tiles-saved
+- 1. Esc 2. narrow the window, then widen it → test: board-tiles-saved
+
+## Parts
+Built in order on the story branch, one merge.
+
+| Part | One concern | Build items |
+|---|---|---|
+| A | Heights: px edge, mark at rest, no dead grip, lists show all, Done halves, no glide under a drag, Done folds at 786 | 5 |
+| B | Tiles: first try that a moved open section keeps rows, scroll and focus (not tried); then `layout.js`, one container with the columns, storage, width line, edit mode and bar, Undo, keys, narrow rows | 7 |
+| C | Pointer: drag a head, drop line and its words, scroll near the window's edge | 3 |
+| D | Only for kept answers: stacks, fill the row, corners | up to 5 |
 
 ## Spec values
 1. "different panels, but they are flexible so a user can make one bigger or smaller horizontally and vertically and the page dont break"
@@ -97,115 +135,92 @@ Leaving and off:
 5. "free placing (tile grid)"
 6. "order changes by dragging a head"
 7. "following the mouse, not a row at a time"
+8. "Making a short section smaller beside a tall one shrinks only that section"
+9. "The room under a short section beside a tall one stays empty."
+10. The two sheets (moving and narrow places) are right as the target: "Yes, like this"
 
 ## Touches
 **Files and callers** (under `dashboard-src/`):
 
-| File | Part | Callers |
+| File and function | Part | Callers |
 |---|---|---|
-| `board/Splitter.jsx` | A, C | `Section.jsx`, `Done.jsx`, `PlanStrip.jsx` |
-| `board/sizes.js` | A, B1 | `Needs`, `ChecksStrip`, `Strips`, `PlanStrip`, `Done` |
-| `board/Section.jsx` | 0, A, B1 | the five sections, `checks/Checks.jsx` |
-| `board/plan/PlanStrip.jsx` | 0, A | `Board.jsx` |
-| `board/Board.jsx`, new `board/layout.js`, `board.css`, `tools/Tools.jsx` | B1, B2, C, D | the board |
-| `shared/Skeleton.jsx` | B1 | `shared/Frame.jsx` |
-| `board/columns/Columns.jsx` | B1 | `Board.jsx` |
-| `board/agents/Reports.jsx` | A | `Strips.jsx`, `Board.jsx` |
-| `shared/Opener.jsx` (no glide during a drag) | A | everything that folds |
-| `shared/Foot.jsx` `CutList`, section css, #1413's hold and wheel parts | A, B1, C | all lists |
+| `board/Splitter.jsx` `Splitter` | A, B | `Section.jsx`, `done/Done.jsx`, `plan/PlanStrip.jsx` |
+| `board/Section.jsx` `Section` | A, B | `Needs`, `ChecksStrip`, `Strips`, `PlanStrip`, `Done`, `checks/Checks.jsx` (no size: unchanged) |
+| `board/sizes.js` `useRows` | A | `Needs`, `ChecksStrip`, `Strips`, `PlanStrip` |
+| `board/agents/Reports.jsx` `Reports` (paged: all rows in a sized card, not tried) | A | `Strips.jsx` |
+| `shared/Opener.jsx` `useOpen`, `Opener` | A | everything that folds |
+| `board/done/Done.jsx` `Done`, `done.css` | A | `Board.jsx` |
+| `board/Board.jsx`, new `board/layout.js`, `board.css` | B, C | the router |
+| `board/columns/Columns.jsx` (move grip), `board/tools/Tools.jsx` `FilterRow` | B | `Board.jsx`, `Columns.jsx` |
+| section css of needs, checks, agents, plan | B | their sections |
 | built `scripts/dashboard/assets/` | all | committed |
 
-**Gone or changed**: gone `useRows`, `shownOf` (`Foot.jsx` `CutList` already never hides one row), `Section` `unit` and `sizeSay`, `Splitter`'s 51 px default and `say` on heights; changed Done's 1000 px fold (all A).
+**Gone or changed**: gone `useRows` (sizes.js), `sizeSay` and `unit` of `Section`, `Splitter`'s 51 px default and `say` on heights, the `done-rows` size; changed Done's 1000 px fold.
 **Old tests**:
 
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
-| `test/dashboard/board-columns.test.js` | keep | the columns as one row | B1 |
 | `test/dashboard/board-resize.test.js` | update | row values become px | A |
-| `test/dashboard/done-section.test.js` | update | the fold at 786 | A |
-| `test/dashboard/plan-panel-tiles.test.js` | update | rows shown follow a height | A |
-| `test/dashboard/board-one-shape.test.js` | update | the body's scroll box | A |
+| `test/dashboard/done-section.test.js` | update | halves' height, fold at 786 | A |
+| `test/dashboard/plan-panel-tiles.test.js` | update | a sized Plan shows all of Next | A |
+| `test/dashboard/board-one-shape.test.js` | update | where it sizes a list (not run) | A |
+| `test/dashboard/board-lists-behave.test.js` | update | where it sizes a list (not run) | A |
+| `test/dashboard/board-row-holds.test.js` | update | where it sizes a list (not run) | A |
+| `test/dashboard/board-columns.test.js` | keep | the columns as one row | B |
 
-**Lanes**: dashboard. **Build items**: 28.
-**Docs changed in the build**: `board-look.md` "Resizing" and "Narrower", `board-lists.md` "Resizing", `docs/features/board.md`.
-**In flight**: #1413 edits the same files; only part 0 lands first. Its size words item drops.
+**Lanes**: dashboard. **Build items**: 15, up to 20 with kept answers.
+**Docs changed in the build**: `docs/features/board.md` ("List heights", "Panel sizes", "Browser section choices", a row for tiles).
+**In flight**: no open PR on 28-12. #1413 is merged; this builds on its lists.
 
 ## Alternatives and non-goals
-
-- Chosen: rows with stacks, no new package. Not taken: a free x, y grid (holes, collision code); rows alone (no stacks).
+- Chosen: one ordered list with widths, the browser's own wrapping, no new package.
+- Not taken: stored rows and places (more cases to keep right), a free x, y grid (holes, collision code).
 
 ## Design probe
-
 Uncovered: tablet touch and Firefox, not tried: Spec value 1, tried at the look step.
 General form: `layout.js` is pure; a new section is one id in the standard order.
-Wins: part 0 ends the unseen and dead grips at once; later pages can reuse the data.
-Cost: six small PRs, one drawing, one look; no new read, timer or package.
+Wins: part A ends the unseen and dead grips and the row jumps.
+Cost: one story branch, one look; no new read, timer or package.
 Changeability: placing rules live in `board/layout.js`.
 Loop: Edit layout opens edit mode; Done or Esc closes it; the bar on screen shows it is open.
 
 ## Rollout
-
-Page code only; undo by reverting the PR.
-
-Heights set before the update go back to standard once; half shares stay; the first height write drops the old row counts.
+Page code only; undo by reverting the merge. Heights set before the update go back to standard once; half shares stay.
 
 ## Contract
-
-Kept: `data-section`, fold keys, half shares. Removed: `trickster-size:` row counts (grip values become px). New: `trickster-layout:<project>`, `data-tile-move`, `data-layout-bar`.
+Kept: `data-section`, fold keys, `half` and `done-half` in `trickster-size:`. Removed: row counts there.
+New: `trickster-layout:<project>`, `data-tile-move`, `data-layout-bar`.
 
 ## Test plan
-
-Pixels, gaps, glide, touch: not tried, checked at the look step.
+Pixels, wrapping, touch: not tried, checked at the look step.
 
 Journey board-tiles-height (`test/dashboard/board-resize.test.js`):
-  1. owner drags an edge by 37 px → the height changes by 37, in `heights`, kept after reload
-  2. Refused: a list with nothing more to show → no grip
-  3. Race: another tab wrote `rows` → a height write keeps them
-  4. Cleanup: Enter → that height leaves storage; the first height write dropped the old row counts
+  1. owner drags an edge by 37 px → the height changes by 37 and is kept after reload
+  2. Refused: a section with nothing to size, or something open in it → no grip
+  3. Cleanup: Enter → that height leaves storage, "n more" is back
 
 Journey board-tiles-edit (`test/dashboard/board-tiles.test.js`):
   1. owner picks Edit layout → bar with its sentence; a head does not open
   2. owner moves an open Plan beside Needs you by keys → 6 and 6, focus and open rows stay, no new `/api/plan` read
   3. owner widens one → 7 and 5; at 4 it stops
-  4. owner drops Agents into the empty room under a closed Checks → one place, two tiles
-  5. Checks beside a taller tile: open, all rows show and the card ends after the last; closed, it stays head high
-  6. Refused: a fourth place in a row → nothing changes; a narrow board → the menu entry is disabled
-  7. Race: Needs you empties during an edit → its width is given away, storage unchanged
-  8. Cleanup: Standard layout, Undo, Esc → entry, `half`, `done-half` removed, then restored, then no bar, no move grips
-  9. level lower edges in a shared row, one dragged → both move; one Undo takes both back
-  10. unequal lower edges → only the dragged tile moves, the others keep their height
-  11. the window goes under 900 px during a drag → drag cancelled, edit mode closed, changes kept; wide again, still closed
+  4. Refused: a fourth tile in a row → nothing changes; a board under 900 px → the menu entry is disabled
+  5. Race: Needs you empties during an edit → its neighbour fills the row, storage unchanged
+  6. Cleanup: Standard layout, Undo, Esc → entry removed, then restored, then no bar and no move grips
 
 Journey board-tiles-saved (`test/dashboard/board-tiles.test.js`):
   1. owner opens with a broken entry → standard, entry untouched
-  2. an entry without Done → Done stands after Plan; one with only `heights` → standard order
-  3. old `trickster-size:` value → no height set, half share kept
+  2. an entry without Done → Done stands after Plan
+  3. an old row count in `trickster-size:` → no height set, half share kept
 
-Rules (unit tests): `layout.js`: move, join, stack, leave, widen, hidden tile, unknown and missing ids, bad widths; every drawn row adds up to 12.
-Test files: `test/dashboard/board-tiles.test.js`, `test/dashboard/board-resize.test.js`, `test/dashboard/done-section.test.js`, `test/dashboard/plan-panel-tiles.test.js`, `test/dashboard/board-one-shape.test.js`
+Rules (unit tests): `layout.js`: move beside, own row, widen, missing, unknown and repeated ids, bad widths; every row adds up to 12.
+Test files: `test/dashboard/board-tiles.test.js`, `test/unit/board-layout.test.js`, `test/dashboard/board-resize.test.js`, `test/dashboard/done-section.test.js`, `test/dashboard/plan-panel-tiles.test.js`
 
 ## Critique
-
 Draft read: ux-reviewer 26-12 at ca9924716, improved at 190ff6c53, 7 findings, all solved in the drawings: rows hidden beside empty room (26), the foot off its edge (3), a red frame round an empty place (20), a size in px that helps nobody (3, 9, 16), narrow rows 8 px off their head and questions cut (15, 24, 26), the grip over a row's text (25), the columns without the others' frame (22). Caught earlier by: brief 1, drawing 5, critic 1.
-- 1: rows alone are not free placing: no stack beside a tall tile → Spec value 5
-- 2: narrow windows lost the height grips, edit mode vanished, part A claimed every grip fault → Spec value 2
-- 3: no word on which list takes or loses height → Spec value 7
-- 4: edit mode did not say how to drag, and could open out of sight → Spec value 6
-- 5: heights sat on rows; writes and old row counts were not safe → Spec value 7
-- 6: a moved tile would be rebuilt, and `Opener` glides under a drag → Spec value 6
-- 7: order against #1413 and the order of Esc were missing → Spec value 3
-- 8: the user's words and an old test were missing → Spec value 5
-- 9: an edge drag in a shared row with edges not level was undefined → Spec value 7
-- 10: `Splitter` `unit` is still needed; what else goes was unnamed → Spec value 7
-- 11: the rows of a tile without and with a set height were unsaid → Spec value 7
-- 12: the moved-tile try came too late and part B was too big → Spec value 6
-- 13: old heights and half shares had no stated end → Spec value 3
-- 14: the columns' id and bad heights were missing from the saved layout → Spec value 4
-- 15: the skeleton and three touched or tested files were missing → Spec value 5
-- 16: an edit running when the window turns narrow was open → Spec value 2
+
+This version has no critic read yet. The 16 findings on the earlier one are in `git show f352507d3:docs/specs/board-tiles.md`.
 
 ## Status
-
-- 26-12: critic's 8 findings taken. The owner's look is done: the five sheets are the target; room under a short or closed section stays empty; Esc keeps, narrow uses the saved order.
-- 27-12: builder's read of 2a4a4ae99, 8 findings taken (9 to 16). Open: the question in the head.
-- Next: the owner's answer. No build before it.
+- 26-12: the owner's look is done on the sheets; room under a short section stays empty; Esc keeps; narrow uses the saved order.
+- 28-12: specced again after the area pages and #1413; the parts file is folded in here.
+- Next: the three questions, then the critic, then the owner's yes. No build before it.
