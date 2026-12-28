@@ -1,5 +1,5 @@
 <!-- template: spec v4 -->
-Feature: A mistake found twice becomes one line the next builder reads (#982)
+# A mistake found twice becomes one line the next builder reads (#982)
 Done when: A mistake seen in two stories reaches the next job on those files as one line, or becomes a check.
 Targets: none
 Goal: the user: a mistake a reviewer found twice is not built a third time.
