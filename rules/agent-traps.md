@@ -10,8 +10,9 @@ project keeps its own traps in an override of this rule (`trickster doctor` list
 - `inline script` (syntax): a heredoc or a multi-line `node -e` broke on quotes or escaping: write the script with the
   Write tool as a .js file and run it (hook shell-traps refuses the inline form).
 - `sleep` (blocked): a foreground sleep is refused. An agent runs the command itself in the foreground, timeout up to 10
-  minutes, and again if it ends first; the main conversation starts it in the background and waits for its notice. A
-  condition is polled (until <check>; do sleep 2; done) with a monitor.
+  minutes; a watch command (`gh pr checks <n> --watch`) is run again when the timeout ends it. The main conversation
+  starts it in the background and waits for its notice, or polls a condition (until <check>; do sleep 2; done) with a
+  monitor.
 - `python` (blocked): no python REPL, stdin, heredoc or `-c` (hook no-python): `-m` or a script file; `node -e` for a one-liner.
 - `reset-hard` (prompts): `git reset --hard origin/<b>` stops on a permission prompt in auto mode: bring the branch up
   to date with `git merge origin/<b>` (hook shell-traps prints this).
