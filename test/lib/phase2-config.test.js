@@ -68,7 +68,6 @@ test("bad types are refused, naming the key and what it must be", () => {
   assert.match(one(valid({ state: { retentionDays: 0 } }), "state.retentionDays"), /integer/);
   assert.match(one(valid({ lanes: {} }), "lanes"), /list/);
   assert.match(one(valid({ releaseRunsAll: "yes" }), "releaseRunsAll"), /true or false/);
-  assert.match(one(valid({ work: { default: "Fast" } }), "work.default"), /unknown key/);
   assert.match(one(valid({ codex: { enabled: "maybe" } }), "codex.enabled"), /auto/);
   assert.match(one(valid({ project: "shop" }), "project"), /object/);
   assert.match(one(valid({ env: { pass: ["DATABASE URL"] } }), "env.pass[0]"), /variable name/);

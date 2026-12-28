@@ -34,9 +34,7 @@ const noShort = (profiles) => Object.fromEntries(Object.entries(profiles).map(([
 
 // --- config ------------------------------------------------------------------------------------------------------
 
-// #1078: normal's stories in flight come from its builders (the rule below), so the tables leave that knob out
-const NORMAL = { builders: 2, heavy: "heavySlots", priority: "normal", builderCheck: "new", codexReviews: [], wideRun: "refuse", maxMemory: 40, specCases: "block", specReady: "block", partItems: 4, partLines: 150, staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto" };
-const noStories = ({ stories, ...knobs }) => knobs;
+const NORMAL = { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", codexReviews: [], wideRun: "refuse", maxMemory: 40, specCases: "block", specReady: "block", partItems: 4, partLines: 150, staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto" };
 
 test("config: the two built-in profiles, normal and night, work.awayMerge any and no work.default are the defaults", { timeout: 120000 }, () => {
   const { work: got } = lib("config").withDefaults(valid());
@@ -47,7 +45,7 @@ test("config: the two built-in profiles, normal and night, work.awayMerge any an
   const { until, ...nightKnobs } = got.profiles.night;
   assert.equal(until, "12:00");
   const { night, normal } = noShort({ ...got.profiles, night: nightKnobs });
-  assert.deepEqual(noStories(normal), NORMAL);
+  assert.deepEqual(normal, NORMAL);
   assert.deepEqual(night, { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", codexReviews: [], wideRun: "refuse", maxMemory: 40, specCases: "block", specReady: "block", partItems: 4, partLines: 150, staleSpecs: "block", refinement: "never", uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto" });
 });
 
@@ -55,11 +53,11 @@ test("config: overriding one knob of a profile keeps its other knobs and the oth
   const raw = valid({ work: { profiles: { normal: { builders: 0 } } } });
   assert.deepEqual(lib("config").validateConfig(raw), []);
   const { profiles } = lib("config").withDefaults(raw).work;
-  assert.deepEqual(noStories(noShort(profiles).normal), { ...NORMAL, builders: 0 }); // #857: the two new knobs, a spec miss
+  assert.deepEqual(noShort(profiles).normal, { ...NORMAL, builders: 0 }); // #857: the two new knobs, a spec miss
   assert.equal(profiles.night.builders, 2);
 });
 
-test("config: knobs take their ranges; a bad value, another profile name, work.default and a pcBusy that is no boolean are refused by key", { timeout: 120000 }, () => {
+test("config: knobs take their ranges; a bad value, another profile name and work.default are refused by key", { timeout: 120000 }, () => {
   const { validateConfig } = lib("config");
   const errors = (value) => validateConfig(valid({ work: value }));
   for (const knobs of [{ builders: 0 }, { builders: 8 }, { heavy: 1 }, { heavy: 8 }, { heavy: "heavySlots" }, { priority: "low" }, { priority: "normal" }]) {
@@ -73,8 +71,6 @@ test("config: knobs take their ranges; a bad value, another profile name, work.d
   for (const archiveDays of [0, 7, 365]) assert.deepEqual(errors({ profiles: { normal: { archiveDays } } }), [], `archiveDays ${archiveDays}`); // #1175
   for (const archiveDays of [-1, 6, 366, 7.5]) assert.ok(errors({ profiles: { normal: { archiveDays } } }).some((line) => line.startsWith("work.profiles.normal.archiveDays: ")), `archiveDays ${archiveDays}`);
   assert.ok(errors({ default: "normal" }).some((line) => line.startsWith("work.default")), "work.default is gone");
-  assert.deepEqual(validateConfig(valid({ pcBusy: true })), []);
-  assert.ok(validateConfig(valid({ pcBusy: "yes" })).some((line) => line.startsWith("pcBusy: ")));
 });
 
 // #863: the builder's own check is one optional knob per profile
@@ -89,13 +85,13 @@ test("config: builderCheck reads new, none, related, touched or all per profile;
   assert.ok(found.some((line) => line.startsWith("work.profiles.normal.builderCheck: must be one of")), found.join(" | "));
 });
 
-test("migration: an old modes.default of Light ends as Normal with one builder and PC busy, the other modes keys stay, a second run changes nothing", { timeout: 120000 }, () => {
+test("migration: an old modes.default of Light ends as Normal with one builder and one heavy job, the other modes keys stay, a second run changes nothing", { timeout: 120000 }, () => {
   const { MIGRATIONS } = lib("migrations");
   const steps = MIGRATIONS.filter((one) => one.to > 11 && one.config);
   const run = (raw) => steps.reduce((next, step) => step.config(next), structuredClone(raw));
   const old = { version: 11, trickster: PIN, modes: { default: "Light", morning: "07:30" } };
   const next = run(old);
-  assert.deepEqual([next.work?.default, next.work?.profiles?.normal?.builders, next.pcBusy], [undefined, 1, true]);
+  assert.deepEqual([next.work?.default, next.work?.profiles?.normal?.builders, next.work?.profiles?.normal?.heavy], [undefined, 1, 1]);
   assert.deepEqual(next.modes, { morning: "07:30" });
   assert.deepEqual(lib("config").validateConfig({ ...next, version: lib("config").FORMAT }), []);
   assert.deepEqual(run(next), next);
@@ -205,7 +201,7 @@ test("back ends away; from night it returns to normal", { timeout: 120000 }, (t)
 
 test("skills: modes.md maps the owner's words to the command (value 4)", { timeout: 120000 }, () => {
   const modes = require("node:fs").readFileSync(path.join(ROOT, "skills", "orchestrate", "modes.md"), "utf8").replace(/\s+/g, " ");
-  assert.match(modes, /gaming.{0,200}pcBusy true|pcBusy true.{0,200}gaming/i);
+  assert.match(modes, /gaming.{0,200}heavy 1|heavy 1.{0,200}gaming/i);
   assert.match(modes, /until 12.{0,120}--away 12:00|--away 12:00.{0,120}until 12/i);
   assert.match(modes, /\bbrb\b.{0,160}--away open|--away open.{0,160}\bbrb\b/i);
 });

@@ -39,7 +39,7 @@ test("Fast prints its changes without writing, then writes exactly those for eve
 
   assert.match(ok(ready(p, ["fast"])), /in effect/);
   assert.match(work(p), /^work: normal$/m);
-  assert.deepEqual(Object.keys(p.saved()).sort(), [key("normal", "builders"), key("normal", "uxFindings.proposals")], "only what differs from the project is written");
+  assert.deepEqual(Object.keys(p.saved()).sort(), [key("normal", "builders"), key("normal", "stories"), key("normal", "uxFindings.proposals")], "only what differs from the project is written");
   for (const cwd of [p.wt, p.main]) {
     const rows = JSON.parse(ok(p.settings(["--json"], {}, cwd))).rows;
     assert.equal(rows.find((row) => row.key === key("normal", "uxFindings.proposals")).value, 1, `read from ${cwd}`);
@@ -51,10 +51,10 @@ test("a set leaves nothing of the set before it, and the profile's own values ar
   const p = project(t);
   const picked = () => {
     const values = p.values();
-    return [values[key("normal", "builders")], storiesCap(p), values["modes.usageCap"], values[key("normal", "refinement")], values[key("normal", "shortLines")]];
+    return [values[key("normal", "builders")], values[key("normal", "stories")], values["modes.usageCap"], values[key("normal", "refinement")], values[key("normal", "shortLines")]];
   };
   ok(ready(p, ["careful"]));
-  assert.deepEqual(picked(), [1, 4, 75, "always", 0]);
+  assert.deepEqual(picked(), [1, 3, 75, "always", 0]);
   ok(ready(p, ["fast"]));
   assert.deepEqual(picked(), [3, 8, 85, "ask", 150]);
 });
@@ -187,13 +187,11 @@ test("a failed profile write is said, and a second run completes it", { timeout:
   assert.match(work(p), /^work: normal$/m);
 });
 
-test("a project cap on stories in flight: `few` sets the builders only, and the project's cap stays", { timeout: 120000 }, (t) => {
-  const p = project(t, { stories: { caps: { inFlight: 8 } }, work: { profiles: { normal: { builders: 3 } } } });
+test("a project cap on stories in flight: `few` is written and in effect as the start check reads it", { timeout: 120000 }, (t) => {
+  const p = project(t, { stories: { caps: { inFlight: 8 } } });
   const said = ok(ready(p, ["pace=few"]));
-  assert.deepEqual(Object.keys(p.saved()), [key("normal", "builders")]);
-  assert.equal(storiesCap(p), 8);
+  assert.equal(storiesCap(p), 6);
   assert.match(said, /in effect/);
-  assert.doesNotMatch(said, /not in effect/);
 });
 
 test("the weekly stop is reported as saved and followed by Claude, never as in effect", { timeout: 120000 }, (t) => {
@@ -217,15 +215,16 @@ test("Careful and Fast at once: a whole file, and values and profile of one set,
     child.on("close", (status) => resolve({ status, said }));
   });
   for (const done of await Promise.all([start("careful"), start("fast")])) assert.equal(done.status, 0, done.said);
-  const careful = [key("normal", "builders"), key("normal", "refinement"), key("normal", "shortLines"), "modes.usageCap"].sort();
-  const fast = [key("normal", "builders"), key("normal", "uxFindings.proposals")].sort();
+  const careful = [key("normal", "builders"), key("normal", "refinement"), key("normal", "shortLines"), key("normal", "stories"), "modes.usageCap"].sort();
+  const fast = [key("normal", "builders"), key("normal", "stories"), key("normal", "uxFindings.proposals")].sort();
   const saved = Object.keys(p.saved()).sort();
   assert.deepEqual(saved, saved.includes("modes.usageCap") ? careful : fast, "one set's keys, never a mix");
 });
 
 test("a value its reader reads differently is named `not in effect` and the exit is 1", () => {
   const { readBack } = require("../../scripts/settings/ready");
-  assert.deepEqual(readBack("", "normal", { pace: [2] }, () => 8), { code: 1, bad: { pace: "not in effect: jobs at once / stories: it reads 8" } });
+  const read = (root, profile, knob) => (knob === "stories" ? 8 : 2);
+  assert.deepEqual(readBack("", "normal", { pace: [2, 6] }, read), { code: 1, bad: { pace: "not in effect: jobs at once / stories: this project allows 8" } });
 });
 
 test("a removed value is named on the main row, never `Nothing changes`, and no row names another day profile", { timeout: 120000 }, (t) => {

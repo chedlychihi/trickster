@@ -90,7 +90,7 @@ test("ready: work with a tests-written fact goes on with no builder's read", { t
 
 for (const [knob, blocked] of [["always", true], ["ask", true], ["never", false]]) {
   test(`ready: refinement ${knob} ${blocked ? "refuses" : "warns and starts"} with no builder's read`, { timeout: 240000 }, (t) => {
-    const p = risky(agreed(t, { config: { work: { default: "normal", profiles: { normal: { refinement: knob } } } } }));
+    const p = risky(agreed(t, { config: { work: { profiles: { normal: { refinement: knob } } } } }));
     const answer = writer(p);
     assert.equal(answer.blocked, blocked, answer.text);
     assert.match(answer.text, /spec-reviewer/);
@@ -133,12 +133,10 @@ test("ready: a story whose only spec is a side spec is not ready, even when that
   held(p, /not ready/, "no spec of its own");
 });
 
-test("ready: Light refuses a stale spec and keeps its other knobs", { timeout: 240000 }, (t) => {
-  const p = scene(t, { config: { work: { default: "light" } } });
+test("ready: a spec gap set to warn still refuses a stale spec", { timeout: 240000 }, (t) => {
+  const p = scene(t, { config: { work: { profiles: { normal: { specReady: "warn", specCases: "warn" } } } } });
   land(p, { id: 7, pr: 50, files: { "src/cart.js": "cart changed 50" } });
   const answer = start(p, "test-writer", 1, "feature/x");
   assert.equal(answer.blocked, true, answer.text);
   assert.match(answer.text, /the spec is stale/);
-  const { light } = require("../../scripts/lib/config").withDefaults({ configFormat: 1 }).work.profiles;
-  assert.deepEqual([light.specReady, light.specCases, light.refinement], ["warn", "warn", "ask"]);
 });

@@ -156,9 +156,9 @@ test("auto-ship: a built story with an open draft PR is shipped, not skipped (#9
 
 // ---------- #375 (spec switch-part-a, Spec values 2 and 5): the heavy slot of a ship
 
-/** a project with PC busy on (one heavy slot) whose feature/x is story #3, a ship blocker moved to the top of the one list: rank 1 (#1191) */
+/** a project with heavy 1 (one heavy slot) whose feature/x is story #3, a ship blocker moved to the top of the one list: rank 1 (#1191) */
 function busyShip(t) {
-  const p = gating(t, { pcBusy: true });
+  const p = gating(t, { work: { profiles: { normal: { heavy: 1 } } } });
   const story = (args) => { const done = p.run("story", args, { cwd: p.main }); assert.equal(done.status, 0, p.say(done)); };
   story(["add", "First", "--kind", "chore"]); story(["add", "Second", "--kind", "chore"]);
   story(["add", "Shipped", "--kind", "chore", "--branch", "feature/x", "--tag", "ship-blocker"]);
@@ -188,7 +188,7 @@ test("ship --queue lists this clone's ship waiting for a heavy slot (branch, sto
   assert.doesNotMatch(after.stdout, /feature\/x/, "a shipped branch no longer waits");
 });
 
-test("PC busy (guard): the check a ship runs uses the ship's heavy slot and takes no second one: the ship finishes", { timeout: 180000 }, (t) => {
+test("heavy 1 (guard): the check a ship runs uses the ship's heavy slot and takes no second one: the ship finishes", { timeout: 180000 }, (t) => {
   const p = busyShip(t);
   const run = p.run("ship", [...p.args, "--story", "3"]);
   assert.equal(run.status, 0, p.say(run));

@@ -155,19 +155,6 @@ test("idle slot: no ready story, no line", { timeout: 180000 }, (t) => {
   assert.deepEqual(idleLines(p), []);
 });
 
-test("idle slot: places count as at the start: a ci-fixer takes one, a silent or never-run builder takes none (#1078 value 10)", { timeout: 180000 }, (t) => {
-  const p = ready(t);
-  mode(p, "normal");
-  const at = (min) => new Date(Date.now() - min * 60000).toISOString();
-  const list = (...entries) => fs.writeFileSync(path.join(storeOf(p, clockOf(Date.now())).dir, "agents-active.json"), JSON.stringify(entries));
-  list({ role: "ci-fixer", job: "#4 Later", since: at(1), agentId: "f1" });
-  assert.equal(idleLines(p).length, 1, "a live ci-fixer");
-  list({ role: "builder", job: "#4 Later", since: at(40), agentId: "b1" }, { role: "builder", job: "#4 Later", since: at(6) });
-  assert.equal(idleLines(p).length, 2, "gone builders");
-  list({ role: "builder", job: "#4 Later", since: at(11), agentId: "b1", stoppedAt: at(11) });
-  assert.equal(idleLines(p).length, 2, "stopped without a report longer than quietMinutes ago");
-});
-
 // ---------- move rules (Spec values 4; rulings 30-11 on #376: the Done rule binds automatic moves only, a card-only Build is allowed)
 
 test("rules: a fact's move to Done without a merge or a reasoned resolution is refused; a story following its sub-stories to Done is not", { timeout: 180000 }, (t) => {

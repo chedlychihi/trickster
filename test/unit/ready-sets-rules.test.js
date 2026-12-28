@@ -79,7 +79,7 @@ test("the sets and questions write only the asked keys, never a gate, a team val
   const collect = () => { for (const key of Object.keys(p.saved() || {})) written.add(knobOf(key)); };
   for (const set of SETS) { ready(p, [set]); collect(); }
   for (const answers of ANSWERS) { ready(p, answers); collect(); }
-  assert.deepEqual([...written].sort(), [...Object.keys(ASKED).filter((knob) => knob !== "stories"), "shortLines"].sort()); // #1078: stories follow builders
+  assert.deepEqual([...written].sort(), [...Object.keys(ASKED), "shortLines"].sort());
   assert.equal(fs.existsSync(path.join(p.trust, "switches.json")), false);
 });
 

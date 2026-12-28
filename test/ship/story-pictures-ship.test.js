@@ -51,7 +51,7 @@ function ahead(run) {
   try { return run(); } finally { delete process.env.GIT_COMMITTER_DATE; }
 }
 
-test("with 1 builder, on a clone still on light, ship refuses a screen change without its After, naming each final screen, before any push", { timeout: 120000 }, (t) => {
+test("with 1 builder ship refuses a screen change without its After, naming each final screen, before any push", { timeout: 120000 }, (t) => {
   const p = screen(t, { ...UI, work: { profiles: { normal: { builderCheck: "related", builders: 1 } } } });
   p.pic("Board 1440: final");
   p.commit("web/page.html", "<p>é</p>");
