@@ -16,7 +16,6 @@
 //   fact <id> <kind> [--by <actor>] [--data '<json>'] [--force "<reason>"]   an extension's fact kind, then the stories reconciled;
 //                                         a core kind comes from its tool or hook: by hand only --force from the main conversation
 //   watch [--once] | clone [<letter>] | pr-name <id> | release-import <gaps.json> | estimate, plan, of, decision, decisions, round, handoff, retro: the project's memory (cli-more.js)
-//   catch-up --merged <sha> after a merge: each open story branch merges the new base, never pushed (ship/base-sync.js)
 //   card, orchestrate: the job card and its tests-first gate, the orchestrator's check (cli-cards.js)
 //   check [--new] [--json]                the list's 8 invariants, each break with its fix (check-invariants.js)
 //   line [after <id> [--goal] [--until] [--new] | none] | move <id> first|--before <id>|above --why "…" | set <id> --track <track>|none (cli-line.js)

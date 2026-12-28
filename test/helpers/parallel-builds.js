@@ -75,21 +75,6 @@ function parallel(t, extra = {}) {
     p.git("checkout", "-q", "main");
     return sha;
   };
-  /** the injected clock: a timer or Atomics.wait of 0.5 s or more fires at once and moves Date.now on; p.waits() counts them.
-   * `story catch-up` must wait through setTimeout or Atomics.wait of 0.5 s or more, never a spawned sleep, or this clock cannot reach it */
-  p.clock = () => {
-    const preload = path.join(p.dir, "fast clock.js");
-    put(preload, `const fs = require("node:fs"), timer = global.setTimeout, now = Date.now, wait = Atomics.wait;
-let skipped = 0, waits = 0;
-const tick = (ms) => { skipped += ms; waits += 1; fs.appendFileSync(${JSON.stringify(`${p.file}.waits`)}, "w"); if (waits > 3000) process.exit(97); };
-Date.now = () => now() + skipped;
-global.setTimeout = (fn, ms, ...args) => { if (ms >= 500) { tick(ms); ms = 0; } return timer(fn, ms, ...args); };
-Atomics.wait = (array, at, value, ms) => { if (Number.isFinite(ms) && ms >= 500) { tick(ms); return "timed-out"; } return wait(array, at, value, ms); };
-`);
-    p.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS || ""} --require ${JSON.stringify(preload.replace(/\\/g, "/"))}`.trim();
-    p.waits = () => (fs.existsSync(`${p.file}.waits`) ? fs.readFileSync(`${p.file}.waits`, "utf8").length : 0);
-  };
-  p.catchUp = (sha, ...rest) => p.run("story", ["catch-up", "--merged", sha, ...rest]);
   return p;
 }
 

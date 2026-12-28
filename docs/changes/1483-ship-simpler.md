@@ -1,5 +1,7 @@
 # Shipping and merging get simpler (#1483)
 
+- `trickster story catch-up` and the `merge` settings are gone: no branch is brought up to the base after a merge; the merge that needs it does it.
+
 - A PR behind its base with a clean merge and no shared file now merges as it is, also where `merge.behindOk` was off; the switch `behindOk` is gone. Any other behind PR gets the base merged in only on a story's branch of this clone (#1232).
 
 Spec: `docs/specs/ship-simpler.md`.

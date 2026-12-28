@@ -18,7 +18,6 @@ Still in the product; the removal story takes them out and deletes this list.
 
 - Story branches, with their setting and guard.
 - The proof choice per work mode (`proof`); `prGate.ci` stays the one setting.
-- `merge.syncScope` and `trickster story catch-up`.
 - The difference between Away and a night run: both become one way, with one rule for risky PRs and no separate night numbers.
 - Auto look (`autoLook`).
 - The check levels `quick`, `standard` and `strict`; a security review is asked for risky work only.

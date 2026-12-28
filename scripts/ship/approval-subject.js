@@ -14,7 +14,7 @@ const SD = require("./settings-diff");
 
 /** Decides for a gate without being on the risky list: for the stay only */
 const SECOND = new Set([...["facts", "round-cap", "verdict", "verdict-record", "verdict-lows", "verdict-lens", "fact-lines", "call-log", "clone"].map((one) => `scripts/story/${one}.js`),
-  ...["config", "config-check", "config-merge", "config-base", "branches", "source", "main-checkout"].map((one) => `scripts/lib/${one}.js`),
+  ...["config", "config-check", "config-base", "branches", "source", "main-checkout"].map((one) => `scripts/lib/${one}.js`),
   "scripts/lanes/runner.js", "scripts/lanes/approve-cli.js", "bin/trickster.js"]);
 /** Installs, builds or starts something, by name in any folder (a version-only package.json is no changed path) */
 const BY_NAME = /(?:^|\/)(?:\.claude-plugin|\.trickster-baselines)\/|(?:^|\/)(?:package\.json|npm-shrinkwrap\.json|go\.sum|\.mcp\.json|\.npmrc|\.gitattributes|dockerfile[^/]*|makefile|[^/]*[.-]lock(?:\.json|\.yaml|b)?|[^/]*\.(?:ya?ml|toml|sh|ps1|cmd|bat|config\.[^/]*))$/i;

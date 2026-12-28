@@ -68,40 +68,6 @@ test("value 20 (guard): a same-track merge counts for a spec that names no path"
   assert.deepEqual(merges(ready(p).text), ["7"]);
 });
 
-/** Story 1 on hold, a remote that holds the base after a merge of `files`; → catch-up's run, the merge's sha */
-function caughtUp(t, files) {
-  const p = scene(t, { config: { merge: { syncScope: "none", syncTimeoutSeconds: 1 } } });
-  const list = p.saved();
-  list.items[0].hold = { reason: "later é" };
-  fs.writeFileSync(p.file, JSON.stringify(list, null, 2));
-  land(p, { id: 7, pr: 50, files });
-  const remote = path.join(p.dir, "origin é.git");
-  gitIn(p.dir, "init", "-q", "--bare", remote);
-  p.git("remote", "add", "origin", remote);
-  p.git("push", "-q", "origin", "main", "dev");
-  const sha = p.git("rev-parse", "dev").trim();
-  const facts = p.facts();
-  const done = p.cli(["catch-up", "--merged", sha.slice(0, 7)]);
-  return { p, sha, facts, done, text: `${done.stdout}${done.stderr}` };
-}
-
-test("value 19: catch-up names a waiting spec the merge counts for, on hold and with syncScope none, in one line", T, (t) => {
-  const files = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [`src/pay/f${n}.js`, `pay ${n}`]));
-  const { p, sha, facts, done, text } = caughtUp(t, files);
-  assert.equal(done.status, 0, text);
-  const lines = text.split("\n").filter((one) => / merge [0-9a-f]+ changed /.test(one));
-  assert.equal(lines.length, 1, text);
-  assert.match(lines[0], new RegExp(`#1\\)?: merge ${sha.slice(0, 9)} changed .+\\+2 more in its area: compare them \\(trickster story spec-ready 1 --changes\\)`));
-  assert.equal(lines[0].match(/src\/pay\/f\d\.js/g).length, 5);
-  assert.equal(p.facts(), facts, "no write");
-});
-
-test("value 19 (guard): catch-up names no spec for a merge outside its area", T, (t) => {
-  const { done, text } = caughtUp(t, { "lib/elsewhere/a.js": "nothing" });
-  assert.equal(done.status, 0, text);
-  assert.doesNotMatch(text, / merge [0-9a-f]+ changed /);
-});
-
 // the story command renames a linked PR's mention to "<title> (PR 7)"
 const NOTE = /#1\)? was reopened after (PR #7|.+\(PR 7\)) merged and is still on its branch feature\/old: trickster story set 1 --branch <new branch>/;
 const OLD = { link: { pr: 7, branch: "feature/old" } };

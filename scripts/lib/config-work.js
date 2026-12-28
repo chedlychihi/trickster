@@ -128,12 +128,15 @@ function dropGone(raw) {
 // #1483 (docs/specs/ship-simpler.md): the merge choices that went, as [config key, the value that goes (unset: any), what changes]
 const SHIP_GONE = [
   ...["trainMax", "trainWaitMinutes", "trainRebuilds"].map((name) => [`merge.${name}`, undefined, "the merge train is gone"]),
+  ...["syncMax", "syncScope", "syncTimeoutSeconds"].map((name) => [`merge.${name}`, undefined, "the catch-up after a merge is gone"]),
   ["merge.behindOk", undefined, "a behind PR with no shared file now merges (also where it was off)"],
   ["work.awayMerge", undefined, "away merging follows autoMerge alone (also where it was none or train)"],
   ...["quick", "standard", "strict"].map((name) => [`prGate.profiles.${name}.proof`, "train", "the merge train is gone"]),
 ];
 const at = (raw, parts) => parts.reduce((node, part) => node?.[part], raw);
-const heldShip = (raw) => SHIP_GONE.filter(([key, value]) => { const held = at(raw, key.split(".")); return held !== undefined && (value === undefined || held === value); });
+// an empty `merge` block goes too: the format allowed it
+const heldShip = (raw) => [...SHIP_GONE, ...(raw?.merge && !Object.keys(raw.merge).length ? [["merge", undefined, "the merge settings are gone"]] : [])]
+  .filter(([key, value]) => { const held = at(raw, key.split(".")); return held !== undefined && (value === undefined || held === value); });
 /** A config's raw value without them, the same object when there is nothing to drop; an emptied `merge` goes */
 function dropShip(raw) {
   const held = heldShip(raw);

@@ -46,7 +46,7 @@ Leaving and off: old settings load without the removed keys → test: ship-simpl
 
 ## Touches
 
-### What goes (files under `scripts/`)
+### What goes (files under scripts, paths from there)
 
 | Part | Files | Tests | Keys | Texts |
 |---|---|---|---|---|
@@ -70,7 +70,7 @@ Test files (named: a whole folder claims other stories' tests):
 
 Before the train delete: the plain GitHub fixture in `helpers/github-train.js` (`gtrain`, `GITHUB`) moves to `helpers/github-project.js`. It is used by `helpers/own-cleanup.js` (required at load; `ghTrain` case in `ship/own-cleanup-github`), `merge/dev-ordinary`, `merge/auto-look-switch`, `merge/night-run`, `merge/gates-read-profile-ci`, `merge/away-merge`, `ship/review-once`.
 
-Each step also takes its lines off the page's "Agreed to go" list, updates the page's tables, and adds a `docs/changes/` fragment.
+Each step also takes its lines off the page's "Agreed to go" list, updates the page's tables, and adds a `docs/changes/1483-ship-simpler.md` fragment.
 
 ### Build order
 
