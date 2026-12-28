@@ -185,4 +185,4 @@ Owner: agreed 28-12, values 9d6168ce, main 745082c6c
 - Today a story takes a PR it did not record (`story.js:24-33`), and a queued merge runs at any head (`merge-queue.js`).
 - The push into a teammate's branch is closed only for the base; on dev the Version commit is still pushed unchecked (`dev-release.js:126-128`).
 - Not tried: a reviewer's start, verdict and the clean-up on `pull/7/head`; the author GitHub gives a Claude app PR; which tests fail.
-- Next: the failing tests; agreed by the user 28-12.
+- tests first: 026efae7b; next: the build; agreed by the user 28-12.
