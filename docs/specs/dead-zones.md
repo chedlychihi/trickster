@@ -80,6 +80,9 @@ Leaving and off: `trickster update` drops the two removed keys and says so → t
 | `test/story/drift-lines.test.js` | update | no probe at session start | A |
 | `test/unit/title-first.test.js` | update | `unseen` goes with the probe | A |
 | `test/unit/workflow-wired-in.test.js` | update | no probe at session start | A |
+| `test/unit/attended-away.test.js` | update | no Away plan at session start; `story orchestrate` prints it | A |
+| `test/story/story-caller-verbs.test.js` | update | one caller check less in `orchestrate.js` | A |
+| `test/codex/gate-lessons.test.js`, `test/story/work-router.test.js` | update | the closing jobs moved to the night's end | A |
 | `test/helpers/legacy-phase3-2.js` | update | new phases and total | A |
 | `hooks/band/section-progress.test.tsx` | update | another role for `tracker` | A |
 
