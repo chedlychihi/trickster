@@ -44,7 +44,7 @@ Still in the product; the removal story takes them out and deletes this list.
 - A part of a big story ships with `--part` into one draft PR, which stays a draft while a part is open.
 - One ship of a branch at a time (`queue.js`); on the local route, waiting ships go in the plan's order.
 - A reopened story ships a new PR, from its own branch only.
-- Trickster starts the ship itself at a built head (GitHub route) or an approved one (local route), never in Light, and gives up after two dead starts (`auto-ship.js`).
+- Trickster starts the ship itself at a built head (GitHub route) or an approved one (local route), never at `builders` 0, and gives up after two dead starts (`auto-ship.js`).
 
 ## What a merge asks (`merge.js`, `review-refusal.js`)
 

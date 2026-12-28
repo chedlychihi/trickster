@@ -48,7 +48,7 @@ Still in the product; the removal story takes them out and deletes this list.
 |---|---|
 | Normal | `trickster:builder`: failing tests first, then code |
 | Risky route | `trickster:test-writer` writes the tests, then the builder |
-| Light mode | the main conversation |
+| `builders` 0 | the main conversation |
 | Codex on and the kind allowed | Codex, from the same job card |
 | Tiny route (docs only, or at most 20 lines; never a risky path, `CLAUDE.md` or `AGENTS.md`) | one builder, then one card review |
 | Text only in a `docs` or `chore` story | the main conversation, then one reader |

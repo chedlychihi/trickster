@@ -20,12 +20,6 @@ Still in the product; the removal story takes them out and deletes this list.
 - One setting for the end of a night (today `modes.morning` and `work.profiles.night.until`).
 - The block offered when you leave: one line, "Start a night run?".
 
-## In work
-
-| Story | Changes this page |
-|---|---|
-| #1078 | Light and Turbo become numbers of Normal |
-
 ## Three ways today
 
 | | Night run | Away | Profile `night` |
@@ -67,10 +61,10 @@ only (all its worktrees); the merge gate and CI read the committed config (`scri
 
 | Profile | builders | heavy | priority | stories in flight |
 |---|---|---|---|---|
-| light | 0 | 1 | low | 2 |
 | normal | 2 | `heavySlots` | normal | 6 |
-| turbo | 3 | `heavySlots` | normal | 8 |
 | night | 2 | `heavySlots` | normal | 8 |
+
+- `builders` (0 to 8) is how many builders run, with one Codex job beside them; at 0 the conversation builds.
 
 | Other knobs | Meaning |
 |---|---|

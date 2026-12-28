@@ -19,8 +19,8 @@ is green and every line of the checklist is ticked, moved or dropped (and, for a
 Where to look: `trickster story list` (the stories and what needs you), `trickster doctor` (this clone's state),
 `trickster doctor --setup` (what a new clone still needs), the playbooks (the config's `playbook` keys), the retro
 (skill `retro`).
-Modes, one per session: Light, Normal (the default), Turbo or Away (skill `orchestrate`). Light: one topic, built by
-the main conversation; Normal: 2 `trickster:builder` agents; Turbo: 3; Away: a plan with a length agreed after the block of what needs you, before you leave. A mode changes
+Modes, one per session: Normal (the default) or Away (skill `orchestrate`). Normal: `work.builders` `trickster:builder` agents (2; at 0
+the main conversation builds); Away: a plan with a length agreed after the block of what needs you, before you leave. A mode changes
 parallelism, never the checks. Codex jobs run in their own worktree and sandbox; their changes wait in the Codex inbox.
 Commands you type (the `/` menu): /orchestrate, /questions, /recap, /session-end, /hotfix, /setup, /settings, /update.
 Everything else, ask in your own words ("give me a checkup", "where is the dashboard?"). Next step of one story:
@@ -53,7 +53,7 @@ Everything else, ask in your own words ("give me a checkup", "where is the dashb
 - **Round**: related stories on one branch and one PR.
 - **Job card**: the brief `trickster:builder` gets; refused without the story's `tests-written` fact.
 - **Batch**: the stories a session works on, with its goal.
-- **Work profile and away**: light, normal, turbo or night, and away off or on until a time (`trickster show`, which never asks).
+- **Work profile and away**: normal or night, and away off or on until a time (`trickster show`, which never asks).
 - **Override**: the project's own file in place of a core agent, skill or rule (never a safety gate).
 - **Lane**: one test command trickster may run, with the files that trigger it.
 - **Pinned copy**: the saved, SHA-checked copy of trickster in `.trickster/pkg/` that the hooks run.
