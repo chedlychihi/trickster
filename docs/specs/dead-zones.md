@@ -63,6 +63,8 @@ Leaving and off: `trickster update` drops the two removed keys and says so → t
 | `test/unit/issue-intake.test.js` | update | drop the probe timeout case | A |
 | `test/docs/fewer-tokens.test.js` | update | agent list and `traps` command | A |
 | `test/docs/gaps-23-12-texts.test.js` | keep | reads rule `agent-traps`, which stays | A |
+| `test/docs/fewer-tokens.test.js` | keep | names rule `agent-traps`, which stays | A |
+| `test/docs/phase4b-docs.test.js` | keep | reads rule `agent-traps`, which stays | A |
 | `test/docs/phase4b-docs.test.js` | update | agent and command lists; the `agent-traps` rule cases stay | A |
 | `test/docs/phase4b-docs-targets.test.js` | update | agent and command lists | A |
 | `test/story/changelog-fragments.test.js` | update | `statusOnly` goes with `cloud.js` | A |
@@ -78,6 +80,9 @@ Leaving and off: `trickster update` drops the two removed keys and says so → t
 | `test/story/drift-lines.test.js` | update | no probe at session start | A |
 | `test/unit/title-first.test.js` | update | `unseen` goes with the probe | A |
 | `test/unit/workflow-wired-in.test.js` | update | no probe at session start | A |
+| `test/unit/attended-away.test.js` | update | no Away plan at session start; `story orchestrate` prints it | A |
+| `test/story/story-caller-verbs.test.js` | update | one caller check less in `orchestrate.js` | A |
+| `test/codex/gate-lessons.test.js`, `test/story/work-router.test.js` | update | the closing jobs moved to the night's end | A |
 | `test/helpers/legacy-phase3-2.js` | update | new phases and total | A |
 | `hooks/band/section-progress.test.tsx` | update | another role for `tracker` | A |
 

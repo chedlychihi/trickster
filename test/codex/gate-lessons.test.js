@@ -199,7 +199,7 @@ test("the work profile knob lessonMin takes 0 and 2 to 20; 1 and 21 are refused 
 test("the Improvements step runs the command and counts its groups in the same 3; the rule and the knob are written", { timeout: 120000 }, () => {
   const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8").replace(/\r\n/g, "\n");
   const batch = read("skills", "orchestrate", "batch.md");
-  const step = batch.slice(batch.indexOf("## Improvements"), batch.indexOf("## During the batch"));
+  const step = batch.slice(batch.indexOf("\nImprovements: "), batch.indexOf("## Usage limit"));
   assert.match(step, /trickster story lessons/);
   assert.match(step, /same 3/);
   assert.match(read("rules", "playbook-loop.md"), /trickster story lessons|refusal.*repeat/i);
