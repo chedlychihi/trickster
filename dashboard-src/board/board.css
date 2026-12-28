@@ -41,6 +41,8 @@
 .split[aria-orientation=vertical]{width:24px;height:auto;margin:0;cursor:ew-resize}
 .split::before{content:"";position:absolute;left:0;right:0;bottom:0;height:2px}
 .split>i{width:32px;height:4px;border-radius:2px;background:var(--faint)}
+.split:focus-visible{outline:none}
+.split:focus-visible>i{outline:2px solid var(--accent);outline-offset:3px}
 /* a set height (docs/specs/board-tiles.md): the body scrolls and ends above the grip */
 .s4[data-set] .s-body{overflow-y:auto;scrollbar-gutter:stable;margin-bottom:14px}
 .s4[data-set]>.op-body>.split{margin-top:-12px}

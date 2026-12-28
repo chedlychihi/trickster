@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Opener } from "../shared/Opener.jsx";
 import { Splitter } from "./Splitter.jsx";
-import { watch } from "../shared/measured.js";
+import { bodyHeights, watch } from "../shared/measured.js";
 import { mark } from "../shared/wheel.js";
 import { clamp } from "./sizes.js";
 
@@ -26,19 +26,6 @@ export function Segments({ tones }) {
   return <span class="h-share">{[...new Set(tones)].map((tone) => <i key={tone} data-tone={tone} style={{ flex: tones.filter((one) => one === tone).length }} />)}</span>;
 }
 
-/** The body's height as drawn, and its content's: what it scrolls plus what its cut lists hold back, side by side ones once */
-function heights(box, sized) {
-  const now = box.offsetHeight || 0, border = now - (box.clientHeight || 0);
-  if (sized) return { now, max: (box.scrollHeight || 0) + border };
-  const columns = new Map();
-  for (const list of box.querySelectorAll("[data-fills]")) {
-    const more = (list.scrollHeight || 0) - (list.clientHeight || 0), at = list.getBoundingClientRect().left;
-    const foot = list.nextElementSibling?.hasAttribute("data-list-foot") ? list.nextElementSibling.offsetHeight || 0 : 0;
-    if (more > 0) columns.set(at, (columns.get(at) || 0) + more - foot);
-  }
-  return { now, max: now + Math.max(0, ...columns.values()) };
-}
-
 /** `strip` keeps the name an open state was kept under before the sections; `size` draws the lower edge's grip */
 export function Section({ name, title, answer, bar, caption, lead, red, inert, strip, size, onOpen, foldRef, children, ...attrs }) {
   const [open, setOpen] = useState(false), [drawn, setDrawn] = useState({ now: 0, max: 0 });
@@ -48,7 +35,7 @@ export function Section({ name, title, answer, bar, caption, lead, red, inert, s
     if (!box || !size) return undefined;
     const measure = () => {
       if (h !== null || box.hasAttribute("data-wheel")) mark(box); // a set height scrolls: the fade's mark and the Tab stop
-      const next = heights(box, h !== null);
+      const next = bodyHeights(box, h !== null);
       setDrawn((was) => (was.now === next.now && was.max === next.max ? was : next));
     };
     measure();

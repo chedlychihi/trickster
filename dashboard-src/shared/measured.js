@@ -16,6 +16,19 @@ export function under(box, rows) {
   return rows.filter((row) => row.getBoundingClientRect().bottom > edge).length;
 }
 
+/** The body's height as drawn, and its content's: what it scrolls plus what its cut lists hold back, side by side ones once */
+export function bodyHeights(box, sized) {
+  const now = box.offsetHeight || 0, border = now - (box.clientHeight || 0);
+  if (sized) return { now, max: (box.scrollHeight || 0) + border };
+  const columns = new Map();
+  for (const list of box.querySelectorAll("[data-fills]")) {
+    const more = (list.scrollHeight || 0) - (list.clientHeight || 0), at = list.getBoundingClientRect().left;
+    const foot = list.nextElementSibling?.hasAttribute("data-list-foot") ? list.nextElementSibling.offsetHeight || 0 : 0;
+    if (more > 0) columns.set(at, (columns.get(at) || 0) + more - foot);
+  }
+  return { now, max: now + Math.max(0, ...columns.values()) };
+}
+
 /** Tells when a row or its open part changes size. Never the box itself: its height is what gets written */
 export function watch(rows, tell) {
   if (typeof ResizeObserver === "undefined") return undefined;
