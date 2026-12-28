@@ -123,4 +123,4 @@ security-reviewer 28-12 at 63e5ad0e4, 2 findings and 2 lows, all taken:
 - lows: `night` and `away` name no profile; no copy of a value equal to the project's → Spec value 5
 Owner: agreed 27-12, values 61fa7084, main ef16ab77a
 ## Status
-28-12: checked against main at 0.2.1-dev.86. Tests first is on the branch; no product code. Next: build after #1483. Spec values are as agreed: in value 1, `config-work.js:50` is an old line number and the direct path goes later with the removal story. Not tried: no test run.
+28-12: built on the branch, build items 1 to 4. Left: `work.profiles.light` in this repository's `trickster.config.json`, a pull request of its own.
