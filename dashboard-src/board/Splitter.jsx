@@ -6,7 +6,8 @@ import { useRef, useState } from "preact/hooks";
 /** px for one percent of a pair of halves: the grip's parent is the grid */
 export const halfUnit = (grip) => (grip.parentElement?.offsetWidth || 100) / 100;
 
-export function Splitter({ size, vertical, step = 1, unit = 1, label }) {
+/** `say`: what stands beside the grip during a drag; `more`: further attributes of the grip */
+export function Splitter({ size, vertical, step = 1, unit = 1, label, say, more }) {
   const drag = useRef(null), [dragging, setDragging] = useState(false);
   const { value, min, max } = size;
   const end = (keep) => {
@@ -26,11 +27,12 @@ export function Splitter({ size, vertical, step = 1, unit = 1, label }) {
     event.preventDefault();
   };
   const at = (event) => (vertical ? event.clientX : event.clientY);
-  return <div class="split" role="separator" tabindex="0" aria-label={label} aria-orientation={vertical ? "vertical" : "horizontal"}
+  return <div {...more} class="split" role="separator" tabindex="0" aria-label={label} aria-valuetext={say} aria-orientation={vertical ? "vertical" : "horizontal"}
     aria-valuemin={min} aria-valuemax={max} aria-valuenow={value} data-dragging={dragging ? "" : undefined} onKeyDown={key} onDblClick={size.reset}
     onPointerDown={(event) => { event.preventDefault(); event.currentTarget.focus(); event.currentTarget.setPointerCapture?.(event.pointerId); drag.current = { from: at(event), value, at: value, unit: typeof unit === "function" ? unit(event.currentTarget) : unit }; setDragging(true); }}
     onPointerMove={(event) => { if (!drag.current) return; drag.current.at = Math.min(max, Math.max(min, Math.round(drag.current.value + (at(event) - drag.current.from) / drag.current.unit))); size.set(drag.current.at, false); }}
     onPointerUp={() => end(true)} onPointerCancel={() => end(false)}>
     <i />
+    {dragging && say && <span class="split-say">{say}</span>}
   </div>;
 }

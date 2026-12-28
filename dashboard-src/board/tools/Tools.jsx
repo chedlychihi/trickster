@@ -63,7 +63,7 @@ export function FilterRow({ filter, counts, onFilter, wide, onEdit }) {
           {FILTERS.map(([id, label]) => (
             <button key={id} type="button" role="menuitemradio" aria-checked={filter === id} data-filter={id} onClick={() => choose(id)}><span class="ckm">{filter === id ? "✓" : null}</span>{label}<span class="cnt">{counts[id]}</span></button>))}
           <hr />
-          <button type="button" role="menuitem" disabled={!wide} onClick={() => { setOpen(false); onEdit(); }}><span class="ckm" />Edit layout{wide ? null : <span class="cnt">needs a wider window</span>}</button>
+          <button type="button" role="menuitem" disabled={!wide} aria-disabled={!wide} onClick={() => { setOpen(false); onEdit(); }}><span class="ckm" />Edit layout{wide ? null : <span class="cnt">needs a wider window</span>}</button>
         </div>
       </div>
     </div>

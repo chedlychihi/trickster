@@ -8,6 +8,7 @@ import { bodyHeights, watch } from "../shared/measured.js";
 import { mark } from "../shared/wheel.js";
 import { clamp } from "./sizes.js";
 
+const perColumn = (grip) => (grip.parentElement?.offsetWidth || 1200) / 12; // px
 const LOW = 102, STEP = 16; // px: the smallest set height, one arrow key
 
 const SIGNS = {
@@ -63,7 +64,8 @@ export function Section({ name, title, answer, bar, caption, lead, red, inert, s
   const limit = (px) => clamp(px, LOW, drawn.max || px);
   const edge = { value: limit(h ?? drawn.now), min: LOW, max: drawn.max, reset: size?.reset,
     set: (next, keep) => size.set(next === null ? null : limit(next), keep) };
-  return <Opener {...attrs} keep class="s4" style={placed(at)} data-section={name} data-strip={strip ? name : undefined} fold={`${strip ? "strip" : "section"}-${name}`}
+  const beside = tiles?.editing && at?.right ? tiles.line(name) : null;
+  return <><Opener {...attrs} keep class="s4" style={placed(at)} data-section={name} data-strip={strip ? name : undefined} fold={`${strip ? "strip" : "section"}-${name}`}
     data-set={h !== null ? "" : undefined} data-red={red ? "" : undefined} data-inert={inert ? "" : undefined} boxRef={foldRef} inert={inert} headClass="section-head" sign={!tiles?.editing} locked={tiles?.editing}
     onOpen={(value) => { setOpen(value); onOpen?.(value); }} head={<>
       <Grip id={name} />
@@ -74,5 +76,8 @@ export function Section({ name, title, answer, bar, caption, lead, red, inert, s
     </>}>
     <div ref={body} class={`s-body k-${name}`} style={h === null ? undefined : { maxHeight: `${Math.max(LOW, h)}px` /* never cut to drawn.max: that is measured from this height, a loop */ }}>{children}</div>
     {size && drawn.max > LOW && <Splitter size={edge} step={STEP} label={`Height of ${title}`} />}
-  </Opener>;
+  </Opener>
+  {beside && <Splitter vertical size={beside.size} unit={perColumn} say={beside.say} label={`Width of ${title} and ${nameOf(at.right)}`}
+    more={{ "data-width-line": "", style: { ...placed(at), "--col": at.col + at.span, "--span": 1 } }} />}
+  </>;
 }

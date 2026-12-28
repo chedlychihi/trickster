@@ -71,7 +71,8 @@ export function Board({ state, store, queue, seen, windowId }) {
   }, [state.ready]);
   useLayoutEffect(() => { if (editing && !wide) layout.done(); }, [editing, wide]);
   const hidden = new Set(items.length || editing ? [] : ["needs"]);
-  const places = placeLayout(wide ? layout.tiles : inRows(layout.tiles).map((one) => ({ ...one, w: 12 })), hidden);
+  const [draft, setDraft] = useState(null); // the widths under a running drag
+  const places = placeLayout(wide ? draft || layout.tiles : inRows(layout.tiles).map((one) => ({ ...one, w: 12 })), hidden);
   const at = around(places);
   const [told, setTold] = useState({ text: "" });
   const key = (id, event) => {
@@ -84,6 +85,13 @@ export function Board({ state, store, queue, seen, windowId }) {
     if (made.tiles === tiles) return;
     keepLayout(made.tiles);
     setTold({ text: whereOf(around(placeLayout(made.tiles))[id]) });
+  };
+  /** The width line right of `id`: the columns one gains, the other gives */
+  const line = (id) => {
+    const own = at[id].span, other = at[at[id].right].span;
+    const moved = (w) => { const tiles = savedLayout(); return widen(tiles, id, w - placeLayout(tiles).find((one) => one.id === id).span); };
+    return { say: `${own} and ${other} of 12`, size: { value: own, min: 4, max: own + other - 4, reset: () => {},
+      set: (w, keep = true) => { if (keep) keepLayout(moved(w)); setDraft(keep || w === null ? null : moved(w)); } } };
   };
   useLayoutEffect(() => {
     if (editing) grid.current.querySelector(places[0].id === "columns" ? ".kboard" : `[data-section="${places[0].id}"]`)?.scrollIntoView({ block: "start" });
@@ -120,7 +128,7 @@ export function Board({ state, store, queue, seen, windowId }) {
       tools={<Search rows={rows.filter((row) => row.stage !== "done" || meta.views?.[row.id]?.stage)} meta={meta} facts={facts} query={route.q} onQuery={(q) => update({ q })} />}>
       {state.ready && <>
         <MotionNotice />
-        <Tiles.Provider value={{ at, editing, key }}>
+        <Tiles.Provider value={{ at, editing, key, line }}>
         {editing && <div class="layout-bar" data-layout-bar>
           <span>Drag a section by its head. Drag the lines to size it.</span>
           <span class={told.refused ? "layout-say" : "vh"} aria-live="polite">{told.text}</span>
