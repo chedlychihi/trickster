@@ -5,7 +5,7 @@ Feature: the board's sections are tiles you place and size yourself.
 Targets: `docs/specs/pictures/board-tiles-part-grip.png@99a20ca`, `docs/specs/pictures/board-tiles-part-bar.png@9625a75`, `docs/specs/pictures/board-tiles-part-move.png@f745979`, `docs/specs/pictures/board-tiles-part-narrow.png@39fe2d2`, `docs/specs/pictures/board-tiles-part-outline.png@8310b5a` (owner confirmed)
 Way: long
 States: full docs/specs/pictures/board-tiles-part-narrow.png; empty docs/specs/pictures/board-tiles-part-narrow.png; narrow docs/specs/pictures/board-tiles-part-narrow.png
-Components: same section; same list foot; same button; variant View menu docs/specs/pictures/board-tiles-part-bar.png@9625a75 (one more entry); variant grip docs/specs/pictures/board-tiles-part-grip.png@99a20ca (shows at rest, moves by pixels); variant section row docs/specs/pictures/board-tiles-part-narrow.png@39fe2d2 (narrow); new edit bar docs/specs/pictures/board-tiles-part-bar.png@9625a75 (nearest toast: that one leaves by itself); new move grip and drop line docs/specs/pictures/board-tiles-part-move.png@f745979 (nearest divider: it sizes, never places)
+Components: same section; same list foot; same button; variant View menu docs/specs/pictures/board-tiles-part-bar.png@9625a75 (one more entry); variant grip docs/specs/pictures/board-tiles-part-grip.png@99a20ca (shows at rest, moves by pixels); variant section row docs/specs/pictures/board-tiles-part-narrow.png@39fe2d2 (narrow); new edit bar docs/specs/pictures/board-tiles-part-bar.png@9625a75 (nearest toast: that one leaves by itself); new move grip and drop line docs/specs/pictures/board-tiles-part-move.png@f745979 (nearest divider: it sizes, never places); new tile corner docs/specs/pictures/board-tiles-part-bar.png@9625a75 (nearest grip: one direction only)
 Goal: the owner arranges the board to fit their screen and the page never breaks.
 Concepts: problem fixed layout; design tiled dashboard, direct manipulation, edit mode; implementation flex wrap, column spans, local persistence, pointer capture; code shared component
 What it is: You put the board's sections side by side, reorder them and drag their height and width.
@@ -15,7 +15,7 @@ What changes: your layout stays in this browser, and nothing overlaps.
 Who: the owner, on the Board.
 Flow:
   1. owner drags a section's lower edge → it stays under the pointer
-  2. owner picks View, Edit layout → the first tile comes into view, with move grips, width lines and a bar
+  2. owner picks View, Edit layout → the first tile comes into view, with move grips, width lines, corners and a bar
   3. owner drags a head beside, above or below another tile → a drop line; on release it stands there
   4. owner presses Done or Esc → the layout stays
 Who can do what: anyone who sees the Board may arrange it, key or no key: it changes only their browser.
@@ -24,17 +24,25 @@ Ends / cleanup: Standard layout removes the entry; Undo restores it.
 Settings: none.
 Notifications: none.
 Reuse: `Splitter.jsx` (height in px, width line); `sizes.js` `useSize` (half shares); `Foot.jsx` `CutList` (`rows` = all it has); `Opener`'s `data-open`; `Done.jsx` `--high`; `Tools.jsx` View menu; new: none exists for tile order and width, `dashboard-src/board/layout.js`.
-Not included: a free x, y grid, hiding a section, named layouts, sync between browsers, other pages, a tile glide, the saved layout in the loading skeleton.
-Open questions: the three under "Waiting on your answer". Each recommendation is a cut; until answered, what you agreed stays.
+Not included: a free x, y grid, stacks (two sections in one place), a shorter section filling its row, hiding a section, named layouts, sync between browsers, other pages, a tile glide, the saved layout in the loading skeleton.
+Open questions: none.
 
-## Waiting on your answer
-| Question (recommended answer) | If you keep it | Frames that change if cut |
+## Your answers, 28-12
+| Asked | Answer |
+|---|---|
+| Stacks beside a tall section | dropped |
+| A shorter neighbour filling the row by itself | dropped |
+| Corner handles | stay, only while Edit layout is open, no switch; a trial you judge at the Look |
+
+Frames that no longer hold (none redrawn yet):
+
+| Frame | Why | Needs |
 |---|---|---|
-| 1. Drop stacks, two sections in one place beside a tall one? (drop) | a place holds a list of tiles; drop "Under Checks"; key S | 20, 25, 31 |
-| 2. Drop "a shorter neighbour first shows more rows"? (drop: it ends after its own rows) | rows are fitted to the row's height, measured | caption of 26 |
-| 3. Drop the corners? (drop: lower edge and width line do both) | a corner sizes height and width at once | 13, 15, 16, 18 |
-
-Frames that no longer fit in any case: 3 (a sized section shows all its rows, no "2 more") and 9 (only the dragged section moves).
+| 3 | a sized section shows all its rows, no "2 more" | new drawing |
+| 9, 16 | only the dragged section changes height | new drawing |
+| 25, 31 | drawn with a stack | new drawing |
+| 20 | drawn with a stack | dropped |
+| 26 | caption says the others fill the row | caption only |
 
 ## The rules
 | Item | Rule |
@@ -61,6 +69,7 @@ Frames that no longer fit in any case: 3 (a sized section shows all its rows, no
 | Drop | left or right of a tile: beside it, equal widths; above or below a row: a row of its own |
 | No place | no line, words say why: "Three in a row is the most", "The columns stay full width" |
 | Width line | between two neighbours; one gains the columns the other gives; says "8 and 4 of 12" |
+| Corner (trial) | on the lower corner beside a width line, so only in a shared row; drags height and width at once; pointer only; never outside edit mode |
 | Undo | one step back each (move, width, height), to the start of this edit |
 | Esc | one thing each press: running drag, open menu or window, the list with the wheel, edit mode (changes kept) |
 | Keys on the move grip | Up, Down: own row above or below; Left, Right: swap, or if alone join the row above or below; Shift+Left, Shift+Right: width |
@@ -93,11 +102,12 @@ No new data: five sections and the columns.
 | Grip | 1 to 8 | 32 x 4 px, grey at rest, accent with the whole edge when near; no size words, a screen reader hears px |
 | View menu, edit bar | 10 to 14 | Undo and Standard layout greyed when they would do nothing |
 | Width line | 15 | in edit mode only, in the 8 px gap |
+| Corner | 13, 15, 16, 18 | in edit mode only |
 | Move grip, dragged head, drop line | 12, 17 to 23 | the head alone follows the pointer; the section stays in place, faded |
 | Narrow rows | 24 to 29 | a question under its title; under 480 px the story under an agent's name, and no head lead |
 
 ## Layout note
-Standard looks like today. Arranged: frame 31.
+Standard looks like today. Arranged: tiles side by side, each as high as its own content.
 
 ## Use cases
 - The owner wants a list taller or shorter, to the pointer → Spec value 7
@@ -123,9 +133,8 @@ Built in order on the story branch, one merge.
 | Part | One concern | Build items |
 |---|---|---|
 | A | Heights: px edge, mark at rest, no dead grip, lists show all, Done halves, no glide under a drag, Done folds at 786 | 5 |
-| B | Tiles: first try that a moved open section keeps rows, scroll and focus (not tried); then `layout.js`, one container with the columns, storage, width line, edit mode and bar, Undo, keys, narrow rows | 7 |
+| B | Tiles: first try that a moved open section keeps rows, scroll and focus (not tried); then `layout.js`, one container with the columns, storage, width line, edit mode and bar, Undo, keys, narrow rows; the corner, one item that deletes alone | 8 |
 | C | Pointer: drag a head, drop line and its words, scroll near the window's edge | 3 |
-| D | Only for kept answers: stacks, fill the row, corners | up to 5 |
 
 ## Spec values
 1. "different panels, but they are flexible so a user can make one bigger or smaller horizontally and vertically and the page dont break"
@@ -138,6 +147,9 @@ Built in order on the story branch, one merge.
 8. "Making a short section smaller beside a tall one shrinks only that section"
 9. "The room under a short section beside a tall one stays empty."
 10. The two sheets (moving and narrow places) are right as the target: "Yes, like this"
+11. Stacks: "Drop stacks (Recommended)"
+12. A shorter neighbour filling the row: "Drop it (Recommended)"
+13. Corners: "Um not sure with this, i want to test it in edit layout board not active from the start"
 
 ## Touches
 **Files and callers** (under `dashboard-src/`):
@@ -168,7 +180,7 @@ Built in order on the story branch, one merge.
 | `test/dashboard/board-row-holds.test.js` | update | where it sizes a list (not run) | A |
 | `test/dashboard/board-columns.test.js` | keep | the columns as one row | B |
 
-**Lanes**: dashboard. **Build items**: 15, up to 20 with kept answers.
+**Lanes**: dashboard. **Build items**: 16.
 **Docs changed in the build**: `docs/features/board.md` ("List heights", "Panel sizes", "Browser section choices", a row for tiles).
 **In flight**: no open PR on 28-12. #1413 is merged; this builds on its lists.
 
@@ -205,7 +217,8 @@ Journey board-tiles-edit (`test/dashboard/board-tiles.test.js`):
   3. owner widens one → 7 and 5; at 4 it stops
   4. Refused: a fourth tile in a row → nothing changes; a board under 900 px → the menu entry is disabled
   5. Race: Needs you empties during an edit → its neighbour fills the row, storage unchanged
-  6. Cleanup: Standard layout, Undo, Esc → entry removed, then restored, then no bar and no move grips
+  6. Cleanup: Standard layout, Undo, Esc → entry removed, then restored, then no bar, move grips or corners
+  7. Corner (goes with the trial): owner drags it in a shared row → that height and both widths change, one Undo step
 
 Journey board-tiles-saved (`test/dashboard/board-tiles.test.js`):
   1. owner opens with a broken entry → standard, entry untouched
@@ -218,9 +231,14 @@ Test files: `test/dashboard/board-tiles.test.js`, `test/unit/board-layout.test.j
 ## Critique
 Draft read: ux-reviewer 26-12 at ca9924716, improved at 190ff6c53, 7 findings, all solved in the drawings: rows hidden beside empty room (26), the foot off its edge (3), a red frame round an empty place (20), a size in px that helps nobody (3, 9, 16), narrow rows 8 px off their head and questions cut (15, 24, 26), the grip over a row's text (25), the columns without the others' frame (22). Caught earlier by: brief 1, drawing 5, critic 1.
 
-This version has no critic read yet. The 16 findings on the earlier one are in `git show f352507d3:docs/specs/board-tiles.md`.
+This version has no critic read yet. The 16 findings on the earlier one are in `git show f352507d3:docs/specs/board-tiles.md`; the answers of 28-12 change these:
+- 26-12 finding 1 (no stack beside a tall section) → owner: drop stacks, Spec value 11
+- 27-12 finding 9 (edge drag with edges not level) → only the dragged one moves, Spec value 8
+- 27-12 finding 11 (rows of a shorter section) → owner: drop the filling, Spec value 12
 
 ## Status
 - 26-12: the owner's look is done on the sheets; room under a short section stays empty; Esc keeps; narrow uses the saved order.
 - 28-12: specced again after the area pages and #1413; the parts file is folded in here.
-- Next: the three questions, then the critic, then the owner's yes. No build before it.
+- 28-12: three answers taken (stacks and filling dropped, corners a trial); part D gone.
+- Next: the critic, new drawings for 3, 9, 16, 25, 31, then the owner's yes. No build before it.
+- Look: the owner judges the corners; if not kept, their build item is deleted.
