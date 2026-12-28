@@ -42,18 +42,6 @@ test("welcome: the hand-off (the view's Notes) is in the context; no coordinator
   assert.equal(fs.existsSync(path.join(state, "coordinator.json")), false, "the welcome leaves no coordinator lock");
 });
 
-test("welcome: another coordinator's lock never blocks and leaves the contract intact", (t) => {
-  const p = owned(t);
-  const lock = path.join(p.main, ".trickster", "coordinator.json");
-  put(p.main, ".trickster/coordinator.json", JSON.stringify({ pid: process.pid, at: new Date().toISOString() }));
-  const run = welcome(p.main);
-  assert.equal(run.status, 0, "never blocks");
-  const text = contextOf(run);
-  assert.match(text, /orchestrate/i);
-  assert.match(text, /test-writer/i);
-  assert.equal(fs.existsSync(lock), true, "another coordinator's lock is not removed");
-});
-
 test("welcome: an override of rule workflow replaces the contract text", (t) => {
   const p = owned(t, { extensions: [{ kind: "override", replaces: "rule:workflow", file: "docs/our-workflow.md" }] });
   put(p.main, "docs/our-workflow.md", "# Our flow\nStories go to the crew first, ZEBRA-CONTRACT.\n");

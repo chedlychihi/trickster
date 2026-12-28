@@ -127,6 +127,9 @@ function dropGone(raw) {
   return next;
 }
 
+/** Keys of removed parts, dropped at every read: a branch or worktree keeps its old config until the update's PR merges */
+const dropOld = (raw) => dropGone(dropIsolation(raw));
+
 /** REPAIRS step (migrations.js): the trap queue's key and the tracker agent go from the config and the clone's settings */
 const REPAIR_GONE = {
   notice: (raw) => (dropGone(raw) === raw ? null : "removed traps and agents.tracker: those parts are gone"),
@@ -192,4 +195,4 @@ const docsOf = (work) => {
   return { growth: own?.growth ?? "block", sizes: { ...DOC_SIZES, ...own?.sizes }, fold: own?.fold ?? "on" };
 };
 
-module.exports = { loosens, MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropIsolation, REPAIR_ISOLATION, REPAIR_GONE, UX_FINDINGS };
+module.exports = { loosens, MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropOld, REPAIR_ISOLATION, REPAIR_GONE, UX_FINDINGS };

@@ -137,7 +137,7 @@ const WRITERS = { "look-back": "the session start (look-back.js)", "look-standin
   "tests-written": "the agent-stop hook (the test-writer's report ends with `fact: tests-written branch=<b> commit=<sha> failing=<n>`)",
   verdict: "trickster verdict (a reviewer agent) or trickster codex review (the script's own answer)",
   low: "trickster verdict or trickster codex review (--low, --risk)", "low-answer": "trickster story low <id>.<n> (the main conversation)",
-  built: "the agent-stop hook or trickster codex collect (the builder's report ends with `fact: built branch=<b> commit=<sha>`)", hold: "the hook or tool that holds the story", "cloud-done": "the watcher (trickster story watch)",
+  built: "the agent-stop hook or trickster codex collect (the builder's report ends with `fact: built branch=<b> commit=<sha>`)", hold: "the hook or tool that holds the story",
   critiqued: "the agent-stop hook (the spec-reviewer's report ends with `fact: critiqued branch=<b> commit=<sha> spec=<path> findings=<n>`)", "spec-agreed": "trickster story spec-ready <id> --agreed (the main conversation, after the Q&A round)" };
 const isCore = (kind) => [...KINDS, ...STORYLESS].includes(kind);
 

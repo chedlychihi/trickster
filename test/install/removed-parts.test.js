@@ -36,6 +36,13 @@ test("update drops `traps` and `agents.tracker` from the config and the clone's 
   assert.deepEqual(said(second), []);
 });
 
+test("an old config that still holds the removed keys is read, not refused", () => {
+  const { parseConfig } = require("../../scripts/lib/config");
+  const read = parseConfig(minimalConfig({ traps: { file: "docs/traps.md" }, work: { profiles: { normal: { agents: { tracker: { model: "haiku" } } } } } }));
+  assert.equal(read.traps, undefined);
+  assert.equal(read.work.profiles.normal.agents?.tracker, undefined);
+});
+
 // The kinds stay (spec "Stays"): this guards old logs, so it passes before the change too
 test("a facts log with `cloud-done` and `first-use` reads with no warning", { timeout: 120000 }, (t) => {
   const p = project(t);
