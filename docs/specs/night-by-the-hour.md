@@ -123,5 +123,5 @@ spec-reviewer 27-12 at `f113737db`, 6 findings:
 Owner: agreed 28-12, values 5a93eb7d, main 1b8c84812
 ## Status
 Done: prepared stories read as waiting; the day ready list checks risky specs; usual-night counts, hours, spares and the per-story start check are implemented.
-Next: the main conversation adds the night-end and stock-preparation lines in `modes.md` and `notice.md`.
+Next: nothing; the text lines are in `modes.md` and `notice.md`.
 Not tried: a whole night with the hours on real merges.

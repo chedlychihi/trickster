@@ -21,7 +21,6 @@ Away or a night run: the UX round waits for no answer: breaks and `small` propos
 
 - **Light** (`light`): no builder agent (you build; one Codex job beside you), one heavy job, 2 stories in flight, agents' own work at low priority (never a check, ship
   or merge lane). A tiny-route card: failing-test commit, fix commit, one review.
-  The next 2-3 specs are prepared meanwhile, each on a local branch.
 - **Normal** (`normal`): the slots of `notice.md` (2 `trickster:builder` agents, up to 6 stories in flight); a stronger model for features and
   shared code, a cheaper one for fixes, text rounds, tooling and docs.
 - **Turbo** (`turbo`): 3 builders, every slot proposed at once (still the user's pick), up to 8 stories in flight; the main conversation reads
@@ -45,6 +44,8 @@ Away or a night run: the UX round waits for no answer: breaks and `small` propos
   - The owner types "night run until HH:MM", or sets the same weekly stop with "night run until HH:MM, cap <50-100|off>" (the `nightRun` switch) and, to merge, "auto merge on" (the `autoMerge` switch);
     the session sets neither. Both pass in Away too; a typed "auto merge on" stays. So does a typed `set …` or `work <profile>` that loosens no safety check.
   - It lapses at its time; "night run off" ends it sooner, as does "end the session and the night run".
+    30 minutes before its end start nothing new: only the last merges, then the night's end below. The list is done early: move
+    the next ready stories above the line and go on.
     At its end time start nothing new and merge nothing until the owner's next message.
 - Unattended, in either (Away, or `nightRun` on and not past its end; a night starts at the later turn-on of those still on):
   - do gap lists and leftovers yourself; only a big screen change, a hard decision, a drop, a decline, a `wont-do`,
