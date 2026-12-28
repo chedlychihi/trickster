@@ -1,5 +1,5 @@
 // Readers of the card (#895, "Readers of the card"): review, route, night size, kind, Targets, overlap, spec sources,
-// story branch read the steps table. Old saved cards: only `## Files` is still read.
+// screen check read the steps table. Old saved cards: only `## Files` is still read.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -9,7 +9,6 @@ const Cards = require("../../scripts/story/cards");
 const Route = require("../../scripts/story/route");
 const { kindOf } = require("../../scripts/codex/kinds");
 const { parseSource } = require("../../scripts/story/specs");
-const { storyBranchOf } = require("../../scripts/story/extras");
 const { cardText, cardFor, knowWith, oldCard, RISK } = require("../helpers/card");
 
 const T = { timeout: 120000 };
@@ -78,10 +77,6 @@ test("spec sources (overlap, clashes): files from the File column only, FORMAT f
   const source = parseSource(steps(["FORMAT 12 step", "`src/cart.js`", "`test/cart.test.js`"]), "card");
   assert.deepEqual(source.files, ["src/cart.js"]);
   assert.deepEqual(source.formats, [12]);
-});
-
-test("story branch: a screen file in the File column opens no story branch", T, () => {
-  assert.equal(storyBranchOf({ kind: "feature" }, [cardFor(["web/cart.html"])], UI).on, false);
 });
 
 /** a store holding story 1 with `text` as its saved card */

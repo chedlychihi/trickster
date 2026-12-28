@@ -8,7 +8,7 @@
 const fs = require("node:fs");
 const { execFileSync } = require("node:child_process");
 const { loadConfig, CONFIG_FILE } = require("./lib/config");
-const { branches, isStoryBranch } = require("./lib/branches");
+const { branches } = require("./lib/branches");
 
 const HOOKS = ["pre-commit", "pre-merge-commit", "pre-push"];
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim();
@@ -34,15 +34,20 @@ function noBranches(url) {
   } catch { return false; } // not rethrown: the message would print a URL that can hold a token
 }
 
+/** Does one of `names`, fetched now from `url` (a time limit, no prompt), hold `tip`? A failed fetch or an unknown tip says nothing */
+function held(url, names, tip) {
+  const run = (args) => execFileSync("git", args, { windowsHide: true, stdio: "ignore", timeout: 20000, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } });
+  return [...new Set(names)].some((name) => {
+    try {
+      run(["fetch", "--quiet", "--no-tags", "--", url, `refs/heads/${name}`]);
+      run(["merge-base", "--is-ancestor", tip, "FETCH_HEAD"]);
+      return true;
+    } catch { return false; } // not held, or not there: the other branch still counts
+  });
+}
+
 /** The refusal for this hook, or null when git may go on; `input` is pre-push's stdin, `url` where git pushes */
 function refusal(hook, input, url) {
-  // Name alone, before config or any other check; no environment variable can grant an exception.
-  if (hook === "pre-push") {
-    for (const line of input.split(/\r?\n/)) {
-      const remote = line.trim().split(/\s+/)[2] || "";
-      if (isStoryBranch(remote.replace(/^refs\/heads\//, ""))) return `Push refused: story branch ${remote} changes only through trickster's gates (deletes too).`;
-    }
-  } else if (isStoryBranch(currentBranch())) return `Refused: a story branch allows no local commit or merge; use a part branch and trickster's merge gate.`;
   const top = git("rev-parse", "--show-toplevel");
   if (hook === "pre-commit") {
     const { scanSecrets, hitLine, skippedLine } = require("./checks/secrets");
@@ -52,14 +57,17 @@ function refusal(hook, input, url) {
   }
   const config = loadConfig(top);
   if (!config) return `Refused: no ${CONFIG_FILE} in ${top}, so trickster cannot tell the protected branches. ${wayOut()} Else restore it, or leave trickster with \`git config --unset core.hooksPath\` in your own terminal.`;
-  const { base, protected: guarded, prefixes } = branches(config);
+  const { base, live, protected: guarded, prefixes } = branches(config);
   const names = guarded.join(", ");
   if (hook === "pre-push") {
     for (const line of input.split(/\r?\n/)) {
+      const [, sha = "", , tip = ""] = line.trim().split(/\s+/);
       const remoteRef = line.trim().split(/\s+/)[2] || "";
       const branch = remoteRef.startsWith("refs/heads/") ? remoteRef.slice("refs/heads/".length) : "";
       // A new project's first push (#791): only the base branch, only while the remote has no branch.
       if (guarded.includes(branch) && !(branch === base && noBranches(url))) return `Push refused: ${branch} is protected (${names}) and changes only through a pull request. Push your own branch and open a PR into ${base}.`;
+      // #1483: a branch is deleted only when the base or live branch on the remote holds all its commits
+      if (branch && /^0+$/.test(sha) && !held(url, [base, live], tip)) return `Delete refused: ${branch} has commits that ${base} does not hold, or ${base} could not be fetched. The owner deletes it on GitHub.`;
     }
     return null;
   }

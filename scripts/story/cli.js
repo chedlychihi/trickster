@@ -32,7 +32,7 @@ const { parseRef, branchName, prTitle } = require("./clone");
 const pictures = require("./pictures");
 const Facts = require("./facts");
 const FIELDS = [["--title", "title"], ["--details", "details"], ["--kind", "kind"], ["--stage", "stage"], ["--needs", "needs"], ["--agent", "agent"], ["--pr", "pr"],
-  ["--short", "short"], ["--branch", "branch"], ["--story-branch", "storyBranch"], ["--tag", "tag"], ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
+  ["--short", "short"], ["--branch", "branch"], ["--tag", "tag"], ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
 const SWITCHES = [["--force-split", "forceSplit"], ["--seen", "seen"]]; const { typedSet, agentProposal } = require("./typed-set");
 function parse(args) {
   const option = (name) => { const at = args.indexOf(name); return at < 0 || args[at + 1] === undefined ? undefined : args[at + 1]; };
@@ -167,8 +167,6 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       const found = S.find(store.read(), id);
       if (found.error) return fail(found.error);
       out(command === "log" ? logText(found.item) : showText(found.item, { full: rest.includes("--full"), list: store.read(), card: require("./cards").readCard(store.dir, id)?.text }));
-      const branchLine = command === "show" && require("./branch-setting").showLine(store, found.item);
-      if (branchLine) out(branchLine);
       return 0;
     }
     case "step": return told(change((list) => S.stepStory(list, id, { add: rest[3], type: rest[2], serves: option("--serves") }, { now: now(), agent: Boolean(caller()) })), "Step added to");

@@ -1,6 +1,6 @@
 // #866 (spec merge-without-catch-up, Test plan 2, 5, 6): the merge gate on the github route accepts a PR that is
-// behind its base when `merge.behindOk` and the PR and main share no file, and refuses with today's text
-// otherwise. Fixtures: test/helpers/ci-hosted.js (fake gh, a bare remote, green required runs) and the dev merge's
+// behind its base when the PR and main share no file, and otherwise merges the base in (a story's branch)
+// or refuses (#1483). Fixtures: test/helpers/ci-hosted.js (fake gh, a bare remote, green required runs) and the dev merge's
 // router of test/merge/ci-route-merge.test.js. Rule tests: test/unit/behind-ok.test.js.
 // Lasting (owner rule #869): every test here; none proves only the migration.
 const test = require("node:test");

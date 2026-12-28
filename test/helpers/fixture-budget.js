@@ -51,7 +51,6 @@ const BUDGET = {
   "test/merge/ship-merge.test.js": 19,
   "test/ship/ship-reship.test.js": 4,
   "test/ship/ship-undeclared-touches.test.js": 3,
-  "test/ship/story-branch-gates.test.js": 2,
   "test/ship/trial1-gaps.test.js": 6,
   "test/merge/version-only-checks-2.test.js": 3,
   "test/merge/version-only-checks.test.js": 6,

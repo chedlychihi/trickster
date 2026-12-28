@@ -10,9 +10,8 @@ function branches(config) {
 }
 
 const isProtected = (config, name) => branches(config).protected.includes(name);
-const isStoryBranch = (name) => typeof name === "string" && /^story\//i.test(name);
 
 /** Origin's branch in full: a tag named origin/<base> must never stand in for it. */
 const remoteBase = (base) => `refs/remotes/origin/${base}`;
 
-module.exports = { branches, isProtected, isStoryBranch, remoteBase };
+module.exports = { branches, isProtected, remoteBase };

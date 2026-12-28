@@ -27,7 +27,7 @@ Not done yet; the removal story does it and deletes this list.
 
 | Layer | Stops | Fails how |
 |---|---|---|
-| Git hooks (`scripts/git-guard.js`) | commit, merge commit and push on a protected or story branch; a secret in a commit; whoever the caller is | closed: a bad config, copy or crash refuses |
+| Git hooks (`scripts/git-guard.js`) | commit, merge commit and push on a protected branch; a branch delete whose commits the base and live branch on the remote lack; a secret in a commit; whoever the caller is | closed: a bad config, copy or crash refuses |
 | Claude Code permission rules (`scripts/lib/settings-deny.js`, `scripts/install/plugin-settings.js`) | plain forms of hook skips and guarded pushes (deny); approve, setup, switch, set, profile, work ask first | Claude Code applies them |
 | Call hooks (`hooks/hooks.json`, run from the verified copy) | the rows below | a crash or timeout refuses commit, push, merge, and a helper agent's shell and writes; other calls pass |
 
@@ -35,7 +35,7 @@ Not done yet; the removal story does it and deletes this list.
 
 | Guard | Refuses | Who | File |
 |---|---|---|---|
-| Git flags | `--no-verify`, `-n`, `core.hooksPath`, git include and alias settings, `git stash`, `git --output`, `gh pr merge`, story branch pushes | everyone | `git-flags*.js` |
+| Git flags | `--no-verify`, `-n`, `core.hooksPath`, git include and alias settings, `git stash`, `git --output`, `gh pr merge` | everyone | `git-flags*.js` |
 | Hidden commands | the same behind a shell, `eval`, `xargs`, an interpreter, `$( )` or a redirect; behind `rtk` | everyone | `git-flags-nest.js`, `shell-runs.js`, `behind-rtk.js` |
 | Secrets | a command or Read that can print an env file or every environment value | everyone | `secret-read.js`, `secret-words.js` |
 | Shell traps | a foreground sleep, a multi-line `node -e` or heredoc script, a Python left running; hints for three commands that prompt | everyone | `shell-traps.js`, `no-python.js` |

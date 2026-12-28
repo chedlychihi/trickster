@@ -156,6 +156,11 @@ const dropOld = (raw) => dropShip(dropGone(dropIsolation(raw)));
 const REPAIR_SHIP = {
   notice: (raw) => heldShip(raw).map(([key, , why]) => `removed ${key}: ${why}`).join("; ") || null,
   config: (raw) => dropShip(raw),
+  // the deny rules of the story branches, which would still refuse such a push
+  settings: (raw) => {
+    const deny = raw.permissions?.deny, kept = deny?.filter((rule) => !/^(?:Bash|PowerShell)\(git push \*[Ss]tory\/\*\)$/.test(rule));
+    return !deny || kept.length === deny.length ? raw : { ...raw, permissions: { ...raw.permissions, deny: kept } };
+  },
   state: (dir) => {
     const Store = require("./main-checkout").cloneSettings;
     const state = Store.readState(dir);
