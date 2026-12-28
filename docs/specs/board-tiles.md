@@ -2,10 +2,10 @@
 # Board tiles (#1411)
 
 Feature: the board's sections are tiles you place and size yourself.
-Targets: `docs/specs/pictures/board-tiles-part-grip.png@99a20ca`, `docs/specs/pictures/board-tiles-part-bar.png@9625a75`, `docs/specs/pictures/board-tiles-part-move.png@f745979`, `docs/specs/pictures/board-tiles-part-narrow.png@39fe2d2`, `docs/specs/pictures/board-tiles-part-outline.png@8310b5a` (owner confirmed)
+Targets: `docs/specs/pictures/board-tiles-part-grip.png@b434e6d`, `docs/specs/pictures/board-tiles-part-bar.png@ebcaa27`, `docs/specs/pictures/board-tiles-part-move.png@9c8434b`, `docs/specs/pictures/board-tiles-part-narrow.png@e650f6c`, `docs/specs/pictures/board-tiles-part-outline.png@73e1d01` (not confirmed yet)
 Way: long
 States: full docs/specs/pictures/board-tiles-part-narrow.png; empty docs/specs/pictures/board-tiles-part-narrow.png; narrow docs/specs/pictures/board-tiles-part-narrow.png
-Components: same section; same list foot; same button; variant View menu docs/specs/pictures/board-tiles-part-bar.png@9625a75 (one more entry); variant grip docs/specs/pictures/board-tiles-part-grip.png@99a20ca (shows at rest, moves by pixels); variant section row docs/specs/pictures/board-tiles-part-narrow.png@39fe2d2 (narrow); new edit bar docs/specs/pictures/board-tiles-part-bar.png@9625a75 (nearest toast: that one leaves by itself); new move grip and drop line docs/specs/pictures/board-tiles-part-move.png@f745979 (nearest divider: it sizes, never places); new tile corner docs/specs/pictures/board-tiles-part-bar.png@9625a75 (nearest grip: one direction only)
+Components: same section; same list foot; same button; variant View menu docs/specs/pictures/board-tiles-part-bar.png@ebcaa27 (one more entry); variant grip docs/specs/pictures/board-tiles-part-grip.png@b434e6d (shows at rest, moves by pixels); variant section row docs/specs/pictures/board-tiles-part-narrow.png@e650f6c (narrow); new edit bar docs/specs/pictures/board-tiles-part-bar.png@ebcaa27 (nearest toast: that one leaves by itself); new move grip and drop line docs/specs/pictures/board-tiles-part-move.png@9c8434b (nearest divider: it sizes, never places); new tile corner docs/specs/pictures/board-tiles-part-bar.png@ebcaa27 (nearest grip: one direction only)
 Goal: the owner arranges the board to fit their screen and the page never breaks.
 Concepts: problem fixed layout; design tiled dashboard, direct manipulation, edit mode; implementation 12-column CSS grid, local persistence, pointer capture; code shared component
 What it is: You put the board's sections side by side, reorder them and drag their height and width.
@@ -27,7 +27,7 @@ Reuse: the functions under Touches; new: none exists for tile order and width, `
 Not included: a free x, y grid, stacks, a shorter section filling its row, hiding a section, named layouts, sync between browsers, other pages, a tile glide, the saved layout in the loading skeleton.
 Open questions: an opened row in a sized section scrolls inside it, where today the section grows. Recommended: yes, one height rule, no exception (taken here; you see this change).
 
-Frames, not redrawn yet: 16 and 25 are redrawn, 26 gets a new caption; 3, 9, 20 and 31 leave the sheets.
+Row counts ("2 more") are examples; the start counts stay. Frame 32 shows a saved order.
 
 ## The rules
 | Item | Rule |
@@ -234,5 +234,5 @@ The 16 findings on the earlier one are in `git show f352507d3:docs/specs/board-t
 - 28-12: specced again after the area pages and #1413; the parts file is folded in here.
 - 28-12: three answers taken (stacks and filling dropped, corners a trial); part D gone.
 - 28-12: the critic's 8 findings on f5b7b3a57 taken.
-- Next: new frames 16 and 25, the caption of 26, the question above, then the owner's yes. No build before it.
+- Next: the user confirms the new sheets, answers the question above and says yes.
 - Look: the owner judges the corners; if not kept, their build item is deleted.
