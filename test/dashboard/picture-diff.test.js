@@ -1,4 +1,4 @@
-// #780 (#404 part 2, owner Q12; docs/specs/dashboard-plan-build.md "Test plan" 2): `trickster shot --diff <built.png>
+// #780 (#404 part 2, owner Q12; docs/features/screens.md 2): `trickster shot --diff <built.png>
 // <target.png>` compares two pictures pixel by pixel and names the differing boxes. The PNGs are built here with zlib.
 const test = require("node:test");
 const assert = require("node:assert/strict");

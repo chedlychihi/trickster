@@ -1,4 +1,4 @@
-// #1260 part B (docs/specs/pc-stays-usable.md, Test plan "Journey run-limits"): the agents' test runs on this PC share one
+// #1260 part B: the agents' test runs on this PC share one
 // memory limit. Real runs of small node scripts, at most 200 MB each, with the limit lowered by the tests' seam; every
 // growing script ends by itself, so nothing outlives a failed test. The interfaces: test/helpers/pc-usable.js.
 const { describe, test } = require("node:test");

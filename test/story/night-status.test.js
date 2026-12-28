@@ -1,4 +1,4 @@
-// #1270 (docs/specs/recap-in-chat.md, Spec value 4): `trickster story status --night`, the night's state as one short table.
+// #1270 (spec recap-in-chat, Spec value 4): `trickster story status --night`, the night's state as one short table.
 // Temp projects (spaces, non-ASCII); the night switch is seeded, facts go through the store, gh is the fake node script.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -62,7 +62,7 @@ test("night status: until when and since when, then four rows that say nothing w
   assert.ok(!fs.existsSync(path.join(p.state, "status.md")), "status.md was written");
 });
 
-// #1328 (docs/specs/auto-look.md value 9)
+// #1328 (docs/features/screen-work.md)
 test("night status: what merged on your standing yes since the night began, with its pictures", { timeout: 120000 }, (t) => {
   const p = night(t, [linked(1, "Board"), linked(2, "Older")]);
   const standing = (id, hours) => p.fact(id, "look-standing", { pr: id, sha: "a".repeat(40), pictures: ["After: Board 1440"] }, hours);

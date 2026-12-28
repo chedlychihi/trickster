@@ -1,4 +1,4 @@
-// Journey drawings-apart (docs/specs/pictures-apart.md, Spec values 1 to 3 and 6, Test plan; story #1252): a new drawing is
+// Journey drawings-apart (docs/features/screen-work.md to 3 and 6, Test plan; story #1252): a new drawing is
 // kept on the spec's shelf beside the main branch, never committed, and found again by its fingerprint. Real command, a temp
 // project whose story #1 works on feature/x in p.wt. The spec is docs/specs/ready-1.md, so its shelf is "ready-1".
 const test = require("node:test");

@@ -1,4 +1,4 @@
-// #1089 A: docs/specs/path-by-risk.md, behaviour 2; first match wins, risky paths first.
+// #1089 A: spec path-by-risk, behaviour 2; first match wins, risky paths first.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { template, T } = require("../helpers/carry-repo");

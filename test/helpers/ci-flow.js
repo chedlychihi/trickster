@@ -1,4 +1,4 @@
-// The generated CI workflow in fixtures (docs/specs/ci-route.md, value 8): the trickster repository is a local source
+// The generated CI workflow in fixtures (spec ci-route, value 8): the trickster repository is a local source
 // repository that git reaches through insteadOf (never the network), the saved pin is what `trickster update` leaves,
 // and the workflow's text is whatever `trickster setup` writes for that pin.
 const fs = require("node:fs");

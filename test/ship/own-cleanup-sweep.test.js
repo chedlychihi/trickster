@@ -1,4 +1,4 @@
-// #877 part 2 (docs/specs/own-cleanup.md, values 4 and 9; journeys own-cleanup 4): the sweep `trickster cleanup [--dry-run]`,
+// #877 part 2 (spec own-cleanup, values 4 and 9; journeys own-cleanup 4): the sweep `trickster cleanup [--dry-run]`,
 // by hand and when the line is reached (#1191: "Batch done" is gone). Interface chosen by these tests (the spec leaves the wording;
 // the builder follows it): new scripts/story/cleanup.js with main(args) behind `trickster cleanup`; `trickster story orchestrate`, when it says
 // "Line reached", calls the same sweep with `auto`. Printed, one line per kind, in this form: `<kind>: <n> removed, <n> kept` for the kinds `worktrees`,
@@ -93,7 +93,7 @@ test("`--dry-run` prints the same lines and removes nothing; it does not count a
   p.stays();
 });
 
-// journey tidy-names (docs/specs/tidy-once.md)
+// journey tidy-names (spec tidy-once)
 test("`--dry-run` names every folder and branch that would go, more than 5 too, and removes nothing", { timeout: 120000 }, (t) => {
   const p = sweeping(t);
   ready(p);

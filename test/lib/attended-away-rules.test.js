@@ -1,4 +1,4 @@
-// The rules of the attended block and Away mode (#22; docs/specs/attended-away.md): the "Needs you" counts and minutes,
+// The rules of the attended block and Away mode (#22; docs/features/night-and-away.md): the "Needs you" counts and minutes,
 // the config keys and the `night` -> `away` migration, two sessions sharing the mode, the spawn priority of lanes, and
 // the skill texts. The journeys and guards: test/unit/attended-away.test.js. Every child ends before its test does.
 const test = require("node:test");
@@ -233,7 +233,7 @@ test("skills: session-end offers Away as its last step", () => {
   assert.match(skill, /Do the block now \/ later \/ skip|Away for/);
 });
 
-// --- #449 usage pacing (docs/specs/one-away-mode.md value 16) -------------------------------------------------------
+// --- #449 usage pacing (docs/features/night-and-away.md value 16) -------------------------------------------------------
 
 test("config: modes.usageCap defaults to 85, takes 50-100 whole percents, and refuses 49, 101 and 85.5 by its key", () => {
   const { withDefaults } = lib("config");

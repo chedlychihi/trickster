@@ -1,4 +1,4 @@
-// #1113 (docs/specs/story-agent-guard.md): a subagent never ends a story or writes trickster's own story files; the
+// #1113 (docs/features/safety.md): a subagent never ends a story or writes trickster's own story files; the
 // main conversation is unchanged. The hook runs as Claude Code runs it, one input on stdin; only Codex is faked.
 const test = require("node:test");
 const assert = require("node:assert/strict");

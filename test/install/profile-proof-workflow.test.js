@@ -1,4 +1,4 @@
-// #870 (docs/specs/profile-proof.md, Test plan 12, 13, 13b, 15; values 9 and 12): ONE generated workflow text whose shape is
+// #870 (spec profile-proof, Test plan 12, 13, 13b, 15; values 9 and 12): ONE generated workflow text whose shape is
 // chosen at run time, by the env TRICKSTER_SERIAL the plan job sets from the label `trickster-serial`. Read as text (no
 // GitHub in a test) through `trickster setup`, `check --plan` in a real CLI, and `ship` with a fake gh for the label.
 const test = require("node:test");

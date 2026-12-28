@@ -1,4 +1,4 @@
-// Journey usage-limits (#1417, docs/specs/typed-setting-at-night.md part B, Test plan): one usage limit, modes.usageCap, set
+// Journey usage-limits (#1417, docs/features/night-and-away.md part B, Test plan): one usage limit, modes.usageCap, set
 // by the owner's night run phrase too, and `trickster story orchestrate --limits` that prints it with the night run. The real
 // chat hook and CLI in throwaway projects. Skill texts: test/lib/attended-away-rules.test.js.
 const test = require("node:test");

@@ -1,7 +1,7 @@
 <!-- template: spec -->
 # A short menu, and skills that start by themselves
 
-Belongs to `role-quality.md`, part H. The concept: **progressive disclosure** (show what someone needs now, the rest works in the background).
+Belongs to `../features/how-trickster-learns.md`, part H. The concept: **progressive disclosure** (show what someone needs now, the rest works in the background).
 
 The user, 24-12: "other users type /trickster: and see a lot of commands like checkup, assess … but some of them were meant to be part of the workflow, auto triggered (not only by command, which are unfamiliar to other users)". To the play-back (7 visible, a real trigger for each hidden one or it goes, the health check names one that never starts for two weeks): "Yes, before release".
 
@@ -29,20 +29,20 @@ The user, 24-12: "other users type /trickster: and see a lot of commands like ch
    - `skills`: its table is the menu now; "what can I do here?" is answered by `where`.
    - `module-review`: its three steps (map, prove, rank) become the one-sided form of `assess`; agent `module-reviewer` follows skill `assess`.
    - `windows-shell`: its lines that rule `agent-traps` lacks move there; `ship-a-branch`, `worktree` and `scripts/hooks/no-python.js` name the rule.
-3. **Each hidden one says how it starts**, in the workflow map, with the four words of value 3 of `role-quality.md`:
+3. **Each hidden one says how it starts**, in the workflow map, with the four words of value 3 of `../features/how-trickster-learns.md`:
 
    | How | Skills | What starts it |
    |---|---|---|
    | `step` | feature-build, ship-a-branch, pr-format, worktree, reuse-first, sync | the step's text, a hook or an agent's file names it |
    | `some` | ci-failure, codex, references, regroup, ux-research | a condition named in the text of the step where it occurs, in a printed line or in an agent's report |
-   | `due` | retro, docs-check | the `Due:` line (value 1 of `role-quality.md`) |
+   | `due` | retro, docs-check | the `Due:` line (value 1 of `../features/how-trickster-learns.md`) |
    | `request` | assess, checkup, where, extend, project-cleanup | the user's plain words; the session start already shows the checkup's view, the daily upkeep already tidies |
 
    - The map names the file that starts a `step` or `some` skill; the test checks that this file names the skill. The skill's own file does not count. A new skill without a word is red.
    - The moment of `assess`: the weekly retro may propose `assess <folder>` as one of its five proposals, with the number that shows why. No other offer is printed.
 4. **A text never tells the user to type a hidden one.** They say the plain words ("ask me for a checkup"). Today `scripts/hooks/guided-collab.js`, `scripts/hooks/welcome.js`, `scripts/install/setup.js`, `README.md`, `skills/where/SKILL.md` and the descriptions of checkup, where, sync and extend do.
 5. **The loop closes.** The hook that already runs after every tool call (`agents-status story-state`) writes one line when the tool is `Skill` and the skill is ours: day, skill, by an agent or not. No text of the chat, no new hook.
-   - `trickster doctor`'s note of value 3 of `role-quality.md` names `step` skills too: `note: should run and did not in the last 14 days: …`. Only when this record is at least 14 days old and a story shipped in those days; `feature-build` only when a feature did.
+   - `trickster doctor`'s note of value 3 of `../features/how-trickster-learns.md` names `step` skills too: `note: should run and did not in the last 14 days: …`. Only when this record is at least 14 days old and a story shipped in those days; `feature-build` only when a feature did.
    - `due` skills are not named twice: the note already covers their roles.
 6. **An existing install** changes with the update. Its output says once: "The menu is shorter: 8 commands. The others no longer run when typed with /; ask in your own words, for example: give me a checkup."
 

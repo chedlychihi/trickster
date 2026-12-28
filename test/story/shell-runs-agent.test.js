@@ -1,4 +1,4 @@
-// #1200 part A2 (docs/specs/guards-judge-what-runs.md, values 3 and 4; rows 8 to 18): fact-guard judges what a
+// #1200 part A2 (docs/features/safety.md; rows 8 to 18): fact-guard judges what a
 // subagent's command really runs. Every command is only text on the hook's stdin; none is run.
 const test = require("node:test");
 const assert = require("node:assert/strict");

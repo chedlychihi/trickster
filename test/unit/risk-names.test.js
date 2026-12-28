@@ -1,4 +1,4 @@
-// #1265 values 4 and 5 (docs/specs/risk-follows-change.md): the names that are harmless by name, and the list the
+// #1265 values 4 and 5 (spec risk-follows-change): the names that are harmless by name, and the list the
 // security-reviewer reads. Interfaces: the head comment of test/merge/risk-follows.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

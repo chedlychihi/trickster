@@ -1,4 +1,4 @@
-// #1208 part E (docs/specs/refuse-early.md value 7, Test plan "Journey wide-run"): where the base runs its checks on
+// #1208 part E (docs/features/reviews-and-building.md value 7, Test plan "Journey wide-run"): where the base runs its checks on
 // GitHub, no agent and no main conversation starts a whole test run on this PC. The shell-gates hook, as Claude Code runs
 // it; commands are only judged, never run.
 const test = require("node:test");
@@ -141,7 +141,7 @@ test("two whole lanes in one command: a testGlob lane counts the files of its gl
   p.refused("node --test test/a/one.test.js test/a/two.test.js test/b/one.test.js");
 });
 
-// #1260 (docs/specs/pc-stays-usable.md, value 6): a named file with an approved lane runs through `trickster tests run`
+// #1260: a named file with an approved lane runs through `trickster tests run`
 test("with an approved lane the plain form of a named file is refused, and a whole run's message names tests run", { timeout: 300000 }, (t) => {
   const p = repo(t);
   assert.match(p.refused("npm test"), /trickster tests run <test file>/);

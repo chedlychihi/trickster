@@ -1,4 +1,4 @@
-// #1274 part B (docs/specs/moving-project.md values 4 and 5, side file moving-project-env-gate.md, Test plan "Journey
+// #1274 part B (docs/features/install-and-update.md, side file docs/features/safety.md, Test plan "Journey
 // secret-reads"): no command and no Read prints an env file. Made-up file names only: no `.env` is opened or written.
 const test = require("node:test");
 const assert = require("node:assert/strict");

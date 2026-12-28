@@ -1,4 +1,4 @@
-// docs/specs/tracks-tidy.md Part B (#1159, of #1127): the Plan panel lists a track's open stories only; done stories are the bar `N of N done`,
+// spec tracks-tidy Part B (#1159, of #1127): the Plan panel lists a track's open stories only; done stories are the bar `N of N done`,
 // the plan data gets a separate `open` count (R5) and each track's right side shows `N open` (`nothing left` when none), target tracks-open-1.png.
 // A real server over a temp project (spaces, non-ASCII letters); the built file in a page without a browser.
 // DATA: /api/state plan.tracks[] and GET /api/plan tracks[] carry { id, name, done, all, open }; open = open rows plus later, never all - merged rows shown.

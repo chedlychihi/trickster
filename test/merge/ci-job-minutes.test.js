@@ -1,5 +1,5 @@
-// The CI job time limit is a setting (docs/specs/ci-job-minutes.md, #751), per system since #699
-// (docs/specs/windows-run-result.md, values 1 to 3): config, the generated workflow and the merge gate.
+// The CI job time limit is a setting (#751), per system since #699
+// config, the generated workflow and the merge gate.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

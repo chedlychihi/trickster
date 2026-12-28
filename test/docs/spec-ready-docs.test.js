@@ -1,4 +1,4 @@
-// Spec ready (docs/specs/spec-ready.md, story #857): the texts and tables around the gate. Values 3, 4, 5, 9, 13 and 16: the
+// Spec ready (docs/features/reviews-and-building.md, story #857): the texts and tables around the gate. Values 3, 4, 5, 9, 13 and 16: the
 // four rule texts say draft, critic, Q&A (a Feature's scope round first), the critic's last line and its fix checks, the
 // refinement offer; the fact lines and kinds of the critic and the
 // owner's yes; `spec-ready` is a story command. The gate itself: test/story/spec-ready-*.test.js.

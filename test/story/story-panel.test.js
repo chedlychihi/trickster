@@ -1,4 +1,4 @@
-// Journey panel (docs/specs/real-descriptions.md, #1356), part 1: the plain words the story window is sent, read as the data
+// Journey panel (docs/features/screens.md, #1356), part 1: the plain words the story window is sent, read as the data
 // of /api/state/story/<id>: explain { what, why, how, changes, stands } and each line's part, asks and top.
 require("../helpers/inbox-work"); // drops an agent session's own variables before any child starts
 const test = require("node:test");

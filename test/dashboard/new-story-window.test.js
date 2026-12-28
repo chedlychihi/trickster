@@ -1,4 +1,4 @@
-// Journey new-story-window (docs/specs/new-dashboard.md, value 6; #940): a story opened over the page from any place and by its address, one
+// Journey new-story-window (docs/features/screens.md; #940): a story opened over the page from any place and by its address, one
 // form per stage, what waits for the owner answered there, and every change written through the server's addresses. The sample and the hooks
 // (`data-` names) are in test/helpers/new-story-window.js; the prompt, Codex and agent runs are in new-story-window-codex.test.js.
 const test = require("node:test");

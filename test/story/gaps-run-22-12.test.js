@@ -1,4 +1,4 @@
-// #1172 values 9 and 14 (docs/specs/workflow-gaps-run-22-12.md, Test plan): `trickster verdict … --as <role>` picks the logged line
+// #1172 values 9 and 14 (workflow-gaps-run-22-12 spec, folded, Test plan): `trickster verdict … --as <role>` picks the logged line
 // of that role; a builder, codex or test-writer start on an open round-cap question is refused and `next` says so first.
 // Value 8: what the hook logs of a call, and the refusal of one it cannot recognise.
 // Real hooks and CLI; the fixtures are test/helpers/review-gate.js, guardrails.js and story-facts-setup.js.

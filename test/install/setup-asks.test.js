@@ -1,4 +1,4 @@
-// #1211 (docs/specs/setup-asks.md and setup-asks-data.md, Test plan, journey setup-asks): setup reads its questions from
+// #1211 (docs/features/install-and-update.md and docs/features/install-and-update.md, Test plan, journey setup-asks): setup reads its questions from
 // `trickster settings --ready --json`, doctor and `trickster work` say how the clone works, the skill asks and names `how`.
 const test = require("node:test");
 const assert = require("node:assert/strict");

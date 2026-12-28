@@ -1,4 +1,4 @@
-// Journey card-gaps (docs/specs/job-cards-good-enough-for-agents.md, #895): the orchestrator writes a card, `card save`
+// Journey card-gaps (docs/features/reviews-and-building.md, #895): the orchestrator writes a card, `card save`
 // accepts it or names its gaps, the builder and Codex get it; a card saved in the old shape is asked to be saved again.
 // Real CLI in a temp project with spaces and non-ASCII letters; the fake Codex only (test/helpers/codex.js).
 const test = require("node:test");

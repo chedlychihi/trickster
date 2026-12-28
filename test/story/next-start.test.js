@@ -1,4 +1,4 @@
-// docs/specs/story-list-line.md, values 4, 6 and 7, journey next-start (#1191): why a story above the line does not start,
+// spec story-list-line, values 4, 6 and 7, journey next-start (#1191): why a story above the line does not start,
 // no start below the line, and what happens when the line is reached. The story CLI, the real hooks and a Codex job with a
 // fake codex, in throwaway projects.
 const test = require("node:test");

@@ -1,4 +1,4 @@
-// #953 (docs/specs/one-check-per-merge.md, Test plan 5 to 10): the last read at the version commit, a head that moves, a merge run again,
+// #953 (spec one-check-per-merge, Test plan 5 to 10): the last read at the version commit, a head that moves, a merge run again,
 // the review gate, the fallback route and the security approval. Fixture: test/helpers/one-check.js; plan 1 to 4: one-check-merge.test.js.
 // Lasting (owner rule #869): every test here.
 const test = require("node:test");

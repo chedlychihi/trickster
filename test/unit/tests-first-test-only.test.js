@@ -88,7 +88,7 @@ test("feature tests: .claude and runtime paths are code whatever the letter case
   for (const file of [".CLAUDE/agents/e.test.md", ".Claude/commands/e.test.md", "Scripts/e.test.js"]) assert.ok(checkFeatureTests(feature(one(file))).length, file);
 });
 
-// ---------- #353: the tests-written fact is per branch; a docs-only branch is exempt (docs/specs/tests-fact-per-branch.md)
+// ---------- #353: the tests-written fact is per branch; a docs-only branch is exempt (docs/features/reviews-and-building.md)
 const fact = (branch, commit = "t") => ({ data: { branch, commit } });
 const testsFirst = { hash: "t", subject: "Tests first: x (failing)", files: ["test/x.test.js"], added: ["test/x.test.js"] };
 const code = { hash: "c", subject: "Build x", files: ["src/x.js"], added: ["src/x.js"] };

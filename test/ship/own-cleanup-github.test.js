@@ -1,4 +1,4 @@
-// #877 part 1 (docs/specs/own-cleanup.md, values 2, 3 and 9; card Build 3): the cleanup after a merge on the GitHub route
+// #877 part 1 (spec own-cleanup, values 2, 3 and 9; card Build 3): the cleanup after a merge on the GitHub route
 // (scripts/ship/ci-merge.js, the route this repository uses), after the version commit the merge puts on the PR's
 // branch (the local branch and its folder are then one commit behind the PR's last commit), and after `merge --train`.
 // Fixture: test/helpers/own-cleanup.js (`github`, `dev`, `prs`, `ghTrain`); temp repositories only, a fake gh, a bare remote.

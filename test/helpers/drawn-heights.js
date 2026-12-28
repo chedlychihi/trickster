@@ -1,4 +1,4 @@
-// Heights for the fake page (docs/specs/one-list-behaviour.md, Test plan: "row heights are stubbed"): rows stack downwards, a box
+// Heights for the fake page (docs/features/screens.md, Test plan: "row heights are stubbed"): rows stack downwards, a box
 // with a largest height clips, scrolling moves what is under it. The sizes are far from 51 on purpose. Change `size` for late content.
 const { Element } = require("./fake-dom");
 

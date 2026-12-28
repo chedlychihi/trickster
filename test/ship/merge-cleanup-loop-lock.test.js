@@ -1,4 +1,4 @@
-// #1351 part A (docs/specs/merge-cleanup-loop.md, value 4): journey sweep-retries 4 and 5 (stale lock, deleted files) and
+// #1351 part A (spec merge-cleanup-loop, value 4): journey sweep-retries 4 and 5 (stale lock, deleted files) and
 // the two rules, asked of judgeTree directly. Temp repositories with a bare remote and the fake gh only.
 const test = require("node:test");
 const assert = require("node:assert/strict");

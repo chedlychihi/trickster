@@ -20,7 +20,7 @@ test("words are found: each first-project word and a personal Windows path", { t
   assert.deepEqual(missed, []);
 });
 
-// ---------- the light path (#76, docs/specs/light-path.md, Test plan "Docs" and Spec values "Agent texts")
+// ---------- the light path (#76, docs/features/reviews-and-building.md, Test plan "Docs" and Spec values "Agent texts")
 
 const BUILDING_TEXTS = ["agents/builder.md", "agents/test-writer.md", "agents/card-reviewer.md", "skills/orchestrate/job-card.md", "skills/feature-build/SKILL.md"];
 const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8").replace(/\r\n?/g, "\n");
@@ -39,7 +39,7 @@ test("light path: no building text tells an agent to run npm test or the full tr
   }
 });
 
-// ---------- the work router (#300 Part 1, docs/specs/work-router-parts.md "Texts"; #286: no hardcoded line count)
+// ---------- the work router (#300 Part 1, docs/features/reviews-and-building.md "Texts"; #286: no hardcoded line count)
 
 const textFiles = (dir) => filesOf(ROOT, dir).filter((file) => file.endsWith(".md")).map((file) => path.relative(ROOT, file).replace(/\\/g, "/"));
 const AGENT_TEXTS = () => ["agents", "skills", "rules"].flatMap(textFiles);
@@ -76,7 +76,7 @@ test("test limits: skill reuse-first holds the four limits word for word and the
   assert.ok(!writer.includes(TEST_LIMITS[2]), "limit 3 has one home, skill reuse-first (story #227)");
 });
 
-// ---------- the security-reviewer (#310, docs/specs/work-router-parts.md "Security-reviewer")
+// ---------- the security-reviewer (#310, docs/features/reviews-and-building.md "Security-reviewer")
 
 const frontMatter = (file) => Object.fromEntries((read(file).match(/^---\n([\s\S]*?)\n---/) || [, ""])[1].split("\n").map((line) => line.split(/:\s*(.*)/).slice(0, 2)));
 

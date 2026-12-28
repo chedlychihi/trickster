@@ -1,4 +1,4 @@
-// Journey board-quick-look (docs/specs/board-cards.md, "Quick look"; #965). Part 8. Hooks: board-sections-sample.js.
+// Journey board-quick-look (docs/features/board.md; #965). Part 8. Hooks: board-sections-sample.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { world, ago, words, open, need, section, press, rightClick, menuKey, live } = require("../helpers/board-sections-sample");

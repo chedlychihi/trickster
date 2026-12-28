@@ -1,4 +1,4 @@
-// #1001 Part B (docs/specs/fact-recording.md, Spec values 3, 6, 7 and the evidence of 5): the hand-back refuses a bad fact line for both
+// #1001 Part B (docs/features/reviews-and-building.md, Spec values 3, 6, 7 and the evidence of 5): the hand-back refuses a bad fact line for both
 // roles but at most twice per agent (the third goes through as a finding with a queue line), a cause the agent cannot fix passes at once
 // with the finding, the stop keeps the report's last 8 lines under .git/trickster for `story refact`, and the last refusal cause is a note
 // in the story's log. The real agents-status hook runs as Claude Code runs it (test/helpers/review-gate.js, helpers/fact-refusals.js).

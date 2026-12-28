@@ -48,7 +48,7 @@ Leaving and off: none: nothing is created or switched on
 
 1. `findingsOf` also reads `file:line: text`, `file:line:column`, numbered lines and a path in backticks or bold. Old forms and the `Later:` block read as before.
 2. A run with role `unknown`, no tokens and no time is the host's helper, not an agent. `readAgentRuns` leaves it out.
-3. The first-check number reads `Right at the first full check: …`. A check before the last part was built is not counted, as today (`first-check-green.md` value 4).
+3. The first-check number reads `Right at the first full check: …`. A check before the last part was built is not counted, as today (`docs/checks.md`).
 4. The retro's `leadMedian` is named "pull request open to merge".
 5. `trickster check` prints one last line, after the log and the `cause:` line: `Check GREEN`, `Check RED: <files>` (lane names when no file is known) or `Check stopped: <reason>`.
 6. `git-flags` refusals, one line. No text advises a script file, because the guard never reads one:
@@ -78,7 +78,7 @@ Leaving and off: none: nothing is created or switched on
 |---|---|---|
 | `scripts/story/fact-lines.js` | 1 | stop, hand-back, verdict, refact, Codex review; `agent-gates.js:168` |
 | `scripts/lib/agent-runs.js` | 2 | dashboard, night status, doctor, learn |
-| `scripts/story/first-try.js`, `docs/specs/first-check-green.md` | 3 | recap, retro |
+| `scripts/story/first-try.js`, `docs/checks.md` | 3 | recap, retro |
 | `scripts/story/retro.js:137`, `skills/retro/SKILL.md:17` (the key stays) | 4 | retro |
 | `scripts/lanes/check.js` (249 of 260 lines) | 5 | `bin/trickster.js` |
 | `scripts/hooks/git-flags.js` (259 of 260 lines), `git-flags-flat.js` (marks its refusals) | 6 | `git-flags-nest.js`, `shell-gates.js` |
@@ -146,9 +146,9 @@ You declined skipping heredoc text three times:
 
 | Date | Where |
 |---|---|
-| 01-12 | `git-flags-nested.md:195` (heredoc bodies never stripped) |
-| 12-12 | `guard-message.md`, "Decision (owner, 12-12)" |
-| 23-12 | `safety-before-release.md:115,169` (recommended answer, unattended) |
+| 01-12 | `../features/safety.md` (heredoc bodies never stripped) |
+| 12-12 | `../features/safety.md`, "Decision (owner, 12-12)" |
+| 23-12 | `../features/safety.md` (recommended answer, unattended) |
 
 The critic's replay of 325 refusals (its prototype, about ±10):
 

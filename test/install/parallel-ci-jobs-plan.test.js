@@ -1,4 +1,4 @@
-// Lanes as parallel CI jobs (docs/specs/parallel-ci-jobs.md, #705), Test plan 10 and 11: the --plan option of check, the one
+// Lanes as parallel CI jobs (#705), Test plan 10 and 11: the --plan option of check, the one
 // place the lane list is made (from the config, at run time). Real CLI in a fixture project; no lane runs.
 const test = require("node:test");
 const assert = require("node:assert/strict");

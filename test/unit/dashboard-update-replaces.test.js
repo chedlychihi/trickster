@@ -1,4 +1,4 @@
-// #259 (docs/specs/dashboard-session-start.md, Spec values 6 and 7; Test plan "update-replaces-dashboard"): the new copy that
+// #259 (docs/features/screens.md; Test plan "update-replaces-dashboard"): the new copy that
 // a running dashboard starts through `--restart` has that dashboard as its parent, so the pid proof must no longer refuse
 // `process.ppid`; every other proof stays (the ping names the pid and this main checkout, the pid owns the listening
 // socket; this process and pid 1 are refused). A restart that finds the port taken logs why in dashboard.log.

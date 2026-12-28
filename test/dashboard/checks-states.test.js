@@ -1,4 +1,4 @@
-// The open row of the Checks page in every state of a run (docs/specs/story-window-checks.md, values 13 to 15, #1186): PC and GitHub,
+// The open row of the Checks page in every state of a run (docs/features/screens.md to 15, #1186): PC and GitHub,
 // running, waiting and ended, with and without parts and an address. A PC record without parts never counts as running. Hooks: test/helpers/checks-page.js.
 const H = require("../helpers/checks-page");
 const test = require("node:test");

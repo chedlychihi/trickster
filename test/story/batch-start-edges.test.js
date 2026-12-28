@@ -1,4 +1,4 @@
-// story-list-line.md value 6 (#1191; before it plan-upkeep.md part B): the line is read for the brief's story, each new start
+// spec story-list-line value 6 (#1191; before it spec plan-upkeep part B): the line is read for the brief's story, each new start
 // reads it again, and moving the line never discards an already running agent's stop facts.
 const test = require("node:test");
 const assert = require("node:assert/strict");

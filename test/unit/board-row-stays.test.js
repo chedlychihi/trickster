@@ -1,4 +1,4 @@
-// The row a person clicked stays where it is on the screen, also when another one above it closes (docs/specs/board-hotfix.md, value 1)
+// The row a person clicked stays where it is on the screen, also when another one above it closes (docs/features/board.md)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");

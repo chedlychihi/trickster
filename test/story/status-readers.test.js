@@ -1,4 +1,4 @@
-// #698 part 2 (docs/specs/status-and-tracks-parts.md values 18-26; test plan rows 27-38 in status-and-tracks-tests.md): every
+// #698 part 2 (spec status-and-tracks-parts values 18-26; test plan rows 27-38 in spec status-and-tracks-tests): every
 // reader prints the one view of `story status`. Temp projects (spaces, non-ASCII); children end before their test; gh is fake.
 const test = require("node:test");
 const assert = require("node:assert/strict");

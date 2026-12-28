@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A fake `gh` for the review-release tests (docs/specs/reviews-beside-check.md, rows 25, 26, 36): test/helpers/fake-gh.js
+// A fake `gh` for the review-release tests (docs/features/reviews-and-building.md, rows 25, 26, 36): test/helpers/fake-gh.js
 // with two quirks. SLOW_GH_ON=<checks|view|any> hangs that call (it ends itself after 4 s, writing FAKE_GH_FILE.ended, so a
 // process nobody cut never outlives the test and a cut one leaves no marker); SLOW_GH_MOVE_FROM=<n>: from the n-th
 // `pr view` on, the PR's head on GitHub is another commit (a push between two reads).

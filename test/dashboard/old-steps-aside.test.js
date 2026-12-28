@@ -1,4 +1,4 @@
-// #1208 part H (docs/specs/refuse-early.md value 9, Test plan "Journey old-dashboard"): after an update the old dashboard
+// #1208 part H (docs/features/reviews-and-building.md value 9, Test plan "Journey old-dashboard"): after an update the old dashboard
 // holds the port; the newer version's start must itself take it over, not leave it until the old one's next look at the pin
 // (a minute). Proven by whose process answers, never by elapsed time (test-quality "Load": the spec's 5 s was 1.5 s alone
 // and over 5 s beside 16 other files). Real dashboards from a pinned copy in a temp clone, on a free port, never 7777.

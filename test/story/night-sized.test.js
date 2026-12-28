@@ -1,4 +1,4 @@
-// #438 Fix 9c (docs/specs/workflow-simplify-part3.md, "Fix 9c: night-sized stories", Test plan 9c): `story card save` counts the
+// #438 Fix 9c (spec workflow-simplify-part3, "Fix 9c: night-sized stories", Test plan 9c): `story card save` counts the
 // card's distinct code files (#895); over 4 it prints `too big for a night`, proposes parts of the same story (#1427) and
 // marks the story; `story orchestrate` prints `#<id> left out: too big for a night` for it and the Away line omits it.
 // Real CLI children in a temp project (fake gh); each ends before the test does.

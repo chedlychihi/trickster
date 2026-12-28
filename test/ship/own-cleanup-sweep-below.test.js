@@ -1,4 +1,4 @@
-// #918 fix round (docs/specs/own-cleanup.md, values 3 and 4): work below an ignored folder, a running agent's folder, a locked
+// #918 fix round (spec own-cleanup, values 3 and 4): work below an ignored folder, a running agent's folder, a locked
 // worktree and an origin/<base> that cannot be read. judgeTree (worktree-rule.js) is one rule for the merge, `trickster cleanup`
 // and the sweep; the printed lines are described at the top of own-cleanup-sweep.test.js. Temp repositories and the fake gh only.
 const test = require("node:test");

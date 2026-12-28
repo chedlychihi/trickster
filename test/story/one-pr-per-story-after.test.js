@@ -1,4 +1,4 @@
-// One branch and one PR per main story (docs/specs/one-pr-per-story.md, story #1164), journey one-pr-per-story, what a story with part steps does
+// One branch and one PR per main story (spec one-pr-per-story, story #1164), journey one-pr-per-story, what a story with part steps does
 // after the agreeing run: the merge ticks nothing (#1192), its row reads `parts n/m done` and the plan and track counts see one
 // story (R5), a night run never holds it as too big by its total items (R5, Spec value 6).
 // Steps and split: one-pr-per-story.test.js; reopen and links: one-pr-per-story-reopen.test.js.

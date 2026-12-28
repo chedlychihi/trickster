@@ -1,4 +1,4 @@
-// #1256, the rows table (docs/specs/next-step-starts-data.md): facts in, call out. One walk over the table.
+// #1256, the rows table (spec next-step-starts-data): facts in, call out. One walk over the table.
 // Choice (the spec leaves the shape open; the builder follows it): scripts/story/workflow-map-events.js exports
 // `rowsOf(story)` → [{ row, who, waits? }], pure. `who`: "trickster", "main", "owner" or an agent role. `story` is one
 // story's snapshot with the keys below and nothing else; what a key leaves out is absent. `openSteps` builds it from the

@@ -1,4 +1,4 @@
-// #1274 part A (docs/specs/moving-project.md values 1 and 2, Test plan "Journey deleted-tests"): a deleted test needs a
+// #1274 part A (docs/features/install-and-update.md, Test plan "Journey deleted-tests"): a deleted test needs a
 // reason unless what it tested is gone too. Asked through the check's cheap gates, which the plan job runs as well.
 const test = require("node:test");
 const assert = require("node:assert/strict");

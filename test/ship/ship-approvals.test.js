@@ -1,4 +1,4 @@
-// Lane approvals from chat (docs/specs/ship-merge.md, Test plan "Approvals"): `trickster ship` and `trickster check` list
+// Lane approvals from chat (docs/features/ship-and-merge.md): `trickster ship` and `trickster check` list
 // the unapproved lanes (a lane the branch adds or changes, a screenshot lane, a custom local-check, one the base merged
 // in) before running a lane or pushing, each with the one line that approves it; ship stops with exit 5. Fake gh.
 const test = require("node:test");

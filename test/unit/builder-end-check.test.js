@@ -1,4 +1,4 @@
-// #904 (docs/specs/builder-end-check.md, Test plan 1, 2, 3): `trickster check --no-post --story <id>`, the builder's end check, first
+// #904: `trickster check --no-post --story <id>`, the builder's end check, first
 // lints, audits and checks the undeclared changes of the branch's files (all named, no lane started), leaves an unapproved lane out
 // (approved lanes run, exit 0, one line names the rest) and writes `story`, `dirty` and `unapproved` on its runs.jsonl row.
 // Choices of these tests (the spec leaves them open): story #1 is the branch feature/x and declares B/only.txt, story #2 declares

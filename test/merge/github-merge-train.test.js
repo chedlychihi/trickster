@@ -1,5 +1,5 @@
-// The merge train on the GitHub CI route, Part 1, the run (story #702, docs/specs/github-merge-train.md; rows 1-9 of
-// github-merge-train-tests.md). Fake gh (test/helpers/fake-gh-train.js hooks), a bare remote, `prGate.ci: "github"`
+// The merge train on the GitHub CI route, Part 1, the run (story #702, spec github-merge-train; rows 1-9 of
+// spec github-merge-train-tests). Fake gh (test/helpers/fake-gh-train.js hooks), a bare remote, `prGate.ci: "github"`
 // (test/helpers/github-train.js). Effects are checked: refs on the remote, PR states, facts, tags, gh calls, exit codes.
 // Here: rows 1-3 and 5. Row 4: test/merge/github-merge-train-left-out.test.js; 6-9: test/merge/github-merge-train-red.test.js.
 // Rows 10-18 (tip diff, races, the open window): github-merge-train-refusals.test.js; 19-26: github-merge-train-frame.test.js.

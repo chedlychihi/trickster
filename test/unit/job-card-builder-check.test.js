@@ -1,4 +1,4 @@
-// #863 (docs/specs/builder-check-profile.md, Test plan 2, 4, 7, 8): the builder's own check follows the work profile.
+// #863: the builder's own check follows the work profile.
 // The card's rules (`trickster story card rules builder`, cards.js rules()) print one `Before you finish` line per
 // builderCheck value; the line and the proof list are read from the text, never run. Choices of this test (the spec
 // leaves them open): the profile comes from config.work (work.default, no clone setting), the story id stays the

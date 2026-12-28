@@ -1,4 +1,4 @@
-// #1005 part A, as the one list keeps it (docs/specs/story-list-line.md value 5, #1191): `story idea` and `story add` put the
+// #1005 part A, as the one list keeps it (spec story-list-line value 5, #1191): `story idea` and `story add` put the
 // story in the track named with `--track <id|name>`, else the one the config map names (`tracks.<id>.paths` globs of files
 // the text names, `.words` whole words of the title), else in none. The real CLI in a temp project
 // (spaces, non-ASCII letters). Checks the effects (stories.json), never the wording beyond the names the spec gives.

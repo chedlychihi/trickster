@@ -1,4 +1,4 @@
-// #1371 (docs/specs/guard-redirects.md, Test plan rows 1 to 12 and the gate table): the shell guards read a command to its
+// #1371 (docs/features/safety.md, Test plan rows 1 to 12 and the gate table): the shell guards read a command to its
 // end, also past a redirect. Both hooks are fed in this process, as hooks.json starts them (shell-gates, then fact-guard,
 // which judges a subagent only); no command here is ever run.
 const test = require("node:test");

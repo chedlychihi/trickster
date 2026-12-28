@@ -1,4 +1,4 @@
-// One table lists every address of the dashboard with its right (docs/specs/dashboard-base.md, Spec value 2; takes in #842):
+// One table lists every address of the dashboard with its right (docs/features/screens.md; takes in #842):
 // scripts/dashboard/routes.js ROUTES [{ method, path, right }] and rightOf(method, pathname) -> "read" | "key" | "open" | null.
 // "read": any program on this PC, no key (the host check still holds); "key": the clone's key; "open": a POST without the key
 // (the link code). A <word> in a path is one segment. The test compares the table with what a real server answers.

@@ -1,4 +1,4 @@
-// #1198 (docs/specs/own-agents.md, journey own-agents-merge): the merge and `next` ask for a project's own agent from
+// #1198 (docs/features/reviews-and-building.md, journey own-agents-merge): the merge and `next` ask for a project's own agent from
 // the fetched base's entries. A real `trickster` run, fake `gh`, a bare remote.
 const test = require("node:test");
 const assert = require("node:assert/strict");

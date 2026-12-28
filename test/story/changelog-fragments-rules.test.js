@@ -1,4 +1,4 @@
-// #668 changelog fragments, the rules around the join (docs/specs/changelog-fragments.md, Test plan 5-8): statusOnly with
+// #668 changelog fragments, the rules around the join (docs/features/install-and-update.md, Test plan 5-8): statusOnly with
 // the folder, the config key, two branches merging clean, the folder entries the join refuses. Interfaces: see
 // test/story/changelog-fragments.test.js and docs' interfaces note; statusOnly(file, folder) is exported by scripts/story/cloud.js.
 const test = require("node:test");

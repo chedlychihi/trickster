@@ -1,4 +1,4 @@
-// Story management PR 2, the migration (docs/specs/story-management.md, Spec values "Migration", Test plan "Migration"):
+// Story management PR 2, the migration (spec story-management, Spec values "Migration", Test plan "Migration"):
 // the MIGRATIONS entry `to: 2` sorts every FORMAT 1 step (a to-do stays, every other step goes to its story's log, none
 // to the Inbox: "Migration fixes (#217)"), a parent story becomes main on every update, nothing is dropped, a second run changes nothing, a crash
 // leaves the FORMAT 1 list, another session's lock is waited for, and a FORMAT 1 import converts. Effects on

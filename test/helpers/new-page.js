@@ -1,4 +1,4 @@
-// A page without a browser for the new dashboard (docs/specs/new-dashboard.md, Test plan; copied from the trial of #929). It asks the
+// A page without a browser for the new dashboard (docs/features/screens.md, Test plan; copied from the trial of #929). It asks the
 // dashboard for an address, reads the served page, loads each of its scripts from the same dashboard and runs them in a vm context over
 // test/helpers/fake-dom.js. The page's world is ours: fetch and EventSource go to the real dashboard (every request is recorded, one to
 // another host is refused and recorded), timers run on a clock the test moves (`advance`), `until` polls with a deadline for what the real

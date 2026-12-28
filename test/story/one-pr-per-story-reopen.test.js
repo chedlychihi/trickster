@@ -1,4 +1,4 @@
-// One branch and one PR per main story (docs/specs/one-pr-per-story.md, story #1164), journey one-pr-per-story, Part C: a story reopened after its PR
+// One branch and one PR per main story (spec one-pr-per-story, story #1164), journey one-pr-per-story, Part C: a story reopened after its PR
 // merged may take a new branch or an open PR (R7), the link text names a step of the same story, and a reopened
 // parent reads its own stage, Done only when its own work is (R8, Spec value 5). Story #5 reopened over merged PR #7 on feature/old.
 // The rule tests of one story, one PR: test/story/one-pr.test.js. The reopen command: test/story/story-reopen.test.js.

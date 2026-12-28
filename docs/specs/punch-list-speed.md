@@ -79,7 +79,7 @@ Test folders use spaces and non-ASCII letters; every child stopped (CLAUDE.md).
 | Notes | One-line reason |
 |---|---|
 | B: 34, 44, 45, 38, 49 | heavy-slot queue upkeep (`heavy-slot.js` busy-lock wording, reap order, rows without `seenAt`) and two test timing fixes; normal risk, lock code; moved out by the owner 21-12 |
-| C: 7, 9, 14, 22, 23, 29, 32, 33, 46, 50 | ten text and doc defects (`dev-pin.md`, `reload-needed.js` text, `checks.md`, `notice.md`, `security-reviewer.md`, approvals lead-in, `path-by-risk.md`, `switches.md`, `CHANGELOG.md`); moved out by the owner 21-12; note 9 when taken: print the plain line, drop the parenthesis when the area is unknown |
+| C: 7, 9, 14, 22, 23, 29, 32, 33, 46, 50 | ten text and doc defects (`../features/install-and-update.md`, `reload-needed.js` text, `checks.md`, `notice.md`, `security-reviewer.md`, approvals lead-in, spec path-by-risk, `switches.md`, `CHANGELOG.md`); moved out by the owner 21-12; note 9 when taken: print the plain line, drop the parenthesis when the area is unknown |
 | 1 | dense validation split "when next touched"; no behaviour, wait for a real edit of `review.js` |
 | 2 | a note about a past card; nothing to build |
 | 3, 4 | widening and reading `SELF` from config is a config-format change (migration, extension rule); needs its own spec |

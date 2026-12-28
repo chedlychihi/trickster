@@ -1,4 +1,4 @@
-// #732 (docs/specs/hidden-stories-reachable.md, Contract 5): the REPAIRS step that frees the stories an open batch hid.
+// #732 (spec hidden-stories-reachable, Contract 5): the REPAIRS step that frees the stories an open batch hid.
 // Every item loses `hidden`; an open idea that had it gets no expiry and the expiry sweep never declines it by age, not
 // even after Batch done; every other field and item is kept; a second run changes no byte; the notice counts the freed
 // open ideas. Effects on stories.json and the facts log are checked (the count: a number only). Story CLI in a temp

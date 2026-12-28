@@ -1,4 +1,4 @@
-// #704 (docs/specs/test-health.md, values 3, 5, 9): which runs write history, what counts as flaky, tests.onFinding.
+// #704: which runs write history, what counts as flaky, tests.onFinding.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -118,7 +118,7 @@ test("a broken history file never turns the check red", LONG, (t) => {
   assert.deepEqual(ideas(p), []);
 });
 
-// #1274 part C (docs/specs/moving-project.md value 9): more than 5 files flaky from one red run are one note
+// #1274 part C (docs/features/install-and-update.md): more than 5 files flaky from one red run are one note
 test("more than 5 flaky files of one red run make one note; one that turns red alone later gets its own", LONG, (t) => {
   const files = [1, 2, 3, 4, 5, 6].map((n) => `test/f${n}.test.js`);
   const turn = (some) => {

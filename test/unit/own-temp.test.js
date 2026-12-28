@@ -1,4 +1,4 @@
-// #920, part 4 of #877 (docs/specs/own-cleanup.md values 7 and 8): trickster's own temp folders. The rules, as unit tests.
+// #920, part 4 of #877 (spec own-cleanup values 7 and 8): trickster's own temp folders. The rules, as unit tests.
 // INTERFACE of the new scripts/lib/own-temp.js, chosen by these tests (the builder follows it; the spec leaves the shape):
 //   rootOf()            the root: the one useRoot gave, else <os.userInfo().homedir>/.trickster/tmp (the REAL home, also when HOME and USERPROFILE are faked)
 //                       In a GitHub job (GITHUB_ACTIONS is "true") it is <RUNNER_TEMP>/trickster (#1276): a Windows runner's home is on a slow disk.

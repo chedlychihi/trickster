@@ -1,4 +1,4 @@
-// #983 (docs/specs/agent-pulse.md, Test plan "Journey agent-pulse", Spec values 1-3): the live list of agents and background
+// #983 (docs/features/screens.md, Test plan "Journey agent-pulse", Spec values 1-3): the live list of agents and background
 // commands, and the watch that tells the orchestrator when one goes quiet. Hooks and the `trickster agents` verb run as
 // Claude Code and a terminal run them, in a throwaway project (spaces and non-ASCII letters in its path); a watch started
 // by a test is stopped with it. Quiet time is made by running a hook with an old clock, never by waiting.

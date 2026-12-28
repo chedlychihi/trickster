@@ -1,4 +1,4 @@
-// #438 Fix 9a (docs/specs/workflow-simplify-part3.md, "Fix 9a: heavy slots", Test plan 9a): config `heavySlots` (default 2, range
+// #438 Fix 9a (spec workflow-simplify-part3, "Fix 9a: heavy slots", Test plan 9a): config `heavySlots` (default 2, range
 // 1-8) sets how many heavy jobs run at once, 1 in Light mode; the rest wait and the waiting line names every holder; a
 // dead holder frees its slot; the merge gate takes a slot for its lanes. Holders are live idle children whose slot file is
 // written into the project's private locks folder (TRICKSTER_LOCKS_DIR); the jobs under test are real `trickster check`
@@ -106,7 +106,7 @@ test("default heavySlots (2): with both slots held a third job waits, and its wa
   await (await third).release();
 });
 
-// #1107 (docs/specs/heavy-slot-sharing.md, value 2): Light and the profile's `heavy` knob (#813) limit a session's own
+// #1107: Light and the profile's `heavy` knob (#813) limit a session's own
 // jobs, never another session's; the total stays heavySlots (own-limit cases: test/lib/heavy-slot-sharing.test.js)
 for (const [name, mode, profile, extra] of [["Light mode", "light", null, {}], ["the light profile", "normal", "light", {}], ["a normal profile overridden to heavy 1", "normal", "normal", { work: { profiles: { normal: { heavy: 1 } } } }]]) {
   test(`${name} runs beside another session's job when heavySlots has room`, T, async (t) => {
@@ -163,7 +163,7 @@ test("format 8 adds heavySlots with its default 2 to a config that has none", ()
   assert.equal(step.config({ version: 7, trickster: PIN, lanes: [] }).heavySlots, 2);
 });
 
-// #714 part 1 (docs/specs/slots-follow-machine.md, value 12): `load` is optional with defaults, in the three ranges, no format bump
+// #714 part 1: `load` is optional with defaults, in the three ranges, no format bump
 test("config: the load keys take their ranges (0-100, 1-100, 1-10) and a refusal names the key", () => {
   const { validateConfig } = require(path.join(ROOT, "scripts", "lib", "config.js"));
   const errors = (load) => validateConfig({ version: 1, trickster: PIN, load });

@@ -1,4 +1,4 @@
-// #973 part A (docs/specs/faster-changes.md, values 1 and 2, journey one-proof): each builderCheck value runs exactly its
+// #973 part A: each builderCheck value runs exactly its
 // files, without CI `new` and `none` act as `touched`, collect runs no extra lane, and a version-only commit on a green
 // parent plans no lane. Real commands, a fake gh and a fake codex run by node. Choices of these tests (the spec leaves them
 // open): the plan reads the parent's green with the reader the merge already uses (`gh run list` / `run view`, jobs named

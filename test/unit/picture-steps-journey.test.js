@@ -1,4 +1,4 @@
-// Journey picture steps (docs/specs/picture-steps.md, story #670, Test plan 6): a real installed Chrome or Edge pictures a page
+// Journey picture steps (docs/features/screen-work.md, story #670, Test plan 6): a real installed Chrome or Edge pictures a page
 // before and after clicks and a key, through `trickster shot --steps`. Skipped, and named, when none is found (as the lane is).
 // A local server the test starts and stops on port 0; temp folders with spaces and non-ASCII letters.
 const test = require("node:test");

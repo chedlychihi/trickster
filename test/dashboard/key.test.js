@@ -1,4 +1,4 @@
-// The dashboard's key (docs/specs/dashboard-key.md, story #900), journeys key-link, key-missing and key-new: the page no longer
+// The dashboard's key (docs/features/screens.md, story #900), journeys key-link, key-missing and key-new: the page no longer
 // carries the key; `trickster dashboard --link` opens a link whose code works once and gives a browser the key; `--new-key`
 // replaces it. key-update: key-update.test.js. The page's own script: key-client.test.js. Rules: key-rules.test.js.
 // Contracts these tests fix where the spec leaves the shape open: the opener is named by TRICKSTER_OPEN (a node script run

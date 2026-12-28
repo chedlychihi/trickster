@@ -1,4 +1,4 @@
-// Story #931 (docs/specs/checked-waits.md, Test plan journey checked-waits, points 1, 2, 3, 5, 6): a hold that checks itself.
+// Story #931 (spec checked-waits, Test plan journey checked-waits, points 1, 2, 3, 5, 6): a hold that checks itself.
 // Points 4, 7, 8, 9 are in checked-waits-2.test.js. Unit rules: test/unit/checked-waits.test.js.
 // Interface these tests assume (the spec fixes the first three lines; the rest is this test's choice, to be built):
 //   story hold <id> "<why>" [--after <n>|"PR <n>"]… [--until <yyyy-mm-dd>] [--words]   prints one line of: `Ends when #1 is done`,

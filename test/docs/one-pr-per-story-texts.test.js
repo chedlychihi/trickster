@@ -1,5 +1,5 @@
-// One branch and one PR per main story (docs/specs/one-pr-per-story.md, story #1164, R10): what the texts say and how long they
-// are. Here in test/docs/ so a change of a rule text runs it (docs/specs/spec-rule-size.md, #1358).
+// One branch and one PR per main story (docs/features/planning.md, story #1164, R10): what the texts say and how long they
+// are. Here in test/docs/ so a change of a rule text runs it (docs/features/reviews-and-building.md, #1358).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

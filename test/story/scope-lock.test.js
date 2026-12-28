@@ -1,4 +1,4 @@
-// story-list-line.md values 5 and 6 (#1191; before it #438 Fix 8, the batch's scope lock): while a line is set `story idea`
+// spec story-list-line values 5 and 6 (#1191; before it #438 Fix 8, the batch's scope lock): while a line is set `story idea`
 // writes a plain Inbox idea (listed, triageable, no flag, no place in the order, never changing the line or a planned story)
 // and `story add` refuses. No idea gets an end date and none is declined by itself. The story CLI in a temp project
 // (spaces, non-ASCII letters, helpers/simplify.js).

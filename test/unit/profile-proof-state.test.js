@@ -1,4 +1,4 @@
-// #870 (docs/specs/profile-proof.md, Test plan 4, 5, 9a to 9e; values 4 and 5): `trickster profile --proof` and
+// #870 (spec profile-proof, Test plan 4, 5, 9a to 9e; values 4 and 5): `trickster profile --proof` and
 // `--ci-parallel` (knob overrides of the clone or one story, kept in the trust folder's profile.json), the owner-only rule
 // for an agent, and the rule that forced strict raises `proof` only, never `parallel`. Real CLI in a story project.
 const test = require("node:test");

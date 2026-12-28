@@ -70,7 +70,7 @@ The running agents' list (`agents-status*.js`) and its lock; `profileOf`; the se
 | Setting | `scripts/lib/config-work.js`, `scripts/lib/settings.js`, new `scripts/lib/agent-knobs.js` |
 | Start | new `scripts/hooks/agent-slots.js`, `scripts/hooks/agents-status.js`, `scripts/story/cli-cards.js`, `scripts/story/orchestrate.js`, `scripts/story/planner.js` |
 | Texts | `agents/security-reviewer.md`, `skills/orchestrate/notice.md`, `skills/orchestrate/modes.md` |
-| Docs | new `docs/changes/1101-agents-per-profile.md`, `docs/specs/work-profiles.md` |
+| Docs | new `docs/changes/1101-agents-per-profile.md`, spec work-profiles |
 | New tests | `test/story/agents-per-profile.test.js`, `test/unit/agents-per-profile.test.js` |
 | Old tests | `test/unit/work-profiles.test.js`, `test/story/story-list-safety-rules.test.js`, `test/unit/agent-effort.test.js` |
 

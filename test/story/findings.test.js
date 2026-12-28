@@ -1,5 +1,5 @@
-// #438 Fix 3 (docs/specs/workflow-simplify.md "Fix 3: findings policy"): every finding that is not must-fix is an Inbox
-// idea with `from`; since #1191 (story-list-line.md value 5) no idea gets an end date and none is applied; the retro
+// #438 Fix 3 (spec workflow-simplify "Fix 3: findings policy"): every finding that is not must-fix is an Inbox
+// idea with `from`; since #1191 (spec story-list-line value 5) no idea gets an end date and none is applied; the retro
 // counts the promoted; a CHANGES verdict with no must-fix finding is refused by the reviewer's stop hook.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -78,11 +78,11 @@ test("an empty CHANGES at the sha of an earlier APPROVED leaves CHANGES standing
   assert.equal(last.data.sha, p.head());
 });
 
-// #449 (docs/specs/one-away-mode.md value 17): any Inbox idea with no edit, log or fact for findings.inboxDays days is
+// #449 (spec one-away-mode value 17): any Inbox idea with no edit, log or fact for findings.inboxDays days is
 // declined the same way, reason "untouched for <n> days"; the clock is `touchedAt` (time travel: set in the past).
 const OLD = { addedAt: PAST, updatedAt: PAST, touchedAt: PAST };
 
-// #713 (docs/specs/triage-pass.md value 3): the silent 14 days are gone: an untouched idea stays open, it waits for the owner
+// #713 (spec triage-pass value 3): the silent 14 days are gone: an untouched idea stays open, it waits for the owner
 test("an idea untouched for inboxDays days is no longer declined: it stays in the Inbox", { timeout: 120000 }, (t) => {
   const p = simplify(t);
   p.ok("idea", "Plain idea é", "--why", "Why and what");

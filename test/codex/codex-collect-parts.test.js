@@ -1,4 +1,4 @@
-// #1283 part B (docs/specs/codex-collect-fixes.md, value 1, journey part): a job that built one part is collected while a later
+// #1283 part B (docs/features/reviews-and-building.md, value 1, journey part): a job that built one part is collected while a later
 // part's tests are red, and they are named. Fake codex only; every temp folder has spaces and non-ASCII letters.
 const test = require("node:test");
 const assert = require("node:assert/strict");

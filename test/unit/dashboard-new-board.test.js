@@ -1,4 +1,4 @@
-// Rules of the new Board (docs/specs/new-dashboard.md, part 3 #939: values 11, 12 and "no old text as HTML" of the Test plan's Rules): every
+// Rules of the new Board (docs/features/screens.md #939: values 11, 12 and "no old text as HTML" of the Test plan's Rules): every
 // control of the table has a result; the loading look has the Board's form (section rows, stage line, columns); text from
 // a story never becomes an element. The page is the built file in a page without a browser (test/helpers/new-page.js); the hooks are listed in
 // test/helpers/new-board-sample.js. The controls of the Board that stand in dashboard-src/shared/controls.json are named here: a new control

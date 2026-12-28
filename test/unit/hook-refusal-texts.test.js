@@ -1,4 +1,4 @@
-// #835 (docs/specs/hook-refusal-texts.md): each hook refusal ends with one remedy that fits it; the refusal itself still happens.
+// #835 (docs/features/safety.md): each hook refusal ends with one remedy that fits it; the refusal itself still happens.
 const test = require.main === module ? require("node:test") : () => {}; // #996: the mechanical step requires this file for `mechanical` only
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

@@ -1,4 +1,4 @@
-// Journey done-days (docs/specs/done-section-data.md, "Test cases", #1194): day rows, an open day. Part B. Hooks:
+// Journey done-days (docs/features/board.md, #1194): day rows, an open day. Part B. Hooks:
 // test/helpers/done-sample.js. The days are this PC's: the time zone is set here, one with a change to summer time.
 process.env.TZ = "Europe/Berlin";
 const h = require("../helpers/done-sample");
