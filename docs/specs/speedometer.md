@@ -3,7 +3,7 @@
 
 Feature: a story's time line says how long an agent worked on it and what it waited for.
 Targets: none (words only).
-Words: "Agents ran <time>, some side by side." → "worked <time>, waited …; <time> no agent at work" (not confirmed yet)
+Words: "Agents ran <time>, some side by side." → "worked <time>, waited …; <time> no agent at work" (confirmed 28-12)
 Goal: a user sees where a story lost its time.
 Concepts: problem lead time; design value stream mapping (process time, wait time); implementation merging intervals over an event log; code `storyTime`, `afterMerge`, facts
 What it is: each story's time line now says what the time went into.
@@ -21,7 +21,7 @@ Settings: none
 Notifications: none; the merge line goes where it goes today.
 Reuse: `scripts/dashboard/story-time.js:timeOf` and `scripts/lib/cost.js:afterMerge` both count start to merge; both call one new `clockWords` in `scripts/lib/story-clock.js` (`cost.js` is near the size limit).
 Not included: an own page, a hint, a setting, a verdict, figures over many stories, time before the first agent run.
-Open questions: the one under Status.
+Open questions: none.
 
 ## Use cases
 
@@ -147,8 +147,4 @@ Test files: `test/dashboard/story-time.test.js`, `test/story/took-line.test.js`,
 
 ## Status
 
-Critic findings taken 28-12; not agreed, not built. Next: this question.
-
-| Question | Recommended |
-|---|---|
-| The line says "for a yes on its spec" and "for its merge", not "for your answer" and "for GitHub" as in your example. Use these words? | Yes: the record shows what was missing, not whether you were asked or GitHub was slow |
+Agreed 28-12, with the words "for a yes on its spec", "for its merge" and "no agent at work". Critic findings taken. Not built; tests first: the branch's `Tests first` commit of 28-12.

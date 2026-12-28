@@ -9,7 +9,7 @@ const { ROOT, project, minimalConfig } = require("../helpers/project");
 const C = require("../helpers/cost");
 
 const HOOK = path.join(ROOT, "scripts", "hooks", "agents-status.js");
-const MERGED = /merged, \d+ min after the start/;
+const MERGED = /merged, \d+\smin after the start: /;
 const TOKENS = { work: { profiles: Object.fromEntries(["light", "normal", "turbo", "night"].map((name) => [name, { runTokens: "on" }])) } };
 
 /** the lines queued for the main conversation, per session */
@@ -105,7 +105,7 @@ function shipping(t, count, extra = {}) {
 test("merged: merge says the time from the story's first row, without tokens by default", { timeout: 120000 }, (t) => {
   const { merge } = shipping(t, 1);
   const line = merge([]).stdout.split("\n").find((one) => MERGED.test(one)) || "";
-  assert.match(line, /merged, 4[5-9] min after the start/);
+  assert.match(line, /merged, 4[5-9]\smin after the start: /);
   assert.doesNotMatch(line, /token/i);
 });
 
@@ -150,5 +150,5 @@ test("merged: a main row and a check before the first agent run do not start the
   const ago = (min) => new Date(Date.now() - min * C.MIN).toISOString();
   C.addRows(p.state, { kind: "main", story: 1, at: ago(200), startedAt: ago(201), seconds: 60, tokens: null, answers: 1, missingTokens: 1, missingSeconds: 0 },
     { kind: "check", story: 1, at: ago(150), seconds: 60, status: "green" });
-  assert.match(merge([]).stdout, /merged, 4[5-9] min after the start/);
+  assert.match(merge([]).stdout, /merged, 4[5-9]\smin after the start: /);
 });

@@ -86,7 +86,7 @@ test("1. a story's facts, state by state: the next step, who and the command are
   states.forEach((state, at) => {
     const { one, row, step } = read(p, at + 1, state);
     const after = afterOf(step);
-    assert.ok(one.lines.length <= 7, `${state}: ${one.lines.length} lines`);
+    assert.ok(one.lines.length <= 6, `${state}: ${one.lines.length} lines`);
     assert.equal(one.lines[0], `#${row.id} (${row.title}): ${row.state.text}`, state);
     assert.equal(one.line, `next: ${after.name}, by ${after.actor}`, state);
     assert.ok(one.lines.includes(one.line), `${state}: the text has the next line`);
@@ -160,7 +160,7 @@ test("4. a part this clone never used says so; after its first fact the line is 
   assert.deepEqual(unused(1), [`not yet used here: ${part.line}`]);
   fact(p, 2, "tests-written");
   assert.deepEqual(unused(1), [], "one fact anywhere in this clone, and the line is gone for good");
-  assert.ok(W.stories(p, "#1")[0].lines.length <= 7);
+  assert.ok(W.stories(p, "#1")[0].lines.length <= 6);
 });
 
 test("5. an extension stage with its own line, one without, an overridden rule and a state without an entry", { timeout: 180000 }, (t) => {
