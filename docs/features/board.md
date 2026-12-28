@@ -17,7 +17,7 @@ The Board shows what needs your answer, what is running, what comes next and wha
 
 ## Agreed values
 
-These are the behaviours implemented today, for future builders and reviewers to keep true. The source references are the evidence for this first reading, rather than a claim that every earlier spec still holds.
+These are the behaviours implemented today, for future builders and reviewers to keep true. The source references are the evidence for this first reading, not old specs.
 
 | Concern | Current behaviour | Code checked |
 |---|---|---|
@@ -87,7 +87,7 @@ These are the behaviours implemented today, for future builders and reviewers to
 | Compact rows and lazy detail | Finished stories and long text are fetched when needed instead of sent with each active snapshot | `scripts/dashboard/rows.js`; #911, #1175 |
 | Shared needs list | The page draws the server's decisions instead of counting owner work a second way | `dashboard-src/board/data.js` |
 | Frozen lists while reading | New activity can update counts without moving the row being read or answered | `dashboard-src/board/Board.jsx`; `dashboard-src/board/done/use-done.js` |
-| No specs folded yet | This first page and its readers precede removal; future Board changes update this page in their own pull request | #1306, agreed 26-12-2026 |
+| One page per area | Board changes update this page in their own pull request | #1306, agreed 26-12-2026 |
 
 ## Tests
 
@@ -102,4 +102,4 @@ These existing tests cover the main contracts; they are the reading list for a B
 
 ## Folded specs
 
-None yet
+The Board specs, deleted on 28-12; git history keeps them.

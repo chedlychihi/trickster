@@ -29,6 +29,7 @@ trickster shows its work in a local dashboard, in a box above the message field 
 
 | Concern | Behaviour | Code |
 |---|---|---|
+| Running agents | an agent leaves the list when it stops (also by `TaskStop`); a start no agent claimed after 5 minutes; any entry after 12 hours | `scripts/hooks/agents-status-lib.js`, `scripts/story/agent-pulse.js` |
 | Plain words | the story window starts with "What it is", "Why", "How it works for you", "What changes"; a row without text is left out | `dashboard-src/story/Sections.jsx` |
 | Waiting | the story window shows one block for what waits, with the Board's answer controls or a command to copy | `dashboard-src/story/Now.jsx` |
 | History | by day; main points first (decisions, stage changes, verdicts, holds), everything on a switch | `dashboard-src/story/History.jsx` |
