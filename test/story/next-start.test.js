@@ -195,7 +195,7 @@ function risky(t, owner) {
 test("journey night-start: in a night run the owner-agreed risky story is next and reads ready; Away or no night run holds it", T, (t) => {
   const p = risky(t, "agreed");
   assert.match(p.ok("line"), /next: #1(?!\d)/);
-  assert.match(p.ok("orchestrate", "--ready"), /#1 \([^)]*\): ready$/m);
+  assert.match(p.ok("orchestrate", "--ready"), /#1 \([^)]*\): ready, (done about \d\d:\d\d|spare)$/m);
   p.git("config", "trickster.mode", "away");
   p.git("config", "trickster.awayUntil", new Date(Date.now() + 3600000).toISOString());
   says(p.ok("line"), 1, "risky route");

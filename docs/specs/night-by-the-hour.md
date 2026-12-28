@@ -79,6 +79,8 @@ Leaving and off: none: with the night run off the list shows no hours
 | `test/story/next-start.test.js`, `test/unit/usage-limits.test.js` | update | the `free` test and the `fixClock` lines go | A |
 | `test/story/derived-caps.test.js` | update | `doing` cases get a work fact | A |
 | `test/story/ready-list.test.js` | update | risky by day (near lines 61 and 185) | A |
+| `test/story/derived-stage.test.js`, `short-path-caps.test.js`, `session-checkpoint.test.js`, `test/unit/work-profiles-cap.test.js`, `test/helpers/new-api-sample.js` | update | seeds meant to be in work get an agent or a work fact (spec miss, found in the build) | A |
+| `test/story/ready-list.test.js`, `next-start.test.js` | update | night rows carry the hour (spec miss, found in the build) | A |
 | `test/unit/red-main.test.js` | keep | its stories have no agreed spec, so `riskyHeld` still holds them | A |
 **Lanes**: those the files select
 **Build items**: 3
@@ -121,5 +123,5 @@ spec-reviewer 27-12 at `f113737db`, 6 findings:
 Owner: agreed 28-12, values 5a93eb7d, main 1b8c84812
 ## Status
 Done: prepared stories read as waiting; the day ready list checks risky specs; usual-night counts, hours, spares and the per-story start check are implemented.
-Next: verify the tests-first regressions through an approved lane; the main conversation adds the night-end and stock-preparation lines in `modes.md` and `notice.md`.
-Not tried: regression tests, because this clone has no approved test lane; a real night run.
+Next: the main conversation adds the night-end and stock-preparation lines in `modes.md` and `notice.md`.
+Not tried: a whole night with the hours on real merges.

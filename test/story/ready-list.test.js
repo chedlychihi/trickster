@@ -42,8 +42,8 @@ const spec = (p, id, options = {}) => readySpec(p, id, { parts: { Touches: `- \`
 const listed = (p) => p.ok("orchestrate", "--ready").trimEnd().split("\n");
 /** The row of story `id`: the line whose first story number is it */
 const full = (lines, id) => lines.find((line) => /#(\d+)/.exec(line)?.[1] === String(id)) || "";
-/** Without the quoted words, which the journey first-round-night checks */
-const row = (lines, id) => full(lines, id).replace(/[\s;,.·()—–-]*your words: ".*$/, "");
+/** Without a night run's hour (ready-list-night.test.js) and the quoted words (the journey first-round-night) */
+const row = (lines, id) => full(lines, id).replace(/, (done about \d\d:\d\d|spare)\b/, "").replace(/[\s;,.·()—–-]*your words: ".*$/, "");
 const reads = (lines, id, pattern) => assert.match(row(lines, id), pattern, `#${id} in:\n${lines.join("\n")}`);
 
 test("--ready lists the stories above the line in line order, the counts last, none below the line", T, (t) => {

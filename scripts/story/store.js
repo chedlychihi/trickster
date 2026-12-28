@@ -34,7 +34,8 @@ function asRead(dir, list, seen, now) {
     const marks = Facts.marksOf(item, facts, view);
     const worked = facts.some(startsWork);
     const derived = stageOf({ ...item, ...marks }, view, { merged: facts.some((fact) => Facts.isWork(fact) && !require("./links").staleMerge(item, fact.data?.pr)) });
-    const stage = derived === "doing" && !item.agent && !worked ? "todo" : displayOf(derived, facts);
+    const prepared = derived === "doing" && !item.agent && !worked && view.stages?.[item.id] !== "doing"; // #1415: a branch alone is no work; an old stored stage (the migration's row) is
+    const stage = prepared ? "todo" : displayOf(derived, facts);
     const closed = item.resolution ? { closedBy: item.resolution.merged ? { by: "merge", pr: item.resolution.pr } : { by: item.resolution.by, ...(item.resolution.pr ? { pr: item.resolution.pr } : {}) } } : {};
     const agreed = !item.resolution && !item.link?.pr && facts.some((fact) => fact.kind === "spec-agreed") && !worked; // value 18: agreed until work begins
     // A draft is only an observation. Do not expose an empty shipped-PR field for it.
