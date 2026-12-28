@@ -5,7 +5,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { train, say } = require("../helpers/merge-train");
-const { gtrain, GITHUB } = require("../helpers/github-train");
+const { GITHUB } = require("../helpers/github-project");
 const { savedPin, publicEnv, flowFiles } = require("../helpers/ci-flow");
 const { both, fastClock } = require("../helpers/ci-clock");
 const { claudeHome } = require("../helpers/dev-pin");
@@ -71,22 +71,4 @@ test("dev channel on the GitHub CI route: an ordinary project's merge <pr> merge
   put(p.dir, "github.json.checks", JSON.stringify({ 1: both() }));
   fastClock(p);
   mergedPlain(p, p.merge());
-});
-
-test("dev channel: an ordinary project's merge train merges every PR, no version commit, no tag", T, (t) => {
-  const p = local(t, NOTHING, [{}, {}]);
-  const run = p.train();
-  assert.equal(run.status, 0, say(run));
-  assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" });
-  assert.deepEqual(p.merges().map((one) => one.head), p.heads);
-  p.nothingReleased();
-});
-
-test("dev channel: an ordinary project's GitHub merge train merges every PR, no version commit, no tag", T, (t) => {
-  const p = ordinary(t, gtrain(t, [{}, {}], { channel: "dev", base: PLUGIN.files }), PLUGIN);
-  const run = p.train();
-  assert.equal(run.status, 0, say(run));
-  assert.equal(p.merges().length, 1, "the one train PR");
-  for (const head of p.heads) assert.ok(p.ancestor(head), `${head} is on the base`);
-  p.nothingReleased();
 });

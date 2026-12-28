@@ -111,13 +111,6 @@ test("answering a question takes its row off the list once: the count goes down 
   assert.equal(rowsOf(after, "question").length, rowsOf(before, "question").length, "the other rows stay");
 });
 
-test("a merge row is not shown for a story the merge train holds", { timeout: 120000 }, async (t) => {
-  const { where } = sample(t);
-  record(where, "5000-train", { at: ago(1), pid: process.pid, kind: "train", prs: [12], branch: "train/x", sha: "a".repeat(40), lanes: [{ name: "unit", status: "running" }] });
-  const body = await state(await serve(t, where.main));
-  assert.ok(!rowsOf(body, "merge").some((row) => row.id === 4), "the train holds PR 12 of story 4");
-});
-
 test("with auto merge on a merge row stays only where the merge waits for the owner", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
   const merging = (title, pr) => {

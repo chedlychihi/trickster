@@ -78,7 +78,7 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
 } }; // #863, #873
 const SCHEMA = { type: "object", required: [], keys: {
   default: { type: "enum", values: ["light", "normal", "turbo"] }, // night is away: never a default
-  awayMerge: { type: "string" }, // any | train | none; an unknown value holds as none (read where merges decide)
+  awayMerge: { type: "string" }, // any | none; an unknown value holds as none (read where merges decide)
   profiles: { type: "object", required: [], keys: Object.fromEntries(NAMES.map((name) => [name, knobs])) },
 } };
 
@@ -127,8 +127,43 @@ function dropGone(raw) {
   return next;
 }
 
+// #1483 (docs/specs/ship-simpler.md): the merge choices that went, as [config key, the value that goes (unset: any), what changes]
+const SHIP_GONE = [
+  ...["trainMax", "trainWaitMinutes", "trainRebuilds"].map((name) => [`merge.${name}`, undefined, "the merge train is gone"]),
+  ["work.awayMerge", "train", "the merge train is gone"],
+  ...["quick", "standard", "strict"].map((name) => [`prGate.profiles.${name}.proof`, "train", "the merge train is gone"]),
+];
+const at = (raw, parts) => parts.reduce((node, part) => node?.[part], raw);
+const heldShip = (raw) => SHIP_GONE.filter(([key, value]) => { const held = at(raw, key.split(".")); return held !== undefined && (value === undefined || held === value); });
+/** A config's raw value without them, the same object when there is nothing to drop; an emptied `merge` goes */
+function dropShip(raw) {
+  const held = heldShip(raw);
+  if (!held.length) return raw;
+  const next = structuredClone(raw);
+  for (const [key] of held) { const parts = key.split("."), last = parts.pop(); delete at(next, parts)[last]; }
+  if (next.merge && !Object.keys(next.merge).length) delete next.merge;
+  return next;
+}
+/** A clone setting of a removed key: skipped when read, deleted by update */
+const goneShip = (key) => SHIP_GONE.some(([gone, value]) => gone === key && value === undefined);
+
 /** Keys of removed parts, dropped at every read: a branch or worktree keeps its old config until the update's PR merges */
-const dropOld = (raw) => dropGone(dropIsolation(raw));
+const dropOld = (raw) => dropShip(dropGone(dropIsolation(raw)));
+
+/** REPAIRS step (migrations.js): the removed merge choices go from the config and the clone's settings, a notice per key */
+const REPAIR_SHIP = {
+  notice: (raw) => heldShip(raw).map(([key, , why]) => `removed ${key}: ${why}`).join("; ") || null,
+  config: (raw) => dropShip(raw),
+  state: (dir) => {
+    const Store = require("./main-checkout").cloneSettings;
+    const state = Store.readState(dir);
+    if (state.why) return `${state.why}: left as it is`;
+    const keys = Object.keys(state.entries).filter(goneShip);
+    if (!keys.length) return null;
+    try { Store.update(dir, (entries) => { for (const key of keys) delete entries[key]; }); } catch (error) { return `settings.json not repaired (${error.message})`; }
+    return `removed from this clone's settings.json: ${keys.join(", ")}`;
+  },
+};
 
 /** REPAIRS step (migrations.js): the trap queue's key and the tracker agent go from the config and the clone's settings */
 const REPAIR_GONE = {
@@ -195,4 +230,4 @@ const docsOf = (work) => {
   return { growth: own?.growth ?? "block", sizes: { ...DOC_SIZES, ...own?.sizes }, fold: own?.fold ?? "on" };
 };
 
-module.exports = { loosens, MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropOld, REPAIR_ISOLATION, REPAIR_GONE, UX_FINDINGS };
+module.exports = { loosens, MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropOld, goneShip, REPAIR_ISOLATION, REPAIR_GONE, REPAIR_SHIP, UX_FINDINGS };

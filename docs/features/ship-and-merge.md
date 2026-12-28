@@ -16,7 +16,6 @@ File names without a folder are in `scripts/ship/`. "GitHub route" is `prGate.ci
 
 Still in the product; the removal story takes them out and deletes this list.
 
-- The merge train, on both routes (`merge --train`, `merge.train*`).
 - Story branches, with their setting and guard.
 - The proof choice per work mode (`proof`); `prGate.ci` stays the one setting.
 - `work.awayMerge`; merging while away stays, under `autoMerge`.

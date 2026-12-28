@@ -5,9 +5,7 @@
 - Merge a green, approved PR yourself with `trickster merge <pr> --auto`: it merges only when the owner's autoMerge switch is on
   (`trickster switch`), and a risky PR only in a night run (the nightRun switch; it lapses by itself at its clock time and starts no Away) or, never in Away, with the owner's riskyMerge switch ("risky merge on").
   A refused or risky PR stays open and your reply says "ready, waits for you". Never run a plain merge without the owner's yes.
-- Merge approved PRs as a train (`trickster merge --train --auto`: one gate run, merged in order, a red train split in halves).
-  With the autoMerge switch on, start one when 2 or more PRs are ready, or one has waited `merge.trainWaitMinutes` (default 15);
-  without it, say one line "N PRs ready: trickster merge --train". Away merges as `work.awayMerge` allows (`modes.md`), never a `ship-blocker` or `hotfix` story's PR: it is built and reviewed, and its merge waits under Needs you. Agents never start a train.
+- Several approved PRs merge one at a time. Away merges as `work.awayMerge` allows (`modes.md`), never a `ship-blocker` or `hotfix` story's PR: it is built and reviewed, and its merge waits under Needs you.
 - The PR without shared code first; work held for a merge (file moves, shared refactors) starts once nothing open uses
   those files.
 

@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { gitIn, templateSet } = require("../helpers/project");
 const { train, say } = require("../helpers/merge-train");
-const { gtrain } = require("../helpers/github-train");
+const { gtrain } = require("../helpers/github-project");
 const { routeOf } = require("../helpers/review-hook");
 const { put, read } = require("../helpers/ship");
 
@@ -31,10 +31,10 @@ function move(p, files) {
   return head;
 }
 
-for (const command of ["merge", "train"]) test(`review-once: changelog keeps approvals in ${command}`, { timeout: 300000 }, (t) => {
+test(`review-once: changelog keeps approvals in merge`, { timeout: 300000 }, (t) => {
   const p = risky(t);
   const head = move(p, { "CHANGELOG.md": "release note\n", "docs/changes/1089.md": "change\n" });
-  const done = command === "train" ? p.train() : p.run("merge", ["1"]);
+  const done = p.run("merge", ["1"]);
   assert.equal(done.status, 0, say(done));
   assert.equal(p.states()[1], "MERGED", say(done));
   const fact = p.facts("approved").find((one) => one.data.sha === head);
@@ -42,7 +42,7 @@ for (const command of ["merge", "train"]) test(`review-once: changelog keeps app
   for (const role of ["card", "security"]) assert.equal(fact.data.carried.roles[role], p.heads[0]);
 });
 
-for (const command of ["merge", "train"]) test(`review-once: ${command} gives every missing role, open CHANGES and already red required check`, { timeout: 300000 }, (t) => {
+test(`review-once: merge gives every missing role, open CHANGES and already red required check`, { timeout: 300000 }, (t) => {
   const required = ["check (ubuntu-latest)", "lint", "pending-check"];
   const p = risky(t, { prGate: { ci: "github", requiredChecks: required } });
   p.fact(1, "verdict", "hook", { role: "security-reviewer", verdict: "CHANGES", sha: p.heads[0] });
@@ -52,8 +52,8 @@ for (const command of ["merge", "train"]) test(`review-once: ${command} gives ev
     ...required.map((name) => ({ name, bucket: name === "pending-check" ? "pending" : "fail", workflow: "trickster-ci", event: "pull_request" })),
     { name: "optional-check", bucket: "fail" },
   ] }));
-  const done = command === "train" ? p.train() : p.run("merge", ["1"]);
-  const refusal = command === "train" ? done.stdout.split(/\r?\n/).find((line) => /PR #1 left the train/.test(line)) : done.stderr;
+  const done = p.run("merge", ["1"]);
+  const refusal = done.stderr;
   for (const word of [...roles, "ux-reviewer", "CHANGES", "check (ubuntu-latest)", "lint", head.slice(0, 7)]) assert.ok(refusal?.includes(word), `${word}: ${say(done)}`);
   assert.ok(!refusal.includes("optional-check"), refusal);
   assert.ok(!refusal.includes("isolation-reviewer"), refusal);

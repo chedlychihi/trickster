@@ -40,14 +40,6 @@ test("--auto leaves a PR that changes .claude/settings.json open, by day and in 
   merged(p, p.run("merge", ["1"]));
 });
 
-test("an --auto train merges the normal PR and leaves the settings PR", T, (t) => {
-  const p = opened(t, [{ ".claude/settings.local.json": "{}\n" }, { "A/two.txt": "two\n" }]);
-  secure(p, 1);
-  autoMergeOn(p);
-  const run = p.train(["--auto"]);
-  assert.deepEqual(p.states(), { 1: "OPEN", 2: "MERGED" }, say(run));
-});
-
 test("away with awayMerge any leaves a settings PR open; back, it merges", T, (t) => {
   const p = opened(t, [RULES]);
   secure(p, 1);

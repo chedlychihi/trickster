@@ -175,9 +175,8 @@ const ROWS = {
   audit: (args) => (args.includes("--stories") ? `Add the proposed tasks to trickster's to-do list? Your code stays.${undo("remove those tasks")}` : null),
   ship: () => `Send this work to GitHub for review? The main version stays.${undo("close the pull request")}`,
   merge: (args) => {
-    const pr = args.find((one) => /^\d+$/.test(one)), max = args.includes("--max") && args[args.indexOf("--max") + 1];
-    const what = args.includes("--train") ? (max ? `up to ${max} ready pull requests` : "every ready pull request") : pr ? `pull request ${pr}` : null;
-    return what ? `Add ${what} to the project's main version?${undo("revert it")}` : null;
+    const pr = args.find((one) => /^\d+$/.test(one));
+    return pr ? `Add pull request ${pr} to the project's main version?${undo("revert it")}` : null;
   },
 };
 

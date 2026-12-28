@@ -51,7 +51,7 @@ function tell(root, session, pr, reason, head) {
 }
 
 /**
- * Runs `main(args, cwd, cause)`; when it ran the merge itself (a single merge or a train; not queued, not refused by the lock) the queued merges follow, each its own
+ * Runs `main(args, cwd, cause)`; when it ran the merge itself (not queued, not refused by the lock) the queued merges follow, each its own
  * `again(args, session, own)` (own lock, gate and refusal), run as the agent that queued it. A merge that queues itself again ends the loop.
  * → main's exit code, else the first failing queued one; main's refusal is thrown after the queue
  */
@@ -62,7 +62,7 @@ async function around(args, cwd, cause, main, again) {
   const handOwner = args.includes("--auto") && failure?.owner && !failure.risky; // a `--auto` typed by hand: the same head is not started again
   if ((cause.at || cause.fromQueue || handOwner) && failure && !failure.holder) require("./own-start").waits(context(cwd).root, args[0], cause.at || cause.head, failure.owner);
   if (cause.fromQueue && failure && !failure.holder) tell(context(cwd).root, cause.session, args[0], failure.message, cause.at || cause.head);
-  if (cause.queued === undefined && !failure?.holder) { // a train takes the queue too; a run refused by a held lock takes nothing
+  if (cause.queued === undefined && !failure?.holder) { // a run refused by a held lock takes nothing
     const root = context(cwd).root, mark = process.env.TRICKSTER_AGENT;
     for (let next = take(root); next; next = take(root)) {
       if (next.by) process.env.TRICKSTER_AGENT = next.by; else delete process.env.TRICKSTER_AGENT;

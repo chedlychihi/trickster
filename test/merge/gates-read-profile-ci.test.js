@@ -8,7 +8,6 @@ const path = require("node:path");
 const { ROOT, PIN, DEV_CHANNEL, project, minimalConfig } = require("../helpers/project");
 const { put, read } = require("../helpers/ship");
 const { train } = require("../helpers/merge-train");
-const { gtrain, merged: mergedFacts, needs, say, gone } = require("../helpers/github-train");
 const { NAMES, run, both, fastClock } = require("../helpers/ci-clock");
 const { savedPin, publicEnv, flowFiles, cli } = require("../helpers/ci-flow");
 const { GITHUB, hosted, refused, merged } = require("../helpers/ci-hosted");
@@ -113,56 +112,6 @@ require(${JSON.stringify(path.join(ROOT, "test", "helpers", "fake-gh.js"))});
   assert.match(p.say(result), /check \(windows-latest\) fail/);
   assert.ok(p.say(result).includes(KEY), p.say(result));
   assert.deepEqual(p.states(), { 1: "OPEN" });
-});
-
-test("local train: a strict member merges with the second run red, as C1 is the GitHub route's (guard)", { timeout: SLOW }, (t) => {
-  const p = approve(train(t, [{ files: { [HOOK]: CODE } }], { prGate: { requiredChecks: [LINUX] } }));
-  put(p.dir, "github.json.checks", JSON.stringify({ 1: redWindows() }));
-  const result = p.train();
-  assert.equal(result.status, 0, say(result));
-  assert.deepEqual(p.states(), { 1: "MERGED" });
-});
-
-const githubTrain = (t, prs) => gtrain(t, prs, { prGate: LINUX_ONLY });
-
-test("GitHub train: a strict member's train PR is refused on a red second run, naming the key", { timeout: SLOW }, (t) => {
-  const p = approve(githubTrain(t, [{ files: { [HOOK]: CODE, "A/ci-winred": "x\n" } }]));
-  const result = p.train();
-  assert.equal(p.mergeCalls().length, 0, say(result));
-  assert.deepEqual(p.facts("red").map((one) => String(one.story)), ["1"]);
-  assert.ok(needs(result).some((line) => line.includes(WINDOWS) && line.includes(KEY)), say(result));
-  gone(p);
-});
-
-test("GitHub train: with no strict member a red second run merges (guard)", { timeout: SLOW }, (t) => {
-  const p = githubTrain(t, [{ files: { "A/ci-winred": "x\n" } }]);
-  const result = p.train();
-  assert.equal(result.status, 0, say(result));
-  assert.deepEqual(mergedFacts(p), [1]);
-});
-
-test("GitHub train: a split half without the strict member requires the base's list only", { timeout: SLOW }, (t) => {
-  const p = approve(githubTrain(t, [{ files: { [HOOK]: CODE } }, { files: { "A/ci-winred": "x\n" } }]));
-  const result = p.train();
-  assert.equal(result.status, 0, say(result));
-  assert.match(say(result), /red: split #1 \| #2/);
-  assert.deepEqual(mergedFacts(p), [1, 2]);
-});
-
-test("GitHub train: the second run turning red after the wait stops a strict train before its merge", { timeout: SLOW }, (t) => {
-  const p = approve(githubTrain(t, [{ files: { [HOOK]: CODE } }]));
-  const result = p.train([], { FAKE_GH_AFTER_REREAD: "checks:winred" });
-  assert.equal(result.status, 1, say(result));
-  assert.equal(p.mergeCalls().length, 0, say(result));
-  assert.ok(needs(result).some((line) => line.includes(WINDOWS)), say(result));
-});
-
-test("GitHub train: the merged proof of a strict train asks for the second run too", { timeout: SLOW }, (t) => {
-  const p = approve(githubTrain(t, [{ files: { [HOOK]: CODE } }]));
-  const result = p.train([], { FAKE_GH_AFTER_MERGE: "checks:winred" });
-  assert.equal(result.status, 1, say(result));
-  assert.ok(needs(result).some((line) => /untested merge/.test(line) && line.includes(WINDOWS)), say(result));
-  assert.deepEqual(mergedFacts(p), []);
 });
 
 test("update notes a stored strict.ci.required with fewer systems than runs, once, and leaves the config alone", { timeout: SLOW }, async (t) => {

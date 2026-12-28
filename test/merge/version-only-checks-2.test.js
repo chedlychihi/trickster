@@ -63,28 +63,3 @@ test("refusal carries only named pending requirements and still refuses red, can
   assert.match(refusal({ checks: [] }, REQUIRED, options), /missing/);
   assert.match(refusal({ error: "offline" }, REQUIRED, options), /not read/);
 });
-
-test("the train carries its version commit's pending check through its final read", { timeout: 180000 }, (t) => {
-  const p = fixture(t, [{}, {}]);
-  route(p, { 1: [green, green], 2: [green, pending, pending] });
-  const run = p.train();
-  assert.equal(run.status, 0, say(run));
-  assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" });
-  assert.equal(checksCalls(p, 1).length, 2);
-  assert.equal(checksCalls(p, 2).length, 3);
-  assert.equal(waits(p), 0);
-});
-
-test("the train leaves out a PR whose checks turned red after its gate, then re-gates and merges the later members", { timeout: 180000 }, (t) => {
-  const p = fixture(t, [{}, {}, {}], { dev: false });
-  route(p, { 1: [green, green], 2: [green, [ci("optional/lint", "fail"), ...green]], 3: [green, green] });
-  const run = p.train();
-  assert.equal(run.status, 0, say(run));
-  assert.deepEqual(p.states(), { 1: "MERGED", 2: "OPEN", 3: "MERGED" }, say(run));
-  assert.deepEqual(p.merges().map((one) => one.head), [p.heads[0], p.heads[2]]);
-  assert.match(say(run), /PR #2 left the train: .*optional\/lint fail/);
-  assert.match(say(run), /Needs you: PR #2 is red in the merge train/);
-  assert.equal(p.facts("red").some((one) => String(one.story) === "2"), true);
-  assert.equal(p.facts("merged").some((one) => String(one.story) === "2"), false);
-  assert.equal(say(run).match(/^Merge gate: PR #3 at /gm).length, 2, "PR #3 is gated again without PR #2");
-});

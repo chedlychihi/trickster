@@ -160,7 +160,7 @@ function pathOf(root, store, branch) {
   try { return read(root, store, branch); } catch (error) { return { path: "normal", why: `diff not read: ${String(error.message).split("\n")[0]}` }; }
 }
 
-/** Who must read a change (value 5), one rule for merge, train, --auto and next; the risky route asks card and security; null: today's rule */
+/** Who must read a change (value 5), one rule for merge, --auto and next; the risky route asks card and security; null: today's rule */
 function readersOf(verdict, story) {
   if (story?.route?.path === "risky") return [...READERS];
   if (verdict?.path === "short") return [verdict.steering ? "security" : "card"];

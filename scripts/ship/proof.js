@@ -1,8 +1,8 @@
 // The one proof switch (#870, values 2 to 4): a PR is proven by exactly one reader.
-// `ci` reads the required runs, `local` one full local run of every lane, `train` the train's run on the group's tip.
+// `ci` reads the required runs, `local` one full local run of every lane.
 // A fourth mode adds one reader and one enum value. `settle` (pure) works out the effective proof and shape; the merge
-// path (`mergePr`, never `ready()`: the train shares that) calls `refuseByHand` and `reader`.
-const MODES = ["local", "train", "ci"]; // the forced order: local < train < ci
+// path (`mergePr`) calls `reader`.
+const MODES = ["local", "ci"]; // the forced order: local < ci
 const RUN_OF = { linux: "check (ubuntu-latest)", windows: "check (windows-latest)" };
 const stricter = (a, b) => (MODES.indexOf(a) >= MODES.indexOf(b) ? a : b);
 
@@ -24,17 +24,12 @@ function settle({ gate, table, chosen, done, overrides = {}, forced = false, wor
   return { proof, proofWhy, parallel, parallelWhy: overrides.parallel === undefined ? "profile" : "override" };
 }
 
-/** `merge <pr>` by hand never proves a `train` PR: only `merge --train` runs the group's gate */
-function refuseByHand(profile) {
-  if (profile.proof === "train") throw new Error("this PR's proof is train: merge it with trickster merge --train");
-}
-
 /** Which reader the merge uses for this proof: "ci" (required runs), "local" (one full local run, no CI read) */
-/** A local or train proof read from the profile on the GitHub route: the full run, no CI read. The no-GitHub route (`prGate.ci: "local"`) keeps its local gate as before: green status, lanes by diff, reuse. */
-const byProfile = (gate, proof) => (proof === "local" || proof === "train") && gate.config.prGate.ci === "github";
+/** A local proof read from the profile on the GitHub route: the full run, no CI read. The no-GitHub route (`prGate.ci: "local"`) keeps its local gate as before: green status, lanes by diff, reuse. */
+const byProfile = (gate, proof) => proof === "local" && gate.config.prGate.ci === "github";
 const reader = (profile) => (profile.proof === "ci" ? "ci" : "local");
 
-/** Ready is shared with the train: it reads only CI proofs and never refuses a train proof by hand. A red or missing proof
+/** A red or missing proof
  * comes back as `refusal`, for ready's one message (#1089). */
 function checks(ctx, gate, repo, pr, profile, { wait = false, fallback = false } = {}) {
   const { strictAdds, requiring } = require("../lib/config-ci");
@@ -46,7 +41,7 @@ function checks(ctx, gate, repo, pr, profile, { wait = false, fallback = false }
   const result = CI.readChecks(ctx, repo, pr.number);
   CI.report(result, list, { repo, list });
   const required = list.filter((name) => !wait || (result.checks || []).some((one) => one.name === name && !["pending", "skipping"].includes(one.bucket))); // skipping: merge asks for a full run (#957)
-  // a red run refuses here only for a workflow or config edit (as before #870); otherwise the merge's wait and final read, or the GitHub train's tip, judge it
+  // a red run refuses here only for a workflow or config edit (as before #870); otherwise the merge's wait and final read judge it
   const red = fallback && CI.refusal(result, required, { anyRed: true, github: repo, repo, list });
   return { checks: result, added, refusal: red || null };
 }
@@ -54,7 +49,6 @@ function checks(ctx, gate, repo, pr, profile, { wait = false, fallback = false }
 /** Single-PR reader selection. One rule (owner 10-12): a PR that edits its own gate files or has an unread diff (route.fallback, from route.reason) is also run by
  * the base's local lanes, beside its proof; a `local` proof is that run. Strict's CI list is still read for a `ci` proof. */
 function prepare(gate, route, { profile }) {
-  refuseByHand(profile);
   gate.proof = profile.proof;
   gate.githubFallback = route.fallback = route.fallback || (gate.config.prGate.ci === "github" && reader(profile) === "local");
 }
@@ -125,4 +119,4 @@ function label(ctx, repo, pr, profile) {
   return true;
 }
 
-module.exports = { MODES, RUN_OF, stricter, settle, refuseByHand, reader, byProfile, readsLocalChecks, checks, prepare, finalLocal, mark, recorded, label, serialLabel };
+module.exports = { MODES, RUN_OF, stricter, settle, reader, byProfile, readsLocalChecks, checks, prepare, finalLocal, mark, recorded, label, serialLabel };

@@ -1,7 +1,7 @@
 // #877 part 1 (spec own-cleanup, values 2, 3 and 9; card Build 3): the cleanup after a merge on the GitHub route
 // (scripts/ship/ci-merge.js, the route this repository uses), after the version commit the merge puts on the PR's
-// branch (the local branch and its folder are then one commit behind the PR's last commit), and after `merge --train`.
-// Fixture: test/helpers/own-cleanup.js (`github`, `dev`, `prs`, `ghTrain`); temp repositories only, a fake gh, a bare remote.
+// branch (the local branch and its folder are then one commit behind the PR's last commit).
+// Fixture: test/helpers/own-cleanup.js (`github`, `dev`, `prs`); temp repositories only, a fake gh, a bare remote.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -98,44 +98,4 @@ test("github route: the cleanup makes two more GitHub calls and at most 9 more g
   assert.deepEqual(worked, [], "the knob off: no worktree or branch work");
   // measured: 9 starts for a story with a folder and both branches (fetch, ls-remote, for-each-ref, worktree list, merge-base, status, worktree remove, update-ref, push)
   assert.ok(on.starts().length - off.starts().length <= 9, `git starts: ${on.starts().length} against ${off.starts().length}`);
-});
-
-test("merge --train: every merged story's folder and branches go, one line each, after the train's own last line; a PR that did not merge stays", { timeout: 120000 }, (t) => {
-  const p = cleaning(t, { prs: [{}, {}, { story: { approved: false } }], template: tpls }); // #3 is not ready for the train
-  const run = p.train();
-  assert.equal(run.status, 0, p.say(run));
-  assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED", 3: "OPEN" });
-  gone(p, 1); gone(p, 2); stays(p, 3);
-  const all = lines(run), last = all.findIndex((line) => /^Train: PR #1, #2: green, merged/.test(line));
-  assert.ok(last >= 0, p.say(run));
-  assert.deepEqual(all.slice(last + 1), ["Cleaned up #1: worktree, branch, GitHub branch", "Cleaned up #2: worktree, branch, GitHub branch"]);
-});
-
-test("merge --train on the dev channel: the Version commit is on the group's last PR; its local branch goes by its own sha", { timeout: 120000 }, (t) => {
-  const p = cleaning(t, { prs: 2, dev: true, template: tpls });
-  const run = p.train();
-  assert.equal(run.status, 0, p.say(run));
-  assert.match(p.remoteGit("log", "-1", "--format=%s", p.merges().at(-1).head), /^Version /);
-  gone(p, 1); gone(p, 2);
-  assert.equal(lines(run).at(-1), "Cleaned up #2: worktree, branch, GitHub branch", p.say(run));
-});
-
-test("merge --train: a train stopped at its first merge removes nothing", { timeout: 120000 }, (t) => {
-  const p = cleaning(t, { prs: 2, template: tpls });
-  p.env.FAKE_GH_MERGE_REFUSE = "1"; // GitHub refuses the first PR's merge: the train stops
-  const run = p.train();
-  assert.notEqual(run.status, 0, p.say(run));
-  stays(p, 1); stays(p, 2);
-  quiet(p, run);
-});
-
-test("merge --train on the GitHub route: the members are closed by the train, not merged on GitHub; they stay, with the reason", { timeout: 120000 }, (t) => {
-  const p = cleaning(t, { prs: 2, ghTrain: true });
-  const run = p.train();
-  assert.equal(run.status, 0, p.say(run));
-  assert.equal(p.merges().length, 1, "the train merged");
-  stays(p, 1); stays(p, 2);
-  assert.match(run.stdout, /^Kept #1: [^\n]*not merged/m);
-  assert.match(run.stdout, /^Kept #2: [^\n]*not merged/m);
-  assert.doesNotMatch(run.stdout, /^Cleaned up #/m);
 });

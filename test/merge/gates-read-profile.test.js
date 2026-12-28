@@ -91,16 +91,6 @@ test("merge, github fallback PR (it edits trickster.config.json): refused with P
   merged(p, p.merge());
 });
 
-test("train: a story routed normal with a hook in its diff is not ready, with P6's text; the other PR merges", { timeout: 300000 }, (t) => {
-  const p = reviewing(train(t, [{ files: { [HOOK]: CODE } }, {}]));
-  routeOf(p, 1, "normal");
-  choose(p, "quick");
-  const run = p.train();
-  assert.equal(run.status, 0, say(run));
-  assert.ok(run.stdout.includes(`PR #1 not ready: ${needs(p, HOOK, p.heads[0])}`), say(run));
-  assert.deepEqual(p.states(), { 1: "OPEN", 2: "MERGED" });
-});
-
 test("no story and a risky file: refused with the text that names story add, story set and the reviewer", { timeout: 300000 }, (t) => {
   const p = gating(t);
   p.commit(HOOK, CODE);
@@ -172,11 +162,4 @@ test("the diff read gives the head fetch, a network call, 60 seconds and each lo
   t.after(drop);
   require("../../scripts/ship/ci-merge").diffOf({ root: "." }, { config: { branches: { base: "main" } } }, { number: 1, headRefOid: head });
   assert.deepEqual(calls, [["fetch", 60000], ["rev-parse", 5000], ["merge-base", 5000], ["diff", 5000], ["update-ref", 5000]]);
-});
-
-test("the GitHub train leaves out a PR whose diff was not read, and says that, not that it changes the config", { timeout: 60000 }, (t) => {
-  t.mock.method(require("../../scripts/ship/ci-merge"), "route", () => ({ fallback: true, reason: "unread" }));
-  const { screen } = require("../../scripts/ship/train-github");
-  assert.throws(() => screen({ gate: { config: { branches: { base: "main" } } } }, { headRefName: "feature/x" }),
-    { message: "its diff was not read: run the train again; if it stays unread, merge it alone (trickster merge <pr>)" });
 });

@@ -1,6 +1,6 @@
 // GitHub merge gates: the base chooses the route, a fresh fetched head supplies the diff and audit, and the final
 // check read is bound to the same head after fetching the base again. proof.js chooses the single reader; these CI
-// readers are never called for local or train proof. No clone-local green evidence is read here.
+// readers are never called for local proof. No clone-local green evidence is read here.
 const fs = require("node:fs");
 const path = require("node:path");
 const { git, gitWith } = require("./context");
@@ -43,7 +43,7 @@ function diffOf(ctx, gate, pr) {
 const localDiffOf = (ctx, gate, pr) => gitQuick(ctx.root, "diff", "--name-only", "--no-renames", "-z", gitQuick(ctx.root, "merge-base", remoteBase(baseOf(gate, pr)), pr.headRefOid).trim(), pr.headRefOid).split("\0").filter(Boolean);
 
 /**
- * Read the diff and certify the workflow. The legacy fallback reason still screens the GitHub train; for a single PR,
+ * Read the diff and certify the workflow. For a single PR,
  * proof.prepare selects the reader after ready computes its profile. → { fallback, files, reason, line, skipped }
  */
 function route(ctx, gate, pr) {
@@ -157,7 +157,7 @@ function finalChecks(ctx, gate, repo, pr, { fallback = false, carry = [] } = {})
  * The merge's own decision, printing nothing (finalChecks reports it; the review gate's `greenAt` reads it, #715): the PR's head
  * is read before and after the checks and must be `pr.headRefOid` → { result, required, list, why: refusal or null }; a moved
  * head, a conflict or a failed gh read throws (a moved head or conflict: `.held`). carry: required names whose pending state counts as green (a version
- * commit carrying its parent's green, #953; empty for the review gate and the train). timeout: ms, or a function giving it, for each gh call
+ * commit carrying its parent's green, #953; empty for the review gate). timeout: ms, or a function giving it, for each gh call
  */
 function decideChecks(ctx, gate, repo, pr, { fallback = false, timeout, carry = [] } = {}) {
   const bound = () => { const ms = typeof timeout === "function" ? timeout() : timeout; return ms ? { timeout: ms } : {}; };
@@ -180,4 +180,4 @@ function decideChecks(ctx, gate, repo, pr, { fallback = false, timeout, carry = 
 const requiredFor = (gate, result, fallback) => gate.config.prGate.requiredChecks
   .filter((name) => !fallback || result.checks?.some((one) => one.name === name));
 
-module.exports = { recordMerge, acceptBehind, route, diffOf, localDiffOf, upToDate, auditHead, finalChecks, decideChecks, requiredFor };
+module.exports = { recordMerge, acceptBehind, route, diffOf, localDiffOf, upToDate, auditHead, finalChecks, requiredFor };

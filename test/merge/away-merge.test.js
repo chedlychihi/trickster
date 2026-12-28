@@ -1,8 +1,7 @@
-// #813 (spec work-profiles, values 8-10): what merges while away. `work.awayMerge` (any, train, none) comes from
+// #813 (spec work-profiles, values 8-10): what merges while away. `work.awayMerge` (any, none) comes from
 // the base's config only; away also asks for an approval at the PR head, the autoMerge switch, no config or workflow
 // change and the main conversation; an away whose time ran out holds everything. Same fixtures as the merge trains
-// (test/helpers/merge-train.js, github-train.js). `train` on both routes: journeys/github-merge-train-frame.test.js #22
-// and merge-train-lock.test.js. Each refusal is followed by the one change that lets the same merge through.
+// (test/helpers/merge-train.js). Each refusal is followed by the one change that lets the same merge through.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -10,7 +9,6 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, gitIn } = require("../helpers/project");
 const { train, say } = require("../helpers/merge-train");
-const { gtrain } = require("../helpers/github-train");
 const { put, read } = require("../helpers/ship");
 const { autoMergeOn } = require("../helpers/switch");
 
@@ -89,8 +87,9 @@ test("away, any: a config or workflow PR and a hotfix's PR (under Needs you) wai
   held(p, 1, "a workflow change");
   held(p, 2, "a config change");
   assert.match(held(p, 3, "a hotfix story's PR"), /blocker/i);
-  const run = p.train();
-  assert.deepEqual(p.states(), { 1: "OPEN", 2: "OPEN", 3: "OPEN", 4: "MERGED", 5: "MERGED" }, say(run));
+  merges(p, 4);
+  merges(p, 5);
+  assert.deepEqual(p.states(), { 1: "OPEN", 2: "OPEN", 3: "OPEN", 4: "MERGED", 5: "MERGED" });
   const needs = p.run("story", ["status", "--no-file"]).stdout.split("## Needs you")[1] || "";
   assert.match(needs, /\(#3\): merge /); // title first: "merge <title> (PR 3)"
   comeBack(p);
@@ -100,57 +99,14 @@ test("away, any: a config or workflow PR and a hotfix's PR (under Needs you) wai
   merges(p, 2);
 });
 
-test("away, local train: it needs autoMerge and the main conversation, and leaves a config or workflow PR out", T, (t) => {
-  const p = train(t, [{}, { files: { ".github/workflows/own.yml": "name: own\n" } }]);
-  secure(p, 2);
-  goAway(p);
-  p.train();
-  assert.ok(openAll(p), "without trickster.autoMerge");
-  autoMerge(p);
-  p.train([], SUBAGENT);
-  assert.ok(openAll(p), "for a subagent");
-  const run = p.train();
-  assert.equal(run.status, 0, say(run));
-  assert.deepEqual(p.states(), { 1: "MERGED", 2: "OPEN" });
-});
-
-test("away, GitHub train: without autoMerge or for a subagent nothing is pushed; then it merges", T, (t) => {
-  const p = gtrain(t, [{}, {}]);
-  goAway(p);
-  p.train();
-  assert.deepEqual(p.pushes(), [], "without trickster.autoMerge");
-  autoMerge(p);
-  p.train([], SUBAGENT);
-  assert.deepEqual(p.pushes(), [], "for a subagent");
-  const run = p.train();
-  assert.equal(run.status, 0, say(run));
-  assert.deepEqual(p.facts("merged").map((one) => one.data.pr).sort(), [1, 2]);
-});
-
-test("away, none: merge <pr> and the local train are held and name the way out; back, they merge", T, (t) => {
+test("away, none: merge <pr> is held and name the way out; back, they merge", T, (t) => {
   const p = train(t, [{}, {}], { work: { awayMerge: "none" } });
   goAway(p);
   autoMerge(p);
   assert.match(held(p, 1, "none holds a single merge"), /"back", "stop away" or "normal mode"/);
-  p.train();
-  assert.ok(openAll(p), "none holds the local train");
   comeBack(p);
-  const run = p.train();
-  assert.equal(run.status, 0, say(run));
-  assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" });
-});
-
-test("away, none: the GitHub train is held, nothing pushed; back, it merges", T, (t) => {
-  const p = gtrain(t, [{}, {}], { work: { awayMerge: "none" } });
-  goAway(p);
-  autoMerge(p);
-  p.train();
-  assert.deepEqual(p.pushes(), []);
-  assert.equal(p.mergeCalls().length, 0);
-  comeBack(p);
-  const run = p.train();
-  assert.equal(run.status, 0, say(run));
-  assert.deepEqual(p.facts("merged").map((one) => one.data.pr).sort(), [1, 2]);
+  merges(p, 1);
+  merges(p, 2);
 });
 
 test("away: awayMerge is the base's: a checkout's edit to `any` over a base `none` is held, a base `any` merges whatever the checkout says", T, (t) => {
@@ -176,13 +132,11 @@ test("away: an awayMerge value nobody knows holds as `none` does", T, (t) => {
   merges(p, 1);
 });
 
-test("away's time ran out: merge <pr> and the local train wait for the owner's next message, then merge", T, (t) => {
+test("away's time ran out: merge <pr> waits for the owner's next message, then merge", T, (t) => {
   const p = train(t, [{}, {}]);
   goAway(p, -1000);
   autoMerge(p);
   assert.match(held(p, 1, "time is up"), /Away's time is up/);
-  const run = p.train();
-  assert.ok(openAll(p), say(run));
   const prompt = spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "guided-collab.js")], { cwd: p.main, input: JSON.stringify({ cwd: p.main, prompt: "ok" }), encoding: "utf8", windowsHide: true, env: { ...p.env, CLAUDE_PROJECT_DIR: p.main }, timeout: 60000 });
   assert.equal(prompt.status, 0, prompt.stderr);
   merges(p, 1);

@@ -11,7 +11,7 @@
 //      { tiny|normal|risky: { after?, yours? } } overrides of the route), typed (never needed by the tests)
 //    a part that is not workflow: { id, kind: "skill" | "agent", name, line, part: false, reason }
 //    mode ids: the lower-case names of MODES (scripts/lib/config.js); profile ids: work profiles (config-work NAMES);
-//    route ids: "local", "github" (config-ci SCHEMA.ci) and "train"; proof ids: scripts/ship/proof MODES
+//    route ids: "local", "github" (config-ci SCHEMA.ci); proof ids: scripts/ship/proof MODES
 //  scripts/story/next.js  exports main(args, cwd) (the command) and linesFor(story, { entries = ENTRIES }) -> string[]
 //    where story = { id, title, state: { id, text } }: the lines of the text below, for a state that may have no entry
 //  bin/trickster.js: `trickster next [<ref>] [--json]`, a help line; <ref> is `7`, `#7` or a clone's `a-7`
@@ -124,14 +124,14 @@ test("2. a held story, an open question and a ref with the clone's letter each g
   assert.equal(W.nextOk(p, ref), W.nextOk(p, "#2"));
 });
 
-test("3. two PRs ready with the train off: the settings are named with the value read, never more than two", { timeout: 180000 }, (t) => {
+test("3. two PRs ready: the settings are named with the value read, never more than two", { timeout: 180000 }, (t) => {
   const items = [1, 2].map((id) => story(id, { link: { pr: 100 + id, branch: `feature/s${id}` } }));
-  const p = project(t, items, { work: { awayMerge: "none" }, merge: { behindOk: "clean", trainMax: 3 } });
+  const p = project(t, items, { work: { awayMerge: "none" }, merge: { behindOk: "clean" } });
   p.view({ prs: { 101: { state: "OPEN", branch: "feature/s1" }, 102: { state: "OPEN", branch: "feature/s2" } }, branches: {} });
   p.record(1, "approved"); p.record(2, "approved");
   const { one, step } = read(p, 1, "waiting-merge");
   for (const key of ["work.awayMerge", "merge.behindOk"]) assert.ok(step.settings.includes(key), `the map lists ${key} for a PR that waits to merge`);
-  const set = { "work.awayMerge": "none", "merge.behindOk": "clean", "merge.trainMax": "3" };
+  const set = { "work.awayMerge": "none", "merge.behindOk": "clean" };
   const shown = step.settings.filter((key) => set[key]).slice(0, 2);
   const line = one.lines.find((entry) => entry.startsWith("Settings:"));
   assert.ok(line, "a Settings line");

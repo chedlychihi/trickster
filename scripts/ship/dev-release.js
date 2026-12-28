@@ -121,7 +121,7 @@ async function settled(ctx, repo, number, required, { now = Date.now, sleep = pa
 }
 
 /** The version commit on the PR's head, local and ungated: { head, version } (head: the PR's own when it needs none);
- * onto ({ sha, name }, the train's base): a branch behind it is merged up to date first (#312) */
+ * onto ({ sha, name }): a branch behind it is merged up to date first (#312) */
 function versionCommit(ctx, gate, repo, pr, onto) {
   // the bump is pushed to origin's branch of that name: a fork's branch is not there, a protected one is never written
   if (pr.isCrossRepository) throw new Error(`PR #${pr.number} comes from a fork: channel "dev" commits the version on the PR's branch in origin; merge it from a branch of origin. Nothing pushed`);
@@ -236,4 +236,4 @@ function tagMerge(ctx, repo, number, version) {
   console.log(`Tagged v${version} on ${sha.slice(0, 7)}`);
 }
 
-module.exports = { upToDate, publishes, settled, devHead, versionCommit, publish, tagMerge, nextVersion, versionOn };
+module.exports = { upToDate, publishes, settled, devHead, versionCommit, publish, tagMerge };
