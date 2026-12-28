@@ -17,18 +17,22 @@ const write = (name, value) => put(name, JSON.stringify(value));
 
 const LAYOUT = "trickster-layout";
 let told = () => {}; // the board draws again after a change of the layout
+let steps = null; // while editing: what was stored before each change, for Undo
 export const savedLayout = () => readLayout(textOf(LAYOUT));
 const keepText = (text) => {
   if (text === textOf(LAYOUT)) return;
+  steps?.push(textOf(LAYOUT));
   put(LAYOUT, text);
   told();
 };
 export const keepLayout = (tiles) => keepText(JSON.stringify({ v: 1, tiles: inRows(tiles) }));
 /** The board's side of the saved layout; nothing is written on open */
 export function useLayout() {
-  const [, turn] = useState(0);
+  const [, turn] = useState(0), [editing, setEditing] = useState(false);
   told = () => turn((n) => n + 1);
-  return { tiles: savedLayout() };
+  return { tiles: savedLayout(), editing, canUndo: Boolean(steps?.length), changed: textOf(LAYOUT) !== null,
+    edit: () => { steps ??= []; setEditing(true); }, done: () => { steps = null; setEditing(false); },
+    undo: () => { put(LAYOUT, steps.pop()); told(); }, standard: () => keepText(null) };
 }
 
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, Math.round(value)));

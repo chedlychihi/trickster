@@ -1,7 +1,7 @@
 // The Board (docs/specs/new-dashboard.md, part 3, #939; the drawing docs/specs/pictures/new-dashboard.html, dash-1 to dash-13, dash-29):
 // what needs the owner, the plan, the check and the agents, the cards per stage, and what was finished (done-section.md). A page is an arrangement of the shared
 // parts and the data of the server; this file only arranges. Tests: test/dashboard/new-board-answers.test.js, -view.test.js, done-section*.test.js.
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { MotionNotice } from "../shared/MotionNotice.jsx";
 import { Frame } from "../shared/Frame.jsx";
 import { Toast } from "../shared/Toast.jsx";
@@ -25,7 +25,9 @@ import { ReportWindow } from "../shared/Reader.jsx";
 import { FILTERS, columnsOf, driftOf, factsOf, needsOf, rowsOf } from "./data.js";
 import { openAt } from "../shared/Opener.jsx";
 import { Tiles } from "./Section.jsx";
-import { placeLayout } from "./layout.js";
+import { inRows, placeLayout } from "./layout.js";
+import { over } from "../shared/wheel.js";
+import { watch } from "../shared/measured.js";
 import { useLayout } from "./sizes.js";
 import { plural } from "../shared/words.js";
 
@@ -48,9 +50,31 @@ export function Board({ state, store, queue, seen, windowId }) {
     return { rows, facts, ...drawn, items: needsOf(meta, state), drift: driftOf(meta, state), now: nowRows(meta, rows) };
   }, [state.rows, meta]); // a meta read every minute moves the quiet times; a lost page stands still
   const { rows, facts, columns, items, drift, now } = data;
-  const layout = useLayout();
-  const hidden = new Set(items.length ? [] : ["needs"]);
-  const at = Object.fromEntries(placeLayout(layout.tiles, hidden).map((one) => [one.id, one]));
+  const layout = useLayout(), { editing } = layout;
+  const grid = useRef(null), [wide, setWide] = useState(true); // one flag for the menu entry and the mode; not measured counts as wide
+  useLayoutEffect(() => {
+    const el = grid.current;
+    if (!el) return undefined;
+    const measure = () => setWide(!el.offsetWidth || el.offsetWidth >= 900);
+    measure();
+    const unwatch = watch([el], measure);
+    window.addEventListener("resize", measure);
+    return () => { unwatch?.(); window.removeEventListener("resize", measure); };
+  }, [state.ready]);
+  useLayoutEffect(() => { if (editing && !wide) layout.done(); }, [editing, wide]);
+  const hidden = new Set(items.length || editing ? [] : ["needs"]);
+  const places = placeLayout(wide ? layout.tiles : inRows(layout.tiles).map((one) => ({ ...one, w: 12 })), hidden);
+  const at = Object.fromEntries(places.map((one) => [one.id, one]));
+  useLayoutEffect(() => {
+    if (editing) grid.current.querySelector(places[0].id === "columns" ? ".kboard" : `[data-section="${places[0].id}"]`)?.scrollIntoView({ block: "start" });
+  }, [editing]);
+  useEffect(() => {
+    if (!editing) return undefined;
+    // caught on the way down: what lies over the page still stands there, and a running drag keeps its own Esc
+    const esc = (event) => { if (event.key === "Escape" && !document.querySelector("[data-dragging]") && !over()) layout.done(); };
+    window.addEventListener("keydown", esc, true);
+    return () => window.removeEventListener("keydown", esc, true);
+  }, [editing]);
   const lost = Boolean(state.age), off = lost || !keyOf();
   const why = keyOf() ? "" : LOOK;
   const answered = (item) => ["held", "sending", "sent"].includes(queue.get(item.need.id)?.state); // its line is folded: it no longer waits
@@ -77,7 +101,15 @@ export function Board({ state, store, queue, seen, windowId }) {
       {state.ready && <>
         <MotionNotice />
         <Tiles.Provider value={{ at }}>
-        <div class="tiles">
+        {editing && <div class="layout-bar" data-layout-bar>
+          <span>Drag a section by its head. Drag the lines to size it.</span>
+          <span class="layout-acts">
+            <button type="button" class="btn" data-kind="primary" onClick={layout.done}>Done</button>
+            <button type="button" class="btn" disabled={!layout.canUndo} onClick={layout.undo}>Undo</button>
+            <button type="button" class="btn" disabled={!layout.changed} onClick={layout.standard}>Standard layout</button>
+          </span>
+        </div>}
+        <div class="tiles" ref={grid} data-editing={editing ? "" : undefined}>
           <Needs {...all} />
           <ChecksStrip {...all} />
           <AgentsStrip {...all} />
@@ -85,7 +117,7 @@ export function Board({ state, store, queue, seen, windowId }) {
           <Done {...all} seen={seen} reports={REPORTS} />
         <CardData.Provider value={{ meta, rows: state.rows, askOf, onPicture }}>
         <Columns columns={kept} now={state.now} frozen={frozen.current} line={Boolean(meta.plan?.startedAt)} filter={route.f} filterName={FILTERS.find(([id]) => id === route.f)?.[1]} onClear={() => update({ f: "" })}
-          tools={<FilterRow filter={route.f} counts={counts} onFilter={(f) => update({ f })} />} />
+          tools={<FilterRow filter={route.f} counts={counts} onFilter={(f) => update({ f })} wide={wide} onEdit={layout.edit} />} />
         </CardData.Provider>
         </div>
         </Tiles.Provider>

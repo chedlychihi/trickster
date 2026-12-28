@@ -48,6 +48,9 @@ export function useWheel(ref, rows, then) {
   });
 }
 
+// what lies over the page takes Esc for itself (a menu that is closed, or a look that is leaving, does not lie there)
+const live = (sel) => [...document.querySelectorAll(sel)].some((one) => !one.closest("[hidden],[inert]"));
+export const over = () => live('[data-look],[data-dialog],[role="menu"],[data-search-results]');
 const boxOf = (el) => el?.closest?.("[data-wheel]") || null;
 const on = (type, run) => globalThis.document?.addEventListener(type, run, true);
 let tab = false;

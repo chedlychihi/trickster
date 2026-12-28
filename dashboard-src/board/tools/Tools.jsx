@@ -41,7 +41,7 @@ export function Search({ rows, meta, facts, query, onQuery }) {
   );
 }
 
-export function FilterRow({ filter, counts, onFilter }) {
+export function FilterRow({ filter, counts, onFilter, wide, onEdit }) {
   const [open, setOpen] = useState(false);
   const pop = useRef(null);
   useLayoutEffect(() => {
@@ -62,6 +62,8 @@ export function FilterRow({ filter, counts, onFilter }) {
           <h4>Show only</h4>
           {FILTERS.map(([id, label]) => (
             <button key={id} type="button" role="menuitemradio" aria-checked={filter === id} data-filter={id} onClick={() => choose(id)}><span class="ckm">{filter === id ? "✓" : null}</span>{label}<span class="cnt">{counts[id]}</span></button>))}
+          <hr />
+          <button type="button" role="menuitem" disabled={!wide} onClick={() => { setOpen(false); onEdit(); }}><span class="ckm" />Edit layout{wide ? null : <span class="cnt">needs a wider window</span>}</button>
         </div>
       </div>
     </div>
