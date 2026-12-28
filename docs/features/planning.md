@@ -69,7 +69,11 @@ Still in the product; the removal story takes them out and deletes this list.
 - A story is named by its title first, its number after; `--json` and stored texts keep the number form.
 - A recap shows at most 12 entries; small fixes are counted in one line.
 - The story window opens with What it is, Why, How it works for you, What changes.
-- Old texts of long-done stories move to an archive file; their rows stay.
+- Old texts of stories done for `archiveDays` days (profile, 14; 0 off) move to an archive file; their rows stay.
+- The story list is copied before each change: `story restore` lists the copies and puts one back, `story undo <id>`
+  takes back the last move. Both are refused to agents (`scripts/story/copies.js`, `cli-moves.js`).
+- Before context runs out: a compact rewrites `status.md`. With Claude Code's autocompact off, one warning comes at
+  `handoff.warnPercent` (40) of the window (`scripts/hooks/context-size.js`).
 
 ## Rule growth
 

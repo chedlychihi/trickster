@@ -25,3 +25,4 @@ How a mistake or a correction becomes a better rule, check or story. Homes and l
 - The view shows one `Due:` line, for the role longest overdue.
 - At night or Away: no question and no move; ideas go to the return report.
 - Saved refusal records are kept to the newest 2,000.
+- A project adds its own error hints with the config key `knownErrors` (`id`, `pattern` as plain text, `why`, `fix`).
