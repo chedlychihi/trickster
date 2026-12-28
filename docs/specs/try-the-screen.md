@@ -24,7 +24,7 @@ Settings: none new; `autoLook` goes
 Notifications: "not tried" at each look and merge; one idea per project at its first
 Reuse: `browser-steps.js`:runSteps; `verdict-lens.js`:parse; `design-gate.js`:refusal; `inbox.js`:idea; the builder's preview; `ui.screenshotLane`
 Not included: a new agent or lens; another browser tool; Quick look, status line, pane (kept); plain-command guards (#1494); the five screen rules; #1480
-Open questions: two, at the end
+Open questions: none
 
 ## Use cases
 
@@ -64,6 +64,8 @@ Order: 1, 2, 3; 4 and 5 after 1.
 4. What blocks: "Only what is broken (Recommended)": a step of the story does not work, the page freezes, something is cut off or out of reach. The builder fixes it and adds a test. The rest becomes an idea on the story.
 5. Older gaps: "All of them": every gap noted on #1228 stays in, #1337 too.
 6. For #1493: "Delete only auto look" (auto look and its switch go); picture agent "Remove it"; Quick look "Keep it"; status line "keep pane and terminal"; hidden commands "Plain commands only"; the five screen rules stay as written.
+7. Tiny screen changes: "Yes, small ones too (Recommended)". Without a drawing the reviewer tries the steps, compares `--breaks` with the before picture and judges the four lenses.
+8. Rounds 0: "Yes, one off switch (Recommended)": 0 means no suggestions, the check comes back with an update notice, `ui.uxReviewer: false` is the one off switch.
 
 ## The try-out
 
@@ -127,7 +129,7 @@ First build item: try `--zoom` and `--width 1600` on `eb409cefe^` or an earlier 
 | Gate | Change | Direction |
 |---|---|---|
 | Design check | "not tried" passes | looser, the user's value 3 |
-| Design check | rounds 0 and tiny route no longer skip it | tighter (questions 1, 2) |
+| Design check | rounds 0 and tiny route no longer skip it | tighter (values 7, 8) |
 | Look | no `look-asked` before the check | tighter |
 | Look OK | a shell call cannot feed the hook | tighter |
 | Merge | no standing yes | tighter |
@@ -234,8 +236,7 @@ One real run: one screen of this repo and one of a small web app with a dev serv
 
 ## Open questions
 
-1. A tiny screen change skips the design check today. **Recommended: check and try it too** (value 1). It costs one Opus reviewer run per tiny fix. Without a drawing it tries the steps, compares `--breaks` with the before picture and judges the four lenses.
-2. Some projects or clones chose rounds 0, which also turned the check off. **Recommended: they get the check back**, with an update notice; `ui.uxReviewer: false` is the one off switch.
+None.
 
 ## Critique
 
@@ -244,7 +245,7 @@ One real run: one screen of this repo and one of a small web app with a dev serv
 3. Writes by default are unsafe → Spec value 3: only on data named local or test; threat model added.
 4. Heading, tests, Touches incomplete → Spec value 5: added, one test file a row.
 5. Pictures before `look-shown` → Spec value 5: order turned, unreadable head refused.
-6. Questions hid their cost → owner: questions 1 and 2.
+6. Questions hid their cost → Spec values 7 and 8.
 7. Edge break too wide → Spec value 5: start-aligned only, "out of line" kept, moved row is a note.
 8. Too large → Spec value 6: tables merged, 16 items, `--zoom` only if needed.
 
@@ -252,4 +253,5 @@ One real run: one screen of this repo and one of a small web app with a dev serv
 
 - Done: drafted; critic's eight findings taken.
 - Already closed, not specced: words proof by heading (`cards.js`, `design-gate.js`), binary file (`ui-targets.js`), config version 25.
-- Next: Q&A.
+- Agreed by the user 28-12: "Yes, as written".
+- Next: failing tests.
