@@ -254,5 +254,7 @@ Owner: agreed 26-12, values 28b45784, main f47d7d2de
 None.
 
 ## Status
-Done: spec, critique, builder's reads (last one done), the owner's usage cap answer.
-Next: part A is built; then part B (its tests first).
+
+| State | Work |
+|---|---|
+| Done | Spec, critique, builder's reads and the owner's usage cap answer; part A is built. Part B's implementation, usage journey and unattended preparation checks pass locally. |
