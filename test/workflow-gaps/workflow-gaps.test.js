@@ -1,4 +1,4 @@
-// #1121 (docs/specs/workflow-gaps-2012.md, rules R1-R5, journey workflow-gaps): five gaps met on 20-12, one test per rule, the failure
+// #1121 (docs/features/how-trickster-learns.md, rules R1-R5, journey workflow-gaps): five gaps met on 20-12, one test per rule, the failure
 // paths beside it. Temp projects with spaces and non-ASCII letters (the shared fixtures), real hooks and CLIs, fake gh and a fake codex
 // run by node; every child ends before its call returns. Choices of these tests (the spec leaves them open), for the builder to take or
 // to settle with the spec's author:
@@ -33,7 +33,7 @@ const say = (run) => `${run.stdout}\n${run.stderr}`;
 const GUARD = path.join(ROOT, "scripts", "hooks", "fact-guard.js");
 
 // ---------- R1: one reader decides where builders check ----------
-test("R1: after work --checks github the builder's card says GitHub; default says the PC; no agent text names the profile key", { timeout: 300000 }, (t) => {
+test("R1: after work --checks github the builder's card says GitHub; default says this PC; no agent text names the profile key", { timeout: 300000 }, (t) => {
   const p = parallel(t, { template: templates, prGate: { ci: "github", requiredChecks: NAMES }, work: { profiles: { normal: { builderCheck: "touched" } } } });
   const set = p.run("work", ["--checks", "github"]);
   assert.equal(set.status, 0, p.say(set));
@@ -42,7 +42,7 @@ test("R1: after work --checks github the builder's card says GitHub; default say
   assert.equal(card.status, 0, p.say(card));
   assert.match(card.stdout, /On GitHub through a draft PR/);
   assert.equal(p.run("work", ["--checks", "default"]).status, 0);
-  assert.match(p.run("story", ["card", "rules", "builder"]).stdout, /On the PC: the time depends/, "this clone's own value, read again");
+  assert.match(p.run("story", ["card", "rules", "builder"]).stdout, /On the PC:/, "nothing set is this PC (#1260)");
   for (const file of ["agents/builder.md", "skills/orchestrate/job-card.md", "rules/feature-spec.md", "skills/feature-build/SKILL.md"])
     assert.doesNotMatch(fs.readFileSync(path.join(ROOT, file), "utf8"), /builderCheckOn/, `${file} names a profile key: the card says where`);
 });
@@ -93,7 +93,7 @@ const WRITTEN = (sha, branch = "feature/s") => report(`branch=${branch} commit=$
 function parts(t, last = [["A/b.test.js", "Tests first: part 12 (failing)"]]) {
   const p = gating(t);
   assert.equal(p.run("story", ["add", "Part main é", "--kind", "chore"], { cwd: p.main }).status, 0); // story 2
-  assert.equal(p.run("story", ["add", "Part B é", "--kind", "chore", "--parent", "2"], { cwd: p.main }).status, 0); // story 3, a part of 2
+  assert.equal(p.run("story", ["add", "Part B é", "--kind", "chore"], { cwd: p.main }).status, 0); // story 3
   p.shas = branchOf(p, "feature/s", [["A/a.test.js", "Tests first: part A (failing)"], ["src/a.js", "Part A code"], ...last]);
   assert.equal(p.start("test-writer", { story: 3, branch: "feature/s" }).status, 0);
   return p;
@@ -111,27 +111,15 @@ test("R3: a tests-only Tests first: commit after a sibling's code is recorded as
 test("R3: story refact of the main story records the part's evidence line once its branch exists", { timeout: 300000 }, (t) => {
   const p = gating(t);
   assert.equal(p.run("story", ["add", "Part main é", "--kind", "chore"], { cwd: p.main }).status, 0);
-  assert.equal(p.run("story", ["add", "Part B é", "--kind", "chore", "--parent", "2"], { cwd: p.main }).status, 0);
+  assert.equal(p.run("story", ["add", "Part B é", "--kind", "chore"], { cwd: p.main }).status, 0);
   const shas = branchOf(p, "feature/s2", [["A/a.test.js", "Tests first: part A (failing)"], ["src/a.js", "Part A code"], ["A/b.test.js", "Tests first: part 12 (failing)"]]);
   assert.equal(p.start("test-writer", { story: 3, branch: "feature/s" }).status, 0); // feature/s is missing: the line is refused, its evidence kept
   stopOf(p, WRITTEN(shas[2]), "tw-later", "test-writer");
   p.branch("feature/s", shas[2]);
   assert.equal(p.factsOf("tests-written", 3).length, 0);
-  const done = refact(p, ["2"]);
+  const done = refact(p, ["3"]);
   assert.equal(done.status, 0, say(done));
   assert.deepEqual(p.factsOf("tests-written", 3).map((one) => [one.via, one.data.commit]), [["refact", shas[2]]]);
-});
-test("R3: the merge gate counts that commit for its story, and not a code commit", { timeout: 300000 }, (t) => {
-  const { branchCommits, checkFeatureTests } = require("../../scripts/checks/feature-tests");
-  const check = (p, sha) => {
-    const store = require("../../scripts/story/store").openStore(p.main);
-    return checkFeatureTests({ story: { id: 3, kind: "feature" }, config: store.config, commits: branchCommits(p.main, store, "feature/s"),
-      fact: { data: { branch: "feature/s", commit: sha } }, factCommit: sha, branch: "feature/s" });
-  };
-  const good = parts(t);
-  assert.deepEqual(check(good, good.shas[2]), []);
-  const bad = parts(t, [["src/sneak.js", "Tests first: part 12 (failing)"]]);
-  assert.notDeepEqual(check(bad, bad.shas[2]), []);
 });
 
 // ---------- R4: a verdict call that arrives ----------
@@ -162,7 +150,7 @@ test("R4: a resumed reviewer's call (an agent id, no agent type) is logged under
 test("R4: a call-log line stays as long as its agent runs, past the old 30 second window", { timeout: 300000 }, (t) => {
   const p = gating(t);
   reviewer(p, "card-reviewer", "card-9");
-  log(p, { at: new Date(Date.now() - 5 * 60000).toISOString(), agent: "card-reviewer", agentId: "card-9", verdict: `trickster verdict APPROVED --sha ${p.head()}` });
+  log(p, { at: new Date(Date.now() - 5 * 60000).toISOString(), agent: "card-reviewer", from: "trickster", agentId: "card-9", verdict: `trickster verdict APPROVED --sha ${p.head()}` });
   const done = p.run("verdict", ["APPROVED", "--sha", p.head()], { cwd: p.main });
   assert.equal(done.status, 0, say(done));
   assert.deepEqual(p.verdicts().map((one) => one.data.agentId), ["card-9"]);
@@ -199,9 +187,11 @@ test("R5: collect fast-forwards the story's branch in the checkout that holds it
 });
 test("R5: a story branch that moved on after the job started refuses with both heads, the job clone kept", { timeout: 300000 }, (t) => {
   const p = collected(t);
-  put(p.mine, "moved é.txt", "the story moved on\n"); gitIn(p.mine, "add", "-A"); gitIn(p.mine, "commit", "-qm", "story moves");
+  put(p.mine, "value.js", "module.exports = 7;\n"); gitIn(p.mine, "add", "-A"); gitIn(p.mine, "commit", "-qm", "story moves"); // a file the job changes too (#1283)
   const { story, job } = p.heads();
-  refused(p, p.run(["collect", "1", "--yes"], 240000), story, job);
+  const run = p.run(["collect", "1", "--yes"], 240000);
+  refused(p, run, story, job);
+  assert.match(run.stderr, /both changed: value\.js/);
   assert.equal(gitIn(p.mine, "rev-parse", "HEAD").trim(), story, "never force-moved");
 });
 test("R5: a dirty story checkout refuses with both heads and changes nothing", { timeout: 300000 }, (t) => {

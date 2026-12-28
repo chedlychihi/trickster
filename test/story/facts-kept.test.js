@@ -1,4 +1,4 @@
-// An agent's fact lines are never lost (#984, docs/specs/agent-facts-kept.md): the start hook was killed, so no PreToolUse
+// An agent's fact lines are never lost (#984, docs/features/reviews-and-building.md): the start hook was killed, so no PreToolUse
 // ever reaches agents-status; the agent's own brief (the first user entry of its transcript) ties it to its story.
 const test = require("node:test");
 const assert = require("node:assert/strict");

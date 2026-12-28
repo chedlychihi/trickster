@@ -1,4 +1,4 @@
-// #656 (docs/specs/ci-route.md value 8, "Lane approval on the runner"): no runner trust, no marker is read. The workflow
+// #656 (spec ci-route value 8, "Lane approval on the runner"): no runner trust, no marker is read. The workflow
 // runs `approve --all` in its own fresh clone; `check --no-post` then runs approved lanes only, posts no status, saves no green.
 // Choices of these tests (the spec leaves them): a --no-post run prints no "certified locally" line (the line a check
 // prints when it leaves the posting to ship); doctor hints the fork-PR setting as "outside collaborators" on a

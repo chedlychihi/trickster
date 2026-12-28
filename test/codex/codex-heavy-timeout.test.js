@@ -1,4 +1,4 @@
-// #1107 (docs/specs/heavy-slot-sharing.md, value 1; was #438 Fix 9a's "the clock starts after the slot"): a Codex run asks
+// #1107 (#438): a Codex run asks
 // for no heavy slot, so no slot wait eats its timeoutMinutes. In process: the slot function and the runner are stand-ins
 // that record what they were given; no codex runs.
 const test = require("node:test");

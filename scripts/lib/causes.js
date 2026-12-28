@@ -92,6 +92,7 @@ function writeRedLanes(root, entry, reds, { err, print }) {
   for (const red of reds) {
     const failed = red.failed || [], timeout = red.reason === "timeout", files = failed.slice(0, LIST_FILES);
     sections.push(`== lane ${label(red.name)} exit ${red.code ?? null} ==`);
+    if (red.stopped) sections.push(label(red.stopped, 500)); // #1260: why the run was ended
     for (const file of files) {
       if (outputs >= OUTPUT_FILES) break;
       outputs += 1;
@@ -109,15 +110,18 @@ function writeRedLanes(root, entry, reds, { err, print }) {
     failing: [...new Set(names)].slice(0, TEST_NAMES).map((name) => label(name)), output }, { err });
 }
 
-/** Expire only regular record/log pairs inside causes/, never a path supplied by a record. */
+/** Expire regular record/log pairs and keep at most the newest 2,000 by filename time, never a path supplied by a record. */
 function pruneCauses(trust, { now = Date.now(), retentionDays = 30 } = {}) {
   try {
     if (!trust || !Number.isFinite(retentionDays) || retentionDays < 0) return;
     const dir = path.join(trust, "causes");
     if (!fs.lstatSync(dir).isDirectory()) return;
-    for (const name of files(dir)) {
+    const records = files(dir).filter((name) => fs.lstatSync(path.join(dir, name)).isFile()).sort((a, b) => Number(b.split("-", 1)[0]) - Number(a.split("-", 1)[0]) || b.localeCompare(a));
+    let kept = 0;
+    for (const name of records) {
       const at = Date.parse(read(path.join(dir, name))?.at);
-      if (!Number.isFinite(at) || now - at <= retentionDays * 24 * HOUR) continue;
+      const expired = Number.isFinite(at) && now - at > retentionDays * 24 * HOUR;
+      if (!expired && kept++ < 2000) continue;
       for (const part of [name.replace(/\.json$/, ".log"), name]) {
         try { const file = path.join(dir, part); if (fs.lstatSync(file).isFile()) fs.unlinkSync(file); } catch { continue; }
       }
@@ -141,10 +145,11 @@ function causeTrust(root) {
 }
 
 /** Hooks keep their refusal bytes. The CLI prints the cause after its own bookkeeping, through a separate pipe. */
-function hookCause(input, command, reason, extra = {}) {
+function hookCause(input, command, reason, { quiet, ...extra } = {}) {
   try {
     const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
     const saved = saveCause(causeTrust(root), { command, reason, output: reason, ...extra });
+    if (quiet) return saved; // a crashed check's line already names it: no path line, which may hold any letters
     if (saved && process.env.TRICKSTER_CAUSE_FD === "3") fs.writeSync(3, `${saved.line}\n`);
     else if (saved && process.env.TRICKSTER_CAUSE_FD === "run") process.stderr.write(`${saved.line}\n`); // hooks/run.js: the hook's own stderr
     return saved;
@@ -170,12 +175,14 @@ async function withCause(root, entry, run, { err = console.error } = {}) {
   catch (error) { failure = error; err(`trickster: ${error.message}`); }
   finally {
     streams.forEach((stream, index) => { stream.write = writes[index]; });
+    // `said` is also the caller's: check names it in its last line
+    if (code) entry.said = entry.reason || failure?.reason || failure?.message || errors.split(/\r?\n/).find((line) => line.trim() && !line.startsWith("Warning:"))?.trim() || `${entry.command} red`;
     if (code) try {
       const text = `${output}\n${entry.output || ""}\n${failure?.output || ""}`;
       const reds = entry.red || failure?.red?.lanes;
       const print = entry.printLog ? (text) => err(printable(text, entry.printBytes)) : undefined;
       const saved = reds?.length ? saveRedLanes(root, entry, reds, { err, print }) : saveCause(causeTrust(root), {
-        ...entry, reason: entry.reason || failure?.reason || failure?.message || errors.trim().split(/\r?\n/)[0] || `${entry.command} red`,
+        ...entry, reason: entry.said,
         failing: entry.failing || failure?.red?.tests, output: text }, { err });
       if (saved) err(saved.line);
     } catch { return code; } // the command's result is already settled

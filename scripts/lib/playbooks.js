@@ -78,6 +78,27 @@ function playbookStatus(root, config) {
   });
 }
 
+/** Playbooks over docs.sizes.rule (#1298): { kind, file, text }. Once sorted, only more than 1 KB over the recorded size. */
+function fullPlaybooks(root, config) {
+  const { growth, sizes } = require("./config-work").docsOf(config.work);
+  if (growth === "off") return [];
+  const { docSize } = require("../audit/doc-sizes");
+  const top = fs.realpathSync.native(root);
+  return Object.entries(config.playbook || {}).flatMap(([kind, file]) => {
+    let text;
+    try {
+      const at = destination(top, file);
+      if (!at.exists) return [];
+      text = fs.readFileSync(at.target, "utf8");
+    } catch { return []; } // refused or unreadable: playbookStatus names a refused path
+    const size = docSize(text);
+    const sorted = /<!-- sorted [^>]*?: ([\d.]+) KB -->/.exec(text);
+    if (size <= sizes.rule * 1024 || (sorted && size <= (Number(sorted[1]) + 1) * 1024)) return [];
+    const who = kind === "team" ? "Team" : "Owner";
+    return [{ kind, file, text: `${who} playbook is full (${Math.ceil(size / 102.4) / 10} KB, limit ${sizes.rule} KB): ${file}: offer the clean-up (trickster rule rule:playbook-homes); nothing moves without a yes` }];
+  });
+}
+
 /** The update's repair: { config, notice }: a refused path's key is dropped, so the default applies. root: also check the disk */
 function repairPlaybooks(raw, root = null) {
   const said = [];
@@ -93,4 +114,4 @@ function repairPlaybooks(raw, root = null) {
   return { config: { ...raw, playbook: Object.fromEntries(kept) }, notice: said.join("; ") };
 }
 
-module.exports = { playbooks, playbookStatus, repairPlaybooks, missingLine };
+module.exports = { playbooks, playbookStatus, fullPlaybooks, repairPlaybooks, missingLine };

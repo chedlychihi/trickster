@@ -1,4 +1,4 @@
-// #841 (docs/specs/dashboard-orphan.md): a dashboard of this checkout that holds the port without a pid file is
+// #841 (docs/features/screens.md): a dashboard of this checkout that holds the port without a pid file is
 // recognised by its ping answer, replaced by --ensure and --restart, and the watcher retries a failed restart.
 // Every dashboard a test starts is killed by that test; ports are free ones, never 7777.
 const test = require("node:test");
@@ -170,11 +170,11 @@ test("ownsPort: the listening child is proven, another live pid and a bad pid ar
 
 test("dashboard --restart: a foreign listener that answers ping with this checkout's main and another live pid is not stopped", { timeout: 120000 }, async (t) => {
   const p = where(t);
-  const port = await freePort();
   const victim = sleeper(t, "setInterval(() => {}, 1000)");
   const server = require("node:http").createServer((req, res) => res.end(JSON.stringify({ app: "trickster-dashboard", pid: victim.pid, main: p.main, sha: OLD })));
-  await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => server.close());
+  const { port } = server.address();
   const run = startCli(t, p.main, ["--restart", "--port", String(port)]);
   assert.equal(await run.exited, 1);
   assert.equal(victim.exitCode, null, "the other process is still alive");
@@ -183,11 +183,11 @@ test("dashboard --restart: a foreign listener that answers ping with this checko
 
 test("dashboard --restart: a pid file naming another live process that a fake listener vouches for is not stopped", { timeout: 120000 }, async (t) => {
   const p = where(t);
-  const port = await freePort();
   const victim = sleeper(t, "setInterval(() => {}, 1000)");
   const server = require("node:http").createServer((req, res) => res.end(JSON.stringify({ app: "trickster-dashboard", pid: victim.pid, main: p.main, sha: OLD })));
-  await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => server.close());
+  const { port } = server.address();
   fs.mkdirSync(path.join(p.main, ".trickster"), { recursive: true });
   fs.writeFileSync(path.join(p.main, ".trickster", "dashboard.json"), JSON.stringify({ pid: victim.pid, port, url: `http://127.0.0.1:${port}` }));
   const run = startCli(t, p.main, ["--restart", "--port", String(port)]);

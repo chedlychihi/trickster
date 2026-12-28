@@ -1,4 +1,4 @@
-// Fakes for the slots-follow-machine tests (docs/specs/slots-follow-machine.md, part 1): a fake machine, a private lock
+// Fakes for the slots-follow-machine tests: a fake machine, a private lock
 // folder with a plain root, live idle holders and the shared sample file. The machine's own load and CPU affinity are
 // never read or set. Choices of these tests, not fixed by the spec: `machine(root, { read, wait, heavySlots })` returns
 // { free, count, usable, total, busy, line } (busy null when unknown); `read()` returns { usable, cpus } (cpus as

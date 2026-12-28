@@ -1,4 +1,4 @@
-// Retro intake (#395, docs/specs/retro-intake.md, tests plan 7, 8, 10, 13, 18 for failed commands): a forced fact, the
+// Retro intake (#395, docs/features/how-trickster-learns.md, tests plan 7, 8, 10, 13, 18 for failed commands): a forced fact, the
 // agents-status hook, the guided-collab reminder and the known-errors hook leave (or write) what the spec says. Hooks
 // run as Claude Code runs them: one event on stdin, in a throwaway project (spaces and non-ASCII letters in its path).
 const test = require("node:test");
@@ -80,7 +80,7 @@ test("each correction word or phrase adds the Owner correction reminder, whole w
   const p = intake(t);
   const prompts = ["no, use the other file", "Nope, that file", "wrong file again", "stop that", "that's wrong", "That is wrong, redo it", "this is NOT WHAT I ASKED",
     "I said only your files", "I told you twice", "you should have run the tests", "why did you delete it", "don't do that again", "you forgot the tests", "that's not right"];
-  for (const prompt of prompts) assert.match(reminder(p, prompt), /Owner correction\? Log it now: trickster story retro log <id> --signal correction/, prompt);
+  for (const prompt of prompts) assert.match(reminder(p, prompt), /Owner correction\? .*home \(rule playbook-homes\).*Playbook: <file> now says/, prompt);
 });
 
 test("a question, a plain request and the words now or know add no reminder", (t) => {

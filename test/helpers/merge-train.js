@@ -1,4 +1,4 @@
-// The fixture of the merge train's journeys (docs/specs/merge-train.md, Test plan): the merge gate's project (fake gh,
+// The fixture of the merge train's journeys (spec merge-train, Test plan): the merge gate's project (fake gh,
 // a bare remote, gate-lane.js lanes docs/A/B) with N open PRs, PR #i on branch feature/pr<i> from the base, each linked
 // to story #i ("other": no tests-first, also with code, #973) with its `approved` fact and a green local-checks status. The fake gh makes real
 // merge commits on the remote's base (FAKE_GH_MERGE_COMMIT), so the train's tree check and merge order are real.
@@ -29,7 +29,7 @@ function train(t, prs, { dev = false, behind = false, base = {}, ...extra } = {}
     for (const file of VERSION_FILES) put(p.main, file, `${JSON.stringify({ name: "shop", version: "0.1.2" }, null, 2)}\n`);
     p.git("add", "-A"); p.git("commit", "-qm", "base: version files"); p.git("push", "-q", "origin", "main");
     p.git("tag", "v0.1.2"); p.git("tag", "v0.1.2-dev.1"); p.git("push", "-q", "origin", "--tags");
-    // a dev merge then updates the main checkout (docs/specs/dev-pin.md): the parked lane lock skips it; never the real claude
+    // a dev merge then updates the main checkout (docs/features/install-and-update.md): the parked lane lock skips it; never the real claude
     const home = claudeHome(t, { main: p.main, from: "0.1.2", to: "0.1.3-dev.1" });
     Object.assign(p.env, home.env);
     laneLock(home.home, p.main);
@@ -54,7 +54,7 @@ function train(t, prs, { dev = false, behind = false, base = {}, ...extra } = {}
       url: `https://example.test/pr/${number}`, isCrossRepository: false, createdAt: new Date(Date.UTC(2026, 10, 1, 8, number)).toISOString() });
     if (pr.status !== false) statuses[sha] = [{ context: "local checks", state: "success" }];
     const story = { kind: "other", approved: true, ...pr.story };
-    const added = p.run("story", ["add", `PR ${number} change`, "--kind", story.kind, "--branch", branch]);
+    const added = beforeProtected(p, extra, () => p.run("story", ["add", `PR ${number} change`, "--kind", story.kind, "--branch", branch]));
     if (added.status !== 0) throw new Error(`story add: ${added.stderr}`);
     if (story.approved) p.fact(number, "approved", "reviewer", { sha }); // the head it stands for (#702: `ready` reads approved at the head)
     if (story.look) p.fact(number, "look-ok", "you");
@@ -73,6 +73,17 @@ function train(t, prs, { dev = false, behind = false, base = {}, ...extra } = {}
   put(p.dir, "github.json.statuses", JSON.stringify(statuses));
   p.heads = entries.map((one) => one.headRefOid);
   return p;
+}
+
+/** #1109: no story links a protected branch, so a config's `branches.protected` counts only from after the link: `run` sees
+ *  the worktree's config without it, then the committed bytes are back */
+function beforeProtected(p, extra, run) {
+  if (!extra.branches?.protected) return run();
+  const file = path.join(p.wt, "trickster.config.json"), bytes = fs.readFileSync(file);
+  const config = JSON.parse(bytes);
+  delete config.branches.protected;
+  fs.writeFileSync(file, JSON.stringify(config));
+  try { return run(); } finally { fs.writeFileSync(file, bytes); }
 }
 
 const say = (run) => `${run.stdout}\n${run.stderr}`;

@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// Hook UserPromptSubmit: the owner's own typed "Look OK" records the look-ok fact (#962, docs/specs/look-ok-in-chat.md).
-// Proof only from a string prompt that is not a frame of an agent (not-the-user.js) and has no agent_id; the whole message must be
+// Hook UserPromptSubmit: the owner's own typed "Look OK" records the look-ok fact (#962, docs/specs/look-ok-in-chat.md),
+// and "Skip design check #<id>" the design-skipped fact (#1181, docs/specs/design-polish.md), by the same proof.
+// Proof only from a string prompt that is not a frame of an agent or another sender (not-the-user.js) and has no agent_id; the whole message must be
 // the words (value 3); the story is the one waiting for a look, never guessed between several (value 4); the pictures must have
 // been shown (`story look-shown`, value 5). Only the message's receipt time is kept, never its text, and the hook's line never
 // holds it. Never blocks: always exit 0. Tests: test/unit/look-ok-chat*.test.js, test/unit/look-ok-chat-words.test.js.
 const fs = require("node:fs");
-const { notTheUser } = require("../lib/not-the-user");
+const { notTheOwner } = require("../lib/not-the-user");
 
 const LOCK_MS = 2000;
 const WORDS = /^look[ -]?ok(?:\s+(?:#|story\s+)(\d+))?$/i;
@@ -14,6 +15,17 @@ const WORDS = /^look[ -]?ok(?:\s+(?:#|story\s+)(\d+))?$/i;
 function wordsOf(prompt) {
   const match = WORDS.exec(prompt.trim().replace(/[.!]$/, "").trim());
   return match ? match[1] || "" : null;
+}
+
+const SKIP = /^skip design check\s+(?:#|story\s+)?(\d+)$/i;
+
+/** "Skip design check #<id>": the user's own message lifts that story's design check */
+function skip(store, id, now) {
+  const done = store.change((list) => {
+    if (!list.items.some((item) => item.id === id)) return { status: 404, error: `#${id} is not on the story list` };
+    return { status: 200, list, facts: [{ story: id, kind: "design-skipped", by: "you", via: "chat", data: { at: now.toISOString() } }] };
+  }, { lockMs: LOCK_MS });
+  return done.error ? `Design check not skipped: ${require("../lib/error-line")(done.error).slice(0, 160)}` : `Design check of #${id} skipped by the user`;
 }
 
 /** The line to say (or null) after reading the message at `now` in this project's store */
@@ -38,21 +50,21 @@ function answer(store, wanted, now) {
     return { status: 200, list, facts: [{ story: item.id, kind: "look-ok", by: "you", via: "chat", data: { at: now.toISOString(), pictures, pr: data.pr ?? item.link?.pr, head: data.head } }] };
   }, { lockMs: LOCK_MS });
   if (done.status === 423) return "Look OK not recorded: the story list is busy, say it again";
-  return done.error ? `Look OK not recorded: ${String(done.error).split("\n")[0].slice(0, 160)}` : line;
+  return done.error ? `Look OK not recorded: ${require("../lib/error-line")(done.error).slice(0, 160)}` : line;
 }
 
 function main(raw) {
   let payload;
   try { payload = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; } // unreadable input: never block the prompt
-  if (typeof payload?.prompt !== "string" || notTheUser(payload.prompt) || payload.agent_id) return 0;
-  const wanted = wordsOf(payload.prompt);
-  if (wanted === null) return 0;
+  if (typeof payload?.prompt !== "string" || notTheOwner(payload) || payload.agent_id) return 0;
+  const wanted = wordsOf(payload.prompt), skipped = SKIP.exec(payload.prompt.trim().replace(/[.!]$/, "").trim());
+  if (wanted === null && !skipped) return 0;
   let line = null;
   try {
     const store = require("../story/store").openStore(process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd());
-    if (!store.config?.ui?.lookStep) return 0;
-    line = answer(store, wanted, new Date());
-  } catch (error) { line = `Look OK not recorded: ${String(error.message).split("\n")[0].slice(0, 160)}`; }
+    if (skipped ? !store.config?.ui : !store.config?.ui?.lookStep) return 0;
+    line = skipped ? skip(store, Number(skipped[1]), new Date()) : answer(store, wanted, new Date());
+  } catch (error) { line = `${skipped ? "Design check not skipped" : "Look OK not recorded"}: ${require("../lib/error-line")(error).slice(0, 160)}`; }
   if (line) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: line } }));
   return 0;
 }

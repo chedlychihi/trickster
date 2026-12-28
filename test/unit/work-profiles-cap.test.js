@@ -1,4 +1,4 @@
-// #813 value 13 (docs/specs/work-profiles.md): the story cap is the work profile's `stories` knob. The agents-status hook is
+// #813 value 13 (spec work-profiles): the story cap is the work profile's `stories` knob. The agents-status hook is
 // run as Claude Code runs it, in a temp project (spaces, non-ASCII letters); stories are chores with no main, so only the
 // overall cap speaks; the profile is the git config key `trickster.work` or `trickster work <profile>`.
 const test = require("node:test");
@@ -20,7 +20,7 @@ const chore = (id, fields) => story(id, { kind: "chore", ...fields });
 function inFlight(t, n, { profile, config } = {}) {
   const p = simplify(t, config);
   const names = Array.from({ length: n }, (_, i) => `feature/s${i + 1}`);
-  p.seed([...names.map((name, i) => chore(i + 1, { link: { pr: null, branch: name } })), chore(n + 1, { link: null })]);
+  p.seed([...names.map((name, i) => chore(i + 1, { agent: "builder", link: { pr: null, branch: name } })), chore(n + 1, { link: null })]);
   p.view({ branches: Object.fromEntries(names.map((name) => [name, { head: SHA, ahead: 2 }])) });
   if (profile) p.git("config", "--local", "trickster.work", profile);
   return p;
@@ -57,7 +57,7 @@ test("cap: night caps at 8 like turbo; normal (also with no profile chosen) at 6
 });
 
 test("cap: a profile's own stories value in the config wins over the built-in one", T, (t) => {
-  const config = { work: { profiles: { light: { stories: 3 } } } };
+  const config = { work: { profiles: { light: { stories: 3, builders: 1 } } } }; // #1101: Light ships with no builder agent
   free(start(inFlight(t, 2, { profile: "light", config }), 3));
   held(start(inFlight(t, 3, { profile: "light", config }), 4));
 });

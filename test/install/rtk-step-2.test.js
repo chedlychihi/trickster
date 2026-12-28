@@ -1,4 +1,4 @@
-// Journey rtk-step, part 2 (#908, docs/specs/only-rtk.md value 6, Test plan "Journey rtk-step" lines 2 to 4): a command rtk turns into more than `rtk` in
+// Journey rtk-step, part 2 (#908, docs/features/install-and-update.md, Test plan "Journey rtk-step" lines 2 to 4): a command rtk turns into more than `rtk` in
 // front of the same words, or that reads files under a read or edit rule, runs as typed; in a mode where Claude Code asks by itself, rtk's "allow" is
 // passed on only when an allow rule of the user names the command; rtk missing, failing, hanging or printing rubbish, a broken settings file or a broken
 // input all end as typed, exit code 0, no refusal; the step has no way in for another program. The fixtures: the comment block of test/helpers/rtk-step.js.
@@ -108,7 +108,7 @@ test("the step is one file that requires only node's own modules, so its copy in
   assert.ok(source.length > 0);
 });
 
-// Security review of #908 (docs/specs/only-rtk.md value 6 after it): the five blocking findings, each with its test
+// Security review of #908 (docs/features/install-and-update.md after it): the five blocking findings, each with its test
 const MERGE = "gh pr merge 1";
 const answer = (ran) => JSON.parse(ran.stdout).hookSpecificOutput;
 

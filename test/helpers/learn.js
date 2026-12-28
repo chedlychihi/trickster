@@ -43,13 +43,16 @@ function learnProject(t, config = {}) {
   fs.mkdirSync(claude, { recursive: true });
   const env = (extra = {}) => { const all = { ...process.env, CLAUDE_CONFIG_DIR: claude, ...extra }; delete all.TRICKSTER_AGENT; return all; };
   const tmp = path.join(p.state, "tmp");
-  const packOf = (done) => { const text = done.stdout; const from = text.indexOf("{"); try { return JSON.parse(text.slice(from, text.lastIndexOf("}") + 1)); } catch { return null; } };
+  /** The text of the pack whose path `story learn` printed, "" without one */
+  const packText = (done) => { const file = done.stdout.split(/\r?\n/).find((line) => /learn-[0-9a-f]+\.json$/.test(line)); return file ? fs.readFileSync(file, "utf8") : ""; };
+  const packOf = (text) => (text ? JSON.parse(text) : null);
   const l = {
-    ...p, scratch, claude, tmp, packOf,
+    ...p, scratch, claude, tmp,
     write(name, lines) { const file = path.join(scratch, name); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, `${lines.join("\n")}\n`); return file; },
     learn(args = [], { cwd = p.wt, env: extra } = {}) {
       const done = spawnSync(process.execPath, [CLI, "story", "learn", ...args], { cwd, encoding: "utf8", windowsHide: true, env: env(extra) });
-      return Object.assign(done, { pack: packOf(done) });
+      const text = packText(done);
+      return Object.assign(done, { packText: text, pack: packOf(text) });
     },
     /** async --apply (two at once) */
     applyAsync(file) {

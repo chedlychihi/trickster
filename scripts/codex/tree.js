@@ -20,7 +20,7 @@ const safe = () => ["--no-replace-objects", "-c", "core.autocrlf=false", "-c", "
 
 function git(root, args, options = {}) {
   return execFileSync("git", [...safe(), ...args], { cwd: root, encoding: "utf8", windowsHide: true,
-    env: scrubEnvironment(), stdio: ["pipe", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024, ...options });
+    env: scrubEnvironment(process.env, ["GIT_OPTIONAL_LOCKS"]), stdio: ["pipe", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024, ...options });
 }
 
 function snapshot(root) {
@@ -89,13 +89,15 @@ function jobHead(job, main, source) {
   // the trusted base shas come from the source repo: the job clone's own refs are the agent's to write
   const trusted = [`refs/remotes/origin/${main}`, `refs/heads/${main}`].flatMap((ref) => { try { return [git(source, ["rev-parse", "--verify", `${ref}^{commit}`]).trim()]; } catch { return []; } });
   const head = git(job.worktree, ["rev-parse", "HEAD"]).trim();
-  const hold = new Error("Job HEAD moved since start; review its commits before collection");
+  const hold = new Error(`Job HEAD moved since start; review its commits before collection. ${wayOut(job.id)}`);
   if (head === job.base) return head;
   const rows = git(job.worktree, ["rev-list", "--first-parent", "--parents", `${job.base}..${head}`]).split(/\r?\n/).filter(Boolean).map((line) => line.split(" "));
   const ok = (cmd) => { try { return git(job.worktree, cmd); } catch { return null; } };
+  // #1184: asked of the source repo: the job clone's grafts and objects are the agent's, and a commit the source lacks refuses
+  const inSource = (commit, tip) => { try { git(source, ["merge-base", "--is-ancestor", commit, tip]); return true; } catch { return false; } };
   if (rows.at(-1)?.[1] !== job.base) throw hold;
   for (const [sha, first, second, ...more] of rows) {
-    if (!second || more.length || !trusted.some((one) => ok(["merge-base", "--is-ancestor", second, one]) !== null)) throw hold;
+    if (!second || more.length || !trusted.some((one) => inSource(second, one))) throw hold;
     const merged = ok(["merge-tree", "--write-tree", first, second])?.split("\n")[0].trim();
     if (!merged || merged !== git(job.worktree, ["rev-parse", `${sha}^{tree}`]).trim()) throw hold;
   }
@@ -147,24 +149,63 @@ function changeSet(job) {
   });
 }
 
-/**
- * R5 (#1123): the story's branch moves to the job's head in the checkout that holds it (`merge --ff-only`, nothing pushed). A dirty tree or a
- * branch that is no ancestor of the head refuses with both heads; no checkout holds the branch: nothing to move. `from` is a repo with `head`.
- */
-function fastForward(main, branch, from, head, jobHeadSha = head, agents = [], storyId = 0) {
+const wayOut = (id) => `Run trickster codex discard ${id} --yes, then trickster codex run ${id}`;
+const bothText = (branch, tip, jobHeadSha) => `the story's branch ${branch} is at ${tip}, the job's head is ${jobHeadSha}`;
+const dirtyText = (both) => `The story's checkout has uncommitted changes; ${both}. Commit or stash them, then collect again`;
+/** A refusal that says its own way out */
+const refusal = (message) => Object.assign(new Error(message), { wayOut: true });
+const isDirty = (dir) => Boolean(git(dir, ["status", "--porcelain", "--untracked-files=no"]).trim());
+
+/** The branch's commit in `repo`, or null when it has no such branch */
+function tipOf(repo, branch) {
+  try { return git(repo, ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}^{commit}`]).trim(); } catch (error) {
+    if (error.status !== 1) throw error;
+    return null;
+  }
+}
+
+/** The checkout that holds the branch; one whose folder was deleted counts as none */
+function holderOf(main, branch) {
   const lines = git(main, ["worktree", "list", "--porcelain", "-z"]).split("\0");
   const at = lines.findIndex((line) => line === `branch refs/heads/${branch}`);
   const dir = at < 0 ? null : lines.slice(0, at).findLast((line) => line.startsWith("worktree "))?.slice(9);
-  if (!dir) return;
-  git(main, ["fetch", "--no-tags", "--", from, head]);
-  const own = git(dir, ["rev-parse", "HEAD"]).trim();
-  const both = `the story's branch ${branch} is at ${own}, the job's head is ${jobHeadSha}`;
-  if (git(dir, ["status", "--porcelain", "--untracked-files=no"]).trim()) throw new Error(`The story's checkout has uncommitted changes; ${both}. Commit or stash them, then collect again`);
-  const real = (folder) => { try { return fs.realpathSync.native(folder); } catch { return String(folder); } };
-  const busy = agents.find((one) => !one.cloud && (new RegExp(`^#${storyId}(?!\\d)`).test(String(one.job)) || (one.worktree && real(one.worktree) === real(dir))));
-  if (busy) throw new Error(`A ${busy.role || "local"} agent still runs on the story (${busy.job}); ${both}. Wait for it to finish, then collect again`);
-  try { git(dir, ["merge-base", "--is-ancestor", own, head]); } catch { throw new Error(`The story's branch moved on after the job started; ${both}. Merge or rebase one onto the other, then collect again`); }
-  git(dir, ["merge", "--ff-only", "-q", head]);
+  return dir && fs.existsSync(dir) ? dir : null;
 }
 
-module.exports = { fastForward, git, snapshot, sameTree, clone, changes, changeSet, gitPrint, checkGitSetup, jobHead };
+/**
+ * #1283 value 3: throws while an agent on the story still works: a live background command of its own, or life
+ * (start, last tool, logged call) within the profile's `collectQuietMinutes`. A list that cannot be read refuses (#1184).
+ */
+function freeOfAgents(root, store, storyId, both) {
+  const list = require("../story/worktree-below").agentsOf({ state: store.dir });
+  if (!list) throw new Error(`the agent list cannot be read: ${path.join(store.dir, "agents-active.json")}`);
+  const { rowsOf, listed, callsOf } = require("../story/agent-pulse");
+  const now = Date.now(), rows = rowsOf(store.dir, now), calls = callsOf(store.dir);
+  const limit = require("../lib/workflow-mode").profileOf(root, store.config).collectQuietMinutes;
+  for (const one of list) {
+    if (one.cloud || !new RegExp(`^#${storyId}(?!\\d)`).test(String(one.job))) continue;
+    const seen = [one.since, one.doingAt, ...calls.filter((call) => call.agentId && call.agentId === one.agentId).map((call) => call.at)];
+    const quiet = Math.max(0, Math.floor((now - Math.max(...seen.map((at) => Date.parse(at)).filter(Number.isFinite))) / 60000));
+    const runs = rows.some((row) => row.agentId && row.agentId === one.agentId);
+    if (runs || (listed(one, [], now) && quiet < limit)) throw new Error(`A ${one.role || "local"} agent still runs on the story (${one.job}, quiet ${quiet} min); ${both}. Wait for it to finish, then collect again`);
+  }
+}
+
+/**
+ * R5 (#1123): the story's branch moves to `head`, in the checkout that holds it (`merge --ff-only`) or by its ref, made
+ * when missing; nothing pushed. `tip` is the branch as it was checked, `before` runs right before the move.
+ * `from` is a repo with `head`.
+ */
+function fastForward(main, branch, from, head, jobHeadSha, storyId, { tip, before }) {
+  git(main, ["fetch", "--no-tags", "--", from, head]);
+  const own = tipOf(main, branch), dir = holderOf(main, branch);
+  const both = bothText(branch, own, jobHeadSha);
+  if (own !== tip) throw refusal(`The story's branch moved while the lanes ran; ${both}. Run trickster codex collect ${storyId} again`);
+  if (dir && isDirty(dir)) throw refusal(dirtyText(both));
+  before();
+  if (dir) git(dir, ["merge", "--ff-only", "-q", head]);
+  else git(main, ["update-ref", `refs/heads/${branch}`, head, tip || "0".repeat(head.length)]);
+}
+
+module.exports = { fastForward, freeOfAgents, git, snapshot, sameTree, clone, changes, changeSet, gitPrint, checkGitSetup, jobHead,
+  tipOf, holderOf, isDirty, bothText, dirtyText, wayOut, refusal };

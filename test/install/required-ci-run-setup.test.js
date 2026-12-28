@@ -1,4 +1,4 @@
-// #673 Part A (docs/specs/required-ci-run.md), A2 and A8: the lines setup prints about the one required run, and the
+// #673 Part A (spec required-ci-run), A2 and A8: the lines setup prints about the one required run, and the
 // line for a name outside the generated two. (A-2's list rules are in test/install/ci-route-setup.test.js.) Choice of these
 // tests: several names in the A8 line are joined with ", ". The update print is not run here (no fake source needed).
 const test = require("node:test");

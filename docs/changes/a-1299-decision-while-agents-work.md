@@ -1,0 +1,1 @@
+- The main conversation saves a decision on the first try while helper agents work; a helper agent still cannot record one.

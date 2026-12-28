@@ -17,7 +17,12 @@ const gitChecked = new Map();
 let hooked = false;
 const open = new Set(); // the folders of this process still to remove at exit
 
-const rootOf = () => root || path.join(os.userInfo().homedir, ".trickster", "tmp");
+/** In a GitHub job the job's own temp folder: a Windows runner's home is on a disk several times slower (#1276) */
+function rootOf() {
+  if (root) return root;
+  const job = process.env.GITHUB_ACTIONS === "true" ? process.env.RUNNER_TEMP : null;
+  return job && path.isAbsolute(job) ? path.join(job, "trickster") : path.join(os.userInfo().homedir, ".trickster", "tmp");
+}
 const useRoot = (dir) => { root = dir || null; };
 const real = (dir) => { try { return fs.realpathSync.native(dir); } catch { return path.resolve(dir); } };
 

@@ -10,7 +10,6 @@ const { rerunKey } = require("./rerun-record");
 const junit = require("./junit");
 
 const KEEP = 20, SLOW_RUNS = 3, AGAIN_MS = 30 * 86400000;
-const TITLE = "Punch list: tests";
 const SYSTEM = `${process.platform} node ${process.versions.node.split(".")[0]}`;
 
 /** Node's runner: a file is failed when listed, passed only when the failure report is whole and it ran */
@@ -54,28 +53,56 @@ function findingsOf(file, runs, slowSeconds) {
   const found = [], last = runs[runs.length - 1];
   const same = runs.filter((run) => run.fingerprint === last.fingerprint && run.system === last.system);
   if (last.ok && same.some((run) => !run.ok))
-    found.push({ kind: "flaky", text: `flaky: ${file}: red then green with the same content on ${last.system} (${same.map((run) => `${run.ok ? "green" : "red"}${seconds(run)}`).join(", ")})` });
+    found.push({ kind: "flaky", red: same.filter((run) => !run.ok).map((run) => run.at), text: `flaky: ${file}: red then green with the same content on ${last.system} (${same.map((run) => `${run.ok ? "green" : "red"}${seconds(run)}`).join(", ")})` });
   const recent = runs.slice(-SLOW_RUNS);
   if (recent.length === SLOW_RUNS && recent.every((run) => run.ms > slowSeconds * 1000))
     found.push({ kind: "slow", text: `slow: ${file}: over ${slowSeconds} s in ${SLOW_RUNS} runs in a row (${recent.map((run) => seconds(run).trim()).join(", ")})` });
   return found;
 }
 
-/** The findings as notes of the open punch list, made when there is none → { id } or { error } */
-function fileNotes(ctx, found) {
+const MASS = 5;
+/** Every finding of the touched files */
+const allFindings = (data, touched, slowSeconds) => [...touched].filter((name) => data.files[name])
+  .flatMap((name) => findingsOf(name, data.files[name].runs, slowSeconds).map((one) => ({ ...one, file: name, id: `${one.kind} ${name}` })));
+
+/** #1274 (value 9): more than ${MASS} files flaky from one red run are one note, and that run no longer counts against them */
+function massNotes(data, found) {
+  const byRun = new Map();
+  for (const one of found) for (const at of one.red || []) byRun.set(at, [...(byRun.get(at) || []), one.file]);
+  const notes = [];
+  for (const [at, files] of byRun) {
+    if (files.length <= MASS) continue;
+    const lane = files.map((file) => data.files[file].runs.find((run) => run.at === at)?.lane).find(Boolean);
+    const name = `whole run of lane ${lane}`;
+    notes.push({ kind: "flaky", file: name, id: `flaky run ${at}`, text: `flaky: ${name}: ${files.length} files red at ${at}, then green with the same content: ${files.slice(0, 10).join(", ")}` });
+    for (const file of files) data.files[file].runs = data.files[file].runs.filter((run) => run.ok || run.at !== at);
+  }
+  return notes;
+}
+
+/** A finding's idea title: its kind and file (the file's end when it is long) */
+const ideaTitle = (kind, file) => `${kind}: ${file.length > 100 ? `…${file.slice(-100)}` : file}`;
+
+/** The findings as ideas, one per file and kind (an open one takes the new text) → { ids: in the findings' order } or { error } */
+function fileIdeas(ctx, found) {
+  const ids = [];
   const S = require("../story/stories");
-  const { logEntry } = require("../story/management");
   const store = require("../story/store").openStore(ctx.root, { config: ctx.config });
-  return store.change((list) => {
+  const done = store.change((list) => {
     const now = store.now();
-    let result = require("../story/list-notes").punchList(list, { title: TITLE, details: "Slow and flaky test files found by trickster check, one note per file and kind." },
-      { by: "claude", now, kinds: store.kinds, config: store.config });
-    for (const { text, file } of found) {
+    let result = { status: 200, list };
+    ids.length = 0;
+    for (const { kind, text, file } of found) {
       if (result.error) return result;
-      result = S.withItem(result.list, result.item.id, (item) => logEntry(item, "note", text.slice(0, 2000), { now, fields: { files: [file] } }), { now });
+      const title = ideaTitle(kind, file), details = text.slice(0, 2000);
+      const open = result.list.items.find((one) => one.title === title && one.stage !== "done");
+      result = open ? S.withItem(result.list, open.id, (item) => ({ item: { ...item, details } }), { now })
+        : S.addStory(result.list, { title, details, stage: "inbox" }, { by: "claude", now, kinds: store.kinds, config: store.config });
+      if (!result.error) ids.push(result.item.id);
     }
     return result;
   });
+  return done.error ? { error: done.error } : { ids };
 }
 
 /** One check's history: watch(lane) → the runner calls it before each attempt, its return after; report() at the end */
@@ -99,7 +126,7 @@ function health(ctx) {
         if (!lane.junit) entries = nodeEntries(ctx.root, result);
         else try { entries = junit.read(ctx.root, lane.junit); } catch (error) { bad(error); return; }
         if (!entries.length || rerunKey(ctx.root, lane, ctx.config.env.pass) !== key) return;
-        const record = { fingerprint: key, system: SYSTEM, at: new Date().toISOString() };
+        const record = { fingerprint: key, system: SYSTEM, at: new Date().toISOString(), lane: lane.name };
         locked((data) => { add(ctx.root, data, lane, entries, record, cpuCap().capped); writeJson(file, data); });
         for (const one of entries) touched.add(one.file);
       });
@@ -112,15 +139,14 @@ function health(ctx) {
     guarded("test history", () => locked((data) => {
       const now = Date.now();
       for (const [id, at] of Object.entries(data.reported)) if (!(now - Date.parse(at) < AGAIN_MS)) delete data.reported[id];
-      const found = [...touched].filter((name) => data.files[name])
-        .flatMap((name) => findingsOf(name, data.files[name].runs, slowFileSeconds).map((one) => ({ ...one, id: `${one.kind} ${name}` })))
-        .filter((one) => !data.reported[one.id]);
+      const notes = massNotes(data, allFindings(data, touched, slowFileSeconds));
+      const found = [...notes, ...allFindings(data, touched, slowFileSeconds)].filter((one) => !data.reported[one.id]);
       if (!found.length) return;
-      const noted = onFinding === "story" ? guarded("test health", () => fileNotes(ctx, found.map((one) => ({ text: one.text, file: one.id.slice(one.kind.length + 1) })))) : {};
+      const noted = onFinding === "story" ? guarded("test health", () => fileIdeas(ctx, found)) : {};
       if (!noted) return;
       if (noted.error) { say(`test health: ${noted.error}`); return; } // not reported: a later check tries again
-      for (const one of found) {
-        say(`Test health: ${one.text}${noted.item ? ` (noted on #${noted.item.id})` : ""}`);
+      for (const [at, one] of found.entries()) {
+        say(`Test health: ${one.text}${noted.ids ? ` (idea #${noted.ids[at]})` : ""}`);
         data.reported[one.id] = new Date(now).toISOString();
       }
       writeJson(file, data);
@@ -130,29 +156,25 @@ function health(ctx) {
   return { watch, report };
 }
 
-/** Extend the latest slow finding's own note; older histories without a note get the same finding text first. */
+/** Extend the slow finding's own idea, also an ended one; older histories without one get the same finding text first. */
 function explain(ctx, { file, id, at }, diagnosis) {
   const data = load(path.join(ctx.trust, "test-history.json"));
   if (data.reported[id] !== at) return; // a newer finding arrived during the measurement
   const summary = diagnosis.startsWith(`${file}: `) ? diagnosis.slice(file.length + 2) : diagnosis;
-  const text = scrub(summary).replace(/\s+/g, " ").trim();
+  const why = scrub(summary).replace(/\s+/g, " ").trim();
   const store = require("../story/store").openStore(ctx.root, { config: ctx.config });
   const S = require("../story/stories");
   let missing = true;
   const done = store.change((list) => {
-    // A punch list may have closed since the finding: extend that note without opening another story (#704).
-    const item = list.items.filter((one) => one.title === TITLE).sort((a, b) => b.id - a.id)
-      .find((one) => one.log?.some((entry) => entry.type === "note" && entry.text.startsWith(`slow: ${file}:`)));
-    const note = item?.log?.findLast((one) => one.type === "note" && one.text.startsWith(`slow: ${file}:`));
-    if (!note) return {};
+    const idea = list.items.findLast((one) => one.title === ideaTitle("slow", file));
+    if (!idea) return {};
     missing = false;
-    return S.withItem(list, item.id, (one) => ({ item: { ...one, log: one.log.map((entry) => entry === note
-      ? { ...entry, text: `${entry.text.split("; why: ")[0]}; why: ${text}`.slice(0, 2000) } : entry) } }), { now: store.now() });
+    return S.withItem(list, idea.id, (item) => ({ item: { ...item, details: `${item.details.split("; why: ")[0]}; why: ${why}`.slice(0, 2000) } }), { now: store.now() });
   });
   if (done.error) throw new Error(done.error);
   if (missing) {
     const finding = findingsOf(file, data.files[file].runs, ctx.config.tests.slowFileSeconds).find((one) => one.kind === "slow");
-    const noted = fileNotes(ctx, [{ text: `${finding?.text || `slow: ${file}`}; why: ${text}`, file }]);
+    const noted = fileIdeas(ctx, [{ kind: "slow", text: `${finding?.text || `slow: ${file}`}; why: ${why}`, file }]);
     if (noted.error) throw new Error(noted.error);
   }
 }

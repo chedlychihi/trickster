@@ -7,6 +7,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { project, PIN, ROOT } = require("../helpers/project");
+const { tagRepo } = require("../helpers/dev-pin");
 const { OWNER } = require(path.join(ROOT, "hooks", "pinned.js"));
 
 const temp = (t, prefix = "trickster é ü ") => {
@@ -76,7 +77,7 @@ test("update from chat: the version is read from trickster's own plugin list ent
   fs.writeFileSync(files.log, "");
   fs.mkdirSync(path.join(home, ".claude", "plugins"), { recursive: true });
   fs.writeFileSync(path.join(home, ".claude", "plugins", "installed_plugins.json"), JSON.stringify({ version: 2, plugins: { "trickster@trickster": [{ scope: "project", projectPath: p.main, version: PIN }] } }));
-  withEnv(t, { FAKE_CLAUDE_LOG: files.log, FAKE_CLAUDE_STATE: files.state, FAKE_CLAUDE_SETTINGS: path.join(p.main, ".claude", "settings.json") });
+  withEnv(t, { TRICKSTER_SOURCE: tagRepo(t, [`v${PIN}`]), FAKE_CLAUDE_LOG: files.log, FAKE_CLAUDE_STATE: files.state, FAKE_CLAUDE_SETTINGS: path.join(p.main, ".claude", "settings.json") });
   const code = require(path.join(ROOT, "scripts", "install", "plugin-update.js")).updateFromChat(p.main, { version: PIN, claude: [process.execPath, path.join(__dirname, "..", "helpers", "fake-claude.js")], home, runUpdate: () => 0, out: () => {} });
   assert.equal(code, 0);
   const lines = fs.readFileSync(files.log, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line).args.join(" ")).filter((line) => line !== "plugin list");

@@ -1,4 +1,4 @@
-// #749 part 1 (docs/specs/local-gate-switch.md, value 4; Test plan rows 12, 13): switches.json is a trust file like profile.json:
+// #749 part 1 (docs/features/safety.md; Test plan rows 12, 13): switches.json is a trust file like profile.json:
 // the file tools (Write, Edit) are refused for every caller and every spelling of the name, and a subagent's shell call that writes
 // switches.json or profile.json, or sets a switch, is refused by hook fact-guard (the shell hole of the profile file is closed too).
 // Choices of these tests (the spec leaves them): the file-tool refusal text is the profile file's, `Blocked: <name> skips git hooks or
@@ -56,7 +56,7 @@ test("trustFile names switches.json, in any case, as an alias whose real name it
 test("fact-guard: a Write of another file named switches.json, outside the trust folder, is allowed", T, (t) => {
   const p = switchProject(t);
   for (const file of [path.join(p.wt, "switches.json"), path.join(p.main, "docs", "switches.json"), path.join(p.state, "switches.json")]) {
-    for (const agent of [false, true]) assert.equal(guard("Write", file, p.wt, agent).status, 0, `${agent ? "subagent " : ""}${file}`);
+    for (const agent of file.startsWith(p.state) ? [false] : [false, true]) assert.equal(guard("Write", file, p.wt, agent).status, 0, `${agent ? "subagent " : ""}${file}`); // #1184: the state folder is closed to a subagent
   }
 });
 

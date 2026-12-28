@@ -1,4 +1,4 @@
-// #700 (docs/specs/rerun-failed-tests.md): a red `node --test` lane reruns its failed files first, and alone when
+// #700: a red `node --test` lane reruns its failed files first, and alone when
 // nothing changed. Lane T has three tiny test files; their run log and red switches live in a folder outside the
 // repository, so flipping a switch changes no content and the merge gate's temp worktree sees them too.
 const test = require("node:test");
@@ -188,7 +188,7 @@ test("a recorded file that is gone is dropped and the other failed file still ru
   run(p, 1);
   p.off("fail-b", "fail-c");
   fs.rmSync(path.join(p.wt, "test/c.test.js"));
-  commit(p.wt, {});
+  commit(p.wt, {}, "change\n\nTest dropped: test/c.test.js: its one case is not needed any more"); // #1274: a deleted test needs a reason
   const second = run(p, 0);
   assert.deepEqual(second.ran, ["b", "a"], second.out);
   assert.match(second.out, /^T: 1 failed file first, then 1\r?$/m);

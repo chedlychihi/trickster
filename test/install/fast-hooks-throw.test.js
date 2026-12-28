@@ -1,4 +1,4 @@
-// Journey fast-hooks-throw (#825, docs/specs/fast-hooks.md, values 5-7): hooks sharing one process. A safety hook that
+// Journey fast-hooks-throw (#825, docs/features/safety.md-7): hooks sharing one process. A safety hook that
 // throws refuses a commit, push and merge; a status hook that throws blocks nothing; the hooks beside it still run; a
 // hook that exits, hangs or garbles the commit process lets nothing pass; a known answer survives a hanging neighbour.
 const test = require("node:test");
@@ -119,7 +119,7 @@ test("a refusal is delivered though the next hook hangs", { timeout: 120000 }, (
   const p = withCopy(project(t));
   const mark = path.join(p.dir, "reached");
   setHooks(p.main, { "shell-gates": hang(mark) });
-  const run = fire(p.main, BEFORE, shell("echo switch-chat"), { env: { TRICKSTER_HOOK_TIMEOUT_MS: "8000" } });
+  const run = fire(p.main, BEFORE, shell("echo x | node scripts/hooks/switch-chat.js"), { env: { TRICKSTER_HOOK_TIMEOUT_MS: "8000" } });
   assert.equal(run.status, 2, run.stderr);
   assert.match(run.stderr, /switch-chat is run by Claude Code/);
   assert.ok(fs.existsSync(mark), "the hanging hook was started after the refusal");

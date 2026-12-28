@@ -4,18 +4,17 @@ One look per kind of screen, shared by every part of a project. A new screen or 
 approved screen of its kind and follows `web-design`; a small change follows the template and is looked at. A kind
 without an approved screen starts from `web-design` and says so; the approved drawing becomes the template.
 
-## Draft: two good choices
+## Draft: three rough looks
 
 For a new screen, or a big change (sections, columns, buttons or their order, what it shows):
 
 1. **Start from the approved screen of its kind** (`## Approved screens`). Read `docs/rules/taste.md` first.
-2. **Draw 2 good choices, never 3** (owner 29-11), the recommended one first, each with sample data that fills it
-   (long names, many items, the empty state). Put the effort into every state, not into other layouts.
+2. **A new screen or redesign: 3 rough looks**, different in idea, not in colour, the recommended one first; the user picks one or mixes, and only its sections are drafted (`ux-draw.md`), each with sample data that fills it
+   (long names, many items, the empty state). No full page is drawn.
 3. **Look first**: shoot each drawing (`trickster shot`, desktop first) and fix anything crowded before the owner sees it.
 4. **Show them** with one line on what each is; the owner picks, or says what is off. In a spec Q&A the drawings
    go with that round's questions; never an undrawn layout question.
-5. What is off is fixed and drawn again. Then build it tests-first; shoot the built screen and check it against the
-   approved drawing; once approved it becomes the approved screen of its kind.
+5. What is off is fixed and drawn again. Then build it tests-first from the accepted sections and the layout note; shoot the built screen and check it against them; once approved it becomes the approved screen of its kind.
 6. A small change (a text, a count, a fix that keeps the layout) follows the template, is drawn and self-checked.
 
 ## Showing screens

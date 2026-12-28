@@ -1,4 +1,4 @@
-// #673 Part A (docs/specs/required-ci-run.md), the merge journeys through the CLI: Test plan A-3 to A-9, A-13, A-15 to A-20,
+// #673 Part A (spec required-ci-run), the merge journeys through the CLI: Test plan A-3 to A-9, A-13, A-15 to A-20,
 // A-27. Fake gh, a bare remote, gate-lane.js lanes, the wait's clock faked in the CLI process (test/helpers/ci-clock.js).
 // Choice of these tests: the A11 note joins a list with ", " (`from <a> to <b>`); a train on github is refused as a whole
 // (scripts/ship/train.js:212, pinned by test/merge/ci-route-review.test.js), so A-19 runs on a local base only.

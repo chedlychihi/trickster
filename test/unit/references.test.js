@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT, project, minimalConfig } = require("../helpers/project");
+const { ROOT, project, minimalConfig, gitIn } = require("../helpers/project");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const run = (cwd, args) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", windowsHide: true });
@@ -113,6 +113,20 @@ test("research: the researcher's Write outside docs/references/ is refused by th
   assert.match(registered, /references-write/);
 });
 
+test("research: the researcher may write a reference in any worktree of the repository, still nothing else there or elsewhere", { timeout: 120000 }, (t) => {
+  const { main, dir } = project(t);
+  const wt = path.join(dir, "work tree é");
+  gitIn(main, "worktree", "add", "-q", "-b", "docs/research", wt);
+  const other = project(t).main;
+  const hook = path.join(ROOT, "scripts", "hooks", "references-write.js");
+  const ask = (file, cwd = main) => spawnSync(process.execPath, [hook], { cwd, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, CLAUDE_PROJECT_DIR: main },
+    input: JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Write", agent_type: "trickster:researcher", cwd, tool_input: { file_path: file } }) }).status;
+  const ref = path.join(wt, "docs", "references", "alpha-ref.md");
+  assert.equal(ask(ref), 0, "from the main checkout");
+  assert.equal(ask(ref, wt), 0, "from the worktree");
+  for (const bad of [path.join(wt, "src", "x.js"), path.join(wt, "docs", "references", "sub", "deep.md"), path.join(other, "docs", "references", "alpha-ref.md")]) assert.equal(ask(bad), 2, bad);
+});
+
 test("research: a file in docs/references/ with no entry (a drop during research) is noted by doctor", (t) => {
   const { main } = withRefs(t, { references: [entry("alpha-ref", { researched: today() })] });
   writeDoc(main, "alpha-ref", REFERENCE_DOC("alpha-ref"));
@@ -133,7 +147,7 @@ test("doctor notes: a pick without its file, one past referenceMaxAgeDays (180 d
     entry("fine-ref", { areas: ["Alpha area"], researched: today() }),
   ] });
   for (const name of ["old-ref", "edge-ref", "lost-ref", "fine-ref"]) writeDoc(main, name, REFERENCE_DOC(name));
-  assert.equal(run(main, ["story", "add", "Alpha area", "--kind", "feature"]).status, 0);
+  assert.equal(run(main, ["story", "track", "add", "Alpha area", "--direction", "go"]).status, 0);
   const doctor = run(main, ["doctor"]).stdout;
   assert.match(doctor, /note:.*nofile-ref/);
   assert.match(doctor, /note:.*old-ref/);
@@ -189,15 +203,15 @@ test("agents: researcher.md holds the full frontmatter and the rules the spec na
 
 test("use: a story reads the picks of its area and the \"*\" ones, never another area's", (t) => {
   const { main } = withRefs(t, { references: [entry("alpha-ref", { areas: ["Alpha area"] }), entry("beta-ref", { areas: ["Beta area"] }), entry("star-ref", { areas: ["*"] })] });
-  assert.equal(run(main, ["story", "add", "Alpha area", "--kind", "feature"]).status, 0);
-  assert.equal(run(main, ["story", "add", "Beta area", "--kind", "feature"]).status, 0);
-  assert.equal(run(main, ["story", "add", "Sub of alpha", "--kind", "feature", "--parent", "1"]).status, 0);
+  assert.equal(run(main, ["story", "add", "In alpha", "--kind", "feature"]).status, 0);
+  assert.equal(run(main, ["story", "track", "add", "Alpha area", "--direction", "go", "1"]).status, 0);
+  assert.equal(run(main, ["story", "track", "add", "Beta area", "--direction", "go"]).status, 0);
   const byArea = refs(main, ["list", "--area", "Alpha area"]);
   assert.equal(byArea.status, 0, byArea.stderr);
   assert.match(byArea.stdout, /alpha-ref/);
   assert.match(byArea.stdout, /star-ref/);
   assert.doesNotMatch(byArea.stdout, /beta-ref/);
-  const byStory = refs(main, ["list", "--story", "3"]);
+  const byStory = refs(main, ["list", "--story", "1"]);
   assert.equal(byStory.status, 0, byStory.stderr);
   assert.match(byStory.stdout, /alpha-ref/);
   assert.match(byStory.stdout, /star-ref/);

@@ -2,6 +2,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const Start = require("./process-start");
 
 const HOUR = 3600000;
 
@@ -50,4 +51,26 @@ function takeOverStale(lock, staleText, io = fs) {
   return won;
 }
 
-module.exports = { takeOverStale };
+/** Is the lock's own time more than `ms` ago? No readable time: no */
+function lockOlder(text, ms) {
+  try { return Date.now() - Date.parse(JSON.parse(text).at) > ms; } catch { return false; }
+}
+
+/**
+ * Did the number's holder start after the lock was written (Windows gave a dead writer's pid away)? true: take it over.
+ * false: held (only Windows has a start independent of Linux's clock-sensitive btime; any unreadable identity stays held).
+ * null: the lock was replaced or released during the slow lookup, so this answer is about a lock that is gone.
+ */
+function reusedPid(holder, lock) {
+  if (process.platform !== "win32") return false;
+  let reused;
+  try {
+    const at = Date.parse(JSON.parse(holder.text).at);
+    if (!Number.isFinite(at)) return false;
+    const start = Start.startedAtSync(holder.pid);
+    reused = Number.isFinite(start) && start > at + 2000;
+  } catch { return false; }
+  try { return fs.readFileSync(lock, "utf8") === holder.text ? reused : null; } catch (error) { return error.code === "ENOENT" ? null : false; }
+}
+
+module.exports = { takeOverStale, reusedPid, lockOlder };

@@ -35,10 +35,9 @@ Flow:
      place (the clone's trust folder). `npx … init` is removed. The deny rules on `approvals.json` are
      `Edit(**/trickster/approvals.json)` (Claude Code matches every file-writing tool through `Edit` rules; a
      `Write(…)` rule is never matched); hook `git-flags` checks Bash/PowerShell write targets, permitting reads and
-     text that names the file. `trickster update` repairs `.claude/settings.json`, removing the old `Write(…)` rule
-     and exactly the four text rules in both shells: `git * --no-verify*`, `git commit * -n`, `git commit * -n *`,
-     `*approvals.json*`. Guarded-branch push rules, `core.hooksPath` rules and the prefix rules
-     `git commit --no-verify:*`, `git commit -n:*`, `git push --no-verify:*` stay, including when no pin is loaded.
+     text that names the file. `trickster update` only adds its rules to `.claude/settings.json`: it never takes a
+     deny rule away, a project may have written it (#1369). Guarded-branch push rules, `core.hooksPath` rules and the
+     prefix rules `git commit --no-verify:*`, `git commit -n:*`, `git push --no-verify:*` hold when no pin is loaded.
      The plugin is installed and updated from the main checkout: the Claude desktop app starts a worktree session with
      `--project-config-root <main checkout>`, so a project-scope install made inside a worktree never loads, and an
      update from there can uninstall the main checkout's. `trickster doctor --setup` fails when the main checkout's
@@ -48,7 +47,7 @@ Flow:
      playbook), the orchestration modes (Light / Normal / Turbo / Away) and Codex. No guided first story.
   3. Skill-gap suggestions: setup and the orchestrator name needs no installed skill covers (e.g. a project that develops
      and writes a research paper at the same time: research and writing skills, rules adapted to that work). Each
-     story has a kind and a work tag the tracker agent sets; 3 stories with the same tag and no skill covering it, or a
+     story has a kind and a work tag; 3 stories with the same tag and no skill covering it, or a
      need named in the installer Q&A, trigger one suggestion. An accepted one becomes a story that builds the skill in
      the project's `.claude/skills/`; a refused one is not suggested again until 3 more stories carry that tag.
   4. Daily loop: a story is added → spec Q&A (feature) or short spec (fix) → test-writer's failing-tests commit and the
@@ -146,7 +145,7 @@ Order (phases; each adds its tests; fixture configs are written by hand until ph
      sync from merged PRs), estimates, the story check, hand-offs, the retro (lenses, page, intake of problems: `retro log`, gather, close, #395); the story-state hook; the
      work tag. Tests: `test/phase3-stories.test.js`, `test/journeys/two-clones.test.js`.
   4. Agents, skills, rules: agents explore-cheap, spec-reviewer, builder, card-reviewer, ci-fixer, docs-checker,
-     pr-shipper, retro, security-reviewer, test-writer, tracker, ux-reviewer; skills checkup, session-end, triage, where, windows-shell,
+     pr-shipper, retro, security-reviewer, test-writer, ux-reviewer; skills checkup, session-end, triage, where, windows-shell,
      ci-failure, docs-check, feature-build, hotfix, orchestrate (job card, completion notice), pr-format,
      project-cleanup, retro, reuse-first, ship-a-branch, skills, sync, worktree; process rules feature-spec,
      no-shortcuts, agent-reports, doc templates, the team and owner playbooks (the mechanism, empty content),
@@ -249,7 +248,7 @@ The owner's answers (24-11), worded for any project:
   through it; PR titles, branches and facts carry the clone prefix, `cloneId` lives in `.trickster/`; the Windows base
   env below; an unapproved `devEnv.perWorktree` in an agent session stops the worktree's creation.
 - Phase 1 rulings (24-11): the hooks check a SHA-256 of the saved copy's files, the commit is kept for the moved-tag
-  check; Node >= 22; a crashed plugin hook still passes in phase 1, phase 2's git hooks fail closed on a crash. The
+  check; Node >= 22.5; a crashed plugin hook still passes in phase 1, phase 2's git hooks fail closed on a crash. The
   CLI's importer is generic (`import --from <adapter>`), its adapters are extensions.
 
 How later answers settle earlier ones (no question needed): round 6's config lanes replace round 1's "no lanes" (round 1
@@ -282,7 +281,7 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   no `npm` without it) and the names in `env.pass` (Windows re-adds its own non-secret base: `HOMEDRIVE`, `WINDIR`, ...);
   a lane also gets the Slowest line's `TRICKSTER_FILE_TIMES` and test-reporter `NODE_OPTIONS` (#379); `.env` is never
   read by trickster. Commands run through `cmd.exe /d /s /c` on Windows, so the config's quoting is cmd's. `check-secrets` covers `trickster.config.json`; the config holds names, never values.
-- CPU cap (#86, #223, #714): `heavySlots` is the ceiling (main checkout's config); each heavy job reads the machine first and prints `machine free: ...` (all slots) or `machine under load: ...` (1 slot) when fewer than `load.minUsablePercent` (50) of the CPUs are usable or a 2 s sample is `load.maxBusyPercent` (50) busy or more ([slots-follow-machine](slots-follow-machine.md); `load.timeoutFactor` (3) is read by part 2). With under half the CPUs usable the check also prints `warning: <usable> of <total> CPUs usable; ...`, a lane timeout's reason reads
+- CPU cap (#86, #223, #714): `heavySlots` is the ceiling (main checkout's config); each heavy job reads the machine first and prints `machine free: ...` (all slots) or `machine under load: ...` (1 slot) when fewer than `load.minUsablePercent` (50) of the CPUs are usable or a 2 s sample is `load.maxBusyPercent` (50) busy or more ([checks](../checks.md); `load.timeoutFactor` (3) is read by part 2). With under half the CPUs usable the check also prints `warning: <usable> of <total> CPUs usable; ...`, a lane timeout's reason reads
   `timeout (machine under load)`, on Windows each lane child runs on every CPU except 0-1 (a failed set: one warning, the lane runs on) and doctor prints `machine under load: <usable> of <total> CPUs usable; check lanes run on CPUs 2-<n>`; otherwise the output is unchanged.
 - Codex: the sandbox argv of the proven Codex runner unchanged (`workspace-write`, no network, `/tmp` excluded, memories
   off); a write outside the worktree is the sandbox's refusal.
@@ -300,7 +299,7 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   reuses a lane on the merged tip only when its files hold the same content there.
   Changed-files planning of the check (part 3) comes later.
   Status: tests-first commits `22a6115`, `7b6165f`; built (area lanes and collect certification with command/files fingerprints).
-- "Before a release" = `trickster check --all` (`releaseRunsAll`): every lane, no cache. A project's release tooling is
+- "Before a release" = the GitHub run on both systems; `check --all` is every lane, no cache. A project's release tooling is
   its own extension. The checks in one page: [checks](../checks.md).
 - `state.retentionDays: 30` covers check results, runs, screenshots and logs; stories, facts and hand-offs never expire.
 - Dashboard: `dashboard.port` null (each clone derives its own port in 7777 to 8776, #1065), bound to 127.0.0.1, no auth (local only).
@@ -336,14 +335,14 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   characters (init warns), hooks run by Node, never by the shell (Git Bash and PowerShell alike).
 - `modes.default: "Normal"`; `modes.awayLengths: [1, 3, 5]` (hours), `modes.morning: "08:00"`, `modes.awayPriority: "below-normal"` (Away, #22).
 
-Config keys (values and an example: "## Config file"): `trickster` (version pin; `"dev"` with channel dev, [dev-pin](dev-pin.md)), `channel` (`release` default or
+Config keys (values and an example: "## Config file"): `trickster` (version pin; `"dev"` with channel dev, [dev-pin](../features/install-and-update.md)), `channel` (`release` default or
 `dev`: setup-install spec, "Dev channel"), `project` (name, owner, brief, goals),
 `branches` (base, live, protected, prefixes), `lanes` (name, command, files, cache, lock, lockGroup, lockWaitSeconds, failCount, timeoutMinutes, junit, alone) +
-`fallbackLane` + `releaseRunsAll`, `env` (pass), `ui` (screenshotLane, lookStep, uxReviewer), `runtime` (parallelLanes: [parallel-lanes](parallel-lanes.md), paths,
+`fallbackLane` + `releaseRunsAll`, `env` (pass), `ui` (screenshotLane, lookStep, uxReviewer), `runtime` (parallelLanes: [checks](../checks.md), paths,
 protected, docsMap, scanRoots), `state` (dir, retentionDays), `prGate` (localCheck, status, redLogBytes, testsFirst, prTemplate,
 requiredChecks: optional, added in phase 5b2),
-`lint` (maxLines, specMarker: [lint-settings](lint-settings.md)), `tests` (slowFileSeconds, onFinding: [test-health](test-health.md)), `devEnv` (start, perWorktree, worktreeRoot, linkDirs), `dashboard` (port), `codex`, `modes`, `playbook`, `tools`,
-`extensions` (page, lane, agents, skills, stage, importer, override, kind, fact).
+`lint` (maxLines, specMarker: [lint-settings](lint-settings.md)), `tests` (slowFileSeconds, onFinding: [checks](../checks.md)), `devEnv` (start, perWorktree, worktreeRoot, linkDirs), `dashboard` (port), `codex`, `modes`, `playbook`, `tools`,
+`extensions` (page, lane, agents, skills, agent: [own-agents](../features/reviews-and-building.md), stage, importer, override, kind, fact).
 
 ## Config file
 
@@ -400,7 +399,7 @@ approves its summary. Every key has a default; the values below are an example w
     "status": "local checks",         // the GitHub commit status's context name (an importing project keeps its old one)
     "testsFirst": ["feature", "fix"], // branch kinds whose card or brief needs the tests-written fact
     "prTemplate": ".github/pull_request_template.md", "profiles": { "standard": { "ci": { "parallel": false } }, "strict": { "ci": { "parallel": false } } },   // #870: parallel needs no screenshotLane
-    "requiredChecks": ["ci/test"]     // optional: remote PR checks (gh pr checks) the merge gate needs green; default none
+    "requiredChecks": ["ci/test"]     // optional: remote PR checks (gh pr checks) the merge gate needs green; default none. Red on main: only its repair merges (spec red-main)
   },
 
   "devEnv": {                         // round 4: generic hooks the project fills in
@@ -449,7 +448,7 @@ The importer extension kind and `trickster import --from <adapter>`: see [import
 
 ## Workflow self-fixes (story #38)
 
-Six orchestrator and agent fixes: see [workflow-self-fixes](workflow-self-fixes.md).
+Six orchestrator and agent fixes: see [safety](../features/safety.md).
 
 ## Test plan
 

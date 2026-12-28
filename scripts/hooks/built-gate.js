@@ -7,32 +7,14 @@ const { builderCheckOf } = require("../story/builder-check");
 const { parseRef } = require("../story/clone");
 const { headOf } = require("./review-gate");
 
-/** The line a builder reports instead of an After picture (#892 value 11); the stop copies it into the story's log */
-const noPictureOf = (message) => /^[ \t]*no picture:[ \t]*\S.*$/m.exec(String(message ?? ""))?.[0].trim() || null;
+const noPictureOf = (message) => require("../lib/after-picture").noPictureOf(message);
 
-/**
- * #892 value 11: a screen change (the branch's files against the base) needs an `After: <screen> <width>` newer than the last
- * tests-written fact, one for each `<screen> <width>: final` picture, or one at all without a drawing → the refusal text, or null.
- * Anything unreadable (git, the base, the lists) asks nothing.
- */
+/** The builder's stop asks ship's question (lib/after-picture.js) → the refusal text, or null */
 function picturesAsk(ctx, { id, branch, message }) {
-  try {
-    const config = ctx.store.config;
-    if (!config.ui || noPictureOf(message) || require("./agents-status-lib").isTiny(ctx, id)) return null;
-    const files = require("../checks/files").changedFiles(ctx.root, config.branches.base, branch);
-    if (!require("../lib/ui-targets").isScreenChange(files, config)) return null;
-    const pictures = ctx.store.read().items.find((one) => one.id === id)?.pictures || [];
-    const tests = require("../story/facts").readFacts(ctx.store.factsFile).facts.findLast((one) => one.kind === "tests-written" && parseRef(one.story)?.id === id);
-    const since = tests ? Date.parse(tests.ts) : -1;
-    const label = (one) => String(one?.label ?? "").trim();
-    const fresh = pictures.filter((one) => /^after\b/i.test(label(one)) && (Date.parse(one.at) || 0) > since);
-    const afterOf = (screen) => fresh.some((one) => label(one).replace(/^after:?\s*/i, "").toLowerCase() === screen.toLowerCase());
-    const finals = [...new Set(pictures.map(label).filter((one) => /: final$/i.test(one)).map((one) => one.replace(/: final$/i, "").trim()))];
-    const missing = finals.length ? finals.filter((screen) => !afterOf(screen)) : fresh.length ? [] : ["<screen> <width>"];
-    if (!missing.length) return null;
-    const cmd = (screen) => `trickster story picture ${id} <png> --label "After: ${screen}"`;
-    return `built: no After picture newer than the tests for ${missing.map((screen) => `"After: ${screen}"`).join(", ")}. Add each: ${missing.map(cmd).join(" ; ")}. A picture that cannot be shot: report a line "no picture: <reason>"`;
-  } catch { return null; }
+  const config = ctx.store.config;
+  if (!config.ui) return null;
+  const found = require("../lib/after-picture").afterPicture(ctx.root, ctx.store, { id, base: config.branches.base, head: branch, config, message });
+  return found?.ask ? `built: ${found.ask}` : null;
 }
 
 /** The run log's rows, read only: runs.js `read` would move a broken log aside. No file: no rows; a broken one throws */
@@ -43,16 +25,26 @@ function rowsOf(state) {
   }
 }
 
+/** Does a check row prove a build? Green, clean, run under this builderCheck (a full lanes run names none), under `new`
+ *  no unapproved lane, and no part of the story still open (#1208) */
+function proves(row, value, item) {
+  return row?.status === "green" && !row.dirty && !(row.builderCheck && row.builderCheck !== value) && !(value === "new" && row.unapproved?.length)
+    && !(row.part && !require("../checks/old-tests").shipParts(item, row.part));
+}
+
 /**
  * The proof of a built claim at `commit` (the fact line's; none: the head of the story's branch) → {} (nothing asked),
  * { data } (proven; the built fact's extra fields) or { why, ask } (`ask` null: unreadable, never a reason to refuse)
  */
-function proofOf(ctx, { id, role, commit, branch: named, message }) {
+function proofOf(ctx, { id, role, commit, branch: named, part, message }) {
   if (role !== "builder") return {};
   const cmd = `trickster check --no-post --story ${id}`;
   let sha9 = commit?.slice(0, 9) || "an unknown commit";
   const why = () => `built: no green "${cmd}" at ${sha9} (no green check at ${sha9})`;
   try {
+    const story = ctx.store.read().items.find((one) => one.id === id);
+    const lacking = story && require("../story/steps-ship").partMissing(story, part);
+    if (lacking) return { why: `built: ${lacking}`, ask: lacking };
     const { name, value } = builderCheckOf(ctx.root, ctx.store.config);
     // #973: only light asks no After picture; every other profile does, whatever its builderCheck
     const picturesOf = (branch) => (name === "light" ? null : picturesAsk(ctx, { id, branch, message }));
@@ -72,13 +64,19 @@ function proofOf(ctx, { id, role, commit, branch: named, message }) {
       return { why: `built: commit ${sha9} is not the head ${head.slice(0, 9)} of ${branch}`, ask: `Report built at the current branch head ${head.slice(0, 9)}; run ${cmd} there when builderCheck is new` };
     if (value === "none") return proven({});
     const last = rowsOf(ctx.store.dir).findLast((row) => row.kind === "check" && row.branch === branch && parseRef(row.story)?.id === id);
-    // a row written under another builderCheck (the worktree's config) proves nothing; a full lanes run names none
-    const other = last?.builderCheck && last.builderCheck !== value;
-    if (last?.status === "green" && !last.dirty && !other && !(value === "new" && last.unapproved?.length) && String(last.sha).toLowerCase().startsWith(at)) {
+    if (proves(last, value, ctx.store.read().items.find((one) => one.id === id)) && String(last.sha).toLowerCase().startsWith(at)) {
       return proven(last.unapproved?.length ? { unapproved: last.unapproved } : {});
     }
     return { why: why(), ask: `Run ${cmd} at ${sha9}, then report again; if it stays red, report DONE_WITH_CONCERNS or BLOCKED without the fact line` };
   } catch { return { why: why(), ask: null }; }
+}
+
+/** Does the last end check of the story at `commit` prove it? Unreadable or none: no */
+function greenAt(ctx, id, commit) {
+  try {
+    const last = rowsOf(ctx.store.dir).findLast((row) => row.kind === "check" && parseRef(row.story)?.id === id && commit && String(row.sha).startsWith(commit));
+    return proves(last, builderCheckOf(ctx.root, ctx.store.config).value, ctx.store.read().items.find((one) => one.id === id));
+  } catch { return false; }
 }
 
 /** A first line that says built without a fact line */
@@ -87,4 +85,4 @@ const saysDone = (report) => /^DONE(?!_WITH_CONCERNS)/.test(report);
 /** Would the gate ask this story for a picture (a `no picture:` line aside)? Only then the line is worth a log entry */
 const asked = (ctx, id) => { const branch = ctx.store.read().items.find((one) => one.id === id)?.link?.branch; return !!branch && !!picturesAsk(ctx, { id, branch }); };
 
-module.exports = { asked, proofOf, saysDone, noPictureOf };
+module.exports = { greenAt, asked, proofOf, saysDone, noPictureOf };

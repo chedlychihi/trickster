@@ -4,16 +4,18 @@ const FLAGS = ["--secrets", "--packages", "--specs", "--docs-impact"];
 
 /** A refused path is a problem line. Missing playbooks are advisory; the owner's file is named only for a matching git name or GitHub login. */
 function playbookNotes(root, config) {
-  const { playbookStatus, missingLine } = require("../lib/playbooks");
+  const { playbookStatus, fullPlaybooks, missingLine } = require("../lib/playbooks");
   const { isOwner } = require("../lib/workflow-mode");
   const missing = playbookStatus(root, config);
   const probe = (command, args) => {
     const result = require("node:child_process").spawnSync(command, args, { cwd: root, encoding: "utf8", windowsHide: true, timeout: 4000, stdio: ["ignore", "pipe", "ignore"] });
     return result.status === 0 ? result.stdout.trim() : "";
   };
-  const owner = Boolean(config.project.owner) && missing.some((one) => one.kind === "owner" && !one.refused) &&
+  const full = fullPlaybooks(root, config);
+  const owner = Boolean(config.project.owner) && (full.some((one) => one.kind === "owner") || missing.some((one) => one.kind === "owner" && !one.refused)) &&
     (isOwner({ config, user: probe("git", ["config", "user.name"]) }) || isOwner({ config, user: probe("gh", ["api", "user", "-q", ".login"]) }));
-  return missing.filter((one) => one.refused || one.kind === "team" || owner).map(({ file, refused }) => (refused ? `problem: ${refused}` : `note: ${missingLine(file)}`));
+  return [...missing.filter((one) => one.refused || one.kind === "team" || owner).map(({ file, refused }) => (refused ? `problem: ${refused}` : `note: ${missingLine(file)}`)),
+    ...full.filter((one) => one.kind === "team" || owner).map((one) => `note: ${one.text}`)];
 }
 
 /** The project's own stages, agents and skills the workflow map cannot say a line of (#874, docs/specs/workflow-map.md value 5), one note each: a stage needs `line`, an agent or skill a `description:` */
@@ -39,18 +41,63 @@ function mapNotes(root, config) {
       if (file && fs.existsSync(file) && !described(file)) notes.push(`note: ${one.kind === "agents" ? "agent" : "skill"} ${entry.name.replace(/\.md$/, "")}: no description line for the workflow map (${path.relative(root, file).replace(/\\/g, "/")})`);
     }
   }
-  return notes;
+  return [...notes, ...require("../lib/own-gates").doctorNotes(root, config), ...roleNotes(root, config)];
+}
+
+/** #1190 value 3: one note for the step and due roles and the step skills with no run here in 14 days (state.retentionDays when shorter); nothing in a younger clone, or with no merge in those days */
+function roleNotes(root, config) {
+  try {
+    const path = require("node:path");
+    const state = require("../lib/main-checkout").stateDir(root, { config });
+    const { facts } = require("../story/facts").readFacts(path.join(state, "facts.jsonl"));
+    const days = Math.min(14, config.state.retentionDays);
+    const since = Date.now() - days * 864e5;
+    if (!(Date.parse(facts[0]?.ts) <= since) || !facts.some((one) => one.kind === "merged" && Date.parse(one.ts) > since)) return [];
+    const ran = new Set(require("../lib/agent-runs").readAgentRuns(state, Date.now(), Infinity).filter((row) => Date.parse(row.at) > since).map((row) => row.role));
+    const off = (role) => (role === "prompt-reader" && !config.learn.enabled) || (role === "retro" && !require("../story/roles-due").ownerClone({ config, root }));
+    const names = Object.entries(require("../story/workflow-map-others").STARTS)
+      .filter(([role, kind]) => ["step", "due"].includes(kind) && !ran.has(role) && !off(role)).map(([role, kind]) => `${role} (${kind})`);
+    names.push(...unrunSkills(root, config, state, facts, since));
+    return names.length ? [`note: should run and did not in the last ${days} days: ${names.join(", ")}`] : [];
+  } catch { return []; } // a note only: unreadable state says nothing
+}
+
+/** #1274: each `files: []` group without a green run here of its present command, and one too long for GitHub */
+function releaseNotes(root) {
+  try {
+    const config = loadConfig(root);
+    if (!config) return [];
+    const state = require("../lib/main-checkout").stateDir(root, { config });
+    const { fullOnly } = require("../lanes/plan");
+    return require("../lanes/heartbeat").releaseNotes({ config, state }, [...fullOnly(config, config)]);
+  } catch (error) { return [`note: release groups not read: ${String(error.message).split("\n")[0]}`]; }
+}
+
+/** short-menu value 5: the step skills with no run since `since`, once the record is that old; feature-build only when a feature was merged since then. A due skill is its role's line. */
+function unrunSkills(root, config, state, facts, since) {
+  const rows = require("../lib/skill-runs").runs(state);
+  if (!(rows[0]?.at <= since)) return [];
+  const ran = new Set(rows.filter((row) => row.at > since).map((row) => row.skill));
+  const merged = new Set(facts.filter((one) => one.kind === "merged" && Date.parse(one.ts) > since).map((one) => String(one.story).replace(/^[a-z]-/, "")));
+  const feature = () => require("../story/store").openStore(root, { config }).read().items.some((item) => item.kind === "feature" && merged.has(String(item.id)));
+  return Object.entries(require("../story/workflow-map-others").SKILL_STARTS)
+    .filter(([name, start]) => start.kind === "step" && !ran.has(name) && (name !== "feature-build" || feature())).map(([name]) => `${name} (step)`);
 }
 
 /** doctor's switch lines (and the lost worktrees, #919): each switch's line once, a warning per switch left off its default over 24 h, and a problem for a table that fails its own audit */
 function switchNotes(root) {
   const Switches = require("../lib/switches");
-  return [...Switches.SWITCHES.map((row) => Switches.switchLine(root, row.name)), ...Switches.notes(root), ...Switches.auditTable(Switches.SWITCHES).map((problem) => `problem: ${problem}`), ...require("../hooks/lost-worktree").notes(root)]; // #919: worktrees that lost their .git file (doctor's own caller stays as it is)
+  return [...Switches.SWITCHES.map((row) => Switches.switchLine(root, row.name)), ...Switches.notes(root), ...Switches.auditTable(Switches.SWITCHES).map((problem) => `problem: ${problem}`), ...require("../hooks/lost-worktree").notes(root), ...require("../ship/drawings").notes(root), ...releaseNotes(root)]; // #919: worktrees that lost their .git file (doctor's own caller stays as it is)
 }
 
-/** The active profile's message limit (#339, rule chat-messages) */
+/** The active profile's message limit (#339, rule chat-messages) and the overdue next steps (#1256 value 9) */
 function workNotes(root, config) {
-  try { const profile = require("../lib/workflow-mode").profileOf(root, config); return [`work: profile ${profile.name}, messageLines ${profile.messageLines}`, ...require("../lib/settings").notes(root)]; } catch { return []; } // a note only
+  const lines = [];
+  try { const profile = require("../lib/workflow-mode").profileOf(root, config); lines.push(`work: profile ${profile.name}, messageLines ${profile.messageLines}`, ...require("../lib/settings").notes(root)); } catch { lines.length = 0; /* a note only */ }
+  let store;
+  try { store = require("../story/store").openStore(root, { config }); store.read(); } catch { return lines; } // the issue intake's note names an unreadable store
+  try { lines.push(...require("../story/steps-plan").doctorLines(store)); } catch (error) { lines.push(`note: next steps not read: ${String(error.message).split("\n")[0]}`); }
+  return lines;
 }
 
 function run(args) {
@@ -99,8 +146,8 @@ function referenceNotes(root, config) {
   if (picks.some((one) => one.areas.some((area) => area !== "*"))) {
     try {
       const store = require("../story/store").openStore(root, { config });
-      // Before the first story list exists, there is no area inventory to check against.
-      areas = fs.existsSync(store.file) ? new Set(store.read().items.filter((one) => !one.parent).map((one) => one.title)) : null;
+      // An area is a track's name; before the first story list exists, there is nothing to check against.
+      areas = fs.existsSync(store.file) ? new Set((store.read().tracks || []).filter((one) => !one.retiredAt).map((one) => one.name)) : null;
     } catch (error) {
       notes.push(`note: references: cannot check areas (${String(error.message).replace(/\s+/g, " ")})`);
       areas = null;
@@ -110,7 +157,7 @@ function referenceNotes(root, config) {
     const file = path.join(folder, `${one.name}.md`);
     if (!fs.existsSync(file) || !fs.statSync(file).isFile()) notes.push(`note: reference ${one.name}: missing docs/references/${one.name}.md`);
     if (one.researched && (today - Date.parse(one.researched)) / 864e5 > config.referenceMaxAgeDays) notes.push(`note: reference ${one.name}: research ${one.researched} is past referenceMaxAgeDays (${config.referenceMaxAgeDays}); research again`);
-    for (const area of one.areas) if (area !== "*" && areas && !areas.has(area)) notes.push(`note: reference ${one.name}: area ${JSON.stringify(area)} has no story`);
+    for (const area of one.areas) if (area !== "*" && areas && !areas.has(area)) notes.push(`note: reference ${one.name}: area ${JSON.stringify(area)} is no track`);
   }
   if (fs.existsSync(folder)) for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
     if (entry.isFile() && entry.name.endsWith(".md") && !picks.some((one) => `${one.name}.md` === entry.name)) notes.push(`note: reference ${entry.name.slice(0, -3)}: docs/references/${entry.name} has no picked entry (orphan)`);
@@ -120,13 +167,46 @@ function referenceNotes(root, config) {
 
 /** Test files no lane's command names (docs/specs/merge-train.md, "Lanes and ship"), once a lane names test files at all */
 function laneNotes(root, config) {
-  // shortcut: JS/TS test names only (*.test.js, *.spec.ts, …); add other languages' patterns when a project needs them
+  const lanes = require("../lanes/no-lanes");
+  if (lanes.noLanes(config)) return [`warning: ${lanes.noLaneLine(root)}`, ...asideNotes(root, config).note]; // #1193
   const files = require("../ship/context").git(root, "ls-files", "-z").split("\0")
-    .filter((file) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(file) && !/(^|\/)fixtures\//.test(file));
+    .filter(require("../takeover/survey").isTestFile);
   const commands = require("../lanes/plan").allLanes(config).map((lane) => lane.testGlob ? require("../lanes/globs").expandLane(root, lane).command : lane.command).join("\n");
-  if (!files.some((file) => commands.includes(file))) return []; // lanes like `npm test` name no file: nothing to keep split
-  const unnamed = files.filter((file) => !commands.includes(file));
-  return unnamed.length ? [`note: test files no lane names (they run in no split lane): ${unnamed.join(", ")}`] : [];
+  const { paths, note } = asideNotes(root, config);
+  if (!files.some((file) => commands.includes(file))) return note; // lanes like `npm test` name no file: nothing to keep split
+  const unnamed = files.filter((file) => !commands.includes(file) && !require("../takeover/survey").isAside([...paths].map((one) => ({ file: one })), file));
+  return [...note, ...(unnamed.length ? [`note: test files no lane names (they run in no split lane): ${unnamed.join(", ")}`] : [])];
+}
+
+/** { paths (the set-aside test files), note (doctor's lines about them) } (#1212), with or without a lane */
+function asideNotes(root, config) {
+  const aside = setAside(root); // #1212: files a take over left out of a lane, with their stories
+  const paths = new Set(aside.map((one) => one.file));
+  const oldest = aside.map((one) => String(one.since)).sort()[0];
+  // another clone's story numbers mean nothing here: its files are named, and no Done check runs
+  const state = aside.length && require("../lib/main-checkout").stateDir(root, { config });
+  const letter = state && require("../story/clone").cloneIdOf(state);
+  const foreign = (one) => Boolean(letter) && !one.story.startsWith(`${letter}-`);
+  const note = aside.length ? [`note: ${aside.length} test files set aside since ${oldest.slice(5).split("-").reverse().join("-")} (${aside.map((one) => (foreign(one) ? one.file : `#${one.story}`)).join(", ")}): no lane runs them`] : [];
+  if (aside.length) {
+    let items = [];
+    try { items = require("../story/store").openStore(root, { config }).read().items; } catch (error) { note.push(`note: set-aside stories not read: ${String(error.message).split("\n")[0]}`); }
+    for (const one of aside.filter((entry) => !foreign(entry))) {
+      const story = items.find((item) => String(item.id) === one.story.replace(/^[a-z]-/, ""));
+      if (story?.stage === "done") note.push(`note: story #${one.story} is Done, but ${one.file} is still set aside`);
+    }
+  }
+  return { paths, note };
+}
+
+/** The take over's set-aside test files that still exist (.trickster-baselines/takeover.json), as printable values */
+function setAside(root) {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const { clean, parse, read, PLAN_FILE } = require("../takeover/survey");
+  const broken = parse(read(root, PLAN_FILE) ?? "{}").broken;
+  return (Array.isArray(broken) ? broken : []).filter((one) => one?.file && fs.existsSync(path.join(root, one.file)))
+    .map((one) => ({ file: one.file, since: clean(one.since), story: clean(one.story).replace(/^#/, "") }));
 }
 
 /** Advisory only: tags matching the base's short names can shadow branch lookups. */

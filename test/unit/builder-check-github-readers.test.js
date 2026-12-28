@@ -22,7 +22,7 @@ test("the orchestrator reads isDraft from GitHub", (t) => {
   assert.equal(data.prs[0].isDraft, true, "request GitHub's draft flag");
 });
 
-test("a built draft still holds Batch done until ship", () => {
+test("a built draft is still ready to ship", () => {
   const O = require("../../scripts/story/orchestrate");
   const draft = { number: 12, state: "OPEN", headRefName: "feature/x", isDraft: true };
   const story = { id: 1, title: "work", stage: "building", updatedAt: new Date().toISOString(), link: { branch: "feature/x" } };
@@ -31,7 +31,6 @@ test("a built draft still holds Batch done until ship", () => {
     const found = O.leftOut({ ...input, stories: [{ ...story, link }] });
     assert.equal(found[0]?.kind, "ready-to-ship");
     assert.match(found[0].text, /draft PR #12/);
-    assert.match(O.batchDoneRefusal(found), /#1.*not shipped/);
   }
   assert.deepEqual(O.leftOut({ ...input, prs: [{ ...draft, isDraft: false }] }), []);
 });

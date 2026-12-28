@@ -8,12 +8,12 @@ const { inspectFeatureTests, baseRef } = require("./feature-tests");
 const { scanText, scanSecrets, hitLine, isEnvFile } = require("./secrets");
 const { docsImpact } = require("./docs-impact");
 const { git, trustedBranches } = require("../ship/context");
-const { changedFiles } = require("../lanes/plan");
+const { changedFiles, areaGreen } = require("../lanes/plan");
 const { mainCheckout } = require("../lib/main-checkout");
 const { loadConfig } = require("../lib/config");
 const { FINISHED } = require("../lib/finished");
 const { linkedStory } = require("../ship/story");
-const { recordTestsWritten } = require("./tool-facts");
+const { light } = require("./tool-facts");
 
 /** #671: a base that is neither the configured one nor live never narrows the secret scan; origin's config unread (the install PR): the main checkout's names */
 function scanBase(root, base) {
@@ -28,16 +28,20 @@ function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base } =
   const { root, config, branch } = ctx;
   const { store, story } = linkedStory(root, config, { id, branch });
   if (story) {
-    // Light mode: the Tests first commit is the tests-written fact (never blocks the check by itself)
-    try { recordTestsWritten(root, store, story, { branch, base }); } catch (error) { console.error(`tests-written not recorded: ${error.message}`); }
     const problems = inspectFeatureTests(root, { ...store, config: { ...config, branches: { ...config.branches, base } } },
-      { ...story, link: { ...story.link, branch: "HEAD" } }, { factBranch: branch });
+      { ...story, link: { ...story.link, branch: "HEAD" } });
     if (problems.length) { problems.forEach((line) => console.error(`#${story.id}: ${line}`)); return false; }
+    // Light starts no agent, so no start says it: the check warns, never blocks (#857 value 8)
+    try {
+      const unready = light(root, store.config) && require("../story/spec-ready").notReady(store, story, { route: story.route?.path });
+      if (unready) console.log(`warning: ${unready}`);
+    } catch (error) { console.error(`spec ready not read: ${error.message}`); }
   }
   const wide = scanBase(root, base);
   const fork = git(root, "merge-base", "HEAD", baseRef(root, wide));
   const hits = scanSecrets(root, { staged: false });
-  for (const file of wide === base ? files : new Set([...files, ...changedFiles(root, wide)])) {
+  const changed = wide === base ? files : new Set([...files, ...changedFiles(root, wide)]);
+  for (const file of changed) {
     const diff = git(root, "diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--unified=0", fork, "--", file);
     const added = diff.split(/\r?\n/).filter((line) => line.startsWith("+") && !line.startsWith("+++"));
     hits.push(...scanText(file, added.map((line) => line.slice(1)).join("\n")));
@@ -48,11 +52,14 @@ function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base } =
     }
   }
   if (hits.length) { hits.forEach((hit) => console.error(hitLine(hit))); return false; }
+  // #1274: asked only with a file gone, so a check that deletes nothing starts no more git
+  if (files.some((file) => !fs.existsSync(path.join(root, file))) && !require("./deleted-tests").gate(root, { base: wide, config, store, story })) return false;
   const churn = require("./rule-churn").ruleChurn(ctx, { base, story });
   if (churn) { console.error(churn); return false; }
   const growth = require("./doc-growth").docGrowth(root, { base: wide }); // #910
   growth.lines.forEach((line) => (growth.ok ? console.log : console.error)(line));
   if (!growth.ok) return false;
+  if (!areaGreen(root, { base: wide, config, files: changed })) return false;
   for (const note of docsImpact(files, config.runtime.docsMap)) console.log(`Docs note: ${note}`);
   return true;
 }

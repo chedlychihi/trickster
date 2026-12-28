@@ -1,4 +1,4 @@
-// #973 part A (docs/specs/faster-changes.md, values 1 and 2, journey one-proof): each builderCheck value runs exactly its
+// #973 part A: each builderCheck value runs exactly its
 // files, without CI `new` and `none` act as `touched`, collect runs no extra lane, and a version-only commit on a green
 // parent plans no lane. Real commands, a fake gh and a fake codex run by node. Choices of these tests (the spec leaves them
 // open): the plan reads the parent's green with the reader the merge already uses (`gh run list` / `run view`, jobs named
@@ -30,7 +30,7 @@ const greenAtHead = (p) => rows(p).some((row) => row.status === "green" && Strin
 /** story #1 on feature/x: it changes B/only.txt and test/changed.test.js and adds test/added.test.js (in no lane command) */
 function building(t, builderCheck, { ci = "github", approved = true, command = UNIT, added = counted("added") } = {}) {
   const p = parallel(t, { template: templates, prGate: { ci, requiredChecks: NAMES }, fallbackLane: "unit",
-    lanes: [{ name: "unit", command, files: ["test/**", "B/**"] }], work: { profiles: { normal: { builderCheck } } } });
+    lanes: [{ name: "unit", command, files: ["test/**", "B/**"] }], work: { profiles: { normal: { builderCheck, builderCheckOn: "pc" } } } });
   p.story({ files: ["B/only.txt", "test/changed.test.js", "test/added.test.js"], branch: "feature/x", tree: false });
   p.land({ "test/kept.test.js": counted("kept"), "test/changed.test.js": counted("changed"), "run.js": "for (const f of require('node:fs').readdirSync('test')) require('./test/' + f);\n" });
   p.git("merge", "-q", "--ff-only", "landing");
@@ -139,7 +139,7 @@ test("collect under new finds the branch's tests from the source repo's base, no
   const job = read(path.join(p.store.dir, "codex/1.json"));
   gitIn(job.worktree, "update-ref", "refs/heads/main", job.base);
   p.collect();
-  assert.equal(p.ran("branch"), 1);
+  assert.equal(p.ran("branch"), 2); // before the job, as the baseline of codex/excused.js, and after it
 });
 
 test("collect with no lane and no test passes without running anything", { timeout: 180000 }, (t) => {

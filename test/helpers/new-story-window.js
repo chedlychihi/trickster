@@ -1,4 +1,4 @@
-// The sample and the page's small tools for the story window's tests (docs/specs/new-dashboard.md, value 6, and new-dashboard-story-window.md).
+// The sample and the page's small tools for the story window's tests (docs/features/screens.md, and docs/features/screens.md).
 // Built on sample() of new-board-sample.js: 1 Cart total (To do), 2 a title that is markup (a question), 3 Search page (a builder works),
 // 4 Release notes (Done), 5 Look thing (Your look), 6 a long title (To do).
 //   THE HOOKS the tests read (the builder gives the window these `data-` names):
@@ -13,12 +13,13 @@
 //   prompt     [data-prompt] > [data-prompt-text], [data-control="copy-prompt"]
 //   codex      [data-codex="running|done|red|collected|unreadable"]; [data-file="<n>"] a <details> per file (n = its place in the data, from 0),
 //              opening it reads the diff into [data-diff]; [data-command] the command, [data-control="copy-command"], [data-control="codex-retry"]
-//   tabs       [data-tab="story|docs|runs|history"] (docs/specs/story-window-look.md): tab(page, name) clicks one; Runs and History sit in their tabs
-//   runs       [data-runs] > [data-run="<role>"] with data-outcome, [data-run-read], [data-run-written]
+//   tabs       [data-tab="story|docs|runs|history"] (docs/features/screens.md): tab(page, name) clicks one; Runs and History sit in their tabs
+//   runs       [data-runs] > [data-run="<role>"] with data-outcome
 const fs = require("node:fs");
 const path = require("node:path");
 const S = require("./new-board-sample");
 const { gitPrint } = require("../../scripts/codex/tree");
+const { writeText } = require("../../scripts/lib/artifacts");
 const { project } = require("./project");
 
 const { ask, json, lib, words } = S;
@@ -48,7 +49,7 @@ function codexJob(t, where, { id = 1, state = "done", change = true, extra = {} 
     put("long.txt", "line\n".repeat(3000));
   }
   fs.mkdirSync(path.join(where.dir, "codex"), { recursive: true });
-  const save = (more = {}) => fs.writeFileSync(path.join(where.dir, "codex", `${id}.json`), JSON.stringify({ ...job, ...more }));
+  const save = (more = {}) => writeText(path.join(where.dir, "codex", `${id}.json`), JSON.stringify({ ...job, ...more }));
   save();
   return { p, job, save, put };
 }
@@ -56,7 +57,7 @@ function codexJob(t, where, { id = 1, state = "done", change = true, extra = {} 
 /** The window's address form, learnt from a click on a card: at(id) is the address of that story */
 async function opened(t, dashboard, { id = 1, ...options } = {}) {
   const page = await S.board(t, dashboard, options);
-  page.$(`[data-card="${id}"]`).click();
+  page.$(`[data-card="${id}"] a`).click();
   await page.until(() => page.$(`[data-story-window="${id}"]`), 6000, "the story window after a click on the card (not built yet)");
   const url = page.url();
   return { page, url, at: (other) => url.replace(new RegExp(`${id}(?!.*${id})`), String(other)) };

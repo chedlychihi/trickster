@@ -4,8 +4,8 @@ const assert = require("node:assert/strict");
 const wording = (p) => `built: no green "trickster check --no-post --story 1" at ${p.sha9()}`;
 
 const REPORTS = {
-  fact: (p) => `DONE: built é\nProcesses left: none\nfact: built branch=feature/x commit=${p.head()}`,
-  done: () => "DONE: built é\nProcesses left: none",
+  fact: (p) => `DONE: built é\nNot run: none\nProcesses left: none\nfact: built branch=feature/x commit=${p.head()}`,
+  done: () => "DONE: built é\nNot run: none\nProcesses left: none",
 };
 /** one builder start and stop with `form`'s report → the stop's run */
 const build = (p, form) => { assert.equal(p.start("builder").status, 0); return p.stop("builder", REPORTS[form](p)); };

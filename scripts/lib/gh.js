@@ -36,9 +36,9 @@ function prsByBranch(root, env = process.env, { unread = false } = {}) { // unre
 }
 
 /** gh without blocking (a server): resolves its stdout, or null when gh fails or does not run */
-function ghAsync(args, { cwd, env = process.env, timeout = 10000 } = {}) {
+function ghAsync(args, { cwd, env = process.env, timeout = 10000, maxBuffer = 1 << 20 } = {}) {
   const [command, argv] = commandOf(args, env);
-  return new Promise((resolve) => execFile(command, argv, { cwd, env, timeout, windowsHide: true }, (error, stdout) => resolve(error ? null : String(stdout))));
+  return new Promise((resolve) => execFile(command, argv, { cwd, env, timeout, maxBuffer, windowsHide: true }, (error, stdout) => resolve(error ? null : String(stdout))));
 }
 
 module.exports = { gh, ghRun, ghJson, ghAsync, prsByBranch };

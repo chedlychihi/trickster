@@ -1,4 +1,4 @@
-// #889 (docs/specs/codex-job-kinds.md): a work-profile setting (work.profiles.<name>.codexNever, codexPromptPaths) decides
+// #889 (docs/features/reviews-and-building.md): a work-profile setting (work.profiles.<name>.codexNever, codexPromptPaths) decides
 // which jobs Codex takes. A job's kind (screen, prompts, risky, code) is read from the card's Files, Targets and route.
 // Only the fake Codex runs (test/helpers/codex.js); every child here ends before its test does.
 // Choices of these tests (the spec fixes the outcome, not the wording): the refusal text names the kind, the setting key
@@ -152,4 +152,37 @@ test("codex kind prints each kind and whether Codex takes it", { timeout: 120000
 test("skill orchestrate offers Codex only for a taken kind, through trickster codex kind", { timeout: 120000 }, () => {
   const text = fs.readFileSync(path.join(ROOT, "skills", "orchestrate", "SKILL.md"), "utf8");
   assert.match(text, /trickster codex kind/);
+});
+
+// #1181 (docs/features/screen-work.md): a Codex screen job's prompt has the builder's list, a code job's has not
+const promptOf = (p) => {
+  const done = p.run(["run", "1"]);
+  assert.equal(done.status, 0, done.stderr);
+  const { worktree } = JSON.parse(fs.readFileSync(path.join(p.store.dir, "codex", "1.json"), "utf8"));
+  return JSON.parse(fs.readFileSync(path.join(worktree, ".trickster", "capture.json"), "utf8")).input;
+};
+const takes = (extra = {}) => project(t0, { ...UI, work: { profiles: { normal: { codexNever: [] } } }, ...extra });
+let t0;
+
+test("codex run gives a screen job the builder's list, never the drafter's; a code job gets neither", { timeout: 240000 }, (t) => {
+  t0 = t;
+  const screen = takes();
+  Cards.saveCard(screen.store.dir, 1, cardOf(["web/cart.html"]), { for: "codex" });
+  const said = promptOf(screen);
+  assert.match(said, /\*\*Scrollbar gutter\*\*/);
+  assert.match(said, /\*\*Layout shift\*\*/);
+  assert.doesNotMatch(said, /\*\*Front-loading\*\*/);
+  const code = takes();
+  Cards.saveCard(code.store.dir, 1, cardOf(["value.js"]), { for: "codex" });
+  assert.doesNotMatch(promptOf(code), /Scrollbar gutter/);
+});
+
+test("codex run gives a screen job the project's override of the builder's list", { timeout: 240000 }, (t) => {
+  t0 = t;
+  const p = takes({ extensions: [{ kind: "override", replaces: "rule:screen-building", file: "docs/rules/our-screens.md" }] });
+  put(path.join(p.main, "docs", "rules"), "our-screens.md", "# Our screen list\n\n- **Our check**: is it ours?\n");
+  Cards.saveCard(p.store.dir, 1, cardOf(["web/cart.html"]), { for: "codex" });
+  const said = promptOf(p);
+  assert.match(said, /Our check/);
+  assert.doesNotMatch(said, /Scrollbar gutter/);
 });

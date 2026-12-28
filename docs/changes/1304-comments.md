@@ -1,0 +1,1 @@
+- Comments in code stay true: rule `no-shortcuts` has a new Comments section (a comment says only why, a limit or a trap, and is corrected in the same commit as its code); Codex jobs, skill `feature-build` and the card reviewer name it (#1304).

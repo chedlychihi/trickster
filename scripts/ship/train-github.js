@@ -173,6 +173,7 @@ function land(t, st, made) {
   if (!stillOurs(t, st, { sha: made.base, pr: members[0] })) return;
   gh(["pr", "ready", n, "--repo", repo], { cwd: ctx.root });
   if (!stillOurs(t, st)) return; // the base may move in this window (accepted, step 8); the PR and its checks may not
+  for (const pr of members) require("./review-refusal").stillClear(pr.store, pr.story, pr.changed, pr.standing); // #1328: the switch read again
   // fixed commit text: a repo set to take it from the PR would put titles on the base, where `Fix #12` closes and `@name` pings
   const message = ["--subject", `Merge pull request #${n} from ${st.branch}`, "--body", `Merge train: PR ${T.listOf(members)}`];
   try { gh(["pr", "merge", n, "--repo", repo, "--merge", "--match-head-commit", st.tip, ...message], { cwd: ctx.root }); } catch (error) { failure = error; }
@@ -197,7 +198,7 @@ function land(t, st, made) {
     try { git(ctx.root, "merge-base", "--is-ancestor", head, merge); } catch { inside = false; }
     if (inside) {
       landed.push({ number: pr.number, head, from: head });
-      T.fact(pr, "merged", { pr: pr.number, base: t.base, sha: merge, train: members.length, via: "github-train", proof: "train" });
+      T.fact(pr, "merged", { pr: pr.number, base: t.base, sha: merge, train: members.length, via: "github-train", proof: "train" }); require("./look-gate").recordStanding(pr, pr.number);
       if (one.state === "OPEN") gh(["pr", "close", String(pr.number), "--repo", repo, "--comment", `Merged by the merge train, PR #${n}.`], { cwd: ctx.root });
     } else if (one.state === "OPEN") {
       gh(["pr", "comment", String(pr.number), "--repo", repo, "--body", `This PR was pushed after merge train PR #${n} was built: the push is not in the train's merge.`], { cwd: ctx.root });

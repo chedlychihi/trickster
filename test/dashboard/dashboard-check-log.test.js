@@ -1,4 +1,4 @@
-// Journey dashboard-check-log, job B of docs/specs/new-dashboard-data.md (#947, Test plan): the worker writes each part's output to
+// Journey dashboard-check-log, job B of docs/features/screens.md (#947, Test plan): the worker writes each part's output to
 // <state>/checks/<id>.<n>.log while it runs and GET /api/checks/<id>/log/<n>?from=<byte> gives it piece by piece. A real check of a
 // lane that prints in steps and waits on gate files the test opens; the dashboard is the real server. Names pinned: the answer is
 // { text, next, running }; "stopped at 2 MB" and "key removed" are the two marker lines of Spec values 4 and 5.

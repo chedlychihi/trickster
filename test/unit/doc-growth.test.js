@@ -139,7 +139,12 @@ test("passes a new skill's folder under a home named skills", { timeout: 120000 
   quiet(repo(t, { config, base: { "skills/old/SKILL.md": "# o\n" }, branch: { "skills/fresh/SKILL.md": "# f\n", "skills/fresh/notes/more.md": "# m\n" } }).run());
 });
 
-test("passes a README anywhere", { timeout: 120000 }, (t) => {
+test("with docs.homes set, a new area rule and a new own agent still pass", { timeout: 120000 }, (t) => {
+  const config = cfg({ docs: { homes: ["guides"] } });
+  quiet(repo(t, { config, base: { "guides/a.md": "# a\n" }, branch: { ".claude/rules/cart.md": "# cart\n", ".claude/agents/shopper.md": "# s\n" } }).run());
+});
+
+test("passes a README anywhere",{ timeout: 120000 }, (t) => {
   quiet(repo(t, { base: { "docs/specs/a.md": "# a\n" }, branch: { "odd/place/README.md": "# r\n" } }).run());
 });
 

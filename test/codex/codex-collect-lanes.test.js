@@ -90,6 +90,7 @@ test("collect refuses a job config it cannot parse, naming it", { timeout: 18000
   put(job.worktree, "trickster.config.json", "{ broken");
   gitIn(job.worktree, "commit", "-qm", "broken config", "--", "trickster.config.json");
   const file = path.join(p.store.dir, "codex/1.json");
+  p.git("fetch", "-q", job.worktree, "HEAD"); p.git("branch", "-f", job.branch, "FETCH_HEAD"); // the story's branch is at that base too (#1283)
   fs.writeFileSync(file, JSON.stringify({ ...job, base: gitIn(job.worktree, "rev-parse", "HEAD").trim(), gitPrint: require("../../scripts/codex/tree").gitPrint(job.worktree) }));
   const collected = p.collect();
   assert.equal(collected.status, 1, collected.stdout);

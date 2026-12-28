@@ -1,4 +1,4 @@
-// Journey dashboard-needs, job A of docs/specs/new-dashboard-data.md (#947, Test plan): `status.needsList` of GET /api/state is one list
+// Journey dashboard-needs, job A of docs/features/screens.md (#947, Test plan): `status.needsList` of GET /api/state is one list
 // of every kind that waits for the owner, one row a story, and `short` is a story field of the story commands.
 // THE INTERFACE these tests pin (names the spec leaves open; the builder follows them):
 //   status.needsList: [{ kind, id, updatedAt, address?, command?, answers? }] in the order of the spec table; `id` is the story,
@@ -12,6 +12,9 @@ const { spawnSync } = require("node:child_process");
 const { fixture, placeAll, serve, ask, json, lib, TOKEN } = require("../helpers/dashboard-live");
 const { legacyMove } = require("../helpers/stage-moves");
 const { storyProject, CLI } = require("../helpers/story-mgmt");
+const { seedState, entry, nightEntry, ownerRefusals, shipsGreen } = require("../helpers/switch");
+const { gitIn } = require("../helpers/project");
+const { trustDir } = require("../../scripts/lib/main-checkout");
 
 const ago = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
 const patch = (where, id, fields) => assert.equal(where.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === id ? { ...one, ...fields } : one)) } })).status, 200);
@@ -43,7 +46,7 @@ function sample(t) {
   const busy = add(where, { title: "Busy red", kind: "fix" });
   legacyMove(where.store, busy.id, "building", { branch: "fix/a-11-busy" });
   const list = JSON.parse(fs.readFileSync(path.join(where.dir, "agents-active.json"), "utf8"));
-  fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify([...list, { role: "builder", job: `#${busy.id} Busy red`, since: ago(5) }]));
+  fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify([...list, { role: "builder", job: `#${busy.id} Busy red`, agentId: "busy", since: ago(5) }]));
   record(where, "4000-idle", red("fix/a-10-idle", idle.id, 10));
   record(where, "4100-busy", red("fix/a-11-busy", busy.id, 9));
   where.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.details ? one : { ...one, details: "Why and what" })) } } )); // every story is described: no drift row
@@ -51,7 +54,7 @@ function sample(t) {
   return { where, ids: { blocker: blocker.id, cap: cap.id, look: look.id, prop: prop.id, both: both.id, idle: idle.id, busy: busy.id } };
 }
 
-test("the needs list holds each kind once, one row a story, in the order of the table, and the count is its length", { timeout: 120000 }, async (t) => {
+test("the needs list holds each kind once, one row a story, longest wait first, and the count is its length", { timeout: 120000 }, async (t) => {
   const { where, ids } = sample(t);
   const body = await state(await serve(t, where.main));
   const list = body.status.needsList;
@@ -62,8 +65,8 @@ test("the needs list holds each kind once, one row a story, in the order of the 
   assert.equal(new Set(list.filter((row) => row.id !== undefined && row.id !== null).map((row) => row.id)).size, list.filter((row) => row.id !== undefined && row.id !== null).length, "one row a story");
   assert.equal(rowsOf(body).filter((row) => row.id === ids.both).length, 1);
   assert.equal(rowsOf(body).find((row) => row.id === ids.both).kind, "question", "its first kind: the question, not the look");
-  const order = ["blocker", "round cap", "question", "look", "merge", "codex", "proposal", "check"];
-  assert.deepEqual([...kinds].sort((a, b) => order.indexOf(a) - order.indexOf(b)), kinds, "the order of the spec table");
+  const waited = list.filter((row) => row.kind !== "drift").map((row) => Date.parse(row.since) || Infinity);
+  assert.deepEqual(waited, [...waited].sort((a, b) => a - b), "longest wait first, an unknown time last (#965)");
   for (const row of list.filter((one) => one.id)) assert.equal(row.updatedAt, where.store.read().items.find((one) => one.id === row.id).updatedAt, `row ${row.id} carries the story's updatedAt`);
 });
 
@@ -100,7 +103,7 @@ test("answering a question takes its row off the list once: the count goes down 
   const before = await state(dashboard);
   const row = rowsOf(before).find((one) => one.id === ids.blocker);
   const origin = `http://127.0.0.1:${dashboard.address().port}`;
-  const answered = await ask(dashboard, row.address, { method: "POST", origin, token: TOKEN, body: { text: "key is in the vault", expect: row.updatedAt } });
+  const answered = await ask(dashboard, row.address, { method: "POST", origin, token: TOKEN, headers: { "sec-fetch-site": "same-origin" }, body: { text: "key is in the vault", expect: row.updatedAt } });
   assert.equal(answered.status, 200, answered.body);
   const after = await state(dashboard);
   assert.equal(after.status.needsList.length, before.status.needsList.length - 1);
@@ -113,6 +116,36 @@ test("a merge row is not shown for a story the merge train holds", { timeout: 12
   record(where, "5000-train", { at: ago(1), pid: process.pid, kind: "train", prs: [12], branch: "train/x", sha: "a".repeat(40), lanes: [{ name: "unit", status: "running" }] });
   const body = await state(await serve(t, where.main));
   assert.ok(!rowsOf(body, "merge").some((row) => row.id === 4), "the train holds PR 12 of story 4");
+});
+
+test("with auto merge on a merge row stays only where the merge waits for the owner", { timeout: 120000 }, async (t) => {
+  const { where } = sample(t);
+  const merging = (title, pr) => {
+    const item = add(where, { title, kind: "fix" }), branch = `fix/a-${item.id}-merge`;
+    gitIn(where.main, "branch", branch);
+    legacyMove(where.store, item.id, "merge", { pr, branch });
+    ready(item.id);
+    return { id: item.id, pr, head: gitIn(where.main, "rev-parse", branch).trim() };
+  };
+  const ready = (id) => { // what trickster needs to merge by itself
+    assert.equal(where.store.record({ story: String(id), kind: "verdict", by: "ship", via: "tool", data: { role: "reviewer", verdict: "APPROVED", sha: "a".repeat(40) } }).status, 200);
+    shipsGreen(where.dir, [id]);
+  };
+  ready(4);
+  const risky = merging("Risky one", 21), owners = merging("Config change", 22), moved = merging("Moved on", 23);
+  patch(where, risky.id, { route: { path: "risky", by: "owner" } });
+  ownerRefusals(where.dir, [owners, { ...moved, head: "f".repeat(40) }]); // the last refusal is of an older head
+  const rows = async (switches) => {
+    seedState(trustDir(where.main), switches);
+    return rowsOf(await state(await serve(t, where.main)), "merge").map((row) => row.id).sort((a, b) => a - b);
+  };
+  const on = { autoMerge: entry("on") };
+  assert.deepEqual(await rows({}), [4, risky.id, owners.id, moved.id], "auto merge off: every one waits");
+  assert.deepEqual(await rows(on), [risky.id, owners.id], "auto merge on: the risky one and the owner's refused one");
+  ownerRefusals(where.dir, [{ ...risky, risky: true }, owners, { ...moved, head: "f".repeat(40) }]);
+  assert.deepEqual(await rows(on), [risky.id, owners.id], "a risky refusal also carries owner: true");
+  assert.deepEqual(await rows({ ...on, riskyMerge: entry("on") }), [owners.id], "risky merge on");
+  assert.deepEqual(await rows({ ...on, nightRun: nightEntry() }), [owners.id], "a night run");
 });
 
 // short: the story commands and the list

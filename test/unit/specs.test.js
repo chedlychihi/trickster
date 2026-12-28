@@ -1,4 +1,4 @@
-// The spec-aware planner's pure rules (docs/specs/spec-aware-planner.md, Test plan "Rules", story #326): parseSource,
+// The spec-aware planner's pure rules (spec spec-aware-planner, Test plan "Rules", story #326): parseSource,
 // clashesOf and specSources (a fake git runner) in scripts/story/specs.js and scripts/story/planner.js, the
 // planner.sharedFiles key. The shapes these tests fix (the spec names the functions, not their results):
 //   parseSource(text, "spec" | "card") → { files: [paths], depends: [ids], formats: [n] }: every FORMAT n found, any
@@ -66,14 +66,6 @@ test("parseSource: FORMAT in Status, Test plan, a Flow line, a quote or a card's
   assert.deepEqual(parse("Flow:\n  1. migrates FORMAT 4\n").formats, []);
   assert.deepEqual(parse("Created / changed: the word \"FORMAT 4\" in prose\n").formats, []);
   assert.deepEqual(parse(cardText({ brief: [["Goal", "FORMAT 4 is wrong"]] }), "card").formats, []);
-});
-
-test("parseSource: this spec itself, read as #326's, has no FORMAT claim and no depends", T, () => {
-  const text = fs.readFileSync(path.join(ROOT, "docs", "specs", "spec-aware-planner.md"), "utf8").replace(/\r\n/g, "\n");
-  const got = parse(text);
-  assert.deepEqual(got.formats, []);
-  assert.deepEqual(got.depends, []);
-  assert.ok(got.files.includes("scripts/story/planner.js") && got.files.every((file) => !/[*?[{]/.test(file)), got.files.join());
 });
 
 const entry = (fields) => ({ files: [], depends: [], formats: [], ...fields });
@@ -224,4 +216,21 @@ test("config: planner.sharedFiles is an optional list of paths, default README.m
 test("parseSource: a v2 spec's files are its `## Touches` section (rows and bullets), not its other sections (one-away-mode value 15, #444)", T, () => {
   const spec = "<!-- template: spec v2 -->\n## Spec values\n\n- Reads `scripts/values.js`\n\n## Touches\n\n**Files and callers**\n- `scripts/a.js` (lib): `f`, called by `scripts/b.js`.\n\n**Old tests**\n- `test/a.test.js` \"reads f\"\n\n## Contract\n\n- `scripts/contract.js` kept.\n\n## Test plan\n\n- `test/plan.test.js`\n";
   assert.deepEqual(parse(spec).files.sort(), ["scripts/a.js", "scripts/b.js", "test/a.test.js"]);
+});
+
+// #1273 value 1 (docs/specs/first-try.md): who a spec's first heading lists side by side.
+test("ownersOf: every story listed side by side owns the spec; a mention further on does not", T, () => {
+  const owners = (heading) => specs().ownersOf(`# Spec: a change ${heading}`);
+  assert.deepEqual(owners("(#12, #13 and #14)"), [12, 13, 14]);
+  assert.deepEqual(owners("(stories #1 & #2 + #3 / story #4)"), [1, 2, 3, 4]);
+  assert.deepEqual(owners("(story #5)"), [5]);
+  assert.deepEqual(owners("(#355, a part of #342)"), [355]);
+});
+
+test("ownersOf: the list in the heading's last parenthesis owns, not a number in the title", T, () => {
+  const { ownersOf } = require("../../scripts/story/specs");
+  assert.deepEqual(ownersOf("# Feature spec: the #846 security review (#872)\n"), [872]);
+  assert.deepEqual(ownersOf("# Feature spec: the #846 security review (#846, #872)\n"), [846, 872]);
+  assert.deepEqual(ownersOf("# Feature spec: x (story #355, a part of #342) (draft)\n"), [355]);
+  assert.deepEqual(ownersOf("# Feature spec: x #12 and #13\n"), [12, 13]);
 });

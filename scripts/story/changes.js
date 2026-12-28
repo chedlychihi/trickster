@@ -12,47 +12,37 @@ function localIdOf(fact, clone) {
 const FOLDED = ["fix", "chore", "docs"];
 const HOUR = 3600000;
 
-/** The main story above an item (through a sub-story), or null */
-function mainAbove(item, byId) {
-  const seen = new Set();
-  for (let at = item; at && !seen.has(at.id); at = byId.get(at.parent)) {
-    seen.add(at.id);
-    if (at !== item && at.level === "main") return at;
+/** The merged facts since a point (iso; none: all), by this clone's story id */
+function mergedSince(facts, since, clone) {
+  const from = Date.parse(since) || 0;
+  const found = new Map();
+  for (const fact of facts) {
+    if (!require("./facts").isWork(fact) || !(Date.parse(fact.ts) >= from)) continue;
+    const id = localIdOf(fact, clone);
+    if (id !== null) found.set(id, [...(found.get(id) || []), fact]);
   }
-  return null;
+  return found;
 }
 
-/** { items, facts, since (iso), clone } → [{ main: { id, title } | null, lines: [{ text, prs, stories, folded }] }] */
+/** { items, facts, since (iso), clone } → [{ main: null, lines: [{ text, prs, stories, folded }] }], [] when nothing merged */
 function whatChanged({ items = [], facts = [], since, clone }) {
-  const from = Date.parse(since) || 0;
   const byId = new Map(items.map((item) => [item.id, item]));
-  const prsOf = new Map();
-  for (const fact of facts) {
-    if (fact.kind !== "merged" || !(Date.parse(fact.ts) >= from)) continue;
-    const id = localIdOf(fact, clone);
-    if (id === null || !byId.has(id)) continue;
-    prsOf.set(id, [...(prsOf.get(id) || []), Number(fact.data?.pr)].filter((pr) => pr > 0));
-  }
-  const groups = new Map();
+  const prsOf = [...mergedSince(facts, since, clone)].filter(([id]) => byId.has(id))
+    .map(([id, merges]) => [id, merges.map((fact) => Number(fact.data?.pr)).filter((pr) => pr > 0)]);
+  const lines = [], fold = { text: "", prs: [], stories: [], titles: [], folded: true };
   for (const [id, prs] of prsOf) {
-    const item = byId.get(id), main = mainAbove(item, byId), key = main?.id ?? null;
-    if (!groups.has(key)) groups.set(key, { main: main && { id: main.id, title: main.title }, lines: [], fold: null });
-    const group = groups.get(key);
-    const sorted = [...prs].sort((a, b) => a - b);
-    if (FOLDED.includes(item.kind) && !item.pictures?.length) {
-      group.fold ||= { text: "", prs: [], stories: [], titles: [], folded: true };
-      group.fold.prs.push(...sorted); group.fold.stories.push(id); group.fold.titles.push(item.title);
-    } else group.lines.push({ text: item.title, prs: sorted, stories: [id], folded: false });
+    const item = byId.get(id), sorted = [...prs].sort((a, b) => a - b);
+    if (FOLDED.includes(item.kind) && !item.pictures?.some((one) => !require("./pictures").working(one))) {
+      fold.prs.push(...sorted); fold.stories.push(id); fold.titles.push(item.title);
+    } else lines.push({ text: item.title, prs: sorted, stories: [id], folded: false });
   }
-  return [...groups.values()].map(({ main, lines, fold }) => {
-    if (fold) lines.push({ text: `Fixes and chores: ${fold.titles.join("; ")}`, prs: fold.prs, stories: fold.stories, folded: true });
-    return { main, lines };
-  }).sort((a, b) => (a.main ? 0 : 1) - (b.main ? 0 : 1) || (a.main?.id ?? 0) - (b.main?.id ?? 0));
+  if (fold.stories.length) lines.push({ text: `Fixes and chores: ${fold.titles.join("; ")}`, prs: fold.prs, stories: fold.stories, folded: true });
+  return lines.length ? [{ main: null, lines }] : [];
 }
 
 /** The digest as text lines (CLI, session start, hand-off); [] when nothing merged */
 function changeLines(groups) {
-  return groups.flatMap((group) => [group.main ? `${group.main.title} (#${group.main.id})` : "No main story",
+  return groups.flatMap((group) => [
     ...group.lines.map((line) => `  - ${line.text} (${line.prs.map((pr) => `PR #${pr}`).join(", ")}; ${line.stories.map((id) => `#${id}`).join(", ")})`)]);
 }
 
@@ -81,4 +71,4 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
   return 0;
 }
 
-module.exports = { whatChanged, changeLines, sincePoint, storeLines, main };
+module.exports = { mergedSince, whatChanged, changeLines, sincePoint, storeLines, main };

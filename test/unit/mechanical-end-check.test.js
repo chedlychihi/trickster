@@ -1,4 +1,4 @@
-// #996 (docs/specs/mechanical-check.md, Test plan: journeys end-check-step, no-requirement, not-applicable, and the rule "ship runs the
+// #996: journeys end-check-step, no-requirement, not-applicable, and the rule "ship runs the
 // step only without a green row at the head"): the mechanical step is part of the builder's end check (#904); a red is a red end
 // check (no green row, so the hand-back refuses as for any red). The four source tests are stubs (test/helpers/mechanical.js).
 // The hand-back's own refusal is test/unit/builder-end-check-hook.test.js; here the row it reads is the proof.
@@ -33,6 +33,7 @@ test("a mechanical red is a red end check: fix line printed, no lane started, no
   const run = p.check();
   assert.equal(run.status, 1, run.out);
   assert.match(run.out, FIX);
+  assert.match(run.out, /^Check stopped: End check red before any lane: .*stub problem docs/m, "no lane ran: stopped, not red"); // #1246
   assert.deepEqual(lanesRun(p), [], "no lane started");
   assert.ok(!greenAtHead(p), "the hand-back finds no green row");
   fs.rmSync(`${p.wt}/RED-docs`);

@@ -1,4 +1,4 @@
-// Story #711 (docs/specs/fixture-once-per-file.md, value 7): a ratchet. A test file of the merge or ship lane may
+// Story #711: a ratchet. A test file of the merge or ship lane may
 // build a full git fixture (project(...)) in at most as many places as its budget in test/helpers/fixture-budget.js;
 // the budget only shrinks. The counting is a function, so the guard is proven on small sources first.
 const test = require.main === module ? require("node:test") : () => {}; // #996: the mechanical step requires this file for `mechanical` only

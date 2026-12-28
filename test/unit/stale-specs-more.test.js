@@ -119,10 +119,11 @@ test("stale warn and specReady warn are independent knobs", { timeout: 120000 },
   assert.match(done.stderr, /spec is stale/);
 });
 
-test("changed values still require a critic and owner before any stale refusal", { timeout: 120000 }, (t) => {
+test("changed values of a normal story ask the owner, not the critic, before any stale refusal", { timeout: 120000 }, (t) => {
   const p = scene(t);
   land(p, { id: 7, pr: 50, files: { "src/cart.js": "changed" } });
   p.again({ values: `${VALUES}\n3. Another value.`, hash: hash8(VALUES) });
-  assert.match(ready(p).text, /Spec values.*critic/);
+  assert.match(ready(p).text, /Spec values.*owner agreed/);
+  assert.doesNotMatch(ready(p).text, /ask the critic/);
   assert.doesNotMatch(ready(p).text, /spec is stale/);
 });

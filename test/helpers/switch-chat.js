@@ -1,4 +1,4 @@
-// Shared by the owner switches from chat tests (#998, docs/specs/switches-from-chat.md): a switch project (test/helpers/switch.js) and
+// Shared by the owner switches from chat tests (#998, docs/features/safety.md): a switch project (test/helpers/switch.js) and
 // the real hook run as Claude Code runs it (one UserPromptSubmit event on stdin). The hook is the feature: while it is missing every
 // call fails here with its own words (never a missing import in a test). Choices of these tests (the spec leaves them): the answer
 // is the hook's additionalContext, its two lines may be joined any way (a test looks for each text, never the joint); the fact's data

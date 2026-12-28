@@ -1,4 +1,4 @@
-// #892 (docs/specs/ux-round.md, Spec values 10 and 11, Test plan "Journey story-screens"): a screen story holds its pictures in order
+// #892 (docs/features/screen-work.md, Test plan "Journey story-screens"): a screen story holds its pictures in order
 // (Before, each agreed drawing, After), each stored with its time; the dashboard names them from one function; a builder's `built`
 // is refused without the After pictures a screen change needs. The hand-back is the PreToolUse event of SubagentHandback through the
 // real agents-status hook, in story #1 on feature/x (test/helpers/review-gate.js), as test/unit/builder-end-check-hook.test.js does.
@@ -29,7 +29,7 @@ function screened(t, { work, base, ui = { files: ["**/*.html"] } } = {}) {
   const p = gating(t);
   const file = path.join(p.main, "trickster.config.json");
   const config = JSON.parse(fs.readFileSync(file, "utf8"));
-  fs.writeFileSync(file, JSON.stringify({ ...config, ui, ...(work ? { work: { default: work, profiles: { light: { builderCheck: "related" } } } } : {}), ...(base ? { branches: { ...config.branches, base } } : {}) }, null, 2));
+  fs.writeFileSync(file, JSON.stringify({ ...config, ui, ...(work ? { work: { default: work, profiles: { light: { builderCheck: "related", builders: 1 } } } } : {}), ...(base ? { branches: { ...config.branches, base } } : {}) }, null, 2));
   p.png = (name = "shot é.png") => { const one = path.join(p.dir, name); fs.writeFileSync(one, PNG); return one; };
   p.pic = (label) => { const run = p.story(["picture", "1", p.png(), "--label", label]); assert.equal(run.status, 0, run.stderr); };
   p.pictures = () => JSON.parse(fs.readFileSync(path.join(p.state, "stories.json"), "utf8")).items.find((one) => one.id === 1).pictures || [];
@@ -49,7 +49,7 @@ test("the story CLI stores each picture with its time, in the order they came", 
 
 // --- the built gate (Spec value 11) ----------------------------------------------------------------------------------------
 
-const report = (p) => `DONE: built é\nProcesses left: none\nfact: built branch=feature/x commit=${p.head()}`;
+const report = (p) => `DONE: built é\nNot run: none\nProcesses left: none\nfact: built branch=feature/x commit=${p.head()}`;
 const handBack = (p, message) => p.hook({ hook_event_name: "PreToolUse", tool_name: "SubagentHandback", agent_type: "trickster:builder", agent_id: "builder-hb", tool_input: { message } });
 /** the story as a builder hands it back: a screen file committed (`screen: false`: a text file), the tests-written fact, the green end check at the head */
 function built(p, { screen = true, testsAt = Date.now() - MINUTE } = {}) {
@@ -111,10 +111,11 @@ test("two agreed drawings need two After pictures: one is refused naming the oth
   accepted(p);
 });
 
-test("an After picture older than the story's tests is not enough", { timeout: 120000 }, (t) => {
+test("an After picture older than the branch's last screen commit is not enough", { timeout: 120000 }, (t) => {
   const p = screened(t);
   p.pic(`${BOARD}: final`); p.pic(`After: ${BOARD}`);
-  built(p, { testsAt: Date.now() + MINUTE }); // the tests-written fact is newer than both pictures
+  process.env.GIT_COMMITTER_DATE = new Date(Date.now() + MINUTE).toISOString(); // #1086 value 3: the screen commit is newer than both pictures
+  try { built(p); } finally { delete process.env.GIT_COMMITTER_DATE; }
   refused(p, [BOARD]);
 });
 

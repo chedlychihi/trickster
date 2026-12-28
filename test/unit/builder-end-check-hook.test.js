@@ -1,4 +1,4 @@
-// #904 (docs/specs/builder-end-check.md, Test plan 4, 5, 6): trickster records a builder's `built` only when the last
+// #904: trickster records a builder's `built` only when the last
 // `trickster check --no-post --story <id>` row of that story is green at the fact's commit on a clean tree. The hook is run as
 // Claude Code runs it (stdin), in story #1 on feature/x (test/helpers/review-gate.js). Choices of these tests (the spec leaves
 // them open): the row is { kind: "check", story: "1", sha, status, dirty? } in the state folder's runs.jsonl; the finding is a
@@ -79,7 +79,7 @@ test("a hand-back with no green check is refused (exit 2) with the line, by fact
     assert.equal(stopped.status, 2, `${form}: ${stopped.stdout}${stopped.stderr}`);
     assert.ok(stopped.stderr.includes(LINE(p)), stopped.stderr);
   }
-  const plain = handBack(p, "DONE_WITH_CONCERNS: the check stays red é\nProcesses left: none");
+  const plain = handBack(p, "DONE_WITH_CONCERNS: the check stays red é\nNot run: none\nProcesses left: none");
   assert.equal(plain.status, 0, plain.stderr);
 });
 
@@ -120,7 +120,7 @@ function profile(p, name, knobs) {
 }
 test("profile light (builderCheck related): no check is required; the hand-back passes and built is recorded", T, (t) => {
   const p = gating(t);
-  profile(p, "light", { builderCheck: "related" });
+  profile(p, "light", { builderCheck: "related", builders: 1 }); // #1101: Light ships with no builder agent
   assert.equal(p.start("builder").status, 0);
   assert.equal(handBack(p, REPORTS.fact(p)).status, 0);
   assert.equal(p.stop("builder", REPORTS.fact(p)).status, 0);
@@ -148,7 +148,7 @@ test("a codex job's built needs no check row", T, (t) => {
 test("a profile switched to light after the card: the hand-back passes and built is recorded with no row", T, (t) => {
   const p = gating(t);
   assert.equal(p.start("builder").status, 0); // started under the normal profile
-  profile(p, "light", { builderCheck: "related" });
+  profile(p, "light", { builderCheck: "related", builders: 1 }); // #1101: Light ships with no builder agent
   for (const form of ["fact", "done"]) assert.equal(handBack(p, REPORTS[form](p)).status, 0, form);
   assert.equal(p.stop("builder", REPORTS.fact(p)).status, 0);
   assert.equal(p.factsOf("built").length, 1);
@@ -157,7 +157,7 @@ test("a profile switched to light after the card: the hand-back passes and built
 test("a no row case with an unreadable first line: a report that is not DONE passes the hand-back with no row", T, (t) => {
   const p = gating(t);
   assert.equal(p.start("builder").status, 0);
-  assert.equal(handBack(p, "BLOCKED: no check é\nProcesses left: none").status, 0);
+  assert.equal(handBack(p, "BLOCKED: no check é\nNot run: none\nProcesses left: none").status, 0);
 });
 
 test("the built fact carries the unapproved lane names of its row", T, (t) => {

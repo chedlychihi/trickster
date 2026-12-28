@@ -1,4 +1,4 @@
-// #854 (docs/specs/dropped-verdicts.md): a reviewer stop that records no verdict from its own line leaves one finding
+// #854 (docs/features/reviews-and-building.md): a reviewer stop that records no verdict from its own line leaves one finding
 // "verdict line not recorded: <why>" on the story (it used to leave nothing: gh down at Waiting merge, an empty report);
 // a resumed reviewer (same agent id, no start event) is recorded like any other. Real stop hook, fake gh.
 const test = require("node:test");
@@ -33,7 +33,7 @@ test("gh down at Waiting merge: an APPROVED at the PR head approves nothing and 
   assert.match(notRecorded(p)[0].text, /GitHub could not be read for PR #7/);
 });
 
-// #876 (docs/specs/stop-without-verdict.md): a stop with no verdict line at all is "no verdict yet", never a CHANGES round
+// #876 (docs/features/reviews-and-building.md): a stop with no verdict line at all is "no verdict yet", never a CHANGES round
 const yet = (p) => p.item().log.filter((one) => /^no verdict yet/.test(one.text));
 const asked = (p) => p.item().steps.filter((step) => step.type === "question" && /^No verdict: #1 /.test(step.text));
 
@@ -67,12 +67,15 @@ verdict: APPROVED sha=${p.head()}`);
   assert.deepEqual(p.verdicts().map((one) => one.data.verdict), ["APPROVED"]);
 });
 
-test("the same reviewer role stopping twice with no verdict at all shows 'No verdict' under Needs you", { timeout: 240000 }, (t) => {
+test("the same reviewer role stopping twice with no verdict at all leaves a note and one line for the main conversation, no question", { timeout: 240000 }, (t) => {
   const p = rounding(t);
   p.say("security-reviewer", "waiting");
   p.say("security-reviewer", "waiting");
-  assert.equal(asked(p).length, 1, JSON.stringify(p.item().steps));
-  assert.ok(p.item().needs.includes(`Answer step ${asked(p)[0].id}:`), p.item().needs);
+  assert.equal(asked(p).length, 0, JSON.stringify(p.item().steps));
+  assert.ok(!String(p.item().needs || "").includes("No verdict"), p.item().needs);
+  assert.equal(p.item().log.filter((one) => /^No verdict: #1 security-reviewer/.test(one.text)).length, 1, JSON.stringify(p.item().log));
+  const queued = fs.readdirSync(p.state).filter((name) => name.startsWith("untold-facts-")).map((name) => fs.readFileSync(path.join(p.state, name), "utf8")).join("");
+  assert.equal(queued.split("\n").filter((line) => /No verdict: #1 security-reviewer/.test(line)).length, 1, queued);
   assert.equal(p.verdicts().length, 0);
 });
 

@@ -1,4 +1,4 @@
-// #1113 (docs/specs/story-agent-guard.md): a subagent never ends a story or writes trickster's own story files; the
+// #1113 (docs/features/safety.md): a subagent never ends a story or writes trickster's own story files; the
 // main conversation is unchanged. The hook runs as Claude Code runs it, one input on stdin; only Codex is faked.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -47,8 +47,10 @@ const file = (file_path, tool_name = "Write") => ({ tool_name, tool_input: { fil
 test("a subagent is refused every verb that ends a story; the main conversation is not", { timeout: 120000 }, async (t) => {
   const p = project(t);
   const verbs = ["story done 5", "story drop 5", "story delete 5", "story merge 5 6", "story resolve 5", "story main merge", "story main retire",
-    "story sweep apply", "story triage 5 decline", "story triage 5 duplicate", "story release-import", "import", "doctor --restore"];
-  const passes = ["merge 523", "story resolve 5.2", "story show 5", "story triage 5 check", "doctor", 'story log 5 "done"'];
+    "story sweep apply", "story triage 5 decline", "story triage 5 duplicate", "story release-import", "import", "doctor --restore",
+    "story put 5 into 6", "story end 5 dropped", "story accept 5", "story track todo general word",
+    "story points 5 --apply a.txt", "story points --apply a.txt 5"];
+  const passes = ["merge 523", "story resolve 5.2", "story show 5", "story triage 5 check", "story points 5", "doctor",'story log 5 "done"'];
   assert.deepEqual(await judge(p, both(verbs.map((verb) => `trickster ${verb}`)), both(passes.map((verb) => `trickster ${verb}`))), []);
 });
 
@@ -82,7 +84,7 @@ test("a subagent cannot Write or Edit a story file in the state folder, however 
   const refused = [...STATE_FILES.flatMap((name) => ["Write", "Edit"].map((tool) => file(path.join(state, name), tool))),
     file(".trickster/stories.json"), file(`${p.wt}/../my project/.trickster/stories.json`), file(`${state}/cards/../facts.jsonl`),
     ...(short ? [file(path.join(short, "stories.json")), file(path.join(short, "cards", "5.md"))] : [])];
-  const passed = [...["stories.json", "docs/view.json", "cards/5.md", "pkg/index.js", ".trickster/notes.md"].map((name) => file(path.join(p.main, name))),
+  const passed = [...["stories.json", "docs/view.json", "cards/5.md", "pkg/index.js", ".trickster/handoffs/notes.md"].map((name) => file(path.join(p.main, name))),
     file(path.join(p.wt, "test", "stories.json"), "Edit")];
   assert.deepEqual(await judge(p, refused, passed), []);
 });

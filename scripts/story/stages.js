@@ -1,6 +1,6 @@
 // A story's stage, kind, state group and work tag (spec Flow 4, the daily loop): the stages in workflow order, the
 // kinds that skip a stage, the groups the list shows (Needs you, Agents working, Next ranked, Waiting merge, On hold;
-// Done apart) and the work tag the tracker agent sets (spec Flow 3: counted per tag for the skill-gap rule).
+// Done apart) and the work tag (spec Flow 3: counted per tag for the skill-gap rule).
 // A stage is derived, never stored (stageOf: flags, a resolution, the PR, the branch; workflow-simplify-part2.md Fix 7): todo, doing,
 // merge, done, plus the flags inbox and hold. spec, tests, building, checks and look are display words of doing and merge, read
 // from the story's latest fact (history.js displayOf). Tests: test/story/phase3-stories.test.js, test/story/derived-stage.test.js.
@@ -92,9 +92,7 @@ function groupOf(item) {
 }
 
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id - b.id;
-// Next: a story whose wait is over first (the one ready longest on top), then by its order
-const byReady = (a, b) => (a.readyAt ? 0 : 1) - (b.readyAt ? 0 : 1) || (a.readyAt && b.readyAt ? Date.parse(a.readyAt) - Date.parse(b.readyAt) : 0) || byOrder(a, b);
-const sortedGroup = (items, id) => items.filter((item) => groupOf(item) === id).sort(id === "next" ? byReady : byOrder);
+const sortedGroup = (items, id) => items.filter((item) => groupOf(item) === id).sort(byOrder);
 
 /** The open stories by group in the list's order, [{ id, label, items }]; Next's items carry their rank 1…n */
 const statesOf = (items) => STATES.map((state) => {
@@ -110,11 +108,12 @@ const isTag = (value) => typeof value === "string" && /^[a-z0-9][a-z0-9-]{0,29}$
  * doing (its branch ahead of the base, no PR), else todo. view: { prs: { n: { state } }, branches: { b: { ahead } } }
  */
 function stageOf(item, view = {}, { merged = false } = {}) {
-  if (item.inbox) return "inbox";
+  if (item.inbox && !item.resolution) return "inbox"; // #1192: an ended idea is done, it keeps the flag (it never was in the order)
   if (item.hold) return "hold";
   const state = item.link?.pr ? view.prs?.[item.link.pr]?.state : undefined;
   const reopened = item.reopenedPr && item.reopenedPr === item.link?.pr; // a reopened story (story reopen, #993) is open although its old PR stays merged
-  if (item.resolution || ((merged || state === "MERGED") && !reopened)) return "done";
+  if (item.resolution || ((merged || (state === "MERGED" && item.specsPr !== item.link.pr)) && !reopened)) return "done"; // #1192: a specs-only PR ends nothing
+  if (item.back) return "building";
   if (require("./draft-prs").forStory(item, view)) return "building";
   if (state === "OPEN") return "merge";
   if (item.link?.branch && view.branches?.[item.link.branch]?.ahead > 0) return "doing";

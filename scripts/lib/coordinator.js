@@ -5,25 +5,14 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { lockHolder, takeOverStale } = require("./artifacts");
+const { reusedPid } = require("./stale-lock");
 const { pidAlive } = require("./parent-watch");
 const { readState } = require("./state-read");
-const Start = require("./process-start");
 const MISSING = Symbol("missing coordinator");
 
 const pidIn = (file) => {
   try { const row = readState(file, MISSING); return row === MISSING ? null : row?.pid ?? "unknown"; } catch { return "unknown"; } // unreadable is held, never ours to remove
 };
-
-/** Only Windows has a start independent of Linux's clock-sensitive btime. Any unreadable identity stays held. */
-function reusedPid(holder) {
-  if (process.platform !== "win32") return false;
-  try {
-    const at = Date.parse(JSON.parse(holder.text).at);
-    if (!Number.isFinite(at)) return false;
-    const start = Start.startedAtSync(holder.pid);
-    return Number.isFinite(start) && start > at + 2000;
-  } catch { return false; }
-}
 
 /** Takes the lock → its release (which never removes another's lock); a live holder: an error naming its pid */
 function acquireCoordinator(file, { pid = process.pid, isAlive = pidAlive } = {}) {
@@ -32,10 +21,11 @@ function acquireCoordinator(file, { pid = process.pid, isAlive = pidAlive } = {}
     let fd;
     try { fd = fs.openSync(file, "wx"); } catch (error) {
       if (error.code !== "EEXIST") throw error;
-      if (pidIn(file) === "unknown") throw new Error(`Another coordinator (pid unknown) runs on this clone: wait for it (${file})`);
+      if (pidIn(file) === "unknown") throw new Error(`Another coordinator (pid unknown) runs on this clone: wait for it (if no trickster command is running, delete ${file})`);
       const holder = lockHolder(file, isAlive);
       if (holder.pid === null) continue; // released meanwhile: try again
-      if (!holder.stale && !reusedPid(holder)) throw new Error(`Another coordinator (pid ${holder.pid}) runs on this clone: wait for it (${file})`);
+      // a lock replaced during the lookup (null) stays held
+      if (!holder.stale && !reusedPid(holder, file)) throw new Error(`Another coordinator (pid ${holder.pid}) runs on this clone: wait for it (if that is not a trickster process, delete ${file})`);
       takeOverStale(file, holder.text, fs); // a lost race costs this attempt; the next sees the new live holder
       continue;
     }

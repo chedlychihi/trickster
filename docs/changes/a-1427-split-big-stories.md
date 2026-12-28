@@ -1,0 +1,2 @@
+- Changed: a big story is built in parts on one branch: each `Part <letter>:` step ships to one draft pull request and the story merges once.
+- Changed: `spec-ready` warns when a spec expects more than `partLines` code lines (150, 0 off) with under two `## Parts` rows; a card too big for a night proposes parts, not new stories.

@@ -1,4 +1,4 @@
-// #904 (docs/specs/builder-end-check.md, Test plan 1, 2, 3): `trickster check --no-post --story <id>`, the builder's end check, first
+// #904: `trickster check --no-post --story <id>`, the builder's end check, first
 // lints, audits and checks the undeclared changes of the branch's files (all named, no lane started), leaves an unapproved lane out
 // (approved lanes run, exit 0, one line names the rest) and writes `story`, `dirty` and `unapproved` on its runs.jsonl row.
 // Choices of these tests (the spec leaves them open): story #1 is the branch feature/x and declares B/only.txt, story #2 declares
@@ -21,7 +21,7 @@ const lanesRun = (p) => ["A", "B"].filter((name) => count(p, name) > 0);
 
 /** story #1 on feature/x (declares B/only.txt) and story #2 (declares A/input.txt); the lint limit is 5 lines */
 function project(t, extra = {}) {
-  const p = parallel(t, { lint: { maxLines: 5 }, runtime: { scanRoots: ["src"] }, work: { profiles: { normal: { builderCheck: "touched" } } }, ...extra });
+  const p = parallel(t, { lint: { maxLines: 5 }, runtime: { scanRoots: ["src"] }, work: { profiles: { normal: { builderCheck: "touched", builderCheckOn: "pc" } } }, ...extra });
   p.story({ files: ["B/only.txt"], branch: "feature/x", tree: false });
   p.story({ files: ["A/input.txt"], branch: "feature/a-2-other", tree: false });
   p.check = (args = ARGS) => { const run = p.run("check", args); return { status: run.status, out: p.say(run) }; };

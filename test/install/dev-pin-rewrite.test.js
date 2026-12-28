@@ -1,5 +1,5 @@
-// #720 (docs/specs/dev-pin-rewrite.md, Test plan 1-6, 8, 9; row 7 is in test/merge/dev-pin-merge.test.js), moved by #846
-// (docs/specs/update-no-chore-pr.md, value 3): the CI workflow is one fixed text with no pin, so `trickster update` only
+// #720 (docs/features/install-and-update.md, Test plan 1-6, 8, 9; row 7 is in test/merge/dev-pin-merge.test.js), moved by #846
+// (docs/features/install-and-update.md): the CI workflow is one fixed text with no pin, so `trickster update` only
 // rewrites an older file with a pin commit in it (the migration's PR) and leaves the fixed one alone. A plain update by a plugin older than
 // the clone's pin is refused unless --to names it. Interfaces the tests fix: `update --workflow`, `update --to <v>`.
 const test = require("node:test");
@@ -114,6 +114,7 @@ test("dev update that migrates the config prints the one workflow command and le
   fs.writeFileSync(p.config, minimalConfig({ trickster: "dev", channel: "dev", branches: { base: "main" }, prGate: GITHUB }));
   put(p.flow, old(A));
   p.git("add", "-A"); p.git("commit", "-qm", "an old config format");
+  fs.rmSync(path.join(p.main, ".trickster", "format.json")); // a clone that has not had this format: the line prints once per clone (#1253)
   const before = bytes(p.flow);
   const done = p.update();
   assert.equal(done.status, 0, done.text);
@@ -130,7 +131,7 @@ test("a plain update by a plugin older than the dev pin is refused, naming both 
   const done = p.update();
   assert.equal(done.status, 1, done.text);
   assert.ok(done.text.includes(`this plugin is trickster ${PIN}, older than this clone's pin ${NEWER}`), done.text);
-  assert.ok(done.text.includes("trickster update --from-chat"), done.text);
+  assert.ok(done.text.includes("trickster update --rollback"), done.text);
   assert.equal(state(p), before);
 });
 
@@ -164,7 +165,7 @@ test("update --to another version than the plugin's is refused and changes nothi
 
 test("update --from-chat <version> starts the plugin's update with --to <version>", slow, (t) => {
   const p = dev(t);
-  setCurrent(p.main, NEWER);
+  setCurrent(p.main, PIN); // an older version than the clone's is refused (#1193)
   const claude = claudeHome(t, { main: p.main, from: NEWER, to: PIN });
   const done = run(p.main, ["update", "--from-chat", PIN], { env: claude.env });
   assert.equal(done.status, 0, done.text);

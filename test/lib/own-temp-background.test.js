@@ -1,4 +1,4 @@
-// #920 (docs/specs/own-cleanup.md value 7, "a program that outlives its starter"): such a program gets the system's temp values back and makes
+// #920 (spec own-cleanup value 7, "a program that outlives its starter"): such a program gets the system's temp values back and makes
 // its own folder, so it still has one when its starter has ended. Interface: the comment block of test/unit/own-temp.test.js.
 // Tested through what is passed to the child: backgroundEnv, scripts/lanes/why.js and scripts/ship/auto-ship.js (spawn is a stand-in, no
 // program starts, no dashboard). Not tested here: scripts/dashboard/ensure.js, self-update.js and hooks/setup-check.js (they would start the dashboard).
@@ -71,6 +71,9 @@ test("scripts/ship/auto-ship.js starts the detached ship with the system's temp 
   const run = starting(t, s);
   const ctx = require(path.join(ROOT, "scripts", "ship", "context")).context(p.main);
   const store = require(path.join(ROOT, "scripts", "story", "store")).openStore(ctx.root, { config: ctx.config });
+  // a ship is due only once the head is approved (#1256, local route)
+  const head = require("node:child_process").execFileSync("git", ["rev-parse", "HEAD"], { cwd: p.wt, encoding: "utf8", windowsHide: true }).trim();
+  require(path.join(ROOT, "scripts", "story", "facts")).appendFact(path.join(store.dir, "facts.jsonl"), { story: "1", kind: "approved", by: "reviewer", data: { sha: head } });
   const line = require(file).autoShip(ctx.root, store, 1);
   assert.match(line, /ship of feature\/x started/, line);
   const ship = calls.find((call) => call[1].includes("ship"));

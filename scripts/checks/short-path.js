@@ -1,6 +1,7 @@
 // #973 (docs/specs/short-route.md): one rule reads the branch's diff and names the path, short | normal | risky. It never
 // reads a story's kind, route or card; an unread diff or base is normal. Read by next, ship, merge, the approval and the
 // in-flight caps. Tests: test/unit/short-path.test.js, test/ship/short-path.test.js.
+const fs = require("node:fs");
 const path = require("node:path");
 const { git } = require("../ship/context");
 const { branchCommits, isDocsFile, baseRef } = require("./feature-tests");
@@ -8,6 +9,7 @@ const { slash, names } = require("./files");
 const { riskyHit } = require("../story/route");
 const { parseConfig, loadConfig, CONFIG_FILE } = require("../lib/config");
 const { profileOf } = require("../lib/workflow-mode");
+const { diskPaths } = require("../../hooks/stub-parts");
 
 const STEERING = /(?:^|\/)(?:claude|claude\.local|agents)\.md$|^(?:\.claude|agents|skills|rules|docs\/rules)\/|(?:^|\/)\.claude\/commands\/.+\.md$|^commands\/.+\.md$/;
 const LOADS = /(?:^|[\s(])@(?:~?\.{0,2}\/|[\w-]+\/|[\w./-]*\.[A-Za-z0-9]+)[^\s)`'"]*|!`[^`]*`?/g;
@@ -22,7 +24,7 @@ const isText = (file, config) => /\.md$/i.test(file) || isDocsFile(file, config)
 function baseOf(root, store) {
   const { base, live } = store.config.branches;
   let ref, name = base;
-  try { ref = baseRef(root, base); } catch { ref = baseRef(root, name = live); } // a single-branch repository keeps the default base
+  try { ref = baseRef(root, base); } catch (error) { if (!/^base branch not found/.test(error.message)) throw error; ref = baseRef(root, name = live); } // a single-branch repository keeps the default base
   const at = { ...store, config: { ...store.config, branches: { ...store.config.branches, base: name } } };
   const config = parseConfig(git(root, "show", `${ref}:${CONFIG_FILE}`), `${ref}:${CONFIG_FILE}`);
   const limit = Math.min(...[config, loadConfig(root) || config].map((one) => profileOf(root, one).shortLines ?? 0));
@@ -39,15 +41,31 @@ function reviewedBefore(list, refs, named) {
   return of("card").length > 0 || READERS.some((role) => of(role).some((one) => named(String(one.data.sha))));
 }
 
+const real = (file) => { try { return fs.realpathSync.native(file); } catch { return file; } };
+const within = (top, file) => { const rel = path.relative(top, file); return rel.split(path.sep)[0] !== ".." && !path.isAbsolute(rel); };
+// a missing file (the change deletes it) resolves through its nearest existing parent
+const realNear = (file) => { try { return fs.realpathSync.native(file); } catch { const up = path.dirname(file); return up === file ? file : path.join(realNear(up), path.basename(file)); } };
+/** #1230: a configured path's repository-relative names; none outside every checkout (git refuses such a path). Its own
+ * checkout is read from disk (main or any worktree, nested ones too), so no git starts */
+function repoNames(root, file) {
+  const at = path.resolve(root, slash(file)), to = realNear(at);
+  let dir = path.dirname(to);
+  while (!fs.existsSync(dir) && path.dirname(dir) !== dir) dir = path.dirname(dir); // a folder the change deletes
+  const there = diskPaths(dir, {}), here = diskPaths(root, {});
+  const names = within(root, at) ? [path.relative(root, at)] : [];
+  if (there && here && real(there.common) === real(here.common)) names.push(path.relative(there.top, to));
+  return names.filter(Boolean);
+}
+
 /** The lower-case names of the steering texts: the fixed places, the config's files, and all they import with @path at any of `revs` */
-function steeringSet(root, config, revs, files) {
-  const named = [config.playbook?.team, config.playbook?.owner, config.traps?.file, ...(config.extensions || []).filter((one) => one.kind === "override").map((one) => one.file)]
-    .filter(Boolean).map(lower);
+function steeringSet(root, config, revs, files, run = git) {
+  const named = [config.playbook?.team, config.playbook?.owner, ...(config.extensions || []).filter((one) => one.kind === "override").map((one) => one.file)]
+    .filter(Boolean).flatMap((file) => repoNames(root, file)).map(lower);
   const direct = (file) => STEERING.test(file) || named.includes(file);
   const set = new Set(files.map(lower).filter(direct));
   for (const rev of revs) {
     let out = "";
-    try { out = git(root, "grep", "-I", "-z", "-F", "--no-line-number", "--no-column", "--no-color", "@", rev, "--", ...[":(icase)*.md", ...named.map((one) => `:(icase)${one}`)]); } catch (error) { if (error.status !== 1) throw error; } // 1: no match; texts only, a large data file overran the output limit
+    try { out = run(root, "grep", "-I", "-z", "-F", "--no-line-number", "--no-column", "--no-color", "@", rev, "--", ...[":(icase)*.md", ...named.map((one) => `:(icase)${one}`)]); } catch (error) { if (error.status !== 1) throw error; } // 1: no match; texts only, a large data file overran the output limit
     const imports = new Map();
     for (const row of out.split("\n")) {
       const [name, line] = row.split("\0");
@@ -97,7 +115,8 @@ function read(root, store, branch) {
   const facts = { steering: files.some(steers), text: !links.length && files.every((file) => isText(file, config)) };
   const answer = (name, why) => ({ path: name, why, ...facts });
 
-  const risky = riskyHit(files, config, root);
+  const SD = require("../ship/settings-diff"); // #1265 value 7
+  const risky = riskyHit(files, config, root, { settings: files.includes(SD.FILE) && SD.sinceFork(root, fork, branch) });
   if (risky) return answer("risky", `${risky} is on the risky list`);
   if (links.length) return answer("normal", `${links[0]} is a link, submodule or executable file`);
   const { VERSION_FILES } = require("../lib/source"); // a version file is named last: another file says more
@@ -121,6 +140,19 @@ function read(root, store, branch) {
   if (!limit) return answer("normal", "shortLines is 0: the short path is off");
   if (lines > limit) return answer("normal", `${lines} changed lines, over shortLines ${limit}`);
   return answer("short", `text only, ${lines} of ${limit} lines`);
+}
+
+/** Is the branch's path short: the in-flight caps ask it for every story in flight, so a branch whose net diff already says no
+ * (a file that runs, or too many lines) costs no walk over its commits */
+function isShort(root, store, branch) {
+  try {
+    const { ref, config, limit } = baseOf(root, store);
+    const { VERSION_FILES } = require("../lib/source");
+    const rows = git(root, "diff", "--numstat", "--no-renames", "-z", `${ref}...${branch}`, "--").split("\0").filter(Boolean).map((row) => row.split("\t"))
+      .filter(([, , file]) => !VERSION_FILES.includes(file));
+    if (rows.some(([, , file]) => !isText(file, config)) || rows.reduce((sum, [added, removed]) => sum + (Number(added) || 0) + (Number(removed) || 0), 0) > limit) return false;
+  } catch { return false; } // unread: not short, as pathOf says
+  return pathOf(root, store, branch).path === "short";
 }
 
 /** → { path: "short"|"normal"|"risky", why, steering?, text? } of `branch` (a branch, ref or commit) */
@@ -149,4 +181,4 @@ function nextText(root, store, item) {
   return `${found.path}: ${found.why}; reader: ${readers.map((role) => `${role}-reviewer`).join(" and ")}`;
 }
 
-module.exports = { pathOf, readersOf, askedOf, reviewedBefore, READERS, nextText };
+module.exports = { steeringSet, isShort, pathOf, readersOf, askedOf, reviewedBefore, READERS, nextText };

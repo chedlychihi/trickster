@@ -1,4 +1,4 @@
-// Workflow gaps run 22-12, loops that close by themselves, the agents (docs/specs/workflow-gaps-run-22-12.md, values 21 and 23,
+// Workflow gaps run 22-12, loops that close by themselves, the agents (workflow-gaps-run-22-12 spec, folded, values 21 and 23,
 // story #1172): a finished agent leaves its story free, and agents of one role that start together each get their own story.
 // The events are sent as Claude Code sends them; a hand-back: its PreToolUse, the stop, then its late PostToolUse.
 // The stale spec check and the reopened story: test/story/gaps-run-22-12-loops-stale.test.js.
@@ -8,6 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { CARD, world, agentOf, running, contextOf } = require("../helpers/facts-kept");
 const { testsLine } = require("../helpers/tests-first-line");
+const { twoAtOnce } = require("../helpers/project");
 
 const T = { timeout: 120000 };
 const SHIPPED = "DONE: shipped é\nProcesses left: none";
@@ -43,7 +44,7 @@ test("value 21: a hand-back's PreToolUse event keeps the report: the stop record
   const p = world(t, { kind: "feature" });
   require("../helpers/spec-ready").readySpec(p, 1);
   const agent = running(p, "test-writer", "tw-1");
-  ok(agent.pre(`DONE: 3 tests failing.\nProcesses left: none\n${testsLine(p)}`));
+  ok(agent.pre(`DONE: 3 tests failing.\nNot run: none\nProcesses left: none\n${testsLine(p)}`));
   ok(agent.stop(""));
   assert.equal(p.factsOf("tests-written", 1).length, 1);
 });
@@ -62,7 +63,7 @@ test("value 21 (guard): a blocked hand-back leaves no fact: a later tool use dro
   const p = world(t, { kind: "feature" });
   require("../helpers/spec-ready").readySpec(p, 1);
   const agent = running(p, "test-writer", "tw-1");
-  ok(agent.pre(`DONE: 3 tests failing.\nProcesses left: none\n${testsLine(p)}`));
+  ok(agent.pre(`DONE: 3 tests failing.\nNot run: none\nProcesses left: none\n${testsLine(p)}`));
   ok(agent.tool("Bash", { command: "git status é" }));
   ok(agent.stop("PARTIAL: the hand-back was blocked é"));
   assert.equal(p.factsOf("tests-written", 1).length, 0);
@@ -79,6 +80,7 @@ test("value 21 (guard): a message brings a finished agent back on its story", T,
 
 /** Two agents of one role, started on stories 1 and 2 in that order; neither brief on disk yet */
 function pair(p) {
+  twoAtOnce([p.main, p.wt], "pr-shipper");
   ok(p.start("pr-shipper", CARD(1)));
   ok(p.start("pr-shipper", CARD(2)));
   return { one: agentOf(p, "pr-shipper", "ship-1"), two: agentOf(p, "pr-shipper", "ship-2") };
@@ -117,7 +119,7 @@ test("value 21: with the transcript unreadable the kept report records no fact a
   require("../helpers/spec-ready").readySpec(p, 1);
   const agent = running(p, "test-writer", "tw-1");
   const line = testsLine(p);
-  ok(agent.pre(`DONE: 3 tests failing.\nProcesses left: none\n${line}`));
+  ok(agent.pre(`DONE: 3 tests failing.\nNot run: none\nProcesses left: none\n${line}`));
   fs.rmSync(path.join(p.env.CLAUDE_CONFIG_DIR, "projects", "a folder é", "session-1", "subagents", "agent-tw-1.jsonl"));
   ok(agent.stop(""));
   assert.equal(p.factsOf("tests-written", 1).length, 0);

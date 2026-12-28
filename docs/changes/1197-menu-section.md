@@ -1,0 +1,2 @@
+- The agents band is now one section above the message box: agent rows with a state word (failed, taking long, standing by, working), Dismiss, pages; a button row with Dashboard and GitHub; a compact view that is remembered (#1197, parts A and B).
+- The section also has Start night (the user's own Enter sends the words), End night, Night status, Recap, End session and, on a failed row, Ask why. Each question asks first; "end the session and the night run" typed as a whole message turns the night off (#1197, part C).

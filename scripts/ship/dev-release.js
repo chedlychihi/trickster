@@ -82,6 +82,7 @@ function push(ctx, pr, commit, version) {
   try { git(ctx.root, "push", "--quiet", "origin", `${commit}:refs/heads/${pr.headRefName}`); } catch (error) {
     throw new Error(`could not push the version commit to ${pr.headRefName} (${error.message.split("\n")[0]}); run trickster merge ${pr.number} again`);
   }
+  require("./own-start").moved(ctx, commit);
   console.log(`Version ${version}: committed ${commit.slice(0, 7)} on ${pr.headRefName}`);
 }
 
@@ -160,6 +161,10 @@ async function devHead(ctx, gate, repo, pr, before, { wait = true } = {}) {
   if (built.carry !== null) {
     if (wait) await waitChecks(ctx, repo, pr, required, { minutes: gate.config.prGate.ciWaitMinutes, list: required }); // the one wait: the PR's own head, before any push
     else { const why = refusal(readChecks(ctx, repo, pr.number), required, { anyRed: true, repo, list: required, github: repo }); if (why) throw new Error(why); }
+    if (pr.isDraft) { // #1157: opened before the push, when the new head's checks are not yet pending
+      pr.isDraft = require("./opens-green").open({ ...ctx, config: gate.config }, repo, pr, { required }).isDraft; // only the draft state: a moved head is never adopted
+      if (pr.isDraft) throw new Error(`PR ${pr.number} is still a draft, it was not opened: nothing pushed; run trickster merge ${pr.number} again, or open it on GitHub`);
+    }
     built = build(); // main may have moved during the wait: judged again, once
     fetchBase();
     if (built.carry && git(ctx.root, "rev-parse", remoteBase(base)) !== built.since) built.carry = null; // moved a second time: the new head waits for its own checks
@@ -206,11 +211,26 @@ async function publish(ctx, gate, repo, pr, { head, version, before }) {
   return head;
 }
 
+/** `work`, up to 3 tries 2 s apart (#1484); GitHub's own no (HTTP 4xx) is final */
+function again(work) {
+  for (let left = 2; ; left -= 1) {
+    try { return work(); } catch (error) { if (!left || /HTTP 4\d\d/.test(error.message)) throw error; }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000);
+  }
+}
+
 /** Tag v<version> on the PR's merge commit; never moved, never retried under another number */
 function tagMerge(ctx, repo, number, version) {
-  const sha = ghJson(["pr", "view", String(number), "--repo", repo, "--json", "mergeCommit"], { cwd: ctx.root })?.mergeCommit?.oid;
-  if (!sha) throw new Error(`PR #${number} merged, but GitHub names no merge commit: tag v${version} not created`);
-  try { gh(["api", `repos/${repo}/git/refs`, "--method", "POST", "-f", `ref=refs/tags/v${version}`, "-f", `sha=${sha}`], { cwd: ctx.root }); } catch (error) {
+  const at = { cwd: ctx.root }, ref = `refs/tags/v${version}`;
+  const sha = again(() => {
+    const oid = ghJson(["pr", "view", String(number), "--repo", repo, "--json", "mergeCommit"], at)?.mergeCommit?.oid;
+    if (!oid) throw new Error(`PR #${number} merged, but GitHub names no merge commit: tag v${version} not created`);
+    return oid;
+  });
+  const made = () => { try { return ghJson(["api", `repos/${repo}/git/matching-refs/tags/v${version}`], at).some((one) => one.ref === ref && one.object.sha === sha); } catch { return false; } };
+  try {
+    again(() => { try { gh(["api", `repos/${repo}/git/refs`, "--method", "POST", "-f", `ref=${ref}`, "-f", `sha=${sha}`], at); } catch (error) { if (!made()) throw error; } });
+  } catch (error) {
     throw new Error(`PR #${number} merged, but tag v${version} was not created: ${error.message}. The merge is kept; the next merge takes the next number`);
   }
   console.log(`Tagged v${version} on ${sha.slice(0, 7)}`);

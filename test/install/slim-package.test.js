@@ -1,4 +1,5 @@
-// #1172 part A (docs/specs/workflow-gaps-run-22-12.md, Test plan "Journey slim-package"): an install fetches only the package's
+// early: checks that no shipped text names a file left out of the package
+// #1172 part A (workflow-gaps-run-22-12 spec, folded, Test plan "Journey slim-package"): an install fetches only the package's
 // folders. The folder list is what setup and update write as `sparsePaths`; the repair of update from chat passes `--sparse`.
 // Fake `claude` only (test/helpers/fake-claude.js); temp projects with spaces and non-ASCII letters.
 const test = require("node:test");
@@ -93,8 +94,9 @@ test("trickster init names the onboarding guide by its GitHub URL", { timeout: 1
 // ---------- the repair of update from chat
 
 /** update from chat with a fake claude; `moves` false runs the repair (remove, add, install) */
-function chat(t, { moves = false, dev = false, fail = "", local = null } = {}) {
+function chat(t, { moves = false, dev = false, fail = "", local = null, shared = null } = {}) {
   const p = project(t, { config: minimalConfig(dev ? { channel: "dev" } : {}) });
+  if (shared !== null) { fs.mkdirSync(path.join(p.main, ".claude"), { recursive: true }); fs.writeFileSync(path.join(p.main, SETTINGS), shared); }
   if (local !== null) { fs.mkdirSync(path.join(p.main, ".claude"), { recursive: true }); fs.writeFileSync(path.join(p.main, ".claude", "settings.local.json"), local); }
   const home = temp(t);
   const files = { log: path.join(home, "calls.jsonl"), state: path.join(home, "state.json"), records: path.join(home, ".claude", "plugins", "installed_plugins.json") };
@@ -102,7 +104,7 @@ function chat(t, { moves = false, dev = false, fail = "", local = null } = {}) {
   fs.writeFileSync(files.log, "");
   fs.mkdirSync(path.dirname(files.records), { recursive: true });
   fs.writeFileSync(files.records, JSON.stringify({ version: 2, plugins: { "trickster@trickster": [{ scope: dev ? "local" : "project", projectPath: p.main, version: "0.0.1" }] } }));
-  const env = { FAKE_CLAUDE_RECORDS: files.records, FAKE_CLAUDE_LOG: files.log, FAKE_CLAUDE_STATE: files.state, FAKE_CLAUDE_SETTINGS: path.join(p.main, SETTINGS), FAKE_CLAUDE_FAIL: fail };
+  const env = { TRICKSTER_SOURCE: require("../helpers/dev-pin").tagRepo(t, [`v${PIN}`]), FAKE_CLAUDE_RECORDS: files.records, FAKE_CLAUDE_LOG: files.log, FAKE_CLAUDE_STATE: files.state, FAKE_CLAUDE_SETTINGS: path.join(p.main, SETTINGS), FAKE_CLAUDE_FAIL: fail };
   const before = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
   Object.assign(process.env, env);
   t.after(() => { for (const [key, value] of Object.entries(before)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } });
@@ -123,7 +125,16 @@ for (const dev of [false, true]) {
   });
 }
 
-test("a claude that refuses the folders gets the full package", { timeout: 120000 }, (t) => {
+test("update from chat keeps the project's own deny rules, in order, with every other key (#1369)", { timeout: 120000 }, (t) => {
+  const own = ["git * --no-verify*", "git commit * -n", "git commit * -n *", "*approvals.json*"].flatMap((rule) => [`Bash(${rule})`, `PowerShell(${rule})`]);
+  const c = chat(t, { shared: JSON.stringify({ model: "x", permissions: { deny: ["Bash(curl:*)", ...own] } }) });
+  assert.equal(c.code, 0, c.said.join(" | "));
+  const settings = read(path.join(c.p.main, SETTINGS));
+  assert.deepEqual(settings.permissions.deny.slice(0, own.length + 1), ["Bash(curl:*)", ...own]);
+  assert.equal(settings.model, "x");
+});
+
+test("a claude that refuses the folders gets the full package",{ timeout: 120000 }, (t) => {
   const c = chat(t, { fail: "sparse" });
   assert.equal(c.code, 0, c.said.join(" | "));
   assert.deepEqual(c.adds.map((args) => args.includes("--sparse")), [true, false]);

@@ -1,4 +1,4 @@
-// #410 attack list C1-C8 and B2 (docs/specs/hook-timeouts.md "Late verdict"): after Waiting merge a reviewer's verdict is judged
+// #410 attack list C1-C8 and B2 (docs/features/safety.md "Late verdict"): after Waiting merge a reviewer's verdict is judged
 // against the PR's head read LIVE from GitHub (`gh pr view <n> --json headRefOid,headRefName,state`, n from the story's `pr`
 // fact), never against the report's sha alone. Each attack leaves no approved fact and a finding; each test then shows the true
 // PR head still approves (so the refusal is the rule, not a broken fixture). Fake gh (test/helpers/fake-gh.js).

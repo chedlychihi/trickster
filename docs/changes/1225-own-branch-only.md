@@ -1,0 +1,1 @@
+- Fixed: a mistyped story number no longer gives a story another open story's branch when the branch is set, added, or named by anything recorded about its work (an agent's start, tests written, a Codex job, a pull request): the message names the story that has it and what shares the work.

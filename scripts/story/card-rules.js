@@ -10,11 +10,13 @@ const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
  * the project's paragraph, {{wt}} the worktree (Codex: codex.worktreeRoot; a builder: its scratchpad), {{prbody}} and
  * {{handoff}} the files to write
  */
-function rules(who, { root, config, scratchpad } = {}) {
+function rules(who, { root, config, scratchpad, kind } = {}) {
   const goals = config.project?.goals ? `\nThe project's goals: ${config.project.goals}\n` : "";
   if (who === "codex") {
     const file = resolve(root, config, "skill", "codex/codex-prompt-rules");
-    return `The project: ${config.project?.brief || config.project?.name || "This project"}${goals}\nCodex clone root: ${(config.codex?.worktreeRoot || "<home>/codex-wt").replace(/\\/g, "/")}\n\n${lf(require("node:fs").readFileSync(file, "utf8")).trim()}`;
+    // #1181: a screen job also gets the builder's list (the project's override, else the core's)
+    const screen = kind === "screen" ? `\n\n${lf(require("node:fs").readFileSync(resolve(root, config, "rule", "screen-building"), "utf8")).trim()}` : "";
+    return `The project: ${config.project?.brief || config.project?.name || "This project"}${goals}\nCodex clone root: ${(config.codex?.worktreeRoot || "<home>/codex-wt").replace(/\\/g, "/")}\n\nArea rules: read each \`.claude/rules/*.md\` whose \`paths:\` match a file of this job.\n\n${lf(require("node:fs").readFileSync(file, "utf8")).trim()}${screen}`;
   }
   const file = resolve(root, config, "skill", "orchestrate/job-card");
   const text = lf(require("node:fs").readFileSync(file, "utf8"));
@@ -41,14 +43,5 @@ function rules(who, { root, config, scratchpad } = {}) {
   });
   return Object.entries(fill).reduce((out, [token, value]) => out.split(token).join(value), kept.join("\n")).trim();
 }
-/** The `## Cloud build` part of job-card.md (a project's override brings its own), up to the next `## ` heading */
-function cloudRules({ root, config } = {}) {
-  const text = lf(fs.readFileSync(resolve(root, config, "skill", "orchestrate/job-card"), "utf8"));
-  const at = text.indexOf("## Cloud build");
-  if (at < 0) return "";
-  const end = text.indexOf("\n## ", at + 1);
-  const history = config?.changelog?.fragments === false ? "`CHANGELOG.md`" : "the story's fragment under the changelog folder"; // #668
-  return text.slice(at, end < 0 ? undefined : end).trim().split("{{history}}").join(history);
-}
 
-module.exports = { rules, cloudRules };
+module.exports = { rules };

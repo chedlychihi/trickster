@@ -1,4 +1,4 @@
-// #641 part b1 (docs/specs/check-profiles.md, "Owner proof", owner 05-12): the proof of a looser profile is Claude Code's
+// #641 part b1: the proof of a looser profile is Claude Code's
 // own Allow prompt (settings rules, test/install/setup-install-deny.test.js), so the command takes no token, reads no decision
 // file and the prompt hook parses no chat. The name or --clear is the first argument; a subagent's call is refused
 // unless it prints or chooses strict; the state file sits in the trust folder under the shell guard that protects approvals.json.
@@ -178,7 +178,7 @@ test("fact-guard: a Write or Edit of the trust folder's profile.json or approval
 test("fact-guard: a Write of another file named profile.json, outside the trust folder, is allowed", T, (t) => {
   const p = profileProject(t);
   for (const file of [path.join(p.wt, "profile.json"), path.join(p.main, "docs", "profile.json"), path.join(p.state, "profile.json")]) {
-    for (const agent of [false, true]) assert.equal(guard(p, "Write", file, p.wt, agent).status, 0, `${agent ? "subagent " : ""}${file}`);
+    for (const agent of file.startsWith(p.state) ? [false] : [false, true]) assert.equal(guard(p, "Write", file, p.wt, agent).status, 0, `${agent ? "subagent " : ""}${file}`); // #1184: the state folder is closed to a subagent
   }
 });
 

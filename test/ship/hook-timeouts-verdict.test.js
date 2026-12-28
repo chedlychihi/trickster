@@ -1,4 +1,4 @@
-// #410 (docs/specs/hook-timeouts.md): a card-reviewer's APPROVED with a full sha that is the story's PR head writes the
+// #410 (docs/features/safety.md): a card-reviewer's APPROVED with a full sha that is the story's PR head writes the
 // approved fact after the story reached Waiting merge, also when the local branch moved on since (it used to write only a
 // report: "no approved fact", #409); a verdict line with a short sha prints a visible refusal line on the stop hook's
 // stderr (it was a log finding only). Reviewers report through the real agents-status hook (test/helpers/guardrails.js).

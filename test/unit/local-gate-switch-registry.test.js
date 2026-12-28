@@ -1,4 +1,4 @@
-// #749 part 1 (docs/specs/local-gate-switch.md, "Registry rules", values 2, 4, 14; Test plan rows 14, 21): scripts/lib/switches.js is the
+// #749 part 1 (docs/features/safety.md, "Registry rules", values 2, 4, 14; Test plan rows 14, 21): scripts/lib/switches.js is the
 // one table of switches; setup and update write the ask rules on the verb `trickster switch` and the deny rule on switches.json.
 // Interfaces fixed by these tests (the spec leaves them): scripts/lib/switches.js exports SWITCHES (rows { name, type, default, owner,
 // reader (a path or a list), line, looser, min, max }), NOT_SWITCHABLE (the names of the gates no row may take), auditTable(rows) ->
@@ -74,7 +74,7 @@ test("the table refuses a row named after a gate that is not switchable (secret 
 test("an extension cannot add a row: the config check refuses a switch kind and the table has no other source", () => {
   const { SWITCHES } = switches();
   const { validateConfig } = require("../../scripts/lib/config");
-  assert.deepEqual(SWITCHES.map((one) => one.name).filter((name) => !["localGate", "approvalCarry", "behindOk", "dashboardStart", "autoMerge", "nightRun"].includes(name)), [], "the table has localGate, approvalCarry, behindOk, dashboardStart, autoMerge and nightRun only");
+  assert.deepEqual(SWITCHES.map((one) => one.name).sort(), ["approvalCarry", "autoLook", "autoMerge", "behindOk", "dashboardStart", "localGate", "nightRun", "riskyMerge"], "the table has these switches only");
   assert.notEqual(validateConfig({ version: 9, trickster: "1.0.0", extensions: [{ kind: "switch", name: "mine" }] }).join("\n"), "");
 });
 

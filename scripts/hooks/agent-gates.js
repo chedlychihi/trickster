@@ -2,7 +2,7 @@
 // the verdict is valid only on the branch's full head sha and with the lens its brief named; `trickster verdict` (scripts/story/verdict.js)
 // calls `judge` with `command: true` and a refused verdict writes nothing; the agent-stop hook calls it for a stop, which records no
 // verdict from text: a `verdict:` line leaves a finding telling the agent to run the command; a stop with no verdict line at all (#876) is no report: no fact, no round,
-// a "no verdict yet" note, a "No verdict" question at a role's second one; the CHANGES rounds since the story's reset (scripts/story/route.js `rounds`) past `review.fixRounds` make the
+// a "no verdict yet" note, a "No verdict" note and line at a role's second one; the CHANGES rounds since the story's reset (scripts/story/route.js `rounds`) past `review.fixRounds` make the
 // round-cap question (scripts/story/round-cap.js), written in the same store change as the verdict fact, so two stops at
 // once make one question; an open question holds back every approval from the hook. Only the listed reviewer roles give
 // verdicts. Tests: test/story/guardrails-rounds.test.js, guardrails-counting.test.js, guardrails-threats.test.js.
@@ -16,36 +16,37 @@ const { withItem } = require("../story/stories");
 const { logEntry } = require("../story/management");
 const { findingsOf, classesOf } = require("../story/fact-lines");
 const { refOf } = require("../story/clone");
+const Own = require("../lib/own-agents"), OwnGates = require("../lib/own-gates");
 
 /** One spelling of a folder (8.3 short names, case, links): the root and git's state dir may differ (#452) */
 const real = (dir) => { try { return fs.realpathSync.native(dir); } catch { return path.resolve(dir); } };
 
 const CORE = ["card-reviewer", "security-reviewer", "ux-reviewer"];
+const { reviewersOf, gatedRoles } = require("../lib/own-agents");
 const WHY = "no valid verdict line";
 const NOT_RECORDED = "verdict not recorded: run trickster verdict <APPROVED|CHANGES> --sha <head> (the full 40-character sha; a verdict: text line records nothing)";
 const clip = (text, max) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
-/** The listed reviewer roles: the core four and the project's own (`review.reviewers`) */
-const reviewersOf = (config) => [...CORE, ...(Array.isArray(config.review?.reviewers) ? config.review.reviewers.filter((one) => typeof one === "string") : [])];
-/** The roles whose start must name one story (#707): the reviewers plus spec-reviewer, test-writer, builder and codex */
-const gatedRoles = (config) => [...reviewersOf(config), "spec-reviewer", "test-writer", "builder", "codex"];
+/** The listed reviewer roles: the core ones and the project's own `stop` agents (#1198: callers pass the base's entries, own-agents.js) */
 
-/** The brief's story ids: the distinct ids of its `card on story #<id>` lines, else every distinct `#<id>` in it */
+/** The brief's story ids: the distinct ids of its `card on story #<id>` lines, else the one its first line names, else every
+ * distinct `#<id>` in it. A number after PR, pull request or issue never names a story (#1273 value 6) */
 function idsIn(text) {
   const distinct = (found) => [...new Set([...found].map((one) => Number(one[1])))];
-  const cards = distinct(text.matchAll(/\bcard on story #(\d+)(?!\d)/gi));
-  return cards.length ? cards : distinct(text.matchAll(/#(\d+)(?!\d)/g));
+  const own = text.replace(/\b(?:PRs?|pull requests?|issues?)\s*#\d+/gi, "");
+  const cards = distinct(own.matchAll(/\bcard on story #(\d+)(?!\d)/gi));
+  if (cards.length) return cards;
+  const first = distinct((own.trim().split("\n")[0] || "").matchAll(/#(\d+)(?!\d)/g));
+  return first.length === 1 ? first : distinct(own.matchAll(/#(\d+)(?!\d)/g));
 }
 
-/** { story } the open leaf story the brief names (a reviewer's also a Done one: its verdict still counts, #84 Part 0), else { why } or { main } (#707); never a guess among several ids */
+/** { story } the open story the brief names (a reviewer's also a Done one: its verdict still counts, #84 Part 0), else { why }; never a guess among several ids */
 function storyIn(prompt, items, { done = false } = {}) {
   const ids = idsIn(String(prompt || ""));
   if (!ids.length) return { why: "names no story" };
   if (ids.length > 1) return { why: `names ${ids.length} stories (${ids.slice(0, 5).map((id) => `#${id}`).join(", ")}${ids.length > 5 ? ", …" : ""})` };
   const story = items.find((item) => item.id === ids[0]);
   if (!story) return { why: `names #${ids[0]}, which is not on the story list` };
-  const main = require("../story/cards").mainStoryRefusal(items, story);
-  if (main) return { main };
   return story.stage === "done" && !done ? { why: `names #${ids[0]}, which is Done` } : { story };
 }
 
@@ -65,13 +66,20 @@ function branchHead(ctx, id) {
   return head ? { branch, head } : null;
 }
 
+/** Does the story's branch (the brief's, else its linked one) change a screen file? */
+function holdsScreen(ctx, story) {
+  const branch = branchHead(ctx, story.id)?.head || (story.link?.branch && require("./review-gate").headOf(ctx, story.link.branch));
+  return Boolean(branch) && Boolean(ctx.store.config.ui) && require("../ship/design-gate").screenAt(ctx.root, ctx.store.config, ctx.store.config.branches.base, branch);
+}
+
 /** The classes of the story's earlier verdict facts (#438 Fix 9b), each in its first spelling, compared lowercased and trimmed */
 function earlierClasses(ctx, id, skip = () => false) {
   const refs = [String(id), refOf(id, ctx.store.clone())];
   const seen = new Map();
   for (const one of Facts.readFacts(ctx.store.factsFile).facts) {
     if (one.kind !== "verdict" || !refs.includes(String(one.story)) || skip(one)) continue;
-    for (const name of classesOf([].concat(one.data?.classes || []))) if (!seen.has(String(name).trim().toLowerCase())) seen.set(String(name).trim().toLowerCase(), String(name).trim());
+    // #1265 value 6: the call for a security look is no bug class: never a repeat
+    for (const name of classesOf([].concat(one.data?.classes || []))) if (!name.toLowerCase().includes(require("../ship/accept").CALL) && !seen.has(String(name).trim().toLowerCase())) seen.set(String(name).trim().toLowerCase(), String(name).trim());
   }
   return seen;
 }
@@ -123,7 +131,8 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed, ag
     else { closed = `PR #${number} is ${live.state === "OPEN" ? `on ${live.branch}, not ${head.branch}` : String(live.state).toLowerCase()}`; head = null; }
   }
   const line = said && `verdict: ${said.verdict} sha=${said.sha}${said.lens ? ` lens=${said.lens}` : ""}`;
-  const wrong = !said ? null : !head ? `no verdict fact: ${closed || noBranchWhy(ctx, id)}`
+  const late = said && head && !codex && head.head.toLowerCase() === said.sha.toLowerCase() && require("./review-gate").pushFirst(ctx, item, head.branch, head.head); // #1273 value 7
+  const wrong = !said ? null : !head ? `no verdict fact: ${closed || noBranchWhy(ctx, id)}` : late ? late
     : !head.head.toLowerCase().startsWith(said.sha.toLowerCase()) ? `its sha is not the head of ${head.branch} (${head.head.slice(0, 9)})`
       : head.head.toLowerCase() !== said.sha.toLowerCase() ? `no verdict fact: the sha is not the full head of ${head.branch} (#392)`
         : (said.lens || null) !== (codex ? null : briefLens(ctx, mine)) ? `its lens (${said.lens || "none"}) is not the lens its brief named (${briefLens(ctx, mine) || "none"})` : null;
@@ -134,7 +143,7 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed, ag
   const repeats = (said?.classes || []).filter((name) => early.has(name.toLowerCase()));
   const refused = repeats.length > 0 && !fixed;
   if (refused) bad.push({ line, kind: "verdict", why: `the class "${repeats[0]}" came up in an earlier round: add --design-fix <file or function> (earlier classes: ${[...early.values()].join("; ")})` });
-  if (said && !wrong && !refused) return { said, data: { role: said.lens ? `${role}/${said.lens}` : role, verdict: said.verdict, sha: head.head, ...(agentId ? { agentId } : {}), ...(said.classes ? { classes: said.classes } : {}), ...(said.verdict === "BLOCKED" ? { findings: findings.length } : {}) }, valid: true, also };
+  if (said && !wrong && !refused) return { said, data: { role: said.lens ? `${role}/${said.lens}` : role, verdict: said.verdict, sha: head.head, ...(agentId ? { agentId } : {}), ...(said.classes ? { classes: said.classes } : {}), ...(said.proposals ? { proposals: said.proposals } : {}), ...(said.lenses ? { lenses: said.lenses } : {}), ...(said.verdict === "BLOCKED" ? { findings: findings.length } : {}) }, valid: true, also };
   if (refused) return { said: null, data: { role, verdict: "CHANGES", sha: head.head, why: "repeat class without --design-fix (naming a file or function)" }, valid: false };
   return { said: null, data: { role, verdict: "CHANGES", sha: head?.head ?? "unknown", why: WHY }, valid: false };
 }
@@ -153,7 +162,7 @@ function findingsFor(item, bad, now) {
  * question; then the approved fact when the report allows it. io: { fact, note, failed } of the hook.
  */
 function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, command = false, fixed = false, findings: supplied = [], codex = null }) {
-  const reviewer = reviewersOf(ctx.store.config).includes(role);
+  const reviewer = reviewersOf(OwnGates.configFor(ctx.root, ctx.store.config, role)).includes(role);
   // the whole report is read from where its verdict was parsed: the hand-back (kept on the entry), else the last message (#755)
   const handed = Boolean(mine?.handed || mine?.lines?.length); // #884: a hand-back keeps its findings even with no trailing fact lines
   let findings = command ? supplied : handed ? mine.findings : findingsOf(input.last_assistant_message);
@@ -184,9 +193,11 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
     if (codex) { // Re-read under the same lock as the append: moved head, revoked role and concurrent runs write nothing.
       const refused = codex.validate();
       if (refused) return { refused };
-      if (Facts.readFacts(ctx.store.factsFile).facts.some((one) => one.kind === "verdict" && one.by === "codex" && refs.includes(String(one.story)) && one.data?.role === role && one.data.sha === codex.head)) return { duplicate: true };
+      const counted = require("../story/steps-ship").sinceBuilt(list.items.find((one) => one.id === id), Facts.readFacts(ctx.store.factsFile).facts.filter((one) => refs.includes(String(one.story))));
+      if (counted.some((one) => one.kind === "verdict" && one.by === "codex" && one.data?.role === role && one.data.sha === codex.head)) return { duplicate: true };
       result = verdictOf(ctx, { id, item: list.items.find((one) => one.id === id), role, mine, parsed, bad, findings, fixed, agentId, codex });
       if (!result?.valid) return { refused: bad.map((one) => one.why).join("; ") || WHY };
+      codex.lows();
       added = { story: String(id), kind: "verdict", by: "codex", via: "tool", ts: at, data: result.data };
     }
     const changed = withItem(list, String(id), (current) => {
@@ -198,14 +209,15 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
         const judged = Facts.readFacts(ctx.store.factsFile).facts.some((one) => one.kind === "verdict" && refs.includes(String(one.story)) && String(one.data?.role).split("/")[0] === role && Date.parse(one.ts) >= since);
         const e = logEntry(next, "note", clip(`no verdict yet: ${role} stopped without a verdict line${report ? ` (${report})` : ""}`, 300), { by: "hook", now: ctx.now, kind: "report" });
         if (!e.error) next = e.item;
-        if (earlier.length && !judged && next.stage !== "done") next = RC.askNoVerdict(next, { role, now: ctx.now });
+        // #1181: a ux-reviewer that only drew owes no verdict; asked about only when the story holds a screen change
+        if (earlier.length && !judged && next.stage !== "done" && (role !== "ux-reviewer" || holdsScreen(ctx, next))) next = RC.noteNoVerdict(next, { role, now: ctx.now, dir: ctx.store.dir, session: ctx.session?.session_id });
       } else if (result?.valid) {
-        const e = logEntry(next, "report", clip(`${result.data.role}: ${result.data.verdict} sha=${result.data.sha}${report ? ` (${report})` : ""}`, 300), { by: "hook", now: ctx.now, fields: { role: result.data.role, verdict: result.data.verdict, sha: result.data.sha }, kind: "report" });
+        const e = logEntry(next, "report", clip(`${result.data.role}: ${result.data.verdict} sha=${result.data.sha}${report ? ` (${report})` : ""}`, 300), { by: "hook", now: ctx.now, fields: { role: result.data.role, verdict: result.data.verdict, sha: result.data.sha, plain: parsed.plain }, kind: "report" });
         if (e.error) return e;
         next = e.item;
         if (codex) for (const text of findings) { const finding = logEntry(next, "finding", clip(text, 200), { by: "codex", now: ctx.now, fields: { sha: result.data.sha } }); if (!finding.error) next = finding.item; }
       } else if (report) {
-        const e = require("../story/management").logReport(next, clip(`${role}: ${report}`, 300), { by: "hook", now: ctx.now });
+        const e = require("../story/management").logReport(next, clip(`${role}: ${report}`, 300), { by: "hook", now: ctx.now, plain: parsed.plain });
         if (!e.error) next = e.item;
       }
       if ((result || late) && !(late && !(next.steps || []).some((step) => isRoundCap(step) && step.by === "hook" && !step.done))) {
@@ -215,7 +227,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
         const sha = counted.rounds.findLast((one) => one.verdict === "CHANGES")?.sha;
         const counts = data.verdict === "CHANGES" || (data.verdict === "BLOCKED" && findings.length > 0);
         if (due(counted, fixRoundsOf(ctx.store.config)) && sha) {
-          next = RC.ask(next, { sha, findings: counts && data.sha === sha ? findings : [], fixRounds: fixRoundsOf(ctx.store.config), more: path.relative(real(ctx.store.root), path.join(real(ctx.store.dir), "handoffs", `${id}.json`)).replace(/\\/g, "/"), now: ctx.now });
+          next = RC.ask(next, { sha, findings: counts && data.sha === sha ? findings : [], fixRounds: fixRoundsOf(ctx.store.config), more: path.relative(real(ctx.store.root), path.join(real(ctx.store.dir), "handoffs", `${id}.json`)).replace(/\\/g, "/"), now: ctx.now, session: ctx.session?.session_id });
         }
       }
       return { item: next };
@@ -234,8 +246,8 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
   if (!head) return;
   const settled = require("./review-gate").settle({ root: ctx.root, store: ctx.store, now: ctx.now }, id, head, "hook", { role: passed ? role : undefined, agentId });
   if (settled.written || settled.stands) {
-    const line = require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id, command && String(mine?.role).replace(/^[\w.-]+:/, "") === role ? agentId : null);
-    if (line) io.note(line);
+    ctx.shipAsked = true; // the agent's stop does not ask a second time
+    require("../ship/auto-next").autoShip(ctx.root, ctx.store, id, command && String(mine?.role).replace(/^[\w.-]+:/, "") === role ? agentId : null);
   }
 }
 

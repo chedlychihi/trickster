@@ -23,7 +23,7 @@ const STAGE_AT = { todo: 6 * DAY, spec: 5 * DAY, tests: 4 * DAY, building: 3 * D
 function storySample(t, { config = {} } = {}) {
   const where = apiSample(t, { config: { extensions: SIGN_OFF, ...config } });
   const { patch, add, dir } = where;
-  add({ title: "Panel story", kind: "feature", parent: 2, milestone: "v1", tag: "ui" });
+  add({ title: "Panel story", kind: "feature", milestone: "v1", tag: "ui" });
   add({ title: "Codex story", kind: "chore" });
   add({ title: "Bare idea", kind: "feature", doneWhen: [] });
   const T0 = Date.now(); // one instant: a log entry at a stage's own time is exactly that fact's time

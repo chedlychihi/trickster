@@ -13,7 +13,7 @@ function run(rest, { store, out, err, local, caller, cwd }) {
   if (!items.some((item) => String(item.id) === id)) return fail(`no story #${id}`);
   const keep = require("../hooks/fact-refusals");
   const all = keep.rowsOf(keep.evidenceFile({ root: cwd })).filter((row) => /^fact:/i.test(row.line));
-  const ids = [id, ...items.filter((item) => String(item.parent) === id).map((item) => String(item.id))];
+  const ids = [id];
   const mine = all.filter((row) => ids.includes(String(row?.story)));
   if (!mine.length) return fail(`no evidence for #${id}`);
   const ctx = { root: cwd, store, session: {} };
@@ -35,8 +35,14 @@ function run(rest, { store, out, err, local, caller, cwd }) {
       const proof = head && !head.startsWith(fact.data.commit.toLowerCase()) ? { why: `built: ${fact.data.branch} moved since the report (head ${head.slice(0, 9)})` } : require("./fact-check").factProblem(ctx, number, role, fact, row.line);
       if (proof.why) { problems.push(proof.why); continue; }
       const more = kind === "built" ? { ...require("../hooks/agents-status-lib").handoffOf(number, ctx), ...proof.data } : {};
+      // #1293: the answers read where the report arrived, kept with its line; the report's status or the hand-off's holds
+      const green = () => require("../hooks/built-gate").greenAt(ctx, number, fact.data.commit);
+      if (kind === "built" && [row.status, more.handoff?.status].some((first) => require("./fact-lines").concernsOf(first, row.open, green))) more.concerns = true;
       const done = store.record({ story: sid, kind, by: "hook", via: "refact", data: { agentId: row.agentId, ...fact.data, ...more } });
-      if (done.error) problems.push(done.error); else out(`Fact ${kind} recorded for #${sid} (via refact)`);
+      if (done.error) { problems.push(done.error); continue; }
+      out(`Fact ${kind} recorded for #${sid} (via refact)`);
+      const line = kind === "built" && require("../ship/auto-next").autoShip(cwd, store, number); // #1256 value 2
+      if (line) out(line);
     }
   }
   if (!mine.some((row) => /^fact:\s*(tests-written|built)\b/i.test(row.line))) problems.push("no tests-written or built line in the evidence");

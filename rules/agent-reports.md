@@ -17,8 +17,17 @@
 - In Away, proposals are `proposal` log entries (`--kind proposal --exit <exit>`), on the Inbox item when no story is
   in play; a choice covered by the spec is a `decision` log entry. The user confirms declines, drops and `wont-do` resolutions.
 - Never start an interactive REPL or shell (python or node with no script).
-- A report's order: the summary, the `probe:` line, `Processes left: none`, then the `fact:` line last (builder, test-writer); the hook reads only
+- Only a builder's and a test-writer's report says what it did not run, before `probe:`: `Not run: <test files or lanes>: <why>`
+  or `Not run: none`; the hand-back asks for a missing line once.
+- A builder's `open: <what>` (`open: none`: nothing) decides the automatic ship: an open one waits for the main conversation; a remark without it ships.
+- A report's order: the summary, the `Not run:` line (builder, test-writer), the `probe:` line, `Processes left: none`, the `for-you:` line, then the `fact:` line last (builder, test-writer); the hook reads only
   that last block. A reviewer's verdict is the command `trickster verdict` (a `verdict:` text line records nothing).
+- A reviewer's or critic's hand-back is saved by the hook as `<story>-r<n>-<role>.md` (newest 3); the next review of that
+  role is told its path at its start. Nothing to run.
+- Beside the `fact:` lines, `for-you: <one sentence>` says in the user's words what they have now or what is wrong: at most
+  140 characters, no commit, path, `#n`, backticks or status word (else it is not kept). The story's History shows it.
+- A workflow gap you meet: `gap: <one sentence> [file, file]` before "Processes left", up to 3 lines; the hook
+  files it on the gaps list. One that changes something the user agreed to: `gap?: <question> [file]`.
 - Stop every process and background task you started (servers, watchers, test runs) before reporting.
 - State "Processes left: none" in the hand-off, or list each kept PID and why.
 
@@ -26,7 +35,7 @@
 
 A report's first line starts with one word, optionally `: <one clause>`.
 
-- Builders, fixers and test writers: `DONE`, `DONE_WITH_CONCERNS`, `PARTIAL` (done, part skipped: name the files or lanes),
+- Builders, fixers, test writers and the spec writer: `DONE`, `DONE_WITH_CONCERNS`, `PARTIAL` (done, part skipped: name the files or lanes),
   `NEEDS_CONTEXT` (a question for the owner, after the colon), `BLOCKED` (an obstacle no answer solves).
 - Reviewers: `APPROVED`, `CHANGES`, `BLOCKED`.
 - qa-runner: `GREEN`, `RED <n>`, `PARTIAL`.
@@ -35,7 +44,7 @@ A report's first line starts with one word, optionally `: <one clause>`.
 
 - A report is at most 15 lines in total, the `probe:`, `Processes left:` and `fact:` lines included; no hook enforces it.
 - First line no status word: spec-reviewer, module-reviewer, ux-reviewer and screens-checker (a count), pr-shipper and
-  docs-checker (the PR link), tracker (Needs you), retro, researcher.
+  docs-checker (the PR link), retro, researcher.
 - No cap: prompt-reader (the JSON array only), explore-cheap (its own list of 30 lines).
 
 ## Verdicts
@@ -49,4 +58,4 @@ A report's first line starts with one word, optionally `: <one clause>`.
 - Each finding names its class (a short noun phrase); pass `--classes "<a>;<b>"`, reusing the spellings the start hook
   listed. A class seen in an earlier round needs `--design-fix <file or function>` at round 2 (a `Design fix:` line in
   the report counts for nothing; the command refuses without it).
-- A low goes after `--sha` as `--low "<file>: <text>"`.
+- A low goes after `--sha` as `--low "<file>: <text>"`, a risk as `--risk`; which finds are lows: rule `review-buckets`.

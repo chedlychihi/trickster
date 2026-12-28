@@ -1,4 +1,4 @@
-// replayRed with a stub runner (docs/specs/replay-red-lane.md, "Not tested here"): the replay's timeout, which the
+// replayRed with a stub runner: the replay's timeout, which the
 // real lane minimum of one minute puts out of reach of the check tests.
 const test = require("node:test");
 const assert = require("node:assert/strict");

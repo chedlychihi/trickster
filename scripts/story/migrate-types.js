@@ -85,7 +85,7 @@ function split(item, ctx) {
  * cap: the per-main cap that queued Inbox items (stories.caps.openPerMain before its REPAIRS step); clone: the facts' letter
  */
 function migrateTypes(raw, { now = Date.now(), cap = 5, clone = null } = {}) {
-  const { openFor, active } = require("./mains");
+  const { openFor, active } = require("./three-things-migration");
   const { applyOwn } = require("./management-facts");
   const at = iso(now);
   const facts = [];

@@ -1,4 +1,4 @@
-// #1001 Part B (docs/specs/fact-recording.md, Spec value 5, Use case "the agent is gone"): `trickster story refact <id>` re-reads the
+// #1001 Part B (docs/features/reviews-and-building.md, Spec value 5, Use case "the agent is gone"): `trickster story refact <id>` re-reads the
 // evidence the stop kept (.git/trickster/report-lines.jsonl) and records the lines that now pass the validator, `via: "refact"`, only
 // from the main conversation, never from input. The real hook writes the evidence (test/helpers/fact-refusals.js).
 const test = require("node:test");
@@ -136,4 +136,15 @@ test("the main conversation's own logged refact call wins over an agent's call 3
   const done = refact(p);
   assert.equal(done.status, 0, done.stdout + done.stderr);
   assert.equal(p.factsOf("tests-written").length, 1);
+});
+
+test("refact keeps the report's open problem: the built line records with concerns", { timeout: 180000 }, (t) => {
+  const p = gating(t);
+  assert.equal(p.start("builder").status, 0);
+  const many = Array.from({ length: 9 }, (_, n) => `remark ${n}`).join("\n");
+  assert.equal(stopOf(p, `DONE: built é\n- **open:** a red lane\n${many}\nProcesses left: none\nfact: built branch=feature/x commit=${p.head()}`, "builder-1", "builder").status, 0);
+  p.addRuns([p.checkRow()]);
+  const done = refact(p);
+  assert.equal(done.status, 0, done.stdout + done.stderr);
+  assert.equal(p.factsOf("built")[0].data.concerns, true);
 });

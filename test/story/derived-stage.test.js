@@ -1,4 +1,4 @@
-// #438 Fix 7 (docs/specs/workflow-simplify-part2.md "Fix 7: a smaller state model"): a story's stage is derived by
+// #438 Fix 7 (spec workflow-simplify-part2 "Fix 7: a smaller state model"): a story's stage is derived by
 // `stageOf(item, view)`, never stored: flags first (inbox, hold), then done (a resolution, a local `merged` fact, or the PR
 // merged in the view), merge (PR open), doing (a branch ahead of the base, no PR), else todo; `needs` groups as today; a
 // stale view shows its age; an unreadable view shows `?` and writes nothing. Driven through the story CLI in a temp
@@ -28,7 +28,7 @@ test("a story with no branch and no PR is To do", T, (t) => {
 
 test("a branch ahead of the base with no PR is doing", T, (t) => {
   const p = simplify(t);
-  p.seed([story(1, { link: { pr: null, branch: "feature/a" } })]);
+  p.seed([story(1, { agent: "builder", link: { pr: null, branch: "feature/a" } })]); // with no agent and no work fact it is only prepared (#1415)
   p.view(fresh({ branches: branch("feature/a", 2) }));
   assert.match(shown(p, 1), /^Doing$/i);
 });
@@ -69,12 +69,12 @@ test("`needs` keeps the derived stage and groups the story under Needs you", T, 
   assert.match(p.ok("list"), /Needs you \(1\):[\s\S]*#1\b/);
 });
 
-test("a PR closed without a merge has no view row: a branch ahead is doing, else To do", T, (t) => {
+test("a PR closed without a merge has no view row: the story is Building again (#1192)", T, (t) => {
   const p = simplify(t);
   p.seed([story(1, { link: { pr: 5, branch: "feature/a" } }), story(2, { link: { pr: 6, branch: "feature/b" } })]);
   p.view(fresh({ prs: { ...pr(5, "CLOSED", "feature/a"), ...pr(6, "CLOSED", "feature/b") }, branches: branch("feature/a", 2) }));
-  assert.match(shown(p, 1), /^Doing$/i);
-  assert.equal(shown(p, 2), "To do");
+  assert.equal(shown(p, 1), "Building");
+  assert.equal(shown(p, 2), "Building");
 });
 
 test("a local `merged` fact makes a story Done even when the view still shows its PR open (a stale view)", T, (t) => {
@@ -109,7 +109,7 @@ test("`story set --stage` is removed; `story hold <id> \"<why>\"` and `story res
   p.view(fresh({}));
   p.refuses(["set", "1", "--stage", "building"], /--stage/);
   p.refuses(["hold", "1"], /why|reason/i);
-  p.ok("hold", "1", "waiting for the owner");
+  p.ok("hold", "1", "waiting for the owner", "--ask");
   assert.equal(shown(p, 1), "On hold");
   assert.equal(p.item(1).hold.reason, "waiting for the owner");
   p.ok("resume", "1");

@@ -30,6 +30,16 @@ const gitIn = (cwd, ...args) => execFileSync("git", ["-c", "core.autocrlf=false"
 /** git in a folder, never throws: { status, stdout, stderr } */
 const tryGit = (cwd, ...args) => spawnSync("git", ["-c", "core.autocrlf=false", ...args], { cwd, encoding: "utf8", windowsHide: true });
 
+/** #1101: a kind of agent runs once at a time; a test that needs two of a kind raises its `most` */
+function twoAtOnce(dirs, ...kinds) {
+  for (const dir of dirs) {
+    const file = path.join(dir, "trickster.config.json");
+    const config = JSON.parse(fs.readFileSync(file, "utf8"));
+    const agents = Object.fromEntries(kinds.map((kind) => [kind, { most: 2 }]));
+    fs.writeFileSync(file, JSON.stringify({ ...config, work: { ...config.work, profiles: { normal: { agents } } } }, null, 2));
+  }
+}
+
 function project(t, { config = minimalConfig() } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster é ü "));
   // never throws: a throwing cleanup skips the later ones (a child left alive hangs npm test); Windows may still hold
@@ -70,7 +80,7 @@ function listTree(dir, rel = "", out = {}) {
 const removeQuietly = (dir) => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } };
 
 /**
- * The git fixture built once per test file (#711, docs/specs/fixture-once-per-file.md): the template holds the main
+ * The git fixture built once per test file (#711): the template holds the main
  * checkout only; `copy(t)` takes a private folder with a copy of it and one worktree add, the shape `project(t)` returns.
  * check() throws `fixture template changed: <names>` when a test wrote into the template; dispose() never throws.
  */
@@ -156,7 +166,7 @@ function saveCopy(main, { state = ".trickster", change } = {}) {
 }
 
 /**
- * The per-clone switch dashboardStart off (docs/specs/dashboard-session-start.md, value 5). A fixture with a verified
+ * The per-clone switch dashboardStart off (docs/features/screens.md). A fixture with a verified
  * pinned copy that runs the welcome hook calls it, so no test starts a real dashboard and leaves it behind.
  */
 function dashboardStartOff(main) {
@@ -189,4 +199,7 @@ function killIfOurs(pids, root) {
 /** A CLI run's output without the "not tested on <os>" line bin/trickster.js writes first to stderr off Windows */
 const withoutPlatformNote = (output) => output.replace(/^trickster: not tested on \S+\r?\n/, "");
 
-module.exports = { ROOT, PIN, HOME, DEV_CHANNEL, minimalConfig, project, projectTemplate, templateSet, saveCopy, dashboardStartOff, copyTree, gitIn, tryGit, bareRemote, killIfOurs, withoutPlatformNote };
+/** The file name of the PATH shim's runner; installs from before #1241 used the non-Windows name everywhere */
+const shimRunner = (platform = process.platform) => (platform === "win32" ? "trickster-shim-win.js" : "trickster-shim.js");
+
+module.exports = { shimRunner, twoAtOnce, ROOT, PIN, HOME, DEV_CHANNEL, minimalConfig, project, projectTemplate, templateSet, saveCopy, dashboardStartOff, copyTree, gitIn, tryGit, bareRemote, killIfOurs, withoutPlatformNote };

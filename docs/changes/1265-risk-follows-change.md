@@ -1,0 +1,1 @@
+- A security approval now stays while only ordinary files change, names like tests and React hooks count as harmless, an ordinary settings-file change may merge by itself, and the new switch "risky merge on" lets approved risky work merge by day (#1265).

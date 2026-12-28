@@ -8,10 +8,13 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { absorb, join } = require("../../hooks/stub-parts");
 
+// #1372: the hooks run in the stub's process, which never loads bin/trickster.js (where the CLI sets this)
+process.env.GIT_OPTIONAL_LOCKS ??= "0";
+
 // the hooks that take the owner's words: their answer is kept before the next hook starts
 const WORDS = new Set(["look-ok-chat", "lane-ok-chat", "switch-chat"]);
 
-/** One hook's answer { code, stderr, context, systemMessage }, or null: it threw, at load, while running or async */
+/** One hook's answer { code, stderr, context, systemMessage }, or { error }: it threw, at load, while running or async */
 async function one(name, input) {
   const taken = { stdout: "", stderr: "" };
   const real = {};
@@ -19,28 +22,28 @@ async function one(name, input) {
     real[key] = process[key].write;
     process[key].write = (chunk, ...rest) => { taken[key] += String(chunk); rest.find((arg) => typeof arg === "function")?.(); return true; };
   }
-  let broke = false, result;
-  const fail = () => { broke = true; };
+  let broke = null, result;
+  const fail = (error) => { broke ??= { error }; };
   process.on("uncaughtException", fail);
   process.on("unhandledRejection", fail);
   try {
     result = await require(path.join(__dirname, `${name}.js`)).main(input);
     await new Promise(setImmediate); // an error it left for the next turn is still its own
-  } catch { broke = true; } finally {
+  } catch (error) { fail(error); } finally {
     process.removeListener("uncaughtException", fail);
     process.removeListener("unhandledRejection", fail);
     for (const key of Object.keys(taken)) process[key].write = real[key];
   }
-  if (broke) return null;
+  if (broke) return { error: require("../lib/error-line")(broke.error) };
   const answer = typeof result === "object" && result ? { ...result } : { code: result || 0 };
   answer.stderr = (answer.stderr || "") + taken.stderr;
   if (answer.code === 2) {
-    try { require("../story/retro-record").blocked(name, Buffer.from(input), answer.stderr); } catch (error) { answer.stderr += `retro entry not recorded: ${String(error.message).split("\n")[0]}\n`; }
+    try { require("../story/retro-record").blocked(name, Buffer.from(input), answer.stderr); } catch (error) { answer.stderr += `retro entry not recorded: ${require("../lib/error-line")(error)}\n`; }
   }
   return absorb(answer, taken.stdout);
 }
 
-/** The hooks in an own process, stopped after `ms`: its { answered, crashed, ...answer }, or null (stopped or unreadable) */
+/** The hooks in an own process, stopped after `ms`: its { answered, crashed, errors, ...answer }, or null (stopped or unreadable) */
 function own(names, input, ms) {
   const ran = spawnSync(process.execPath, [__filename, String(Math.floor(ms)), ...names], { input, encoding: "utf8", windowsHide: true, maxBuffer: 1 << 24, timeout: Math.max(1, Math.floor(ms)), killSignal: "SIGKILL" });
   if (ran.error?.code === "ETIMEDOUT") return { answered: [], crashed: [], cause: `timed out (limit ${Math.floor(ms)} ms)` };
@@ -55,20 +58,20 @@ function own(names, input, ms) {
 async function run(names, input, ms) {
   process.env.TRICKSTER_CAUSE_FD = "run"; // lib/causes: a refusal's cause line follows it on stderr
   const end = Date.now() + ms;
-  const answers = [], answered = [], crashed = [];
+  const answers = [], answered = [], crashed = [], errors = {};
   for (const [at, name] of names.entries()) {
     const answer = await one(name, input);
-    if (!answer) { crashed.push(name); continue; }
+    if (answer.error !== undefined) { crashed.push(name); errors[name] = answer.error; continue; }
     answered.push(name);
     answers.push(answer);
     const rest = names.slice(at + 1);
     if (rest.length && (answer.code === 2 || (WORDS.has(name) && answer.context))) {
       const later = own(rest, input, end - Date.now());
-      if (later) { answers.push(later); answered.push(...later.answered); crashed.push(...later.crashed || []); }
+      if (later) { answers.push(later); answered.push(...later.answered); crashed.push(...later.crashed || []); Object.assign(errors, later.errors); }
       break;
     }
   }
-  return { answered, crashed, ...join(answers) };
+  return { answered, crashed, errors, ...join(answers) };
 }
 
 if (require.main === module) {

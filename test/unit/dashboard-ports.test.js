@@ -1,4 +1,4 @@
-// Rules of docs/specs/two-projects-on-one-pc-each-get-a-dashbo.md (#1065): R1 startPort and R2 choosePorts (pure, scripts/dashboard/ports.js),
+// Rules of docs/features/screens.md (#1065): R1 startPort and R2 choosePorts (pure, scripts/dashboard/ports.js),
 // the config default null, the narrowed ui.files, and the guards that must hold before and after: the fact-guard still refuses the
 // pid file and the key file, the key still gates a POST, /api/ping without the key shows no pid.
 // Required inside each test: a module not built yet fails its own tests, never the whole file.

@@ -5,7 +5,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT } = require("../helpers/project");
 
-// Story #364 (docs/specs/ui-rules.md, Test plan): the UI rules a project's screen agents read, the taste file, the
+// Story #364 (docs/features/screen-work.md, Test plan): the UI rules a project's screen agents read, the taste file, the
 // path rule and the ux-reviewer's picture check. Read-only tests of this checkout's files; no temp folder, no server.
 
 // The first project's words, spelled in pieces (as test/docs/phase4b-docs.test.js does)
@@ -20,7 +20,7 @@ const headings = (file) => lines(file).filter((line) => /^## /.test(line)).map((
 const RULE_HEADINGS = {
   "web-design": ["Direction", "What a page says", "The system", "Banned", "States", "Screenshots", "A redesign"],
   "ux-references": ["Line", "Settings panel", "List", "Dashboard page"],
-  "visual-templates": ["Draft: two good choices", "Showing screens", "What approved screens share", "Approved screens"],
+  "visual-templates": ["Draft: three rough looks", "Showing screens", "What approved screens share", "Approved screens"],
   screens: ["Before a screen", "Load it on screen files"],
   taste: ["Who writes", "Line", "Lines"],
 };
@@ -70,7 +70,7 @@ test("the screens rule names the other rules, the taste file, drawing first and 
   assert.match(text, /trickster rule rule:screens/);
 });
 
-// #404 (docs/specs/dashboard-plan.md, "Rule `screens`"): a screen spec lists every feature it keeps, moves or drops.
+// #404 (docs/features/screens.md): a screen spec lists every feature it keeps, moves or drops.
 test("the screens rule asks every screen spec for its feature keep-list, drops seen by the owner", () => {
   const before = read("rules/screens.md").split("## Before a screen")[1].split("\n## ")[0].replace(/\s+/g, " ");
   assert.match(before, /keep-list/, "no keep-list step");
@@ -78,10 +78,10 @@ test("the screens rule asks every screen spec for its feature keep-list, drops s
   assert.match(before, /drop names its reason and the owner sees it/);
 });
 
-test("the visual-templates rule asks for 2 good choices and keeps the approved list in the project", () => {
+test("the visual-templates rule asks for 3 rough looks and keeps the approved list in the project", () => {
   const text = read("rules/visual-templates.md");
-  assert.match(text, /2 good (design )?choices/i);
-  assert.match(text, /never 3/i);
+  assert.match(text, /3 rough looks/i);
+  assert.doesNotMatch(text, /never 3|2 good (design )?choices/i);
   assert.match(text, /docs\/rules\/approved-screens\.md/);
 });
 
@@ -131,7 +131,7 @@ test("this repo's taste file holds the template headings and seeded lines of the
   const entries = read(file).split("## Lines")[1].split("\n").filter((line) => /^- /.test(line));
   assert.ok(entries.length >= 8, `${entries.length} seeded lines`);
   for (const entry of entries) assert.match(entry, /^- \d\d-\d\d · [^·]+ · [^·]+ · (instead of|over) \S/, entry);
-  assert.match(entries.join("\n"), /2 (good )?(design )?choices/, "the #342 pick of 2 choices");
+  assert.match(entries.join("\n"), /3 rough looks/i, "the #342 pick, now 3 rough looks (#1187)");
   assert.match(entries.join("\n"), /Dashboard/);
 });
 
@@ -157,4 +157,104 @@ test("the docs lane runs this test file and names it", () => {
   const lane = require("../../scripts/lanes/globs").expandLane(ROOT, raw);
   assert.ok(lane.command.split(" ").includes("test/docs/ui-rules.test.js"), "in the lane command");
   assert.ok(lane.files.includes("test/docs/**"), "in the lane files");
+});
+
+// #1181 (docs/features/screen-work.md section 6)
+const filesUnder = (dir) => fs.readdirSync(path.join(ROOT, dir), { recursive: true }).map((one) => `${dir}/${String(one).replace(/\\/g, "/")}`).filter((one) => one.endsWith(".md"));
+const inOrder = (text, markers) => { let at = 0; for (const marker of markers) { const found = text.indexOf(marker, at); assert.ok(found >= 0, `${marker} missing or out of order`); at = found + marker.length; } };
+
+test("the eight steps of the design way stand once, in order, in ux-draw.md, the four lenses in ux-read.md, the night's commits in ux-round.md", () => {
+  inOrder(read("skills/orchestrate/ux-draw.md"), ["Screen brief", "Content", "Real screens", "Rough looks", "Sections", "Draft read", "judges", "Layout note", "Try-out"]);
+  inOrder(read("skills/orchestrate/ux-read.md").split("## The four lenses")[1], ["Task", "Look", "Real content", "Better fit"]);
+  assert.match(read("skills/orchestrate/ux-round.md"), /Polish: <part>/, "the night rules");
+  const elsewhere = ["skills", "rules", "agents"].flatMap(filesUnder).filter((file) => file !== "skills/orchestrate/ux-draw.md" && /Try-out/.test(read(file)));
+  assert.deepEqual(elsewhere, [], "the steps stand only once");
+});
+
+const NINE = ["Chunking", "Proximity", "Alignment", "Focal point", "Graceful degradation", "Component consistency", "Visual hierarchy", "Stable disclosure", "Legibility"];
+const CONCEPTS = {
+  "skills/orchestrate/ux-draw.md": ["jobs to be done", "content first", "content inventory", "information architecture", "component design", "usability test", "design regression", "interaction pattern", "fresh eyes", "artifact lifecycle", "design patterns", "diverge, then converge", "wireframe", "self-review", "colour system"],
+  "skills/orchestrate/ux-read.md": ["design handoff", "design critique", "purpose", "root cause", "anchoring", "white-box review"],
+  "skills/orchestrate/ux-round.md": [],
+  "skills/orchestrate/ux-built.md": [],
+  "rules/component-sheet.md": ["interaction design", "progressive disclosure", "signifiers", "UX writing", "edge cases"],
+  "rules/screen-drafting.md": [...NINE, "Visibility of system status", "User control", "Error prevention", "Constraints and defaults", "Error recovery", "Inline validation", "Labels and instructions", "Redundant entry", "Recognition over recall", "Action consistency", "Front-loading"],
+  "rules/screen-building.md": ["Minimum content size", "Wrapping", "Content sets the size", "Reflow", "Shared column tracks", "Layout shift", "Late content", "Scrollbar gutter", "Scroll chaining", "Focus management", "Focus not obscured", "Status messages"],
+  "agents/ux-reviewer.md": [],
+};
+
+/** the lines of every section whose heading ends in "(named concepts)" */
+function namedLines(file) {
+  let inside = false;
+  return (fs.existsSync(path.join(ROOT, file)) ? lines(file) : []).filter((line) => {
+    if (/^#+ /.test(line)) { inside = /\(named concepts\)\s*$/.test(line); return false; }
+    return inside;
+  });
+}
+const listed = (line) => /^\s*(\|\s*\d+\s*\||- |\d+\. )/.test(line);
+
+test("under (named concepts) each of these texts holds in bold its own concepts and no other word, in a list or a table", () => {
+  const wrong = [];
+  for (const [file, names] of Object.entries(CONCEPTS)) {
+    const bold = namedLines(file).flatMap((line) => [...line.matchAll(/\*\*([^*]+)\*\*/g)].map((one) => {
+      if (!/^\s*(\||- |\d+\. )/.test(line)) wrong.push(`${file}: **${one[1]}** is in no list or table`);
+      return one[1].replace(/:$/, "").trim().toLowerCase();
+    }));
+    const own = names.map((name) => name.toLowerCase());
+    for (const name of own.filter((one) => !bold.includes(one))) wrong.push(`${file}: ${name} is missing`);
+    for (const name of bold.filter((one) => !own.includes(one))) wrong.push(`${file}: ${name} does not belong there`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test("a drawing is read page first, then part by part, with a limit, and one read only", () => {
+  const round = read("skills/orchestrate/ux-read.md");
+  const at = ["25 percent", "Part by part", "No agent reads again"].map((words) => round.indexOf(words));
+  assert.ok(at.every((place) => place >= 0), `all three stand there: ${at}`);
+  assert.deepEqual([...at].sort((a, b) => a - b), at, "in this order");
+  assert.match(round, /At most 12 findings/);
+  assert.match(round, /Way: short/);
+});
+
+test("what a draft leaves out is listed by the drawer, checked by the reader and shown to the user with the draft", () => {
+  assert.match(read("rules/component-sheet.md"), /^\| Given up \|/m);
+  for (const file of ["ux-draw", "ux-read"]) assert.match(read(`skills/orchestrate/${file}.md`), /content inventory[^\n]*"Given up"/, file);
+  assert.match(read("skills/orchestrate/ux-round.md"), /message that shows it[^\n]*leaves out[^\n]*content inventory/);
+});
+
+test("the two lists hold at most 12 lines each (the 9 of composition apart), every line a bold concept, each named by its own agent only", () => {
+  for (const [file, limit] of [["rules/screen-drafting.md", 9 + 12], ["rules/screen-building.md", 12]]) {
+    assert.ok(fs.existsSync(path.join(ROOT, file)), `${file} exists`);
+    const entries = namedLines(file).filter(listed);
+    assert.ok(entries.length > 0 && entries.length <= limit, `${file}: ${entries.length} lines`);
+    for (const entry of entries) assert.match(entry, /^\s*(\|\s*\d+\s*\|\s*|- |\d+\. )\*\*/, `${file}: opens with its concept`);
+  }
+  const ux = read("agents/ux-reviewer.md"), builder = read("agents/builder.md"), screens = read("rules/screens.md");
+  assert.match(ux, /screen-drafting/);
+  assert.doesNotMatch(ux, /screen-building/);
+  assert.match(builder, /screen-building/);
+  assert.doesNotMatch(builder, /screen-drafting/);
+  assert.match(screens, /screen-drafting/);
+  assert.match(screens, /screen-building/);
+});
+
+// #1181 (docs/features/screen-work.md section 7, Spec value 17): the features offered before a screen is drawn
+test("every screen kind of ux-references has an offer line in the file's line shape that says when it fits", () => {
+  for (const kind of RULE_HEADINGS["ux-references"].filter((name) => name !== "Line")) {
+    const offers = read("rules/ux-references.md").split(`## ${kind}\n`)[1].split("\n## ")[0].split("\n").filter((line) => line.startsWith("- offer: "));
+    assert.ok(offers.length > 0, `${kind}: no offer line`);
+    for (const line of offers) {
+      assert.match(line, /^- offer: [^·]+ · [^·]+ · https:\/\/\S+ · \d{4}-\d\d-\d\d · \S/, `${kind}: the line shape`);
+      assert.match(line, /fits when/i, `${kind}: when it fits`);
+    }
+  }
+});
+
+// #1181 (docs/features/screen-work.md section 8, Spec value 18)
+test("both critic files run on opus at medium effort", () => {
+  for (const name of ["ux-reviewer", "spec-reviewer"]) {
+    const head = read(`agents/${name}.md`).split("\n---")[0];
+    assert.match(head, /^model: opus$/m, `${name}: model`);
+    assert.match(head, /^effort: medium$/m, `${name}: effort`);
+  }
 });

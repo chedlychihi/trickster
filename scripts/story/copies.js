@@ -85,4 +85,11 @@ function checkCopy(stateDir, name, format) {
   return { list };
 }
 
-module.exports = { KEEP, KEEP_DAILY, dirOf, takeCopy, listCopies, checkCopy, ...require("./copies-log") };
+/** The newest copy that passes checkCopy, or null; the copies before the daily ones */
+function newestCopy(stateDir, format) {
+  const names = listCopies(stateDir).map((one) => one.name);
+  const daily = (name) => name.startsWith("daily/");
+  return [...names.filter(daily), ...names.filter((name) => !daily(name))].reverse().find((name) => !checkCopy(stateDir, name, format).error) || null;
+}
+
+module.exports = { KEEP, KEEP_DAILY, dirOf, takeCopy, listCopies, checkCopy, newestCopy, ...require("./copies-log") };

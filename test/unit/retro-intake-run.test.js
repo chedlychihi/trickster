@@ -1,4 +1,4 @@
-// Retro intake (#395, docs/specs/retro-intake.md, tests plan 9, 19, 20): `trickster hook <name>` records blocked-tool for
+// Retro intake (#395, docs/features/how-trickster-learns.md, tests plan 9, 19, 20): `trickster hook <name>` records blocked-tool for
 // an agent's blocked call and passes stdin, stdout, stderr and the exit code through byte for byte; a hook never waits
 // on the store's lock for the writer. A fake hook sits beside the real ones in a temp copy of this package (never the
 // real codex or a real hook script of this checkout); the store's lock is held by this live process.

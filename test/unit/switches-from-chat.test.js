@@ -1,4 +1,4 @@
-// Journey owner switches from chat (#998, docs/specs/switches-from-chat.md, Test plan): the owner's whole message sets one switch
+// Journey owner switches from chat (#998, docs/features/safety.md, Test plan): the owner's whole message sets one switch
 // through the real hook, answers the verb's own two lines, and nothing else changes anything. Real payloads against throwaway
 // projects (spaces and non-ASCII letters in the path). Words: test/unit/switch-chat-words.test.js; guards and the verb in a terminal:
 // switches-from-chat-guards.test.js.
@@ -75,12 +75,13 @@ test("a bad value, an unknown name, a config key and a gate answer one line and 
   p.unchanged("after every refusal");
 });
 
-test("Away holds the loosening direction only (#1072 value 3): a looser row waits; auto merge on, off, clear and a stricter row pass", { timeout: 180000 }, (t) => {
+test("Away holds the loosening direction only (#1072 value 3): a looser safety row waits; dashboardStart off, auto merge on, off, clear and a stricter row pass", { timeout: 180000 }, (t) => {
   const p = chatProject(t);
   p.seed({ autoMerge: entry("on"), localGate: entry("off") });
   p.away();
-  for (const prompt of ["switch dashboardStart off", "switch localGate off"]) { assert.match(said(p, prompt), /^Nothing set: .*Away/, prompt); }
-  assert.equal(p.saved().dashboardStart, undefined);
+  assert.match(said(p, "switch localGate off"), /^Nothing set: .*Away/);
+  answers(said(p, "switch dashboardStart off"), "dashboardStart", "off"); // no safety check (#1417)
+  assert.equal(p.saved().dashboardStart.value, "off");
   answers(said(p, "switch behindOk off"), "behindOk", "off");
   answers(said(p, "auto merge off"), "autoMerge", "off");
   answers(said(p, "switch localGate clear"), "localGate", "on");

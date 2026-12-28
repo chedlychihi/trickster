@@ -3,7 +3,7 @@
 // and its runs.jsonl row carries what scripts/hooks/built-gate.js reads. Tests: test/unit/builder-end-check.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { changedFiles } = require("./plan");
+const { changedFiles, areaGreen } = require("./plan");
 const { source, baseGate } = require("../ship/context");
 const { linkedStory } = require("../ship/story");
 const { specCasesOf } = require("../lib/config-work");
@@ -31,11 +31,23 @@ async function staticGreen(ctx, opts) {
   undeclared.warnings.forEach((line) => console.error(`Warning: ${line}`));
   if (ctx.config.planner?.overlap === "warn") undeclared.lines.forEach((line) => console.error(`Warning: ${line}`));
   else problems.push(...undeclared.lines);
-  if (require("../story/builder-check").builderCheckOf(ctx.root, ctx.config).value !== "related") { // #1002: the cheap known reds, first; related asks no check
+  if (require("../story/builder-check").builderCheckOf(ctx.root, ctx.config).value !== "related") { // #1002: related leaves mechanical checks to CI
     const mech = require("../checks/mechanical").step(ctx.root, files);
     mech.shown.forEach((line) => console.log(`mechanical ${line}`));
     problems.unshift(...mech.reds);
   }
+  if (isEndCheck(opts)) { // #1208: what still calls a gone thing, and the old tests with a row
+    const old = require("../checks/old-tests");
+    const found = old.settle({ root: ctx.root, store, item: story, base, parts: opts.part });
+    if (found.note) console.log(found.note);
+    problems.push(...found.refusals, ...(found.hint ? ["a part's check: add --part <letter>"] : []));
+    if (!problems.length) { // #1260: on GitHub, and with none, only the early tests run on this PC
+      if (require("../story/builder-check").placeOf(ctx.root, ctx.config, { here: opts.here, all: opts.all }).value === "pc") problems.push(...[await old.runRows(ctx, found.rows, files)].filter(Boolean));
+      else if (found.rows.length) console.log(`old tests with a row, not run here: ${found.rows.join(" ")}`);
+    }
+  }
+  if (isEndCheck(opts) && !problems.length) problems.push(...await require("../checks/early-tests").run(ctx, { base, files }));
+  if (problems.length && ctx.cause) ctx.cause.reason = `End check red before any lane: ${problems[0]}`;
   if (problems.length) console.error(["End check red before any lane (ship or CI would refuse these):", ...problems.map((line) => `- ${line}`)].join("\n"));
   return !problems.length;
 }
@@ -45,18 +57,23 @@ function leaveOut(ctx, opts, plan, unapproved) {
   if (!unapproved.length || !isEndCheck(opts) || ctx.config.prGate.ci !== "github") return [];
   const names = unapproved.map((lane) => lane.name);
   plan.lanes = plan.lanes.filter((lane) => !names.includes(lane.name));
+  for (const name of names) delete plan.readers?.[name]; // else its readers bring it back
   console.log(`not run (unapproved in this clone): ${names.join(", ")}; CI runs them`);
   return names;
 }
 
 /** The end check's own fields of its runs.jsonl row; none for any other form */
-const rowOf = (opts, dirty, unapproved) => (isEndCheck(opts) ? { story: opts.story, ...(dirty ? { dirty: true } : {}), ...(unapproved.length ? { unapproved } : {}) } : {});
+const rowOf = (opts, dirty, unapproved) => (isEndCheck(opts) ? { story: opts.story, ...(opts.part ? { part: opts.part } : {}), ...(dirty ? { dirty: true } : {}), ...(unapproved.length ? { unapproved } : {}) } : {});
 
 /** GitHub dispatch happens before a heavy slot. null leaves the ordinary PC path in charge. */
 async function githubCheck(ctx, opts, inSlot) {
   if (!isEndCheck(opts)) return null;
-  const check = require("../story/builder-check").builderCheckOf(ctx.root, ctx.config);
+  const place = require("../story/builder-check").placeOf(ctx.root, ctx.config, { here: opts.here, all: opts.all });
+  console.log(place.line);
+  const { check, where } = place;
   if (check.note) console.log(check.note);
+  if (where.note) console.log(where.note);
+  if (place.value === "github") return require("./check-github").run(ctx, opts, { staticGreen, testsHere });
   let value = check.value;
   if (value === "new" && !opts.all) {
     const why = require("./test-files").unrunnable(ctx.root, require("./plan").allLanes(ctx.config), changedFiles(ctx.root, opts.base || ctx.config.branches.base));
@@ -64,13 +81,31 @@ async function githubCheck(ctx, opts, inSlot) {
   }
   if (!opts.all && value === "new") return inSlot(() => profileCheck(ctx, opts, value));
   if (!opts.all && value === "none") return profileCheck(ctx, opts, value);
-  const where = require("../lib/workflow-mode").checksOf(ctx.root, ctx.config);
-  if (where.note) console.log(where.note);
-  if (where.value !== "github" || opts.here) return null;
-  if (value === "related") {
-    console.log("Profile related: only the affected test files on the PC; no larger check"); return 0;
+  if (value === "related" && !opts.all && !opts.here) {
+    const base = opts.base || ctx.config.branches.base;
+    const area = areaGreen(ctx.root, { base, config: ctx.config, files: changedFiles(ctx.root, base) });
+    const red = await require("../checks/early-tests").run(ctx, { base });
+    if (red.length) { console.error(red.join("\n")); return 1; }
+    if (!area) return 1;
+    console.log("Profile related: early tests and area pages only; no lane"); return 0;
   }
-  return require("./check-github").run(ctx, opts, { staticGreen });
+  return null;
+}
+
+/** #1260 value 5: the branch's test files with their newest whole-file `tests run` on this PC; told, blocks nothing */
+function testsHere(ctx, base) {
+  const files = require("./test-files").testFiles(ctx.root, changedFiles(ctx.root, base));
+  if (!files.length) return;
+  const rows = require("../lib/runs").read(path.join(ctx.state, "runs.jsonl")).filter((row) => row.kind === "tests" && row.branch === ctx.branch && !row.names?.length);
+  const green = [], rest = [];
+  let system;
+  for (const file of files) {
+    const last = rows.findLast((row) => row.files?.includes(file));
+    if (last?.status !== "green") { rest.push(file); continue; }
+    system ??= last.system;
+    green.push(`${file} at ${String(last.sha).slice(0, 9)}${last.dirty ? " + changes" : ""}`);
+  }
+  console.log([green.length ? `green on this PC (${system}): ${green.join(", ")}` : "", rest.length ? `not run here: ${rest.join(", ")}` : ""].filter(Boolean).join("; "));
 }
 
 /** #973: these profiles leave the lane proof to CI; the local row proves only this head's test files. */
@@ -92,7 +127,7 @@ async function profileCheck(ctx, opts, value) {
         lanes = [lane.name];
         const result = await require("./runner").runLane(ctx.root, lane, { trust: ctx.trust, pass: ctx.config.env.pass });
         if (result.output) console.log(result.output);
-        if (result.status !== "green") { reason = result.reason || result.error || "new tests failed"; console.error(reason); return 1; }
+        if (result.status !== "green") { if (ctx.cause) ctx.cause.redFiles = result.failed?.length ? result.failed.map((file) => file.file) : [lane.name]; reason = result.reason || result.error || "new tests failed"; console.error(reason); return 1; }
       }
     }
     if (source(ctx.root).sha !== before.sha || sourceVersion(ctx.root).fingerprint !== fingerprint)

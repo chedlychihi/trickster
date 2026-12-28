@@ -9,6 +9,7 @@ function options(args) {
     else if (args[i] === "--plan") result.plan = true;
     else if (args[i] === "--mechanical") result.mechanical = true; // #996: only the mechanical step
     else if (args[i] === "--story" && args[i + 1] && !args[i + 1].startsWith("--")) result.story = args[++i];
+    else if (args[i] === "--part" && args[i + 1] && !args[i + 1].startsWith("--")) result.part = args[++i]; // #1208: judge these spec parts only
     else if (args[i] === "--lane" && args[i + 1] && !args[i + 1].startsWith("--")) result.lane = args[++i];
     else throw new Error(`unknown or incomplete check option ${args[i]}`);
   }

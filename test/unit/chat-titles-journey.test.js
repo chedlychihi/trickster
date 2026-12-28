@@ -1,4 +1,4 @@
-// #988 (docs/specs/chat-titles.md, Test plan "Journey chat-titles"): at the end of a turn the Stop hook prints one titles
+// #988 (spec chat-titles, Test plan "Journey chat-titles"): at the end of a turn the Stop hook prints one titles
 // line under a reply that names a story or a story's PR without its title; code, links and "(title)" forms are left out;
 // the knob off, an unreadable list or config and an agent's turn print nothing.
 // Choices (the spec leaves them open): the reply is the Stop input's `last_assistant_message`; the knob is a profile knob

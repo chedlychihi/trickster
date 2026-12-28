@@ -8,6 +8,8 @@ const WRAPPERS = new Map(Object.entries({ time: "-f -o --format --output", nohup
   nice: "-n --adjustment", env: "-u --unset -C --chdir -a --argv0 -P", stdbuf: "-i -o -e --input --output --error", command: "",
 }).map(([name, values]) => [name, new Set(values.split(" ").filter(Boolean))]));
 const program = (text) => String(text || "").split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, "");
+// #1184: the one answer to "is this word the trickster launcher?", by base name
+const LAUNCHER = /^trickster(?:\.(?:cmd|exe|ps1|js|bat))?$/i;
 // #391: an option not exactly known before a guarded command is refused, not read both ways (the redesign)
 const UNCLEAR = "unclear";
 // #391: one time budget for the whole check; git-flags.js sets start from performance.now() on its first line. Every
@@ -67,6 +69,13 @@ const plain = (command, powershell = false) => String(command || "")
   .replace(/\$'/g, "'").replace(/@?\(|\)/g, " ");
 // #383: a subagent (hook input with agent_id) never runs trickster setup: it would widen its own allow list
 const SETUP = "trickster setup";
+const STORIES = "trickster audit --stories";
+const MAIN_ONLY = {
+  [SETUP]: "Blocked: a subagent never runs trickster setup (it widens the allow list), and its trickster subcommand is a plain word as written: ask the owner to run setup.",
+  [STORIES]: "Blocked: a subagent never runs trickster audit --stories (it writes stories): the main conversation runs it.",
+};
+/** The words after `trickster` that only the main conversation may run: setup, and `audit --stories` (#1212) */
+const mainOnly = (words) => { const [first, ...rest] = words.map((word) => word.replace(/["']/g, "")); return first === "setup" ? SETUP : first === "audit" && rest.includes("--stories") ? STORIES : null; };
 
 // #383 fix round 2: allow lists on the raw text, since each unquoting step strips only one way of writing a word
 const PACKAGE_RUNNERS = new Set(["node", "npx", "npm", "pnpm", "yarn", "bunx"]);
@@ -118,9 +127,13 @@ function rawRefusal(command, agent, powershell = false) {
       if (!["commit", "merge"].includes(rest[sub]) && ESCAPE.test(text) && /output(?!-indicator)/i.test(text.replace(/[^A-Za-z0-9=-]/g, ""))) return OUTPUT;
     }
     const script = PACKAGE_RUNNERS.has(name) ? rest.findIndex((word) => /trickster/i.test(word)) : -1;
-    if (!agent || !(/^trickster(?:\.cmd|\.ps1|\.bat)?$/.test(name) || script >= 0)) continue;
-    const [word] = rest.slice(script + 1).filter((one) => one !== "--");
-    if (call.includes("--%") || (word !== undefined && (!/^[a-z][a-z-]*$/.test(word) || word === "setup"))) return SETUP;
+    if (!agent || !(LAUNCHER.test(name) || script >= 0)) continue;
+    const tail = rest.slice(script + 1).filter((one) => one !== "--"), [word] = tail;
+    const first = String(rest[0] || "").replace(/["']/g, "");
+    const otherScript = name === "node" && /^[\w./:\\ -]+$/.test(first) && !first.startsWith("-")
+      && first !== "inspect" && !LAUNCHER.test(program(first)) && /[\\/]/.test(rest[script] || "");
+    const only = call.includes("--%") || (!otherScript && word !== undefined && !/^[a-z][a-z-]*$/.test(word)) ? SETUP : mainOnly(tail);
+    if (only) return only;
   }
   return null;
 }
@@ -130,11 +143,12 @@ const CONTENT = new Set(["out-file", "set-content", "add-content", "tee", "tee-o
 const COPY = new Set(["cp", "mv", "copy-item", "move-item"]);
 const REMOVE = new Set(["rm", "remove-item"]);
 const TARGETS = new Set(["-path", "-literalpath", "-filepath", "-destination", "-t", "--target-directory"]);
-const PARAM_VALUES = new Set(["-value", "-inputobject", "-encoding", "-filter", "-include", "-exclude", "-credential", "-stream", "-variable", "-width"]);
+const PARAM_VALUES = new Set(["-value", "-inputobject", "-encoding", "-filter", "-include", "-exclude", "-credential", "-stream", "-variable", "-width",
+  "-itemtype", "-type", "-erroraction", "-ea", "-warningaction", "-informationaction", "-errorvariable", "-warningvariable", "-informationvariable", "-outvariable", "-outbuffer", "-pipelinevariable"]);
 
 /** Only write targets count: cp/mv sources and Set-Content's value are data, just like a commit message. */
-function writeTarget(name, args) {
-  if (!CONTENT.has(name) && !COPY.has(name) && !REMOVE.has(name)) return null;
+function writeTargets(name, args) {
+  if (!CONTENT.has(name) && !COPY.has(name) && !REMOVE.has(name)) return [];
   const positional = [];
   const named = [];
   let source = false;
@@ -143,7 +157,7 @@ function writeTarget(name, args) {
     const arg = args[at];
     if (arg === "--") { literal = true; continue; }
     const [key, ...inline] = arg.toLowerCase().split(/[:=]/);
-    if (!literal && (TARGETS.has(key) || PARAM_VALUES.has(key))) {
+    if (!literal && arg !== "-T" && (TARGETS.has(key) || PARAM_VALUES.has(key))) { // cp -T is no target folder
       const value = inline.length ? arg.slice(key.length + 1) : args[++at];
       const destination = COPY.has(name) ? ["-destination", "-t", "--target-directory"].includes(key) : TARGETS.has(key);
       if (destination) named.push(value);
@@ -156,8 +170,9 @@ function writeTarget(name, args) {
     else if (REMOVE.has(name) || name === "tee") targets = positional;
     else targets = positional.slice(0, 1);
   }
-  return targets.find(trustFile) || null;
+  return targets.filter(Boolean);
 }
+const writeTarget = (name, args) => writeTargets(name, args).find(trustFile) || null;
 
 const CONFIG_VALUES = new Set(["-f", "--file", "--blob", "--type", "--default", "--comment"]);
 /** #792: removing or renaming git's core section, or editing the config file, changes core.hooksPath without naming it.
@@ -177,4 +192,23 @@ function coreConfig(args) {
   return (section || /^(?:remove|rename)-section$/.test(words[0])) && words.some((word) => /^core$/i.test(word));
 }
 
-module.exports = { coreConfig, UNCLEAR, TOO_COMPLEX, clock, tick, unwrapAt, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, program, plain, pastOptions, rawRefusal, unwrap, writeTarget };
+// #1184: an include or an alias can switch the git hooks off without naming them; so can a key nobody can read
+const detourKey = (key) => /^(?:include\.path|includeif\..*\.path|alias\..*)$|[\\$`]/i.test(key || "");
+/** Does this `git config …` set such a key? Every read and every removal passes */
+function detourConfig(args) {
+  const words = [];
+  let reads = false, renames = false;
+  for (let at = 0; at < args.length; at += 1) {
+    const arg = args[at];
+    if (CONFIG_VALUES.has(arg)) at += 1;
+    else if (arg === "-l" || /^--(?:get|list|unset|remove-section)/.test(arg)) reads = true;
+    else if (arg === "--rename-section") renames = true;
+    else if (!arg.startsWith("-")) words.push(arg);
+  }
+  if (renames || words[0] === "rename-section") return /^(?:alias|include|includeif)(?:\.|$)/i.test(words.at(-1) || "");
+  if (reads || ["get", "list", "unset", "remove-section"].includes(words[0])) return false;
+  if (words[0] === "set") words.shift();
+  return words.length > 1 && detourKey(words[0]);
+}
+
+module.exports = { MAIN_ONLY, mainOnly, detourKey, detourConfig,  coreConfig, UNCLEAR, TOO_COMPLEX, clock, tick, unwrapAt, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, program, plain, pastOptions, rawRefusal, unwrap, writeTarget, writeTargets, PARAM_VALUES, LAUNCHER };

@@ -1,4 +1,4 @@
-// docs/specs/plan-upkeep.md part C (#1007, parent #1005), Behaviour 4 and Spec value 7: `trickster merge <pr>` ends with `story watch --once`
+// spec plan-upkeep part C (#1007, parent #1005), Behaviour 4 and Spec value 7: `trickster merge <pr>` ends with `story watch --once`
 // for its PR, so the story is done in the same call, and a merge made on GitHub is repaired by the watcher as today.
 // Fixture: test/helpers/merge-train.js (fake gh, bare remote, story #n per PR); the story is read from the store after the merge.
 const test = require("node:test");
@@ -65,6 +65,14 @@ test("merge: a failed repair keeps the dev channel's steps after it (the tag is 
   assert.match(say(merged), /trickster story watch --once/);
 });
 
+test("merge: GitHub merges but answers with an error (#1484): the PR is read again, the tag still follows", { timeout: 240000 }, (t) => {
+  const p = train(t, [{}], { dev: true, template: tpls });
+  const merged = p.run("merge", ["1"], { env: { ...p.env, FAKE_GH_MERGE_FAIL_AFTER: "1" } });
+  assert.equal(merged.status, 0, say(merged));
+  assert.equal(p.states()[1], "MERGED");
+  assert.match(say(merged), /Tagged v/);
+});
+
 test("merge: a refused merge keeps its exit code and refusal and prints no repair line", { timeout: 180000 }, (t) => {
   const p = train(t, [{}], { template: tpls });
   const refused = p.run("merge", ["1"], { env: { ...p.env, FAKE_GH_MERGE_REFUSE: "1" } }); // GitHub says CONFLICTING
@@ -82,22 +90,14 @@ test("merge: a second repair of the same PR records no second merged fact", { ti
   assert.equal(mergedFacts(p, 1).length, 1, "the watcher adds none");
 });
 
-test("merge: the part row moves and its builder slot is free in the same call", { timeout: 180000 }, (t) => {
+test("merge: the builder slot is free in the same call", { timeout: 180000 }, (t) => {
   const p = train(t, [{}, {}], { template: tpls });
   const store = openStore(p.main);
-  const changed = store.change((list) => ({ status: 200, list: { ...list, next: 4, items: [
-    ...list.items.map((item) => ({ ...item, parent: 3, ...(item.id === 1 ? { agent: "builder" } : {}) })),
-    { ...list.items[0], id: 3, title: "Parent", level: "main", link: null, agent: null, factsSeen: 0 },
-  ] } }));
+  const changed = store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => (item.id === 1 ? { ...item, agent: "builder" } : item)) } }));
   assert.ok(!changed.error, changed.error);
-  const T = require("../../scripts/story/tracks");
-  assert.ok(!T.write(store, (plan, list) => T.VERBS.add({ words: ["Speed"], direction: "Ship", now: Date.now() }, plan, list)).error);
-  assert.ok(!T.write(store, (plan, list) => T.VERBS.move({ words: ["3", "speed"] }, plan, list)).error); // the store filed #3 in General: move it
-  assert.equal(require("../../scripts/story/mains").inFlight(store.read()).length, 1);
+  assert.equal(require("../../scripts/story/one-list").inFlight(store.read()).length, 1);
   const merged = p.run("merge", ["1"]);
   assert.equal(merged.status, 0, say(merged));
   assert.equal(store.read().items.find((item) => item.id === 1).agent, null);
-  assert.equal(require("../../scripts/story/mains").inFlight(store.read()).length, 0, "the slot is free");
-  const model = require("../../scripts/story/cli-status").build(store, { modelOnly: true }).model;
-  assert.equal(model.tracks.flatMap((track) => track.rows).find((row) => row.id === 3).parts, "parts 1/2 merged");
+  assert.equal(require("../../scripts/story/one-list").inFlight(store.read()).length, 0, "the slot is free");
 });

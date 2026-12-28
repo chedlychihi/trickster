@@ -93,6 +93,7 @@ test("6. `merge --auto` refuses a head someone else moved during the wait", { ti
   autoOn(p);
   assert.equal(p.run("story", ["add", "Cart é", "--kind", "chore", "--branch", "feature/x"]).status, 0);
   fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story: 1, kind: "approved", by: "reviewer", data: { sha: p.sha } })}\n`);
+  fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story: 1, kind: "verdict", by: "security-reviewer", data: { role: "security-reviewer", verdict: "APPROVED", sha: p.sha } })}\n`);
   refused(p, p.run("merge", ["1", "--auto"], { env: { ...p.env } }), /PR head moved during the wait; run merge again/);
 });
 
@@ -102,7 +103,7 @@ test("7. `next` names a stale verdict: the role, the sha it approved, the head, 
   p.fact(1, "verdict", "security-reviewer", { role: "security-reviewer", verdict: "APPROVED", sha: p.base });
   const run = p.run("next", ["1"]);
   assert.equal(run.status, 0, say(run));
-  assert.match(run.stdout, new RegExp(`security(?:-reviewer)? approved at ${p.base.slice(0, 7)}[0-9a-f]*, head ${head.slice(0, 7)}[0-9a-f]*: re-review`), run.stdout);
+  assert.match(run.stdout, new RegExp(`security(?:-reviewer)? approved at ${p.base.slice(0, 7)}[0-9a-f]*, head ${head.slice(0, 7)}[0-9a-f]*: re-review \\(`), run.stdout);
 });
 
 test("7. `next` says nothing of re-review when the verdict is at the head", { timeout: 240000 }, (t) => {
@@ -152,7 +153,7 @@ test("7. plain `next` (no story) names the stale verdict of every story in fligh
   p.fact(1, "verdict", "security-reviewer", { role: "security-reviewer", verdict: "APPROVED", sha: p.base });
   const run = p.run("next", []);
   assert.equal(run.status, 0, say(run));
-  assert.match(run.stdout, new RegExp(`security(?:-reviewer)? approved at ${p.base.slice(0, 7)}[0-9a-f]*, head ${head.slice(0, 7)}[0-9a-f]*: re-review`), run.stdout);
+  assert.match(run.stdout, new RegExp(`security(?:-reviewer)? approved at ${p.base.slice(0, 7)}[0-9a-f]*, head ${head.slice(0, 7)}[0-9a-f]*: re-review \\(`), run.stdout);
 });
 
 test("3. adding to the queue leaves no half-written entry: a take sees whole entries only, and no temp file stays", { timeout: 240000 }, (t) => {
@@ -164,4 +165,19 @@ test("3. adding to the queue leaves no half-written entry: a take sees whole ent
   fs.writeFileSync(path.join(dir, "new.1.2.tmp"), "{");
   assert.deepEqual(Queue.take(p.main), { args: ["7", "--auto"], by: "agent-x" });
   assert.equal(Queue.take(p.main), null, "a stray temp file is never taken");
+});
+
+// #1256 S3: --auto asks whether it may merge before it brings the branch up to main
+test("4. --auto on a PR behind main that waits for the owner is refused with nothing pushed", { timeout: 240000 }, (t) => {
+  const p = hosted(t, { config: { template: tpls }, files: { "A/input.txt": "two", ".github/workflows/extra.yml": "on: push\n" } });
+  const added = p.run("story", ["add", "Cart", "--kind", "other", "--branch", "feature/x"], { env: p.env });
+  assert.equal(added.status, 0, say(added));
+  fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story: 1, kind: "approved", by: "reviewer", data: { sha: p.sha } })}\n`);
+  fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story: 1, kind: "verdict", by: "security-reviewer", data: { role: "security-reviewer", verdict: "APPROVED", sha: p.sha } })}\n`);
+  p.onBase("B/base.txt", "moved");
+  autoOn(p);
+  const { logCall, storyText } = require("../../scripts/story/call-log");
+  logCall(p.state, { agent: null, cwd: p.main, cmd: storyText("trickster merge 1 --auto") });
+  refused(p, p.run("merge", ["1", "--auto"], { env: { ...p.env, ...FOLLOW } }), /never merges a config or workflow change/);
+  assert.equal(remoteOf(p, "rev-parse", "refs/heads/feature/x"), p.sha, "nothing was pushed");
 });

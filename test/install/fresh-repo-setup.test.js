@@ -1,4 +1,4 @@
-// #697 (docs/specs/fresh-repo-setup.md, Test plan): setup on a plain folder, an empty origin and the owner's first push.
+// #697 (docs/features/install-and-update.md, Test plan): setup on a plain folder, an empty origin and the owner's first push.
 // Only local git, a local bare origin (TRICKSTER_TEST_ORIGIN=1) and a fake node gh run here.
 // Assumed interface (the spec leaves it open): `setup --detect` prints `repo: { status, base }` and works without git;
 // `setup --answers <file>` takes `repo: { init, commit, create: "private"|"public" }` (a missing key is a no).
@@ -253,4 +253,7 @@ test("the first commit holds only setup's files: a file staged before stays stag
   p.good({ init: true, commit: true });
   assert.ok(!p.git("show", "--name-only", "--format=", "HEAD").split(/\r?\n/).includes("staged.txt"));
   assert.match(p.git("status", "--short"), /^A\s+staged\.txt/m);
+});
+test("redact drops an ssh:// password and keeps the user, cutting at the last @ before the host (#451)", { timeout: 120000 }, () => {
+  assert.deepEqual(["ssh://u:p@w@host/x", "https://u:p@w@host/x", "ssh://git@github.com/o/r"].map(require("../../scripts/install/repo-state").redact), ["ssh://u@host/x", "https://host/x", "ssh://git@github.com/o/r"]);
 });

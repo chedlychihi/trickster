@@ -1,4 +1,4 @@
-// #1172 value 10 (docs/specs/workflow-gaps-run-22-12.md, Rules): a path in a spec or card is read without its line suffix.
+// #1172 value 10 (workflow-gaps-run-22-12 spec, folded, Rules): a path in a spec or card is read without its line suffix.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { pathsIn } = require("../../scripts/story/cards");

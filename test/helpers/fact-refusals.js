@@ -1,4 +1,4 @@
-// Shared by test/story/fact-refusals.test.js, fact-refact.test.js and fact-refact-guards.test.js (#1001, docs/specs/fact-recording.md
+// Shared by test/story/fact-refusals.test.js, fact-refact.test.js and fact-refact-guards.test.js (#1001, docs/features/reviews-and-building.md
 // Part B): a test-writer or builder through the real agents-status hook (test/helpers/review-gate.js), the hand-back with a session,
 // the evidence file under the clone's trust folder (`.git/trickster/report-lines.jsonl`), and `trickster story refact`.
 // Choices of these tests (the spec leaves them open): an evidence row is one JSON line { story, agentId, at (ISO), line } per kept
@@ -18,7 +18,7 @@ function branchOf(p, name, commits) {
 }
 
 /** a test-writer's report ending in the fact line `fields` */
-const report = (fields) => `DONE: tests é\nProcesses left: none\nfact: tests-written ${fields}`;
+const report = (fields) => `DONE: tests é\nNot run: none\nProcesses left: none\nfact: tests-written ${fields}`;
 
 /** the hand-back (PreToolUse of SubagentHandback) of agent `id` → the hook's run */
 const handBack = (p, message, id = "test-writer-hb", role = "test-writer") => p.hook({ hook_event_name: "PreToolUse", tool_name: "SubagentHandback",

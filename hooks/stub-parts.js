@@ -27,7 +27,7 @@ function diskPaths(folder, env = process.env) {
   } catch { return null; }
 }
 
-/** A hook's stdout taken into its answer: the two JSON fields; any other text is context */
+/** A hook's stdout taken into its answer: the two JSON fields and an ask with its new input (#1317, never an allow); any other text is context */
 function absorb(answer, stdout) {
   const text = String(stdout || "").trim();
   if (!text) return answer;
@@ -36,6 +36,9 @@ function absorb(answer, stdout) {
   const add = (key, value) => { if (value) answer[key] = [answer[key], value].filter(Boolean).join("\n"); };
   if (out && typeof out === "object") { add("context", out.hookSpecificOutput?.additionalContext); add("systemMessage", out.systemMessage); }
   else add("context", text);
+  const said = out?.hookSpecificOutput;
+  if (said?.permissionDecision === "ask") answer.ask = { permissionDecision: "ask", updatedInput: said.updatedInput };
+  if (out?.decision === "block") { answer.decision = "block"; add("reason", out.reason); } // a Stop hook's block reaches the model
   return answer;
 }
 
@@ -43,7 +46,8 @@ function absorb(answer, stdout) {
 function join(list) {
   const lines = (key) => list.map((one) => one[key]).filter(Boolean).join("\n");
   const refusals = list.filter((one) => one.code === 2);
-  return { code: refusals.length ? 2 : 0, stderr: [...refusals, ...list.filter((one) => one.code !== 2)].map((one) => one.stderr || "").join(""), context: lines("context"), systemMessage: lines("systemMessage") };
+  const ask = list.find((one) => one.ask)?.ask;
+  return { code: refusals.length ? 2 : 0, stderr: [...refusals, ...list.filter((one) => one.code !== 2)].map((one) => one.stderr || "").join(""), context: lines("context"), systemMessage: lines("systemMessage"), ...(ask && { ask }), ...(list.some((one) => one.decision) ? { decision: "block", reason: lines("reason") } : {}) };
 }
 
 /** false for a hook that is a program only (one hooks.json never names, or an older copy's); told from the source, since
@@ -70,4 +74,16 @@ async function older(dir, names, input, env, budget, safety) {
   return { answer: names.length === 1 ? answers[0] || {} : join(answers), lost, asToday: true };
 }
 
-module.exports = { diskPaths, absorb, join, hasMain, older };
+/** #1204: after safety hook `hook` crashed or was lost, refuses a subagent's shell call or write (writes the line, true). Only
+ * in a trickster project (a plain file check, no git start); asked only then, never on a healthy call */
+function stopsAgent(hook, input, cause, folder = process.env.CLAUDE_PROJECT_DIR || process.cwd()) {
+  let call;
+  try { call = JSON.parse(input); } catch { return false; }
+  if (call?.hook_event_name !== "PreToolUse" || !call.agent_id || !/^(?:Bash|PowerShell|Monitor|Write|Edit)$/.test(call.tool_name)) return false;
+  for (let dir = path.resolve(folder); ; dir = path.dirname(dir)) {
+    if (fs.existsSync(path.join(dir, "trickster.config.json"))) return process.stderr.write(`Blocked: the ${hook} check crashed: ${cause}. Report this line in your hand-off.\n`), true;
+    if (dir === path.dirname(dir)) return false;
+  }
+}
+
+module.exports = { diskPaths, absorb, join, hasMain, older, stopsAgent };

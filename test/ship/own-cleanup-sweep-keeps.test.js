@@ -1,4 +1,4 @@
-// #877 part 2 (docs/specs/own-cleanup.md, values 3, 4 and 5; journeys own-cleanup 4 and 5): what the sweep keeps or cannot
+// #877 part 2 (spec own-cleanup, values 3, 4 and 5; journeys own-cleanup 4 and 5): what the sweep keeps or cannot
 // judge, the saved versions, the listed agents and the kept-list limit. The printed lines are described at the top of
 // own-cleanup-sweep.test.js (`<kind>: <n> removed, <n> kept`, `  kept <what>: <reason>`, `  +<n> more`). Fixture:
 // test/helpers/own-sweep.js. Temp repositories, the fake gh and a bare remote only.
@@ -42,13 +42,13 @@ for (const [name, reason, how] of UNREAD) {
   });
 }
 
-test("Batch done never fails because the sweep cannot read GitHub", { timeout: 120000 }, (t) => {
+test("the line reached never fails because the sweep cannot read GitHub", { timeout: 120000 }, (t) => {
   const p = sweeping(t);
   ready(p);
   p.env.FAKE_GH_DOWN = "1";
-  const run = p.batchDone();
+  const run = p.lineReached();
   assert.equal(run.status, 0, p.say(run));
-  assert.match(run.stdout, /^Batch sweep done:/m);
+  assert.match(run.stdout, /^Line reached: /m);
   assert.match(p.say(run), /GitHub[^\n]*cannot be read/, "the sweep said so");
   p.stays();
 });

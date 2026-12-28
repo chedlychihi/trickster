@@ -1,4 +1,4 @@
-// Workflow gaps run 22-12, starts and stops (docs/specs/workflow-gaps-run-22-12.md, values 21, 24 and 25, story #1172): the
+// Workflow gaps run 22-12, starts and stops (workflow-gaps-run-22-12 spec, folded, values 21, 24 and 25, story #1172): the
 // running list's readers see no finished agent, a blocked hand-back counts for nothing, and a reviewer does not start on a
 // head origin lacks. The entries themselves (value 21): test/story/gaps-run-22-12-loops.test.js.
 const test = require("node:test");
@@ -13,7 +13,7 @@ const { gating } = require("../helpers/review-gate");
 const { CLI } = require("../helpers/story-mgmt");
 
 const T = { timeout: 180000 };
-const SHIPPED = "DONE: shipped é\nProcesses left: none";
+const SHIPPED = "DONE: shipped é\nNot run: none\nProcesses left: none";
 const ok = (run) => { assert.equal(run.status, 0, run.stderr); return run; };
 
 // ---------- value 24: the readers of the running list
@@ -52,7 +52,7 @@ function writer(t) {
   require("../helpers/spec-ready").readySpec(p, 1);
   const agent = running(p, "test-writer", "tw-1");
   const line = testsLine(p);
-  const report = (failing) => `DONE: tests failing é\nProcesses left: none\n${line.replace("failing=3", `failing=${failing}`)}`;
+  const report = (failing) => `DONE: tests failing é\nNot run: none\nProcesses left: none\n${line.replace("failing=3", `failing=${failing}`)}`;
   return { p, agent, first: report(9), second: report(3) };
 }
 const failing = (p) => p.factsOf("tests-written", 1).map((one) => String(one.data.failing));
@@ -110,7 +110,7 @@ test("value 25: a commit after the push is refused until it is pushed too", T, (
   p.commit("A/input.txt", "three é");
   refused(p, "card-reviewer");
   p.push();
-  ok(p.start("card-reviewer"));
+  ok(p.start("card-reviewer", { lens: "edges" })); // #1101: one card-reviewer per story and lens
 });
 
 // guards: each passes today; each fails when the refusal asks more than the spec says
@@ -118,7 +118,7 @@ test("value 25 (guard): an unpushed head passes for a `Spec pass:` brief and for
   const p = built(t);
   ok(p.start("card-reviewer", { text: `${CARD(1)}\nSpec pass: docs/specs/a.md` }));
   p.git("config", "remote.origin.fetch", "+refs/heads/main:refs/remotes/origin/main");
-  ok(p.start("card-reviewer"));
+  ok(p.start("card-reviewer", { lens: "edges" })); // #1101: one card-reviewer per story and lens
 });
 
 test("value 25 (guard): an unpushed head passes when git cannot read the tracking ref", T, (t) => {
@@ -146,6 +146,6 @@ test("value 25 (guard): a reviewer whose start was lost is not asked about origi
   fs.mkdirSync(path.dirname(own), { recursive: true });
   fs.writeFileSync(own, `${JSON.stringify({ type: "user", message: { role: "user", content: CARD(1) } })}\n`);
   ok(p.hook({ hook_event_name: "SubagentStop", session_id: "session-1", agent_type: "trickster:card-reviewer", agent_id: "lost-1", agent_transcript_path: own,
-    last_assistant_message: "PARTIAL: reviewed é\nProcesses left: none" }));
+    last_assistant_message: "PARTIAL: reviewed é\nNot run: none\nProcesses left: none" }));
   assert.equal(p.factsOf("agent-stopped").filter((one) => one.data.role === "card-reviewer").length, 1);
 });

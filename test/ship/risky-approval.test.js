@@ -1,4 +1,4 @@
-// #392 (docs/specs/risky-approval.md, Tests): a risky story's `approved` fact and its auto-ship wait for the
+// #392 (spec risky-approval, Tests): a risky story's `approved` fact and its auto-ship wait for the
 // card-reviewer's and the security-reviewer's APPROVED on the same sha; the train and `merge <pr>` need the
 // security-reviewer's APPROVED at the PR head; auto-ship skips a worktree an agent still works in, or a dirty one.
 // Reviewers report through the real agents-status hook (test/helpers/review-hook.js); fake gh; a spawn that cannot
@@ -78,7 +78,7 @@ test("normal (guard): the card-reviewer's APPROVED alone writes the approved fac
 
 // ---------- auto-ship in a busy worktree
 
-const AGENT = /^auto-ship: feature\/x skipped: an agent is still working there; ship it after \(trickster ship --title "[^"]+" --body "[^"]+" --story 1\)$/;
+const AGENT = /^auto-ship: feature\/x skipped: an agent is still working there; the ship starts by itself when that agent ends$/;
 const DIRTY = "auto-ship: feature/x skipped: the worktree has uncommitted changes or a merge in progress";
 const spawned = (p) => fs.existsSync(path.join(p.state, "auto-ship-1.log"))
   || (fs.existsSync(path.join(p.trust, "ship-queue.json")) && read(path.join(p.trust, "ship-queue.json")).items.some((item) => item.branch === "feature/x"));

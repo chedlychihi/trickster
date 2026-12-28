@@ -1,4 +1,4 @@
-// #973 part A (docs/specs/faster-changes.md, value 1): what proves a built fact under `new` and `none`. The hook is run as
+// #973 part A: what proves a built fact under `new` and `none`. The hook is run as
 // Claude Code runs it (stdin), in story #1 on feature/x (test/helpers/review-gate.js).
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -87,7 +87,7 @@ for (const value of ["new", "none", "related"]) test(`normal with ${value}: a sc
 test("light without CI acts as touched and still asks for no After picture", T, (t) => {
   const p = gating(t);
   const file = path.join(p.main, "trickster.config.json");
-  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), ui: { files: ["**/*.css"] }, work: { default: "light" } }, null, 2));
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), ui: { files: ["**/*.css"] }, work: { default: "light", profiles: { light: { builders: 1 } } } }, null, 2)); // #1101: Light ships with no builder agent
   p.commit("A/look.css", "a {}\n");
   p.addRuns([p.checkRow()]);
   assert.equal(p.start("builder").status, 0);

@@ -1,4 +1,4 @@
-// The dashboard's key, journey key-update (docs/specs/dashboard-key.md, Spec values 7 and 9; story #900): the launcher's real
+// The dashboard's key, journey key-update (docs/features/screens.md; story #900): the launcher's real
 // ping (ensure.js realLauncher) sends the key only to a port that proved it holds it (the HMAC of its nonce); a dashboard older
 // than this feature answers the plain ping in full and is found and replaced as today; a foreign server that answers
 // { app } is never sent the key and never stopped. The launcher's stop and start are spies; servers on port 0, closed by each test.

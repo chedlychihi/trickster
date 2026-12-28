@@ -1,4 +1,4 @@
-// #730 (docs/specs/approval-head.md): an approval counts only at the PR head sha, or over version commits and clean base merges on it: both trains;
+// #730 (spec approval-head): an approval counts only at the PR head sha, or over version commits and clean base merges on it: both trains;
 // `merge <pr>` and the strict route are in review-approval-head.test.js (#788: one file passed the 300 s file limit on the Windows runner)
 // rule 2f (CHANGES at the head, a Done story, an open round-cap question) still ends a carried one.
 const test = require("node:test");

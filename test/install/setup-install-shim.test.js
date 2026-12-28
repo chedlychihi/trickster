@@ -1,5 +1,5 @@
 // Split of setup-install-part2.test.js (#634, 260-line limit): setup-install-shim.
-// Setup and install, part 2 (docs/specs/setup-install.md, Flow 3-4, Test plan): update from chat (the plugin lines in
+// Setup and install, part 2 (docs/features/install-and-update.md, Flow 3-4, Test plan): update from chat (the plugin lines in
 // the main checkout, in order, through a fake `claude` script) and the PATH shim (a fake registry; never the real
 // HKCU, user PATH or `claude`). Interfaces the tests fix (the spec leaves the names to the build):
 //   scripts/install/plugin-update.js  updateFromChat(cwd, { version, claude: [cmd, ...prefix], home, runUpdate(cwd), out }) -> exit code
@@ -11,7 +11,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { project, saveCopy, PIN, ROOT, gitIn, minimalConfig, DEV_CHANNEL } = require("../helpers/project");
+const { project, saveCopy, PIN, ROOT, gitIn, minimalConfig, DEV_CHANNEL, shimRunner } = require("../helpers/project");
 const { OWNER } = require(path.join(ROOT, "hooks", "pinned.js"));
 
 const FAKE = path.join(__dirname, "..", "helpers", "fake-claude.js");
@@ -62,8 +62,12 @@ test("removeShim takes the shim file and the folder off the user Path, keeping t
   const home = temp(t);
   const reg = fakeRegistry({ value: "C:\\Tools", type: "REG_EXPAND_SZ" });
   const { dir, file } = shim().installShim(options(home, reg));
+  const runners = ["linux", "win32"].map((platform) => path.join(dir, shimRunner(platform)));
+  fs.writeFileSync(runners[0], "old runner");
   shim().removeShim(options(home, reg));
   assert.equal(fs.existsSync(file), false);
+  assert.ok(runners.every((runner) => !fs.existsSync(runner)), "both generations of Windows runner are removed");
+  assert.equal(fs.existsSync(dir), false, "no runner leaves an otherwise empty shim folder behind");
   assert.deepEqual(reg.value, { value: "C:\\Tools", type: "REG_EXPAND_SZ" });
   assert.equal(reg.broadcasts, 2);
   const writes = reg.writes.length;
@@ -98,7 +102,8 @@ test("the shim outside a project says so and fails", (t) => {
   const home = temp(t);
   const reg = fakeRegistry(null);
   const { file } = shim().installShim({ home, registry: reg, broadcast: reg.broadcast });
-  const ran = runShim(file, temp(t, "no project "), ["doctor"]);
+  // A workspace-write sandbox can put its temp folders inside this checkout.
+  const ran = runShim(file, path.parse(home).root, ["doctor"]);
   assert.notEqual(ran.status, 0, ran.out);
   assert.match(ran.out, /trickster\.config\.json|trickster project/i, ran.out);
 });
@@ -112,7 +117,7 @@ function staleShim(t, platform = process.platform) {
   const home = temp(t);
   const reg = fakeRegistry(null);
   const { file, dir } = shim().installShim({ home, platform, registry: reg, broadcast: reg.broadcast });
-  const runner = path.join(dir, "trickster-shim.js");
+  const runner = path.join(dir, shimRunner(platform));
   fs.writeFileSync(runner, STALE);
   return { home, file, runner };
 }
@@ -120,12 +125,71 @@ const homeEnv = (home) => ({ ...process.env, USERPROFILE: home, HOME: home });
 const cli = (cwd, args, home) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), ...args], { cwd, encoding: "utf8", windowsHide: true, timeout: 120000, env: homeEnv(home) });
 const untouched = { get() { throw new Error("the user Path was read"); }, set() { throw new Error("the user Path was written"); } };
 
-test("refreshShim re-copies the runner of an installed shim without reading or writing the user Path", (t) => {
+test("Windows launchers keep identical capture lines, CRLF and the exit at byte 45", { timeout: 120000 }, (t) => {
+  const home = temp(t), reg = fakeRegistry(null);
+  const { file } = shim().installShim(options(home, reg));
+  const source = fs.readFileSync(path.join(ROOT, "bin", "trickster.cmd"), "utf8");
+  const installed = fs.readFileSync(file, "utf8");
+  assert.equal(installed, source.replace("trickster.js", shimRunner("win32")));
+  for (const text of [source, installed]) {
+    assert.doesNotMatch(text.replace(/\r\n/g, ""), /[\r\n]/, "only CRLF line endings");
+    assert.ok(Buffer.from(text).subarray(45).toString().startsWith("exit /b %errorlevel%\r\n"));
+    assert.match(text, /setlocal enabledelayedexpansion\r\nset "TRICKSTER_RAW=!cmdcmdline!"\r\nsetlocal disabledelayedexpansion\r\nnode /);
+  }
+});
+
+test("Windows install and refresh write the isolated runner before publishing the launcher", { timeout: 120000 }, (t) => {
+  const home = temp(t), reg = fakeRegistry(null);
+  const dir = path.join(home, ".trickster", "bin"), file = path.join(dir, "trickster.cmd");
+  const runner = path.join(dir, shimRunner("win32")), legacy = path.join(dir, shimRunner("linux"));
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(legacy, STALE);
+  const write = fs.writeFileSync;
+  let published = 0;
+  t.mock.method(fs, "writeFileSync", function (name, ...args) {
+    if (name === file) {
+      assert.deepEqual(fs.readFileSync(runner), fs.readFileSync(RUNNER_SRC), "the runner is ready when the launcher becomes visible");
+      published += 1;
+    }
+    return write.call(this, name, ...args);
+  });
+  shim().installShim(options(home, reg));
+  assert.equal(published, 1);
+  write(runner, STALE);
+  write(file, `@echo off\r\nnode "%~dp0${shimRunner("linux")}" %*\r\n`);
+  published = 0;
+  shim().refreshShim({ home, platform: "win32" });
+  assert.equal(published, 1);
+  assert.ok(fs.readFileSync(file, "utf8").includes(shimRunner("win32")));
+  assert.equal(fs.readFileSync(legacy, "utf8"), STALE, "old versions retain their own runner");
+});
+
+test("shimNote follows the active runner name on each platform and flags a missing Windows runner", { timeout: 120000 }, (t) => {
+  for (const platform of ["win32", "linux"]) {
+    const home = temp(t), reg = fakeRegistry(null);
+    const { dir, file } = shim().installShim(options(home, reg, platform));
+    const name = shimRunner(platform);
+    const runner = path.join(dir, name);
+    assert.ok(fs.readFileSync(file, "utf8").includes(name));
+    assert.equal(shim().shimNote({ home, platform }), null);
+    if (platform === "win32") fs.writeFileSync(path.join(dir, shimRunner("linux")), STALE);
+    assert.equal(shim().shimNote({ home, platform }), null, "an unused old runner is not stale active state");
+    fs.rmSync(runner);
+    const note = shim().shimNote({ home, platform });
+    assert.ok(note?.includes(runner), String(note));
+    assert.match(note, /trickster setup --shim/);
+    shim().refreshShim({ home, platform });
+    assert.equal(shim().shimNote({ home, platform }), null);
+  }
+});
+
+test("refreshShim re-copies the runner and rewrites the .cmd of an installed shim, without reading or writing the user Path", (t) => {
   const { home, file, runner } = staleShim(t, "win32"); // the Windows shim on every system: refresh never touches the Path
-  const shimBytes = fs.readFileSync(file, "utf8");
+  const installed = fs.readFileSync(file, "utf8");
+  fs.writeFileSync(file, '@echo off\r\nrem stale\r\n'); // an older version's
   shim().refreshShim({ home, platform: "win32", registry: untouched, broadcast: () => { throw new Error("broadcast"); } });
   assert.equal(fs.readFileSync(runner, "utf8"), fs.readFileSync(RUNNER_SRC, "utf8"), "the runner is the package's");
-  assert.equal(fs.readFileSync(file, "utf8"), shimBytes, "the shim file itself is unchanged");
+  assert.equal(fs.readFileSync(file, "utf8"), installed, "the .cmd is the one this version installs");
 });
 
 test("refreshShim installs nothing when the home holds no shim", (t) => {
@@ -158,5 +222,5 @@ test("doctor says nothing about a shim runner that matches the package's", (t) =
   const { home, runner } = staleShim(t);
   fs.copyFileSync(RUNNER_SRC, runner);
   const ran = cli(p.wt, ["doctor"], home);
-  assert.doesNotMatch(ran.stdout, /trickster-shim\.js/, ran.stdout);
+  assert.doesNotMatch(ran.stdout, /trickster-shim(?:-win)?\.js/, ran.stdout);
 });

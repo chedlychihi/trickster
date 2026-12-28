@@ -1,4 +1,4 @@
-// #313 part 2, the migration (docs/specs/self-maintaining-stories-parts.md "Migration"; spec Flow 10, Test plan
+// #313 part 2, the migration (spec self-maintaining-stories-parts "Migration"; spec Flow 10, Test plan
 // "Part 2, migration"): MIGRATIONS `to: 4` (config FORMAT 4) turns a version 2 list into version 3: every step and log
 // entry typed (unknown: `imported`, text whole), a story over 10 open steps split (it becomes a main holding a new
 // child with the rest), a text over 2000 code points moved to the log, a cap-queued Inbox item back in To do with a
@@ -89,9 +89,9 @@ function fixture(t, list = realShaped()) {
 const openOf = (one) => one.steps.filter((s) => !s.done && !(s.resolution && s.resolution.kind !== "done"));
 const everywhere = (list) => list.items.flatMap((one) => [one.title, one.details, ...one.steps.map((s) => s.text), ...(one.log || []).map((e) => e.text)]);
 
-test("the formats: config FORMAT 4 or later (#300 takes 5), the list's version 3, MIGRATIONS has its `to: 4` step", () => {
+test("the formats: config FORMAT 4 or later (#300 takes 5), the list's version 5, MIGRATIONS has its `to: 4` step", () => {
   assert.ok(require("../../scripts/lib/config").FORMAT >= 4);
-  assert.equal(require("../../scripts/story/stories").FORMAT, 3);
+  assert.equal(require("../../scripts/story/stories").FORMAT, 5);
   assert.ok(MIGRATIONS.some((one) => one.to === 4 && typeof one.state === "function"), "a `to: 4` step that migrates the state");
 });
 

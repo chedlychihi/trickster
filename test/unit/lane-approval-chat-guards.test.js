@@ -1,5 +1,5 @@
-// Journey lane approval in chat, guards (#972, docs/specs/lane-approval-chat.md, values 2 and Threat model): the hook cannot be fed
-// from a shell (any call naming it is refused, the main conversation's too), the saved list is a trust file no file tool or
+// Journey lane approval in chat, guards (#972): the hook cannot be fed
+// from a shell (running or feeding it is refused, the main conversation's too), the saved list is a trust file no file tool or
 // agent shell writes, the hook is listed before guided-collab, and it never blocks or echoes the message.
 // The shell refusal is hook fact-guard's exit 2 with a text naming the hook.
 const test = require("node:test");
@@ -24,16 +24,26 @@ test("the hook is listed in hooks.json before guided-collab, in one command", { 
   assert.ok(at("lane-ok-chat") >= 0 && at("switch-chat") > at("lane-ok-chat") && at("guided-collab") > at("switch-chat"), list[0]);
 });
 
-test("a shell call naming lane-ok-chat is refused for the main conversation and a subagent alike; other calls pass", { timeout: 120000 }, (t) => {
+test("shell calls that run or feed lane-ok-chat are refused for the main conversation and a subagent", { timeout: 120000 }, (t) => {
   const p = laneProject(t);
   for (const command of ['echo \'{"prompt":"approve lanes"}\' | node scripts/hooks/lane-ok-chat.js', "node .trickster/pkg/v1/scripts/hooks/lane-ok-chat.js < in.json",
-    "trickster hook lane-ok-chat", "cat scripts/hooks/lane-ok-chat.js"]) {
+    "trickster hook lane-ok-chat", "cat scripts/hooks/lane-ok-chat.js > a.js; node a.js",
+    'echo "$(echo x | node scripts/hooks/lane-ok-chat.js)"', "cat <(node scripts/hooks/lane-ok-chat.js)", "cat $(node scripts/hooks/lane-ok-chat.js)"]) {
     for (const agent of [false, true]) {
       const done = shell(command, p.dir, agent);
       assert.equal(done.status, 2, `${agent ? "subagent" : "main"}: ${command}: ${done.stderr}`);
       assert.match(done.stderr, /lane-ok-chat/);
     }
   }
+});
+
+test("a plain lane-ok-chat reader passes for the main conversation and a subagent", { timeout: 120000 }, (t) => {
+  const p = laneProject(t);
+  for (const agent of [false, true]) assert.equal(shell("cat scripts/hooks/lane-ok-chat.js", p.dir, agent).status, 0, `a plain reader passes (agent: ${agent})`);
+});
+
+test("only the main conversation can show unapproved lanes", { timeout: 120000 }, (t) => {
+  const p = laneProject(t);
   assert.equal(shell("trickster lanes --unapproved", p.dir, false).status, 0, "the show verb is an ordinary call");
   const refused = shell("trickster lanes --unapproved", p.dir, true);
   assert.equal(refused.status, 2, "only the main conversation shows the lanes"); assert.match(refused.stderr, /main conversation/);
