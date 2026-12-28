@@ -74,11 +74,11 @@ Leaving and off: none: there is no switch to turn off
 
 | Case | Rule |
 |---|---|
-| Teammate, fork, bot, outside contributor, release PR, docs-only PR | now gets a story too |
+| Teammate, fork, automation, outside contributor, release PR, docs-only PR | now gets a story too |
 | Reviews off | merges; risky files, steering or docs-only text still ask a reader, and `--auto` an approval |
 | PR that names another clone's story | holds: "belongs to another clone" stays |
 | PR that names a story here which does not record it | refused: a made story would skip that story's gates |
-| Repository publishing dev versions (`publishes`) | a bot's or teammate's PR is merged on GitHub, as a fork's today |
+| Repository publishing dev versions (`publishes`) | an automation's or teammate's PR is merged on GitHub, as a fork's today |
 
 ## Touches
 
