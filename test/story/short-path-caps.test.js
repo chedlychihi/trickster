@@ -25,7 +25,7 @@ function full(t) {
     branches[name] = { head: gitIn(p.main, "rev-parse", "HEAD").trim(), ahead: 1 };
     p.git("checkout", "-q", "main");
   }
-  p.seed([chore(2, { link: { pr: null, branch: "feature/a" } }), chore(3, { link: { pr: null, branch: "feature/b" } }), chore(4, { link: null })]);
+  p.seed([chore(2, { agent: "builder", link: { pr: null, branch: "feature/a" } }), chore(3, { agent: "builder", link: { pr: null, branch: "feature/b" } }), chore(4, { link: null })]);
   p.view({ branches });
   p.start = () => {
     const input = viaCommand(p, { hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "trickster:builder", prompt: "Job card on story #4, branch feature/x. Read it with: trickster story card show 4" } });

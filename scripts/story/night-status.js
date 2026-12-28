@@ -148,4 +148,4 @@ function run({ store, out }, build) {
   return 0;
 }
 
-module.exports = { run };
+module.exports = { run, endOf };

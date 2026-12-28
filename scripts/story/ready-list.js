@@ -1,6 +1,6 @@
 // `trickster story orchestrate --ready` (#1318, docs/specs/night-start.md, "The list"): one row per open story above the
 // line, first match wins. No rule of its own: the reasons come from assess, readRefusal, startsOf, heldBig and needsTests.
-// Reads only, no agent, no GitHub call. Test: test/story/ready-list.test.js.
+// Reads only, no agent, no GitHub call. Tests: test/story/ready-list.test.js, test/story/ready-list-night.test.js.
 const { aboveLine } = require("./one-list");
 const { assess, readRefusal, riskyHeld, firstRound } = require("./spec-ready");
 const { startsOf } = require("./next-start");
@@ -10,6 +10,9 @@ const { openProposals } = require("./needs-you");
 const { mergedOf, shortName } = require("./planner");
 const { oneLine } = require("./text");
 const Facts = require("./facts");
+const { mergedStories } = require("./recap");
+const { endOf } = require("./night-status");
+const { get, nightOn } = require("../lib/switches");
 
 /** The line an accepted night phrase and `work --away` add */
 const PREPARATION = 'Preparation (read `trickster rule skill:orchestrate/preparation`). Before the night phrase: first questions of every planned story, then specs and critiques, then ONE answer session. After the phrase: 1. run `trickster story orchestrate --ready` and show it. 2. ask only what is still open, in one plain message (never the question tool), each with a recommendation; the night\'s four questions join that message. 3. start what is ready at once, and the spec and critic of the "spec first" rows. 4. start a 10-minute timer; when the answer session ends, the recommended answers are taken (in a night run screens too), never for a first round that was not answered and never for loosening a safety check. 5. a list already shown in this conversation: only take the new end time.';
@@ -61,8 +64,31 @@ function wordsOf(item) {
   return mark ? `; your words: "${oneLine(mark.source).slice(0, 80)}"` : "";
 }
 
-/** The rows in line order, then the counts */
+/** The middle throughput of the last five measured nights, excluding today */
+function usualNight(store, minutes, now) {
+  const today = new Date(now).setHours(0, 0, 0, 0);
+  const days = new Map();
+  for (const { at } of mergedStories(store)) {
+    const date = new Date(at);
+    const time = date.getHours() * 60 + date.getMinutes();
+    const day = date.setHours(0, 0, 0, 0);
+    if (day >= today || time >= minutes) continue;
+    days.set(day, (days.get(day) || 0) + 1);
+  }
+  const counts = [...days].sort(([a], [b]) => b - a).slice(0, 5).map(([, count]) => count).sort((a, b) => a - b);
+  if (!counts.length) return { count: 12, measured: false };
+  const middle = Math.floor(counts.length / 2);
+  return { count: Math.floor((counts[middle] + counts[Math.floor((counts.length - 1) / 2)]) / 2), measured: true };
+}
+
+/** The rows in line order, the usual night, then the counts */
 function lines(store) {
+  const now = store.now();
+  const night = nightOn(store.root, now) ? get(store.root, "nightRun").entry : null;
+  const [hours, mins] = (night?.value || store.config.modes.morning).split(":").map(Number);
+  const minutes = hours * 60 + mins || 24 * 60; // midnight ends a full day, never a zero-hour night
+  const usual = usualNight(store, minutes, now);
+  const end = night ? endOf(night.value, Date.parse(night.at)) : null;
   const list = store.read();
   const merged = new Set(mergedOf(list, Facts.readFacts(store.factsFile).facts, store.clone()).map((one) => one.id));
   // an empty `ready`: without it a list with no line has no blocked rows, and every row would read ready
@@ -72,7 +98,16 @@ function lines(store) {
   const rows = aboveLine(list).filter((item) => item.stage !== "done" && !item.inbox && !merged.has(item.id))
     .map((item) => [item, rowOf(store, item, waits.get(item.id))]);
   const counts = GROUPS.map((group) => [group, rows.filter(([, row]) => row[0] === group).length]).filter(([group, count]) => count || group === "ready");
-  return [...rows.map(([item, row]) => `#${item.id} (${oneLine(shortName(item.title))}): ${row[1]}${wordsOf(item)}`),
+  const ready = counts.find(([group]) => group === "ready")[1];
+  let position = 0;
+  const timed = (row) => {
+    if (!night || row[0] !== "ready") return row[1];
+    const at = now + ++position * minutes * 60000 / usual.count;
+    const plan = at > end - 30 * 60000 ? "spare" : `done about ${new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+    return row[1].replace(/^ready\b/, `ready, ${plan}`);
+  };
+  return [...rows.map(([item, row]) => `#${item.id} (${oneLine(shortName(item.title))}): ${timed(row)}${wordsOf(item)}`),
+    `A usual night merges ${usual.count}${usual.measured ? "" : " (default: no night measured)"}: ${ready} ready, ${Math.max(0, usual.count - ready)} short`,
     `${rows.length} above the line: ${counts.map(([group, count]) => `${count} ${group}`).join(", ")}`];
 }
 

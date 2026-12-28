@@ -56,7 +56,7 @@ test("compact: 60 stories in flight show 8 rows and count the rest", (t) => {
   const list = JSON.parse(fs.readFileSync(file, "utf8"));
   const model = list.items.find((item) => item.title === "Build one");
   // no track lists a story, so "In flight" holds every one in flight: the 60 added here and the first two
-  const extra = Array.from({ length: 60 }, (_, at) => ({ ...model, id: 100 + at, title: `Story ${at}` }));
+  const extra = Array.from({ length: 60 }, (_, at) => ({ ...model, id: 100 + at, title: `Story ${at}`, agent: "builder" }));
   fs.writeFileSync(file, JSON.stringify({ ...list, items: [...list.items, ...extra] }));
   const done = p.hook("checkpoint", compactOf("auto"));
   assert.equal(done.status, 0, done.stderr);

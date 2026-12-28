@@ -45,7 +45,7 @@ function apiSample(t, { config = {}, withRuns = true } = {}) {
   add({ title: "Tax rule", kind: "feature", needs: "Which tax rule applies?" });
   add({ title: "Codex work", kind: "chore" }); move(12, "spec"); move(12, "building", { agent: "codex", branch: "chore/a-12-codex" });
   add({ title: "Loose idea", kind: "feature" }, "you");
-  add({ title: "Stalled work", kind: "fix" }); move(14, "spec"); move(14, "building", { branch: "fix/a-14-stalled" });
+  add({ title: "Stalled work", kind: "fix" }); move(14, "spec"); move(14, "tests", { branch: "fix/a-14-stalled" }); move(14, "building"); // tests-written: work began (#1415)
   add({ title: "Parked story", kind: "feature" }); move(15, "hold");
   for (const title of ["Shipped one", "Moved one", "Duplicate one", "Declined one", "Older story", "Old done"]) add({ title, kind: "feature" });
   for (const id of [16, 17, 18, 19, 20, 21]) { move(id, "spec"); move(id, "building", { branch: `feature/a-${id}-x` }); }
