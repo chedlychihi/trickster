@@ -160,7 +160,7 @@ First build item: try `--zoom` and `--width 1600` on `eb409cefe^` or an earlier 
 | `test/unit/ask-gate.test.js` | update | question | 1 |
 | `test/unit/typed-setting-chat.test.js` | update | chat line | 1 |
 | `test/unit/local-gate-switch-registry.test.js` | update | switch list | 1 |
-| `test/story/open-steps.test.js` | update | auto look | 1 |
+| `test/story/open-steps.test.js` | keep | seeds a saved `autoLook`: an old entry stays readable | 1 |
 | `test/story/night-status.test.js` | update | standing merges | 1 |
 | `test/docs/switch-part-f.test.js` | update | agent | 1 |
 | `test/docs/phase4b-docs.test.js` | update | agent | 1 |
