@@ -28,14 +28,16 @@ function moveOwn(store, item) {
   const own = branchName(item, store.clone(), store.config.branches.prefixes, store.kinds);
   if (!exists(root, own)) {
     const files = new Set(), seen = new Set();
-    for (const line of git(root, ["grep", "-n", "-z", "-E", "^# ", from, "--", "docs/specs/"]).split("\n")) {
+    let headed = "";
+    try { headed = git(root, ["grep", "-n", "-z", "-E", "^# ", from, "--", "docs/specs/"]); } catch (error) { if (git(root, ["ls-tree", from, "--", "docs/specs/"])) throw error; } // no spec folder there: none
+    for (const line of headed.split("\n")) {
       const [name, , text] = line.split("\0");
       const file = name?.startsWith(`${from}:`) ? name.slice(from.length + 1) : null;
       if (!file || !/^docs\/specs\/[^/]+\.md$/.test(file) || seen.has(file)) continue;
       seen.add(file);
       if (require("./specs").ownersOf(text).includes(item.id)) files.add(file);
     }
-    if (!files.size) throw new Error(`${shared} holds no spec headed with #${item.id}`);
+    if (!files.size) return item; // #1512: a branch named by hand that holds no spec of the story is its own already
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-own-branch-")), env = { GIT_INDEX_FILE: path.join(dir, "index") };
     try {
       git(root, ["read-tree", cut], { env });
