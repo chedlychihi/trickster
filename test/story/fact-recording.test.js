@@ -1,4 +1,4 @@
-// #997 Part A (docs/specs/fact-recording.md, Test plan): a `built` or `tests-written` fact line is judged against the branch it
+// #997 Part A (docs/features/reviews-and-building.md, Test plan): a `built` or `tests-written` fact line is judged against the branch it
 // names (not the story's link), by one validator `factProblem` (scripts/story/fact-check.js), and a refusal states its one cause,
 // for the builder and the test-writer alike. The real agents-status hook is run as Claude Code runs it (test/helpers/review-gate.js:
 // story #1 linked to feature/x). Choices of these tests (the spec leaves the wording of hashes open): a cause names a commit by

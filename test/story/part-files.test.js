@@ -77,7 +77,7 @@ test("ship stops on a later part's text file although a trial merge is clean", {
   assert.doesNotMatch(p.say(run), /trial merge of \S+ is clean/);
 });
 
-// #1408 (docs/specs/ship-false-stops.md): an area page passes a clean trial merge although the own spec lists it
+// #1408 (spec ship-false-stops): an area page passes a clean trial merge although the own spec lists it
 for (const [word, files, changed] of [
   ["declared", [PAGE], { "D/theirs.txt": "story 2\n" }],
   ["changed", undefined, { [PAGE]: `${lines(19)}theirs\n` }],

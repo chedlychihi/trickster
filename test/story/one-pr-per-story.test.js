@@ -1,4 +1,4 @@
-// One branch and one PR per main story (docs/specs/one-pr-per-story.md, story #1164), journey one-pr-per-story, Part A and the size line of Part B:
+// One branch and one PR per main story (spec one-pr-per-story, story #1164), journey one-pr-per-story, Part A and the size line of Part B:
 // the agreeing run (`story spec-ready 1 --agreed|--unattended`) on a `## Parts` table with 2+ rows adds one task step per row
 // (`Part <letter>: <concern>`, --serves 1) instead of child stories (R1), within the 10 open steps (R2); `--split` is the owner's yes to the old
 // path, gone with #1192: --split is refused; a size line only suggests part PRs (R4). Fixture: test/helpers/parts-board.js.

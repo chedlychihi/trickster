@@ -1,4 +1,4 @@
-// #698 part 1a (docs/specs/status-and-tracks.md values 1-4, 6-8, 12; test plan rows 1, 6-11 in status-and-tracks-tests.md):
+// #698 part 1a (spec status-and-tracks values 1-4, 6-8, 12; test plan rows 1, 6-11 in spec status-and-tracks-tests):
 // `trickster story status` run from a linked worktree of a temp project (spaces, non-ASCII letters). The view is built from
 // the list, the facts and view.json alone: gh is a stub that leaves a marker (a test fails when it was started).
 // The model rows (2-5, 12-14) and the rules are in test/story/status-view.test.js.

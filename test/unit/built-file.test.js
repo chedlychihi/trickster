@@ -1,4 +1,4 @@
-// Story #948 (docs/specs/built-file-exception.md): the one built file, scripts/dashboard/assets/app.js, passes the audit's
+// Story #948 (docs/features/screens.md): the one built file, scripts/dashboard/assets/app.js, passes the audit's
 // smells, near copies and hygiene and the line limit, only with dashboard-src/package.json beside it; every other name stays judged.
 // Journey in a throwaway project (commit check, audit, lint, secret scan) and the rules on values.
 const test = require("node:test");
@@ -58,14 +58,14 @@ test("built file: a secret in it is still found", { timeout: 60000 }, (t) => {
 test("built file rules: the list holds exactly one entry, the path itself", { timeout: 60000 }, () => {
   const mod = lib("lib", "finished.js");
   const list = Array.isArray(mod) ? mod : Object.values(mod).find((value) => Array.isArray(value) || value instanceof Set);
-  assert.deepEqual([...list], [NAME], "a second name needs the owner (docs/specs/built-file-exception.md)");
+  assert.deepEqual([...list], [NAME], "a second name needs the owner (docs/features/screens.md)");
 });
 
 test("built file rules: App.js, a longer folder and a backslash path are not the name (names as text)", { timeout: 60000 }, (t) => {
   const names = ["scripts/dashboard/assets/App.js", "x/scripts/dashboard/assets/app.js", "scripts/dashboard/assets/app.js.js"];
   const p = made(t, { ...SRC, ...Object.fromEntries(names.map((name) => [name, BUILT])) });
   const found = lib("audit", "run.js").audit(p.main, lib("lib", "config.js").loadConfig(p.main)).findings.map((one) => one.file);
-  for (const name of names) assert.ok(found.includes(name), `${name} is judged as always (docs/specs/built-file-exception.md: no second name)`);
+  for (const name of names) assert.ok(found.includes(name), `${name} is judged as always (docs/features/screens.md: no second name)`);
   for (const name of names) assert.notEqual(lintOf(name, BUILT).length, 0, `${name} keeps the line limit`);
   assert.deepEqual(lintOf(NAME.replace(/\//g, "\\"), BUILT), [], "the path with \\ is the name (lintFile turns it to /)");
 });

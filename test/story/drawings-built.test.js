@@ -1,4 +1,4 @@
-// What a Built: line may and may not take (docs/specs/pictures-apart-builder.md, story #1252): only what `drawings built`
+// What a Built: line may and may not take (docs/features/screen-work.md, story #1252): only what `drawings built`
 // listed on it, never for a line in prose, and it never covers a redrawn target. Real commands, temp projects.
 const test = require("node:test");
 const assert = require("node:assert/strict");

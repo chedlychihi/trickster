@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A fake `gh` for the verdict head tests (docs/specs/verdict-head-local.md): test/helpers/fake-gh.js, plus every call
+// A fake `gh` for the verdict head tests (docs/features/reviews-and-building.md): test/helpers/fake-gh.js, plus every call
 // logged with its start time in FAKE_GH_FILE.timed (a call cut before it answered still shows) and, with
 // TIMED_GH_SLEEP_MS, every `pr view` sleeping that long first (a gh that answers past its bound).
 const fs = require("node:fs");

@@ -1,4 +1,4 @@
-// Setup and install, part 2 (docs/specs/setup-install.md, Flow 3-4, Test plan): update from chat (the plugin lines in
+// Setup and install, part 2 (docs/features/install-and-update.md, Flow 3-4, Test plan): update from chat (the plugin lines in
 // the main checkout, in order, through a fake `claude` script) and the PATH shim (a fake registry; never the real
 // HKCU, user PATH or `claude`). Interfaces the tests fix (the spec leaves the names to the build):
 //   scripts/install/plugin-update.js  updateFromChat(cwd, { version, claude: [cmd, ...prefix], home, runUpdate(cwd), out }) -> exit code
@@ -96,7 +96,7 @@ test("update from chat: a stale install record for a worktree is uninstalled fro
   assert.equal(gitIn(c.p.wt, "diff", "--ignore-cr-at-eol", "--stat").trim(), "", "nothing left changed in the worktree");
 });
 
-// ---------- #316: every install record on the target (docs/specs/dev-pin.md, "Fix #316")
+// ---------- #316: every install record on the target (docs/features/install-and-update.md, "Fix #316")
 
 const rec = (scope, projectPath, version, more = {}) => ({ scope, projectPath, version, ...more });
 const UNINSTALL = (scope) => `plugin uninstall trickster@trickster --scope ${scope}`;

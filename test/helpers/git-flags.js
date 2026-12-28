@@ -29,7 +29,7 @@ function allowsAll(commands, tool, agent = false, env = null) {
     assert.equal(done.code, 0, `${tool}${agent ? ", subagent" : ""}: should allow ${command} (stderr: ${done.stderr})`);
   }
 }
-/** The nesting refusal (docs/specs/git-flags-nested.md): `<word> reached through <runner> can't be checked`, or the
+/** The nesting refusal (docs/features/safety.md): `<word> reached through <runner> can't be checked`, or the
  *  substitution backstop's words for the same two (docs/specs/smoother-work.md value 6) */
 const nested = (word, runner = ".+?") => new RegExp(`${word} reached through ${runner} can't be checked|with "${runner}" and "${word}" can't be checked`, "i");
 

@@ -1,4 +1,4 @@
-// Rules of the Done section's words (docs/specs/done-section.md, "Test plan", #1194): day and time words, as many names as fit.
+// Rules of the Done section's words (docs/features/board.md, #1194): day and time words, as many names as fit.
 // THE HOOKS, dashboard-src/board/done/words.js (no markup):
 //   timeWords(at, now)        at: ms; "today, 05:37" | "yesterday 23:00" | "Wednesday 16-12"
 //   dayName(day, now)         day: "YYYY-MM-DD" | "none"; "Today 23-12" | "Monday 21-12" | "No date"

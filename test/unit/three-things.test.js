@@ -1,4 +1,4 @@
-// docs/specs/story-three-things.md, "Test plan", Rules (#1192): the conversion is stable, Done is told by the files, and
+// spec story-three-things, "Test plan", Rules (#1192): the conversion is stable, Done is told by the files, and
 // which steps are lines of a checklist.
 const test = require("node:test");
 const assert = require("node:assert/strict");

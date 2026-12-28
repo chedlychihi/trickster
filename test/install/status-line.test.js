@@ -1,4 +1,4 @@
-// #785 status line, installing it (docs/specs/status-line.md, Test plan: the journeys).
+// #785 status line, installing it (docs/features/screens.md, Test plan: the journeys).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

@@ -1,4 +1,4 @@
-// docs/specs/story-pipeline.md part A (#1116), the update: it drops stories.caps.mains. What it did with main stories is
+// spec story-pipeline part A (#1116), the update: it drops stories.caps.mains. What it did with main stories is
 // converted by step 23 (#1192, test/install/three-things-update.test.js).
 const test = require("node:test");
 const assert = require("node:assert/strict");

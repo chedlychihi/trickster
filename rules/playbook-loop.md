@@ -21,14 +21,13 @@ append its existing Workflow block).
 - Scope: anything that held work up (a gate refusal, a review round, a failed or stuck agent, a redundant step, a bug met while working), and avoidable work nobody complained about (a review, run or wait that changed nothing: look for it when a story ends); a plain feature request is not in scope.
 - Order: a blocker gets the smallest unblock now; its story stays open until the root cause is found, improved and the lesson is recorded.
 - Lesson home: the first row of rule `playbook-homes` that fits. The orchestrator proposes the home, the owner says yes, it lands in the fix's PR.
-- A refusal that repeats (`trickster story lessons`, when the line is reached): when `[told: trap …]` shows, agents already read it, so the fix is a story for the check (the refusal prints the exact command to run, or the check does it itself), never more text; else its home by rule `playbook-homes`.
+- A refusal that repeats (`trickster story lessons`, at a night's end): when `[told: trap …]` shows, agents already read it, so the fix is a story for the check (the refusal prints the exact command to run, or the check does it itself), never more text; else its home by rule `playbook-homes`.
 - Every new story or behaviour change, an owner-dictated rule included, gets one Q&A round before its test-writer.
 - A finding class seen twice in verdicts, or an important finding, goes to the lesson home above.
 - A lesson (a `correction` entry, `<id>.r<n>`) that got its home is closed: `trickster story retro close <id>.r<n>
   --home "<file or #story>"`, or `--reason "<text>"`. An open one keeps its story out of the archive.
 - A mistake two agents made → its home by rule `playbook-homes`. Only trickster's own repository also adds an agent-traps
-  line, queued with `trickster traps add "<line>"` (flushed to the traps file's docs PR when the line is reached; the
-  agent traps: `trickster rule rule:agent-traps`).
+  line, in the fix's PR (the agent traps: `trickster rule rule:agent-traps`).
 - A product gap (the flow let a mistake through that any user could make without knowing the feature) is fixed in its
   home in the same session, on its own small branch and PR, before the job goes on; never a note or a story for later.
 - Private memory keeps only personal facts (hours, this computer's tools), never a rule.

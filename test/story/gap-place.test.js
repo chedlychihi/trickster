@@ -1,4 +1,4 @@
-// docs/specs/gap-place.md (#1190 part G), journey gap-place, Test plan points 1, 3 and 6 and the `--ask` half of 5: the real
+// spec gap-place (#1190 part G), journey gap-place, Test plan points 1, 3 and 6 and the `--ask` half of 5: the real
 // story CLI in throwaway projects. Reports, review, merge and the fix round: gap-place-reports.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

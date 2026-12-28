@@ -1,4 +1,4 @@
-// #704 (docs/specs/test-health.md, values 1, 2, 10; threat model): history from a JUnit report a lane writes, and a
+// #704: history from a JUnit report a lane writes, and a
 // report that is stale, broken, huge, outside the repository, behind a link or carrying secrets.
 const test = require("node:test");
 const assert = require("node:assert/strict");

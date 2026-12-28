@@ -1,4 +1,4 @@
-// The pages of docs/specs/measured-alignment.md (#1322) for test/unit/shot-breaks.test.js. Each case has its own box with
+// The pages of docs/features/screen-work.md (#1322) for test/unit/shot-breaks.test.js. Each case has its own box with
 // its own first class, so no two cases are like siblings and each printed line names one case.
 const page = (css, body) => `<!doctype html><meta charset="utf-8"><style>body{margin:0;font:14px/20px sans-serif}
 svg{display:block;fill:#000}summary{list-style:none;padding-left:10px}summary::-webkit-details-marker{display:none}

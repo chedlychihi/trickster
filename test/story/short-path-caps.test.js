@@ -1,4 +1,4 @@
-// #973 (docs/specs/short-route.md, value 4; journey short-path step 5): a story whose diff is short does not count in the
+// #973 (docs/features/reviews-and-building.md, value 4; journey short-path step 5): a story whose diff is short does not count in the
 // in-flight caps; with shortLines 0 or in the night profile it counts as today. The hook is run as Claude Code runs it.
 const test = require("node:test");
 const assert = require("node:assert/strict");

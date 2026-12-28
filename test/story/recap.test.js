@@ -1,4 +1,4 @@
-// #1010 (docs/specs/recap.md), #1270 (docs/specs/recap-in-chat.md): what is new and what it does for the user. `story recap` writes one line a story and prints
+// #1010 (spec recap), #1270 (spec recap-in-chat): what is new and what it does for the user. `story recap` writes one line a story and prints
 // the recap. Temp projects (spaces, non-ASCII); merged facts through the store, gh is fake.
 const test = require("node:test");
 const assert = require("node:assert/strict");

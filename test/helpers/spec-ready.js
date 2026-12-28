@@ -1,9 +1,9 @@
-// Shared fixture of the spec-ready tests (docs/specs/spec-ready.md, story #857): a spec committed on a story's branch with
+// Shared fixture of the spec-ready tests (docs/features/reviews-and-building.md, story #857): a spec committed on a story's branch with
 // a valid `## Critique` section and `Owner:` line (value 5; its values hash, value 14), the critic's stop through the
 // agent-stop hook (the `critiqued` fact, value 3), and the five doors' calls. Old tests that start a test-writer or a builder
 // or save a card call `readySpec` once per story, so the new gate lets them through.
 // The hash is the SHA-256 of the body of "## Spec values" (the heading line left out), spaces and line breaks folded to
-// one space and trimmed, first 8 characters: it gives 6bf64607 for docs/specs/spec-ready.md's own Owner line.
+// one space and trimmed, first 8 characters: it gives 6bf64607 for docs/features/reviews-and-building.md's own Owner line.
 const crypto = require("node:crypto");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");

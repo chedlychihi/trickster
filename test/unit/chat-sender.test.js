@@ -1,4 +1,4 @@
-// Who is speaking (#851, docs/specs/safety-before-release.md, value 5): the hooks that take the owner's words from a
+// Who is speaking (#851, docs/features/safety.md): the hooks that take the owner's words from a
 // UserPromptSubmit payload act only when nobody but the owner can have sent them: `source` user, sdk or absent (older
 // Claude Code). Real hooks, throwaway projects.
 const test = require("node:test");

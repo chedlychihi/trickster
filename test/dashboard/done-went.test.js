@@ -1,4 +1,4 @@
-// Journey done-went (docs/specs/done-section-data.md, "Test cases" and "Main's words", #1194): reports, unfinished stories, main's
+// Journey done-went (docs/features/board.md, #1194): reports, unfinished stories, main's
 // words. Part C. Hooks and the fake gh of runs: test/helpers/done-sample.js.
 const h = require("../helpers/done-sample");
 const test = require("node:test");

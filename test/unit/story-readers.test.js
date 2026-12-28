@@ -1,4 +1,4 @@
-// Story management PR 2, the readers and the three extras (docs/specs/story-management.md, Spec values "Readers that
+// Story management PR 2, the readers and the three extras (spec story-management, Spec values "Readers that
 // change (PR2)", Test plan "PR 2 extras"): what reads steps now reads the log, an issue named only in a step is linked,
 // a multi-part story's merged PR is no "merged, not moved" while a part is open, and orchestrate starts the dashboard
 // silently (a fake launcher, never a real server). Pure functions; a story is the FORMAT 2 shape.

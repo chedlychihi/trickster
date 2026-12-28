@@ -1,4 +1,4 @@
-// #1298 (docs/specs/right-home.md, Test plan, journey full and the fullPlaybooks rules): a playbook over its size limit is
+// #1298 (docs/features/how-trickster-learns.md, Test plan, journey full and the fullPlaybooks rules): a playbook over its size limit is
 // named at session start and by doctor. The rules are driven through doctor: the spec leaves fullPlaybooks' return shape open.
 const test = require("node:test");
 const assert = require("node:assert/strict");

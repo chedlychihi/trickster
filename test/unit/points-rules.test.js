@@ -1,4 +1,4 @@
-// The rules of the points (#689, docs/specs/stories-stay-true.md): which lines are points, the `ended` mark, the limits of
+// The rules of the points (#689, spec stories-stay-true): which lines are points, the `ended` mark, the limits of
 // `pointsDays`, and the compare-before-filing text.
 const test = require("node:test");
 const assert = require("node:assert/strict");

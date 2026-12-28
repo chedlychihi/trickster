@@ -1,4 +1,4 @@
-// Journey board-one-record (docs/specs/board-cards.md, "One record a story"; #965). Part 5; the drawn Plan and card (part 8) stand in board-cards.test.js.
+// Journey board-one-record (docs/features/board.md; #965). Part 5; the drawn Plan and card (part 8) stand in board-cards.test.js.
 // `views` of /api/state is read from a real server; the cost test calls `viewsOf` (scripts/dashboard/story-view.js) itself.
 const git = require("../helpers/git-count"); // before any module that takes execFileSync
 const next = require("../../scripts/story/next-list");

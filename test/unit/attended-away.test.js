@@ -1,4 +1,4 @@
-// The attended block, then Away mode (#22; docs/specs/attended-away.md): the session-start offer (the "Needs you" counts
+// The attended block, then Away mode (#22; spec attended-away): the session-start offer (the "Needs you" counts
 // and the Away plan), the leaving phrases, the Away run (plan fit, expiry, `night`, a user message ends it) and the
 // guards. Rules, config, migration, priority and the skill texts: test/lib/attended-away-rules.test.js. GitHub is the fake gh
 // (test/helpers/fake-gh.js); every hook and CLI runs as a child that ends before the test does.

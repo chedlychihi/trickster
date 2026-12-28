@@ -1,4 +1,4 @@
-// #1086 (docs/specs/story-pictures.md, Spec values 1 and 2, Test plan "Journey story-pictures"): the accepted drawing comes by
+// #1086 (docs/features/screen-work.md, Test plan "Journey story-pictures"): the accepted drawing comes by
 // itself with `spec-ready --agreed`, working pictures are capped at 20, and the look record and the digest leave them out.
 const test = require("node:test");
 const assert = require("node:assert/strict");

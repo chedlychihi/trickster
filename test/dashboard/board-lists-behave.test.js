@@ -1,4 +1,4 @@
-// Journey board-lists-whole, parts A and A2 (docs/specs/one-list-behaviour.md, with one-list-behaviour-parts.md, #1413): a cut list is as
+// Journey board-lists-whole, parts A and A2 (docs/features/screens.md, with docs/features/screens.md, #1413): a cut list is as
 // high as its first rows as drawn plus what is open. Heights are stubbed (test/helpers/drawn-heights.js).
 // early: the last test reads every file of dashboard-src
 const h = require("../helpers/done-sample");

@@ -1,4 +1,4 @@
-// Journey new-finish, part 7 of docs/specs/new-dashboard.md (#943, values 13 and 14, Contract): the old page addresses lead to the new place
+// Journey new-finish, part 7 of docs/features/screens.md (#943, values 13 and 14, Contract): the old page addresses lead to the new place
 // (/todo and /changes to the Board, /runs to Checks, /sweep to the Board, /codex to the Board filtered on Codex), Checks has the address
 // /checks (and /new/checks still works), /old and the old pages and their code are gone, "Group by" is on the Board, and the rule that no old
 // file is deleted that a page still imports. A real server; the built file in a page without a browser (test/helpers/new-page.js).

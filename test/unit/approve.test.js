@@ -64,7 +64,7 @@ test("record refuses a command with control characters; approve() never asks, it
   assert.equal(await approve(p.trust, "npm test", { lane: "unit" }), true);
 });
 
-// ---------- what approve says it did (docs/specs/ship-merge.md, Test plan "Approve")
+// ---------- what approve says it did (docs/features/ship-and-merge.md)
 
 const real = (file) => fs.realpathSync.native(file);
 const withConfig = (p, change) => put(p.wt, "trickster.config.json", minimalConfig({ ...p.config, ...change })); // the branch's own config
@@ -122,7 +122,7 @@ test("approve without a config says where and what to run; an approvals.json tha
   assert.doesNotMatch(failed.stdout, /Approved in this clone/);
 });
 
-// ---------- #656 `approve --all` (docs/specs/ci-route.md value 8): the workflow approves every lane of its fresh clone
+// ---------- #656 `approve --all` (spec ci-route value 8): the workflow approves every lane of its fresh clone
 
 test("approve --all saves every lane's approval and prints one Approved line per lane", (t) => {
   const p = fixture(t);

@@ -49,7 +49,7 @@ after the security spec pass (handoff `377-security-spec.md`, N1-N9 and A1-A33 t
    config at origin/<base> of the main checkout (scripts/install/suggested.js `suggestedTools(root, { base })`; no
    readable base config: the defaults without installs). `trickster tools` prints one line per tool: `✅ <name>` or
    `❌ <name>: <install>` (verbatim), found on the PATH it is given (`onPath`, never `where`), a skill folder or an
-   installed plugin. This replaces setup-install.md part 4's `tools/suggested.json` line.
+   installed plugin. This replaces ../features/install-and-update.md part 4's `tools/suggested.json` line.
 4. Pinned code only. `dashboard --ensure` takes `code = inspect(main)`; a `problem` starts nothing and gives one line
    naming it (exit 1). The launcher starts `<code.dir>/bin/trickster.js dashboard`, never the running CLI's own
    folder. `/api/ping` adds `code` (the folder it runs from) and `sha` (the pinned SHA it started on). Kept: our pid,
@@ -63,7 +63,7 @@ after the security spec pass (handoff `377-security-spec.md`, N1-N9 and A1-A33 t
 6. Away: `--ensure` starts a dashboard and its watcher when none runs, from the verified pinned copy; a running
    dashboard is never stopped or replaced. It prints one line with the address, or a reason when it cannot start
    (including a missing or unverified pin). After Away's time runs out and before the owner types, `--ensure` stays
-   refused with the reason. Away starts no graph; since #259 it starts the setup runner for the dashboard start only (docs/specs/dashboard-session-start.md, value 1). In every mode, `--ensure` runs under
+   refused with the reason. Away starts no graph; since #259 it starts the setup runner for the dashboard start only (docs/features/screens.md). In every mode, `--ensure` runs under
    `<state>/dashboard-ensure.lock` (tryMachineLock): a second caller waits and then finds the first one's dashboard
    (one dashboard, one watcher).
 

@@ -5,7 +5,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT } = require("../helpers/project");
 
-// Story #364 (docs/specs/ui-rules.md, Test plan): the UI rules a project's screen agents read, the taste file, the
+// Story #364 (docs/features/screen-work.md, Test plan): the UI rules a project's screen agents read, the taste file, the
 // path rule and the ux-reviewer's picture check. Read-only tests of this checkout's files; no temp folder, no server.
 
 // The first project's words, spelled in pieces (as test/docs/phase4b-docs.test.js does)
@@ -70,7 +70,7 @@ test("the screens rule names the other rules, the taste file, drawing first and 
   assert.match(text, /trickster rule rule:screens/);
 });
 
-// #404 (docs/specs/dashboard-plan.md, "Rule `screens`"): a screen spec lists every feature it keeps, moves or drops.
+// #404 (docs/features/screens.md): a screen spec lists every feature it keeps, moves or drops.
 test("the screens rule asks every screen spec for its feature keep-list, drops seen by the owner", () => {
   const before = read("rules/screens.md").split("## Before a screen")[1].split("\n## ")[0].replace(/\s+/g, " ");
   assert.match(before, /keep-list/, "no keep-list step");
@@ -159,7 +159,7 @@ test("the docs lane runs this test file and names it", () => {
   assert.ok(lane.files.includes("test/docs/**"), "in the lane files");
 });
 
-// #1181 (docs/specs/design-polish.md, Spec values 1, 7, 10, 11 and 16; docs/specs/design-way.md section 6)
+// #1181 (docs/features/screen-work.md section 6)
 const filesUnder = (dir) => fs.readdirSync(path.join(ROOT, dir), { recursive: true }).map((one) => `${dir}/${String(one).replace(/\\/g, "/")}`).filter((one) => one.endsWith(".md"));
 const inOrder = (text, markers) => { let at = 0; for (const marker of markers) { const found = text.indexOf(marker, at); assert.ok(found >= 0, `${marker} missing or out of order`); at = found + marker.length; } };
 
@@ -238,7 +238,7 @@ test("the two lists hold at most 12 lines each (the 9 of composition apart), eve
   assert.match(screens, /screen-building/);
 });
 
-// #1181 (docs/specs/design-way.md section 7, Spec value 17): the features offered before a screen is drawn
+// #1181 (docs/features/screen-work.md section 7, Spec value 17): the features offered before a screen is drawn
 test("every screen kind of ux-references has an offer line in the file's line shape that says when it fits", () => {
   for (const kind of RULE_HEADINGS["ux-references"].filter((name) => name !== "Line")) {
     const offers = read("rules/ux-references.md").split(`## ${kind}\n`)[1].split("\n## ")[0].split("\n").filter((line) => line.startsWith("- offer: "));
@@ -250,7 +250,7 @@ test("every screen kind of ux-references has an offer line in the file's line sh
   }
 });
 
-// #1181 (docs/specs/design-critic.md section 8, Spec value 18)
+// #1181 (docs/features/screen-work.md section 8, Spec value 18)
 test("both critic files run on opus at medium effort", () => {
   for (const name of ["ux-reviewer", "spec-reviewer"]) {
     const head = read(`agents/${name}.md`).split("\n---")[0];

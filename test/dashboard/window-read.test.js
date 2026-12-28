@@ -1,4 +1,4 @@
-// Journey window-read (docs/specs/story-window-checks-tests.md, "window-read" and "A finished story's spec"; values 4, 5, 8 and 9, #1186).
+// Journey window-read (docs/features/screens.md; values 4, 5, 8 and 9, #1186).
 // Parts B and D. Hooks: test/helpers/story-window-checks.js.
 const H = require("../helpers/story-window-checks");
 const test = require("node:test");

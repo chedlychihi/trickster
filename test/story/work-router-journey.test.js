@@ -1,4 +1,4 @@
-// #300 work router, Part 1 (docs/specs/work-router.md Flow 1-2, Spec values; Test plan "Route" journeys 1-7 and 10,
+// #300 work router, Part 1 (docs/features/reviews-and-building.md Flow 1-2, Spec values; Test plan "Route" journeys 1-7 and 10,
 // and journey 8's `--path light`): `trickster story card save` computes a story's route from its card's Files and
 // Build, prints `#<id> route <route>: <reason>` and stores it (`{ path, by, why }`) unless the owner picked one; a
 // tiny card needs no tests-written fact and its builder records it; a risky card needs ## First real run. The story CLI

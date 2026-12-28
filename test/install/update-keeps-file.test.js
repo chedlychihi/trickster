@@ -1,4 +1,4 @@
-// Journey update-keeps-file (docs/specs/update-keeps-shared-file.md, Test plan 1-5): an update writes the project's config
+// Journey update-keeps-file (docs/features/install-and-update.md, Test plan 1-5): an update writes the project's config
 // only when a setting is replaced. Made-up projects and packages in temp folders; no network.
 const test = require("node:test");
 const assert = require("node:assert/strict");

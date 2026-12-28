@@ -1,4 +1,4 @@
-// #919 (docs/specs/own-cleanup.md, value 6; journey lost-worktree): a worktree inside the project loses its `.git` file, a commit there is refused,
+// #919 (spec own-cleanup, value 6; journey lost-worktree): a worktree inside the project loses its `.git` file, a commit there is refused,
 // one command repairs it and the work is still there. The rule itself (every spelling, every word): test/unit/lost-worktree.test.js, which also lists the
 // interface of scripts/hooks/lost-worktree.js and of the gate's refusal. More interface chosen by these tests:
 //   - `trickster worktree repair <folder>` (scripts/story/worktrees.js, called from bin/trickster.js's "worktree"): only for a folder git lists as a

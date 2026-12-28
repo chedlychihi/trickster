@@ -1,4 +1,4 @@
-// #1427 (docs/specs/big-story-in-parts.md): a part is done only with a built naming it, written after the part was last
+// #1427 (spec big-story-in-parts): a part is done only with a built naming it, written after the part was last
 // opened or reopened, and an approval after that built at a commit that holds it. World: test/helpers/opens-green.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

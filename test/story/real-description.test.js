@@ -1,4 +1,4 @@
-// Journey real description (docs/specs/real-descriptions.md, #1356), part 1: what counts as a description, the window's
+// Journey real description (docs/features/screens.md, #1356), part 1: what counts as a description, the window's
 // text, the spec's yes and the changed-values message. The window is read as the data it is sent: { own, notes? } of /api/state/story/<id>.
 // Names the spec leaves open, pinned here, both in scripts/story/text.js: repeatsTitle(text, item), item = { title, details },
 // and the one sentence splitter sentences(text) → the sentences as written, [] for none.

@@ -1,5 +1,5 @@
 // The old stage moves of the fixtures (a story put "in Building", "in Your look", "in Waiting merge") written the way the
-// derived-stage model records the world (docs/specs/workflow-simplify-part2.md Fix 7): a branch ahead of the base and a PR
+// derived-stage model records the world (spec workflow-simplify-part2 Fix 7): a branch ahead of the base and a PR
 // row in <state>/view.json, a fact whose word the story shows (tests, building, checks, look). Spec is no stage any more:
 // that move leaves a story in To do. inbox, todo, hold and done are flags and a resolution: the story CLI's own set.
 const { setStory } = require("../../scripts/story/stories");

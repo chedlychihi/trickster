@@ -1,4 +1,4 @@
-// Journey rtk-setup, part 3 (#908, docs/specs/only-rtk.md, Build rules d, e, g, i; Test plan lines 6, 8 and 9): an agent is refused in the command itself
+// Journey rtk-setup, part 3 (#908, docs/features/install-and-update.md, Build rules d, e, g, i; Test plan lines 6, 8 and 9): an agent is refused in the command itself
 // and by the guard, a second project or a clone with another table replaces nothing, two runs at once write one entry, two Claude folders get one
 // entry each. Same fakes as part 1; the interface the builder must meet is the comment block of test/helpers/rtk-setup.js.
 const test = require("node:test");

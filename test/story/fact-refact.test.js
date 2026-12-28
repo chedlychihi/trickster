@@ -1,4 +1,4 @@
-// #1001 Part B (docs/specs/fact-recording.md, Spec value 5, Use case "the agent is gone"): `trickster story refact <id>` re-reads the
+// #1001 Part B (docs/features/reviews-and-building.md, Spec value 5, Use case "the agent is gone"): `trickster story refact <id>` re-reads the
 // evidence the stop kept (.git/trickster/report-lines.jsonl) and records the lines that now pass the validator, `via: "refact"`, only
 // from the main conversation, never from input. The real hook writes the evidence (test/helpers/fact-refusals.js).
 const test = require("node:test");

@@ -1,4 +1,4 @@
-// #1207 (docs/specs/section-spacing.md): the columns of the agent rows in the app, against measured letter widths.
+// #1207 (docs/features/screens.md): the columns of the agent rows in the app, against measured letter widths.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { render } from "../../hooks/band/draw.mjs";

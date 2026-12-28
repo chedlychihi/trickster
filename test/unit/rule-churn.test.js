@@ -1,4 +1,4 @@
-// #438 Fix 4 (docs/specs/workflow-simplify.md "Fix 4: rule churn"): `trickster check --light` refuses a branch whose diff
+// #438 Fix 4 (spec workflow-simplify "Fix 4: rule churn"): `trickster check --light` refuses a branch whose diff
 // against the base adds more lines than it deletes in the configured rule paths (`rules.churn`: paths, retroBranch,
 // netMax), unless the branch is a `retro/` branch or the diff holds a new or changed file under scripts/ with its test.
 // A real git project in a temp folder (spaces, non-ASCII letters); the check is run as a person runs it.

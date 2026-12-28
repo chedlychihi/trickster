@@ -1,5 +1,5 @@
-// docs/specs/story-list-line.md, value 9, journey list-update (#1191): `trickster update` turns the old list and plan.json
-// into one list with a line, counts it, and keeps the way back. Rows: story-list-line-data.md, "Conversion". The project,
+// spec story-list-line, value 9, journey list-update (#1191): `trickster update` turns the old list and plan.json
+// into one list with a line, counts it, and keeps the way back. Rows: spec story-list-line-data, "Conversion". The project,
 // its stories and its state are made up and lie in a temp folder.
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -1,4 +1,4 @@
-// #905 (docs/specs/guard-message.md), texts since docs/specs/smoother-work.md value 6: a refused line that is only text points to
+// #905 (docs/features/safety.md), texts since docs/specs/smoother-work.md value 6: a refused line that is only text points to
 // the file tool; a shell runner's line keeps both sentences; the other messages do not hold the second.
 const test = require("node:test");
 const assert = require("node:assert/strict");

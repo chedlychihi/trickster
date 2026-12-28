@@ -11,7 +11,6 @@ const Facts = require("./facts");
 const { refOf } = require("./clone");
 // Loaded when a card is written, not by every gate reader (the module budget)
 const rules = (...args) => require("./card-rules").rules(...args);
-const cloudRules = (...args) => require("./card-rules").cloudRules(...args);
 const { KINDS, extensionKinds, likeOf } = require("./stages");
 
 const FORS = ["builder", "codex", "either"];
@@ -250,4 +249,4 @@ function testsFirst(commits, config = {}) {
   return { ok: false, problem: late === first ? `"${late.subject}" is the "Tests first:" commit and changes code` : `"${late.subject}" changes code before the "Tests first:" commit` };
 }
 
-module.exports = { cloudRules, FORS, FAILURE_MODES, LIGHT_EXCLUDED, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, gateReasons, gateRefusal, testsRefusal, batchRefusal, kindFixed, readCard, saveCard, cardFiles, brief, targetComparison, covers, changedFiles, review, formatReview, labelled, commitsOf, testsFirst, pathsIn, testPaths, rules, isTest, isCode };
+module.exports = { FORS, FAILURE_MODES, LIGHT_EXCLUDED, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, gateReasons, gateRefusal, testsRefusal, batchRefusal, kindFixed, readCard, saveCard, cardFiles, brief, targetComparison, covers, changedFiles, review, formatReview, labelled, commitsOf, testsFirst, pathsIn, testPaths, rules, isTest, isCode };

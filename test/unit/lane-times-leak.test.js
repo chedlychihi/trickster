@@ -1,4 +1,4 @@
-// Story #711 (docs/specs/fixture-once-per-file.md, value 8): a lane attempt makes a `trickster-times-` folder; when the
+// Story #711: a lane attempt makes a `trickster-times-` folder; when the
 // runner is killed mid-lane (safety.test.js does it) nobody removed it, and about a thousand sat in the temp folder.
 const test = require("node:test");
 const assert = require("node:assert/strict");

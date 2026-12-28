@@ -1,4 +1,4 @@
-// #438 Fix 7, the state migration (docs/specs/workflow-simplify-part2.md "Migration (`to: 8`)", config format 8 `state(dir)`):
+// #438 Fix 7, the state migration (spec workflow-simplify-part2 "Migration (`to: 8`)", config format 8 `state(dir)`):
 // `inbox` and `hold` become flags, `done` a resolution when none exists, every other stage is dropped; `stageLog` goes to
 // <state>/stage-log.jsonl; `stage`, `factsDecided`, `closedBy`, `merge`, `readyAt` and `agentAt` leave the stories; no other
 // field is lost (forced facts included); a backup is kept; a second run changes no byte; the step writes the first

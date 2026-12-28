@@ -1,4 +1,4 @@
-// Spec ready (docs/specs/spec-ready.md, story #857), the journeys ready-lost-critic, ready-changed-values and ready-other-clone
+// Spec ready (docs/features/reviews-and-building.md, story #857), the journeys ready-lost-critic, ready-changed-values and ready-other-clone
 // and the Rules line of the Test plan (values 1, 2, 3, 5, 11, 12, 14, 15): which critic stops write the `critiqued` fact, what a
 // changed "## Spec values" does, the section standing in for the fact in another clone, and who needs no spec.
 const test = require("node:test");

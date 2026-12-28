@@ -1,4 +1,4 @@
-// Journey drawings-shared (docs/specs/pictures-apart.md, Spec values 2, 5 and 6, Test plan; story #1252): ship sends the shelves
+// Journey drawings-shared (docs/features/screen-work.md, Test plan; story #1252): ship sends the shelves
 // of the specs its branch changes, a removed picture stays removed, and nothing is lost on a push in between or a refused ref.
 // A real local origin (a bare repository) and real clones; gh is the fake node script, never GitHub.
 const test = require("node:test");

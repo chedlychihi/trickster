@@ -1,4 +1,4 @@
-// Playbooks exist and are seen (#647; docs/specs/playbooks.md): setup and update create a missing playbook from its
+// Playbooks exist and are seen (#647; docs/features/how-trickster-learns.md): setup and update create a missing playbook from its
 // template and never touch an existing one or CLAUDE.md; a bad path writes nothing; session start and doctor name a missing one.
 const test = require("node:test");
 const assert = require("node:assert/strict");

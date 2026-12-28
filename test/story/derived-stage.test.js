@@ -1,4 +1,4 @@
-// #438 Fix 7 (docs/specs/workflow-simplify-part2.md "Fix 7: a smaller state model"): a story's stage is derived by
+// #438 Fix 7 (spec workflow-simplify-part2 "Fix 7: a smaller state model"): a story's stage is derived by
 // `stageOf(item, view)`, never stored: flags first (inbox, hold), then done (a resolution, a local `merged` fact, or the PR
 // merged in the view), merge (PR open), doing (a branch ahead of the base, no PR), else todo; `needs` groups as today; a
 // stale view shows its age; an unreadable view shows `?` and writes nothing. Driven through the story CLI in a temp

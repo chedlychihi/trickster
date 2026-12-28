@@ -1,4 +1,4 @@
-// Shared by test/story/review-gate.test.js (#420 Part 1, docs/specs/faster-stories.md "Test plan"): story #1 on
+// Shared by test/story/review-gate.test.js (#420 Part 1): story #1 on
 // branch feature/x (test/helpers/guardrails.js `rounding`), a build through the real agents-status hook, a green check
 // saved by the real Status writer (the clone's trust folder), and raw reviewer starts and stops through the hook's stdin.
 const fs = require("node:fs");
@@ -47,7 +47,7 @@ function gating(t, options) { // options: { template }, the file's fixture built
   p.cloneLetter = () => put(p.state, "clone.json", JSON.stringify({ cloneId: "a" }));
   p.allFacts = () => (p.read(path.join(p.state, "facts.jsonl")) || "").split(/\r?\n/).filter(Boolean).map(JSON.parse);
   p.read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null);
-  // #715 (docs/specs/reviews-beside-check.md): the non-forced approved facts, the story log lines, a real light check
+  // #715 (docs/features/reviews-and-building.md): the non-forced approved facts, the story log lines, a real light check
   p.approvals = () => p.factsOf("approved").filter((one) => one.via !== "forced");
   p.lines = (re) => p.item().log.map((entry) => String(entry.text)).filter((text) => re.test(text));
   p.light = (args = []) => check(p, ["--light", "--story", "1", ...args], { env: p.env });

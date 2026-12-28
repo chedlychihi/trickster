@@ -150,7 +150,7 @@ test("setup check: at its timeout the check's own children are stopped too (secu
   await stopped(s.childBeatFile, scaled(60000), "the check's child to be stopped with it");
 });
 
-// #259 (docs/specs/dashboard-session-start.md, value 1): Away still starts the runner, but only for the dashboard; with no
+// #259 (docs/features/screens.md): Away still starts the runner, but only for the dashboard; with no
 // dashboard to start (`ensure: null`) nothing runs, and the setup check never runs in Away (test/unit/dashboard-start-runner.test.js)
 test("setup check: Away runs no setup check, and with no dashboard to start nothing at all", { timeout: 60000 }, async (t) => {
   const s = setup(t);

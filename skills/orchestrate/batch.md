@@ -11,15 +11,6 @@
 - The PR without shared code first; work held for a merge (file moves, shared refactors) starts once nothing open uses
   those files.
 
-## Improvements
-
-During a batch, note what the runs show: a slow step, a fix made twice, a flaky test, an agent far over its time, a
-manual step the user keeps doing, a rule an agent missed. When the line is reached: up to 3, each with its evidence, as
-ideas offered with the next stretch. New tooling only for a failure seen twice. Before this list, run
-learn as in skill `session-end` (step 6, agent `trickster:prompt-reader`): its ideas count in the same 3 and show in the same line.
-Then run `trickster story lessons`: each repeated refusal it lists counts in the same 3, the most frequent first among them, with
-its count as evidence and its fix chosen as in rule `playbook-loop`. Unattended, they go to the return report with the other ideas.
-
 ## During the batch
 
 - `Points due on #<id>` (`story orchestrate`, two stories a day): a job like any other (`list.md`, "Old points").
@@ -39,17 +30,27 @@ no story), one with the brief line `Lens: windows-process` and one with `Lens: p
 and the diff of all risky changes merged since that lens last ran, and answers in its report; a finding becomes a story
 of its own. Each report is `lens-<name>-module-reviewer.md` in the hand-off folder, kept across sessions, with a `Reviewed to: <head sha>`
 line; the next run of that lens starts at that sha (no file: the batch's first merge), so a skipped pair is covered too. Also every in-flight branch,
-worktree and question in its story, the improvements noted, no agent or process running,
-`trickster traps flush --batch` (the queued agent-trap lines, one docs PR), the intake of open GitHub issues, done unprompted
-(`gh issue list --state open --json number,title`; a story links issue N by "(#N)" or "issue #N" in its title, details or steps; each unlinked
-issue starts in the Inbox with `story idea`; record "(#N)" in its title or details, then `gh issue comment <n> --body "Tracked as story #<id> (<title>)"`;
-if gh cannot be read, say so, never call it fine), then `trickster cleanup` (it sweeps what crashes and merges on GitHub left behind; the first
+worktree and question in its story, no agent or process running, then `trickster cleanup` (it sweeps what crashes and merges on GitHub left behind; the first
 sweep in a clone only prints its list: running it for real is the owner's yes, an agent only shows the list; `--dry-run` shows it any time).
 Then the recap when the user is there (skill `recap`), and one line to the user: "Line reached: /clear, then orchestrate".
 
 The next-stretch question offers at most one new track, only for 3 or more open stories in no track sharing an angle (name,
 direction in one line, stories; none with 9 active tracks), and each track whose stories are all merged to close. Only
 the user's yes writes (`track add`, `track retire`). In Away none is made: the suggestions wait for the return report.
+
+## Night's end
+
+Run at each night's end (`modes.md`), none of it waits for the line. The intake of open GitHub issues, done unprompted
+(`gh issue list --state open --json number,title`; a story links issue N by "(#N)" or "issue #N" in its title, details or steps; each unlinked
+issue starts in the Inbox with `story idea`; record "(#N)" in its title or details, then `gh issue comment <n> --body "Tracked as story #<id> (<title>)"`;
+if gh cannot be read, say so, never call it fine).
+
+Improvements: during a batch, note what the runs show: a slow step, a fix made twice, a flaky test, an agent far over its
+time, a manual step the user keeps doing, a rule an agent missed. At the night's end: up to 3, each with its evidence, as
+ideas offered with the next stretch. New tooling only for a failure seen twice. Before this list, run
+learn as in skill `session-end` (step 6, agent `trickster:prompt-reader`): its ideas count in the same 3 and show in the same line.
+Then run `trickster story lessons`: each repeated refusal it lists counts in the same 3, the most frequent first among them, with
+its count as evidence and its fix chosen as in rule `playbook-loop`. Unattended, they go to the return report with the other ideas.
 
 ## Usage limit
 

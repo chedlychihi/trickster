@@ -1,5 +1,5 @@
 // #249 the compact hook (docs/specs/session-checkpoint.md), switched to the one view (#698 part 2, value 22 of
-// docs/specs/status-and-tracks-parts.md): PreCompact writes status.md and saves nothing else; session start prints the view.
+// spec status-and-tracks-parts): PreCompact writes status.md and saves nothing else; session start prints the view.
 // The readers' journeys: test/story/status-readers.test.js. Every hook and CLI runs as a child that ends before the test does.
 const test = require("node:test");
 const assert = require("node:assert/strict");

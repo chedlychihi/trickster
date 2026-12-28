@@ -1,4 +1,4 @@
-// Rules of the new dashboard (docs/specs/new-dashboard.md, Spec values 2 and 11 and the Test plan's "Rules"; story #405, part 2): one kind
+// Rules of the new dashboard (docs/features/screens.md and the Test plan's "Rules"; story #405, part 2): one kind
 // one place; the table of controls; no text set as HTML. Pure reads of the repository's files.
 // THE LAYOUT the builder follows: sources in dashboard-src/ (shared/ for what pages share); the table of controls is
 // dashboard-src/shared/controls.json: [{ id, label, method, address, key }], address as in the table of addresses (routes.js), key true when

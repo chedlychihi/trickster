@@ -94,15 +94,6 @@ test("orchestrate and doctor: an issue title with newlines shows on one line, co
   oneLine(run(p.main, ["doctor"], p.env).stdout, "doctor");
 });
 
-test("welcome: the same hostile title is one line in additionalContext", (t) => {
-  const p = withHostile(t);
-  const out = spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "welcome.js")], {
-    cwd: p.main, input: "{}", encoding: "utf8", windowsHide: true, env: { ...process.env, ...p.env, CLAUDE_PROJECT_DIR: p.main, TRICKSTER_LOAD_FACTOR: "3" },
-  });
-  assert.equal(out.status, 0, out.stderr);
-  oneLine(JSON.parse(out.stdout).hookSpecificOutput.additionalContext, "welcome");
-});
-
 test("doctor: an unreadable story store gives one note line and leaves the exit code alone", (t) => {
   const p = withIssues(t);
   const before = run(p.main, ["doctor"], p.env);
@@ -124,12 +115,4 @@ test("doctor: an unreadable story store with gh down still gives one store note 
   const out = run(p.main, ["doctor"], p.env);
   const notes = out.stdout.split(/\r?\n/).filter((line) => /^note: (?!Issue #).*(stor(y|ies)|stories\.json)/i.test(line));
   assert.equal(notes.length, 1, "one note line names the story store problem: " + out.stdout);
-});
-
-test("welcome: the orchestrate child gets at least 4000 ms", () => {
-  const text = fs.readFileSync(path.join(ROOT, "scripts", "hooks", "welcome.js"), "utf8");
-  const call = text.match(/"story", "orchestrate", "--no-status"\], root, (orchestrateTimeout\(\)|\d+)\)/);
-  assert.ok(call, "the orchestrate call passes its own timeout");
-  const ms = call[1] === "orchestrateTimeout()" ? require(path.join(ROOT, "scripts", "hooks", "welcome.js")).orchestrateTimeout({}) : Number(call[1]);
-  assert.ok(ms >= 4000, `timeout ${ms} ms`);
 });

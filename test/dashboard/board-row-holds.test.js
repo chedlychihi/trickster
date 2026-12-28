@@ -1,4 +1,4 @@
-// Journey board-lists-whole, steps 3 and 4: the row under the pointer holds, part C (docs/specs/one-list-behaviour-parts.md, #1413).
+// Journey board-lists-whole, steps 3 and 4: the row under the pointer holds, part C (docs/features/screens.md, #1413).
 // The fake page draws no layout: rows are 80 px (test/helpers/drawn-heights.js), the page's own box is given 300 px so that it scrolls.
 // The pointer is told by pointer events and elementFromPoint: the fake page knows no ":hover".
 const h = require("../helpers/done-sample");

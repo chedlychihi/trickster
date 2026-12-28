@@ -1,4 +1,4 @@
-// #1181 (docs/specs/design-polish.md, Spec value 5, journey polish-gate): a story that changes a screen file does not reach
+// #1181 (docs/features/screen-work.md, journey polish-gate): a story that changes a screen file does not reach
 // the reviewers or `trickster merge` without a ux-reviewer's result verdict; the user's own "Skip design check #<id>" lifts it.
 // Real merge (fake gh, bare remote) and real hooks. The stories here have no Targets line, no built fact (#1160, #1020).
 // Choices of these tests: the refusal names the ux-reviewer or the design check; verdict facts are recorded straight into the store.

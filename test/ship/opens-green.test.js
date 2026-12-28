@@ -1,4 +1,4 @@
-// #1282 Part B (docs/specs/first-check-green.md, value 3), journey opens-green: a ship without a green GitHub check at the head
+// #1282 Part B, journey opens-green: a ship without a green GitHub check at the head
 // keeps the pull request a draft, and whoever reads that commit's run as green opens it. Real commands, a real git remote, the
 // fake gh (test/helpers/fake-gh-draft.js; fake-gh-vars.js for the CI systems). FAKE_GH_READY_DOWN: `pr ready` fails.
 const test = require("node:test");
@@ -135,7 +135,7 @@ test("a part's green GitHub row opens at ship; an unshipped draft still gets the
   assert.equal(p.pr().isDraft, false);
 });
 
-// #1427 (docs/specs/big-story-in-parts.md, First ship): the PR is not linked to the story yet at its first ship
+// #1427 (spec big-story-in-parts, First ship): the PR is not linked to the story yet at its first ship
 test("a first ship with part steps open leaves the draft a draft, green or not", { timeout: 120000 }, (t) => {
   const p = built(t);
   p.story("set", "1", "--done-when", "The change works");
@@ -189,7 +189,7 @@ test("a push that was no ship: next says ship again, and the unshipped head is n
   assert.equal(p.pr().isDraft, true);
 });
 
-/** #1157, journey merge-waits (docs/specs/finish-command.md): the dev channel, a shipped draft whose check is still running.
+/** #1157, journey merge-waits (spec finish-command): the dev channel, a shipped draft whose check is still running.
  *  The PR's own head turns green during the merge's wait; the Version commit's check stays pending for good. */
 function waiting(t) {
   const p = world(t, { extra: { channel: "dev" } });

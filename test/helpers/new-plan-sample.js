@@ -1,4 +1,4 @@
-// The project of the Plan panel tests (docs/specs/dashboard-complete.md, Part B, #974): a line with a goal, its stretch begun two days ago, over
+// The project of the Plan panel tests (docs/features/screens.md, Part B, #974): a line with a goal, its stretch begun two days ago, over
 // five stories (three merged, one building with PR 413, one waiting), a track "Dashboard" of three of them and a track "Tests" of fifteen open
 // stories, the first with a long title and no short. A folder with spaces and non-ASCII letters (fixture of dashboard-live.js).
 const fs = require("node:fs");

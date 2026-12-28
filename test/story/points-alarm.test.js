@@ -1,4 +1,4 @@
-// Journey points-alarm (#689, docs/specs/stories-stay-true.md values 2 and 6): the orchestrator's check names the two
+// Journey points-alarm (#689, spec stories-stay-true values 2 and 6): the orchestrator's check names the two
 // stories longest unchecked, a skipped check shows in the status, and `pointsDays` sets when a point is due.
 const test = require("node:test");
 const assert = require("node:assert/strict");

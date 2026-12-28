@@ -1,4 +1,4 @@
-// docs/specs/story-three-things.md, values 5 and 6, journey track-todo (#1192): a track keeps "still to do", an idea needs
+// spec story-three-things, values 5 and 6, journey track-todo (#1192): a track keeps "still to do", an idea needs
 // only its text, and no workflow gap is forgotten.
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -1,4 +1,4 @@
-// #885 (docs/specs/update-pulls-first.md): the update command in the main checkout fast-forwards it to the base before
+// #885 (docs/features/install-and-update.md): the update command in the main checkout fast-forwards it to the base before
 // it migrates anything; dirty or diverged: no tracked write and a cause record; changes the base already has: reset,
 // with a diff backup under the trust folder. Real CLI runs on temp git repos (spaces and non-ASCII in the paths).
 const test = require("node:test");

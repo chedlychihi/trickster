@@ -1,4 +1,4 @@
-// Journey plan-panel-now (docs/specs/board-look.md, "Rows of the Plan", #965): the Plan's Now says where each story in flight is and who
+// Journey plan-panel-now (docs/features/board.md, #965): the Plan's Now says where each story in flight is and who
 // has it. A real server; the built file in a page without a browser (no layout: sizes and colours are screenshot checks).
 // HOOKS: [data-list="now"] the group with its head .gl; [data-line="<id>"] a row: `#id`, a link to /story/<id> (short title, full one in
 // `title`), .now-bar > i[data-tone] the stages, .now-stage their words, .now-who who has it and for how long. /api/state holds `codex`.

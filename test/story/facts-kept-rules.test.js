@@ -1,4 +1,4 @@
-// Rules of #984 (docs/specs/agent-facts-kept.md): the brief comes before any guess by role, the start's gates run again, and
+// Rules of #984 (docs/features/reviews-and-building.md): the brief comes before any guess by role, the start's gates run again, and
 // a fact line that is not recorded is told to the main conversation.
 const test = require("node:test");
 const assert = require("node:assert/strict");

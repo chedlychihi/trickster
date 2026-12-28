@@ -1,4 +1,4 @@
-// #313 part 2, the migration (docs/specs/self-maintaining-stories-parts.md "Migration"; spec Flow 10, Test plan
+// #313 part 2, the migration (spec self-maintaining-stories-parts "Migration"; spec Flow 10, Test plan
 // "Part 2, migration"): MIGRATIONS `to: 4` (config FORMAT 4) turns a version 2 list into version 3: every step and log
 // entry typed (unknown: `imported`, text whole), a story over 10 open steps split (it becomes a main holding a new
 // child with the rest), a text over 2000 code points moved to the log, a cap-queued Inbox item back in To do with a

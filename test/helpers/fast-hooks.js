@@ -1,4 +1,4 @@
-// Shared by the fast-hooks journeys (#825, docs/specs/fast-hooks.md): a project with this package as its pinned copy, the
+// Shared by the fast-hooks journeys (#825, docs/features/safety.md): a project with this package as its pinned copy, the
 // entry hooks/hooks.json starts for an event, and one call of the real stub as Claude Code makes it (one JSON event on stdin).
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

@@ -1,4 +1,4 @@
-// #329 Watch and learn, the journey (docs/specs/watch-and-learn.md, Test plan): a fixture transcript in a folder with
+// #329 Watch and learn, the journey (docs/features/how-trickster-learns.md, Test plan): a fixture transcript in a folder with
 // spaces and non-ASCII letters -> `story learn` prints the pack's path -> `story learn --apply <labels>` files the ideas.
 // The rules behind it: test/story/watch-and-learn-rules.test.js, test/lib/watch-and-learn-lib.test.js.
 const test = require("node:test");
@@ -168,7 +168,7 @@ test("#1186: the pack and the learned fact count the session's reports without a
   const p = learnProject(t);
   const run = (role, more) => JSON.stringify({ kind: "agent", role, story: 1, at: new Date().toISOString(), outcome: "DONE", line: "DONE", ...more });
   fs.mkdirSync(p.state, { recursive: true });
-  fs.writeFileSync(path.join(p.state, "runs.jsonl"), `${[run("builder"), run("builder"), run("test-writer", { plain: "Fertig é" }), run("tracker", { outcome: "ended" }), run("qa-runner", { at: "2020-01-01T00:00:00.000Z" })].join("\n")}\n`);
+  fs.writeFileSync(path.join(p.state, "runs.jsonl"), `${[run("builder"), run("builder"), run("test-writer", { plain: "Fertig é" }), run("docs-checker", { outcome: "ended" }), run("qa-runner", { at: "2020-01-01T00:00:00.000Z" })].join("\n")}\n`);
   const packed = p.learn(["--transcript", p.write("session é.jsonl", conversation(["a thing"]).lines)]);
   assert.deepEqual(packed.pack.noLine, { builder: 2 }, "no line, a report, this session");
   p.apply(p.labels(packed.pack, ["other"]));

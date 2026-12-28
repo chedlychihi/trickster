@@ -106,9 +106,6 @@ function recordPrs(store, prs, options) {
     const refs = new Set(list.foreign.map((one) => one.ref));
     return { status: 200, found, list: { ...list, items, foreign: [...list.foreign, ...found.foreign.filter((one) => !refs.has(one.ref))] } };
   });
-  if (!saved.error) for (const fact of saved.found.facts.filter((one) => one.own && Facts.isWork(one))) {
-    require("./first-use").afterMerge(store, parseRef(fact.story).id, fact.story);
-  }
   return saved;
 }
 
@@ -135,7 +132,6 @@ function tick(store, { env = process.env, cwd, pr, repo, caller } = {}) {
   const found = saved.found;
   const agents = staleAgents(store, sync.agentsSeen);
   for (const item of agents.stale) store.record({ story: String(item.id), kind: "agent-stopped", by: "watcher", via: "watcher", data: { role: item.agent } }, { reconcile: false });
-  const cloud = require("./cloud").cloudReturns(store, { cwd }); // docs/specs/cloud-return.md
   const reverted = require("./git-done").reverts(store, read.prs);
   let done = store.reconcile();
   if (done.error) return { status: done.status, error: `Stories not reconciled: ${done.error}` };
@@ -159,7 +155,7 @@ function tick(store, { env = process.env, cwd, pr, repo, caller } = {}) {
   if (read.backlog) next.backlog = read.backlog;
   else delete next.backlog;
   writeJson(syncFile, next);
-  return { status: 200, recorded: found.facts.length + recovered, foreign: found.foreign.length, refusals: done.refusals || [], cloud,
+  return { status: 200, recorded: found.facts.length + recovered, foreign: found.foreign.length, refusals: done.refusals || [],
     ...(read.warning ? { warning: read.warning } : {}) };
 }
 
@@ -214,7 +210,6 @@ function watch(store, { once = false, env = process.env, out = console.log, err 
     if (done.error) err(done.error);
     if (done.warning) err(done.warning);
     if (!done.error) out(`Watcher: ${done.recorded} fact${done.recorded === 1 ? "" : "s"} recorded, ${done.foreign} from the other clone${done.refusals.length ? `; refused: ${done.refusals.join("; ")}` : ""}`);
-    for (const line of done.cloud || []) out(line);
     return done.error ? 1 : 0;
   };
   // the daily upkeep (daily.js), after the tick and whatever GitHub answered; a subagent's tick runs none

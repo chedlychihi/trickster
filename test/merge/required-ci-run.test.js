@@ -1,4 +1,4 @@
-// #673 Part A (docs/specs/required-ci-run.md): the one required CI run is the base's pick (prGate.requiredChecks); a run
+// #673 Part A (spec required-ci-run): the one required CI run is the base's pick (prGate.requiredChecks); a run
 // of the generated trickster-ci matrix that is not in the base's list never blocks. In-process rows: Test plan A-1,
 // A-4 to A-6, A-9 to A-14, A-23 (names), A-28; the CLI journeys are in test/merge/required-ci-run-merge.test.js.
 // Interfaces these tests assume (the spec leaves them open): `kindOf(entry, list, repo)` from scripts/lib/config-ci.js

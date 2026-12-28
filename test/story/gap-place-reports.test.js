@@ -1,4 +1,4 @@
-// docs/specs/gap-place.md (#1190 part G), journey gap-place, Test plan points 2, 4 and the report half of 5: `gap:` lines of
+// spec gap-place (#1190 part G), journey gap-place, Test plan points 2, 4 and the report half of 5: `gap:` lines of
 // agents' reports through the real hooks, a review with its merge and the fix-round call. The CLI half: gap-place.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

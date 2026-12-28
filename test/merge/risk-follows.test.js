@@ -1,4 +1,4 @@
-// #1265 values 1, 2, 3 and 6 (docs/specs/risk-follows-change.md and its data file).
+// #1265 values 1, 2, 3 and 6 (spec risk-follows-change and its data file).
 // Interfaces fixed by these tests; the builder keeps them. No test calls approval-subject.js or settings-diff.js directly, so
 // their exports are the builder's choice:
 // - value 1 and value 7's stay: `carryOf` (scripts/ship/approval-carry.js), role "security", local: true; `why` holds the path;

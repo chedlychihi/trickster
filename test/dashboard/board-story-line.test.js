@@ -1,4 +1,4 @@
-// Journey board-story-line (docs/specs/board-lists.md "Story line", #965). Parts 2, 3, 4 and 6 (the name says which): one link a line to
+// Journey board-story-line (docs/features/board.md, #965). Parts 2, 3, 4 and 6 (the name says which): one link a line to
 // /story/<id> in every section, buttons keep their own action, and no link without a story.
 const { world, open, need, section, words, ago, line, building, red, running, links, oneLink, lines, quietly } = require("../helpers/board-live-sample");
 const { openPage } = require("../helpers/new-page");

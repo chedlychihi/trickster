@@ -1,4 +1,4 @@
-// #1417 (docs/specs/typed-setting-at-night.md part A): a typed line writes the clone's shared settings, so it is judged
+// #1417 (docs/features/night-and-away.md part A): a typed line writes the clone's shared settings, so it is judged
 // against the base's config too, not only the session's worktree; and what an old clone's git key or a value's case change.
 const test = require("node:test");
 const assert = require("node:assert/strict");

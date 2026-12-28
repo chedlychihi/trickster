@@ -1,4 +1,4 @@
-// Journey board-openers (docs/specs/board-one-parts.md, values 4 and 5, #1346). Each title names the part that turns it green.
+// Journey board-openers (docs/features/board.md, #1346). Each title names the part that turns it green.
 // early: the second test reads every .jsx file of dashboard-src
 const { world, open, need, section, live } = require("../helpers/board-sections-sample");
 const test = require("node:test");

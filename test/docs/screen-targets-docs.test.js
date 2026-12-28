@@ -1,4 +1,4 @@
-// Screen targets in one sitting, part 1a (docs/specs/screen-targets-values.md, Test plan "Docs and this repository"):
+// Screen targets in one sitting, part 1a (docs/features/screen-work.md, Test plan "Docs and this repository"):
 // this repository's own config and .gitignore. Later parts add the rule, agent and skill text checks here.
 const test = require("node:test");
 const assert = require("node:assert/strict");
