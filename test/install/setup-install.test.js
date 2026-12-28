@@ -1,4 +1,4 @@
-// Setup and install, part 1 (docs/specs/setup-install.md, Test plan): hook git-flags (git's arguments, not text
+// Setup and install, part 1 (docs/features/install-and-update.md, Test plan): hook git-flags (git's arguments, not text
 // matching) and the hook registered; the deny list and the allow list: test/install/setup-install-deny.test.js.
 // The hook runs as the plugin runs it: a child process with the PreToolUse JSON on stdin; exit 2 refuses.
 const test = require("node:test");
@@ -58,7 +58,7 @@ const REFUSED = [
   ["git commit -anm x", "-n"],
   ["git -C dir commit -n -m x", "-n"],
   ["git -c user.name=t commit --no-verify", "--no-verify"],
-  // #391 redesign (docs/specs/git-flags-nested.md): a runner's body is not read; the nesting rule names the plain form
+  // #391 redesign (docs/features/safety.md): a runner's body is not read; the nesting rule names the plain form
   ["bash -c \"git commit -n -m x\"", "git reached through bash"],
   ["sh -c 'git commit --no-verify'", "git reached through sh"],
   ["pwsh -Command \"git commit --no-verify\"", "git reached through pwsh"],
@@ -226,7 +226,7 @@ const WRAPPERS = [(x) => `& { ${x} }`, (x) => `{ ${x}; }`, (x) => `if ($true) { 
   (x) => `icm { ${x} }`, (x) => `Start-Job { ${x} }`, (x) => `1 | ForEach-Object -Process { ${x} }`,
   // round 3 (security D): POSIX options are case-sensitive: these take no value, so the next word is the command
   (x) => `sudo -H ${x}`, (x) => `sudo -P ${x}`];
-// #391 redesign (docs/specs/git-flags-nested.md): these are runners now, refused by the nesting rule, not read
+// #391 redesign (docs/features/safety.md): these are runners now, refused by the nesting rule, not read
 const NESTING = [(x) => `echo 5 | xargs ${x}`, (x) => `Invoke-Expression -Command '${x}'`, (x) => `cmd /k ${x}`, (x) => `cmd /r ${x}`,
   (x) => `cmd /c"${x}"`, (x) => `echo 5 | xargs -n 1 ${x}`, (x) => `. { ${x} }`, (x) => `echo 5 | xargs -i ${x}`, (x) => `echo 5 | xargs -l ${x}`,
   (x) => `pwsh -c "${x}"`, (x) => `powershell -Command "${x} --squash"`, (x) => `bash -c '${x}'`, (x) => `cmd /c ${x}`,

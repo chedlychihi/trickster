@@ -1,4 +1,4 @@
-// #1260 part B (docs/specs/pc-stays-usable.md, Test plan "Rules"): whose run it is, which run ends, which processes are a
+// #1260 part B: whose run it is, which run ends, which processes are a
 // run's and may be ended, and the setting. The interfaces: test/helpers/pc-usable.js. The place for each setting (part A)
 // is in test/unit/check-github.test.js.
 const test = require("node:test");

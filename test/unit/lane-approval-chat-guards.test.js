@@ -1,4 +1,4 @@
-// Journey lane approval in chat, guards (#972, docs/specs/lane-approval-chat.md, values 2 and Threat model): the hook cannot be fed
+// Journey lane approval in chat, guards (#972): the hook cannot be fed
 // from a shell (running or feeding it is refused, the main conversation's too), the saved list is a trust file no file tool or
 // agent shell writes, the hook is listed before guided-collab, and it never blocks or echoes the message.
 // The shell refusal is hook fact-guard's exit 2 with a text naming the hook.

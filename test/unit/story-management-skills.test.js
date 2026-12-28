@@ -1,4 +1,4 @@
-// Story management PR 3, skills and rules (docs/specs/story-management.md, "PR split" 3, "Writing", "Away"). Docs
+// Story management PR 3, skills and rules (spec story-management, "PR split" 3, "Writing", "Away"). Docs
 // tests like test/docs/phase4b-docs.test.js: each checks that the file says the thing (a key term, never the exact wording;
 // spec gap: the Spec fixes no wording). Files stay short and project-neutral (phase4b-docs checks those for all).
 const test = require("node:test");
@@ -33,7 +33,7 @@ test("agent reports go to the log: agent-reports and notice.md say `story log` w
   assert.match(read("skills", "orchestrate", "notice.md"), /story log[^\n]*report|report[^\n]*story log/i);
 });
 
-// board-sweep.md (#283), "Retired": the stale-items question became the sweep's Triage and Re-home sections
+// docs/features/board.md (#283), "Retired": the stale-items question became the sweep's Triage and Re-home sections
 test("orchestrate list.md: Inbox first, the three ways out, the sweep, the Done when round", () => {
   const text = read("skills", "orchestrate", "list.md");
   assert.match(text, /Inbox/);

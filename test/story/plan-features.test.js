@@ -1,4 +1,4 @@
-// docs/specs/story-list-line.md (#1191; before it plan-three-features.md part A, #1093), journey plan-features, without main stories
+// spec story-list-line (#1191; before it spec plan-three-features part A, #1093), journey plan-features, without main stories
 // (#1192): status shows no parts table; a story comes above the line with a why, by the main conversation only. The story CLI and the real agents-status hook in a throwaway project.
 const test = require("node:test");
 const assert = require("node:assert/strict");

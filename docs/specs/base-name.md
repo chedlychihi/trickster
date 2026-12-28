@@ -36,7 +36,7 @@ Leaving and off: none: a read only, nothing is created
 - **Not callers:** `lib/config-base.js`, `git-guard.js:wayOut`, `hooks/pinned.js` read `origin/HEAD` themselves.
 - **Gone or changed:** changed `defaultBase` order (A); changed `analyse` base and live (A).
 - **Old tests:** keep `test/story/first-hour.test.js` (`origin/HEAD` first) and `test/install/fresh-repo-setup.test.js`.
-- **Older spec:** `fresh-repo-setup.md`, repo-state table, points here.
+- **Older spec:** `../features/install-and-update.md`, repo-state table, points here.
 - **Reuse:** extends `defaultBase` and `analyse`. **Lanes:** not checked. **In flight:** no open PR touches `analyse.js` or `repo-state.js`. **Build items:** 2.
 ## Alternatives and non-goals
 `git ls-remote --symref` for origin's default: rejected, network. `dev` as a candidate: rejected, it is never guessed to be origin's default. Non-goals: setting `origin/HEAD`; `trunk` and other names as candidates.

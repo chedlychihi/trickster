@@ -1,4 +1,4 @@
-// Journey fast-hooks-throw (#825, docs/specs/fast-hooks.md, values 5-7): hooks sharing one process. A safety hook that
+// Journey fast-hooks-throw (#825, docs/features/safety.md-7): hooks sharing one process. A safety hook that
 // throws refuses a commit, push and merge; a status hook that throws blocks nothing; the hooks beside it still run; a
 // hook that exits, hangs or garbles the commit process lets nothing pass; a known answer survives a hanging neighbour.
 const test = require("node:test");

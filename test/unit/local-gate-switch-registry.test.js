@@ -1,4 +1,4 @@
-// #749 part 1 (docs/specs/local-gate-switch.md, "Registry rules", values 2, 4, 14; Test plan rows 14, 21): scripts/lib/switches.js is the
+// #749 part 1 (docs/features/safety.md, "Registry rules", values 2, 4, 14; Test plan rows 14, 21): scripts/lib/switches.js is the
 // one table of switches; setup and update write the ask rules on the verb `trickster switch` and the deny rule on switches.json.
 // Interfaces fixed by these tests (the spec leaves them): scripts/lib/switches.js exports SWITCHES (rows { name, type, default, owner,
 // reader (a path or a list), line, looser, min, max }), NOT_SWITCHABLE (the names of the gates no row may take), auditTable(rows) ->

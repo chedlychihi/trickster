@@ -1,4 +1,4 @@
-// Journey new-checks, part 6 of docs/specs/new-dashboard.md (#942) as part E of docs/specs/story-window-checks.md (#1186) leaves it: the Checks
+// Journey new-checks, part 6 of docs/features/screens.md (#942) as part E of docs/features/screens.md (#1186) leaves it: the Checks
 // page at /checks keeps the running check with its lines and Stop, the rerun command, the full log, search, Failed and the parts that fail
 // often. A real server with hand-written records in <state>/checks/ and the page's built file in a page without a browser
 // (test/helpers/new-page.js). /new/checks remains an alias. The new page's own journey: checks-days.test.js.

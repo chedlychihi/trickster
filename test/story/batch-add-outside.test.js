@@ -1,4 +1,4 @@
-// docs/specs/story-list-line.md value 6 (#1191; before it plan-upkeep.md part B, #1006): a builder, test-writer or codex start
+// spec story-list-line value 6 (#1191; before it spec plan-upkeep part B, #1006): a builder, test-writer or codex start
 // for a story below the line is refused with `story move <id> above --why`; the hotfix kind and a fix round of a
 // story whose PR is open start anyway; no line: the check is off; only the main conversation moves a story or the line.
 // Every start goes through the real agents-status hook in a throwaway project (spaces and non-ASCII letters in its path).

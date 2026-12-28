@@ -1,4 +1,4 @@
-// #1274 part C (docs/specs/moving-project.md value 7, Test plan "Journey release-lane"): a `files: []` group runs only
+// #1274 part C (docs/features/install-and-update.md, Test plan "Journey release-lane"): a `files: []` group runs only
 // in the full run, also on a config edit, and is named when it is left out.
 const test = require("node:test");
 const assert = require("node:assert/strict");

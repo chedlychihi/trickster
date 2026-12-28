@@ -1,4 +1,4 @@
-// Setup and install, part 3: the dev channel (docs/specs/setup-install.md, Flow 5-6, "Dev channel", Test plan).
+// Setup and install, part 3: the dev channel (docs/features/install-and-update.md, Flow 5-6, "Dev channel", Test plan).
 // `trickster merge` in a `channel: "dev"` project commits "Version <next>-dev.<N>" on the PR's branch, merges, and
 // tags v<next>-dev.<N> on the merge commit through `gh api` (fake gh, a bare remote); `update` pins a -dev tag; a
 // release project never bumps, tags or moves to a dev tag. Interfaces the tests fix (the spec leaves the names):
@@ -35,7 +35,7 @@ function devMerge(t, { channel = "dev", tags = [] } = {}) {
   p.base = p.git("rev-parse", "main").trim();
   p.commit("A/input.txt", "two");
   p.prHead = p.publish();
-  // a dev merge then updates the main checkout (docs/specs/dev-pin.md): here a live check there skips it; never the real claude
+  // a dev merge then updates the main checkout (docs/features/install-and-update.md): here a live check there skips it; never the real claude
   const home = claudeHome(t, { main: p.main, from: "0.1.2", to: "0.1.3-dev.1" });
   Object.assign(p.env, home.env);
   laneLock(home.home, p.main);
@@ -194,7 +194,7 @@ test("update in a dev project takes a -dev tag: the copy saved, the config says 
   const pkg = devPackage(t, "0.1.3-dev.1");
   const run = updateWith(pkg, p);
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  assert.equal(pinOf(p), undefined, "no exact version in the config (docs/specs/update-no-chore-pr.md): it is local");
+  assert.equal(pinOf(p), undefined, "no exact version in the config (docs/features/install-and-update.md): it is local");
   assert.equal(currentOf(p.main).version, "0.1.3-dev.1");
   const record = JSON.parse(fs.readFileSync(path.join(p.main, ".trickster", "pkg", "v0.1.3-dev.1.json"), "utf8"));
   assert.equal(record.version, "0.1.3-dev.1");

@@ -1,4 +1,4 @@
-// Dashboard part 3 (docs/specs/dashboard-part3-routes.md, "Stop" and "The running record"; Test plan, journey Stop): the
+// Dashboard part 3 (docs/features/screens.md; Test plan, journey Stop): the
 // real `trickster check --all` in a temp project whose lane A starts a grandchild; the test writes the stop request the
 // route writes and looks at what the check does. A second run waits on a lane lock a first run holds. HOME points to a
 // temp folder (no real lock folder is touched); every process started is killed in a cleanup that runs on failure too.

@@ -1,5 +1,5 @@
 // The generated GitHub workflow (spec ci-route, value 8; Build parts 9c-b item 1): `trickster setup` on
-// prGate.ci "github" writes it, `trickster update` rewrites an older pinned file to the fixed text (#846, update-no-chore-pr.md
+// prGate.ci "github" writes it, `trickster update` rewrites an older pinned file to the fixed text (#846, docs/features/install-and-update.md
 // value 3). The trickster repository is faked (ci-flow.js).
 const test = require("node:test");
 const assert = require("node:assert/strict");

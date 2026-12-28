@@ -1,4 +1,4 @@
-// #641 part b1 (docs/specs/check-profiles.md, "State" and "Output"): `trickster profile` prints the effective profile and
+// #641 part b1: `trickster profile` prints the effective profile and
 // its knobs, sets it for the clone or one story, clears it, and writes the profile-set fact. The owner's proof is Claude
 // Code's Allow prompt, so no choice here proves anything; the call rules of the proof are profile-proof.test.js.
 // Interfaces fixed by these tests: first line `profile: <name> (source: <default|clone|story|forced>)`, then

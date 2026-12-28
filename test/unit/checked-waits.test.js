@@ -1,4 +1,4 @@
-// Story #931 (docs/specs/checked-waits.md, Test plan "Rules"): the pure rules of scripts/story/waits.js. Interface assumed (new file):
+// Story #931 (spec checked-waits, Test plan "Rules"): the pure rules of scripts/story/waits.js. Interface assumed (new file):
 //   dayOf(ms, offsetMinutes)                 the calendar day yyyy-mm-dd at a zone's offset east of UTC (the computer's own day)
 //   nextDays(days, waitDays)                 the distance of the next question: null for waitDays 0; the first is waitDays, then twice, at most 28
 //   ends(list, item, { view, now, offsetMinutes }) → { ended, why, question }   `why` "#1 is done"; `question` "#1 was dropped" …

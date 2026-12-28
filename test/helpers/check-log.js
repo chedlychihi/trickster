@@ -1,4 +1,4 @@
-// Helpers of the check log tests (docs/specs/new-dashboard-data.md, #947 job B): a lane that prints in steps and waits on gate
+// Helpers of the check log tests (docs/features/screens.md, #947 job B): a lane that prints in steps and waits on gate
 // files the test opens (never a timed wait), a check run started in the background and stopped after the test, the record
 // of the run, and the log address. The interface pinned: GET /api/checks/<id>/log/<n>?from=<byte> -> { text, next, running }.
 const fs = require("node:fs");

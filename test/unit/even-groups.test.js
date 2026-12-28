@@ -1,4 +1,4 @@
-// Journey even-groups (docs/specs/even-test-groups.md, Test plan 1 to 6, #1269): the plan reads how long each test group
+// Journey even-groups (#1269): the plan reads how long each test group
 // took on main and chooses its number of jobs. Real CLI in a fixture project, the job times from a fake gh.
 const test = require("node:test");
 const assert = require("node:assert/strict");

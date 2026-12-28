@@ -1,4 +1,4 @@
-// #1181 (docs/specs/design-polish.md, Spec value 3): format 21 turns uxFindings { big, small } (they counted faults) into
+// #1181 (docs/features/screen-work.md): format 21 turns uxFindings { big, small } (they counted faults) into
 // { proposals, rounds }. Pure functions of MIGRATIONS; no process.
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -1,4 +1,4 @@
-// Journey window-waits (docs/specs/story-window-checks-tests.md, "window-waits"; values 1 and 2, #1186). Part A. Hooks:
+// Journey window-waits (docs/features/screens.md; values 1 and 2, #1186). Part A. Hooks:
 // test/helpers/story-window-checks.js. A fake gh, never the network.
 const H = require("../helpers/story-window-checks");
 const test = require("node:test");

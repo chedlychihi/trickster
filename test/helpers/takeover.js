@@ -1,4 +1,4 @@
-// Shared by the takeover journeys (#1212, docs/specs/take-over.md): a made-up project with a grown workflow of its own, a
+// Shared by the takeover journeys (#1212, docs/features/install-and-update.md): a made-up project with a grown workflow of its own, a
 // bare repository as its "GitHub" origin (no network), a fake gh, and a plan file built from what `audit --json` found.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

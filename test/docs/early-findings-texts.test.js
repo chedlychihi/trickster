@@ -1,4 +1,4 @@
-// Faults found before the critic (docs/specs/early-findings.md, Test plan "Texts", story #1187): the four steps an agent
+// Faults found before the critic (docs/features/screen-work.md, Test plan "Texts", story #1187): the four steps an agent
 // would skip if its text did not ask for them.
 const test = require("node:test");
 const assert = require("node:assert/strict");

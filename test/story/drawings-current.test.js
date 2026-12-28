@@ -1,4 +1,4 @@
-// Journey drawings-current (docs/specs/pictures-apart.md, Spec values 4 and 5, pictures-apart-builder.md; story #1252): only the
+// Journey drawings-current (docs/features/screen-work.md; story #1252): only the
 // current picture is kept. At the yes a shelf holds what the lines name; after the merge the real screen takes the drawing's
 // place. Real commands, a temp project whose story #1 works on feature/x in p.wt; the upkeep case adds a real local origin.
 const test = require("node:test");

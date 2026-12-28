@@ -1,4 +1,4 @@
-// `story reopen` is the main conversation's (docs/specs/parts-as-stories.md, story #993). Part stories are gone (#1192): a spec's
+// `story reopen` is the main conversation's (spec parts-as-stories, story #993). Part stories are gone (#1192): a spec's
 // parts are steps of the story (one-pr-per-story.test.js).
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -1,4 +1,4 @@
-// Journey fast-hooks-count (#825, docs/specs/fast-hooks.md, values 1-4 and 9): through the real stub, each event is one
+// Journey fast-hooks-count (#825, docs/features/safety.md-4 and 9): through the real stub, each event is one
 // command, starts the programs of value 1 and hashes the pinned copy once; the answers of its hooks arrive as one.
 const test = require("node:test");
 const assert = require("node:assert/strict");

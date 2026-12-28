@@ -1,4 +1,4 @@
-// Journey new-board, part 3 of docs/specs/new-dashboard.md (#939, values 3, 10, 11, 12): what waits for the owner. Two things wait, one is
+// Journey new-board, part 3 of docs/features/screens.md (#939, values 3, 10, 11, 12): what waits for the owner. Two things wait, one is
 // answered: the row folds to one line, the count goes down on every page, Undo stands for 8 s and only then one write goes out (at once when
 // the page closes); a refused answer names its reason and the row stays; a connection gone and back; a page without the key reads all.
 // The sample, the page and the hooks (`data-` names) are in test/helpers/new-board-sample.js; the clock is the fake page's (`advance`).

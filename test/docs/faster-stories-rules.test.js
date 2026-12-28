@@ -1,4 +1,4 @@
-// #420 Part 1 text (docs/specs/faster-stories.md, "Test plan": Part 1 text), changed by #438 (docs/specs/workflow-simplify.md
+// #420 Part 1 text, changed by #438 (docs/features/planning.md
 // Fix 3, workflow-simplify-part2.md Fix 5 and 6): the builder runs `trickster check --light --story <id>` itself and reports
 // `check: GREEN <sha9>` (the orchestrator's qa-runner hop is gone), a red goes back as a fix round, the card-reviewer no
 // longer runs the lanes itself, both reviewer files stop (BLOCKED) when the branch head differs from the brief's `Head:`,
@@ -63,7 +63,7 @@ test("both reviewer files name the Head: line, their own copy, and BLOCKED when 
   }
 });
 
-// #715 (docs/specs/reviews-beside-check.md, Text row): the reviewers run beside the check; a red and a CHANGES are one fix round
+// #715 (docs/features/reviews-and-building.md, Text row): the reviewers run beside the check; a red and a CHANGES are one fix round
 test("#715 notice.md: reviewers start beside the check (no 'before any reviewer' check), one fix round for a red and a CHANGES, ship before the reviewers on the GitHub route", () => {
   const notice = text("skills", "orchestrate", "notice.md");
   assert.doesNotMatch(notice, /Before any reviewer, the builder runs/i);

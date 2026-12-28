@@ -17,7 +17,7 @@ Not included: see Alternatives and non-goals.
 
 ## What was agreed before
 
-`docs/specs/test-health.md` values 7 and 12, agreed 09-12, never built.
+`docs/checks.md`, agreed 09-12, never built.
 
 | Then | Today |
 | --- | --- |
@@ -134,7 +134,7 @@ The user's answer (note on #1300): "a test audit in the same concept as the docu
 | `skills/setup/takeover.md` | step 10 files the story | take-over |
 | `skills/setup/audit.md` (from #1298) | last line names the test audit (Spec value 5); step 3: all closed files | documentation audit |
 | `docs/onboarding.md` | the way in | readers |
-| `docs/specs/right-home.md` (#1298) | values 6, 16, 18, 22, 26 as built | readers |
+| `docs/features/how-trickster-learns.md` (#1298) | values 6, 16, 18, 22, 26 as built | readers |
 | `scripts/lanes/test-offer.js` | new: Spec value 4; uses `history.js:load`, `runs.js:read`, `artifacts` `withLock`, `writeJson` | scripts/story/orchestrate.js |
 | scripts/story/orchestrate.js | prints its line beside `Line reached:` | `trickster story orchestrate` |
 
@@ -185,7 +185,7 @@ Loop: opened by the offer or a join story; closed by the "Test audit" story; `Li
 
 - Pin window: two new files an older pin ignores; no config change, no migration.
 - Undo: revert the PR; an audit's changes are undone commit by commit.
-- The build marks values 7, 8 (part B) and 12 of `docs/specs/test-health.md` as replaced by this spec, and adds `docs/changes/1300-test-audit.md`.
+- The build marks values 7, 8 (part B) and 12 of `docs/checks.md` as replaced by this spec, and adds `docs/changes/1300-test-audit.md`.
 
 ## Contract
 

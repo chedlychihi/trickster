@@ -1,4 +1,4 @@
-// Shared by the Look OK in chat tests (#962, docs/specs/look-ok-in-chat.md): a shipping project whose story #1 has a PR that
+// Shared by the Look OK in chat tests (#962, docs/features/screen-work.md): a shipping project whose story #1 has a PR that
 // touches a screen file, the real hook run as Claude Code runs it (one UserPromptSubmit event on stdin), `story look-shown`
 // as the main conversation runs it, and the story's facts read back. The hook script and the command are the feature:
 // while they are missing every call fails here with its own words (never a missing import in a test).

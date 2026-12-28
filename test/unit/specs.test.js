@@ -1,4 +1,4 @@
-// The spec-aware planner's pure rules (docs/specs/spec-aware-planner.md, Test plan "Rules", story #326): parseSource,
+// The spec-aware planner's pure rules (spec spec-aware-planner, Test plan "Rules", story #326): parseSource,
 // clashesOf and specSources (a fake git runner) in scripts/story/specs.js and scripts/story/planner.js, the
 // planner.sharedFiles key. The shapes these tests fix (the spec names the functions, not their results):
 //   parseSource(text, "spec" | "card") → { files: [paths], depends: [ids], formats: [n] }: every FORMAT n found, any
@@ -66,14 +66,6 @@ test("parseSource: FORMAT in Status, Test plan, a Flow line, a quote or a card's
   assert.deepEqual(parse("Flow:\n  1. migrates FORMAT 4\n").formats, []);
   assert.deepEqual(parse("Created / changed: the word \"FORMAT 4\" in prose\n").formats, []);
   assert.deepEqual(parse(cardText({ brief: [["Goal", "FORMAT 4 is wrong"]] }), "card").formats, []);
-});
-
-test("parseSource: this spec itself, read as #326's, has no FORMAT claim and no depends", T, () => {
-  const text = fs.readFileSync(path.join(ROOT, "docs", "specs", "spec-aware-planner.md"), "utf8").replace(/\r\n/g, "\n");
-  const got = parse(text);
-  assert.deepEqual(got.formats, []);
-  assert.deepEqual(got.depends, []);
-  assert.ok(got.files.includes("scripts/story/planner.js") && got.files.every((file) => !/[*?[{]/.test(file)), got.files.join());
 });
 
 const entry = (fields) => ({ files: [], depends: [], formats: [], ...fields });

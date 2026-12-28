@@ -1,4 +1,4 @@
-// The page tools of the story window and Checks page tests (docs/specs/story-window-checks.md, #1186), over board-sections-sample.js.
+// The page tools of the story window and Checks page tests (docs/features/screens.md, #1186), over board-sections-sample.js.
 // A window is the address /new?story=<id>; `key: false` is a browser that can only look.
 //   THE HOOKS the tests read (the spec names none: the builder gives the page these):
 //   head      [data-win-title]; [data-win-stages] > [data-stage-step="<column id>"], the current one aria-current="step"

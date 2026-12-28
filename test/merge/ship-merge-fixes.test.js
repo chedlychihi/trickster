@@ -1,4 +1,4 @@
-// Fix round of story #82 after its real run (docs/specs/ship-merge.md): a new file's findings count from 0 in the
+// Fix round of story #82 after its real run (docs/features/ship-and-merge.md): a new file's findings count from 0 in the
 // merge gate's audit, and a pending required PR check never merges (#445: a non-required one is not waited for). Fixture: test/helpers/merge-gate.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

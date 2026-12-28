@@ -167,7 +167,7 @@ test("update prints the switch line while the old git key is true, and not other
   assert.match(again.stdout, /trickster\.autoMerge is no longer read: run `trickster switch autoMerge on`/);
 });
 
-// #1328 (docs/specs/auto-look.md value 11): "auto merge on" never means risky work too
+// #1328 (docs/features/screen-work.md): "auto merge on" never means risky work too
 test("risky work is named as a second switch: in the refusal, and as the last line of auto merge on while riskyMerge is off", { timeout: 300000 }, (t) => {
   const p = train(t, [{ files: RISKY }], { template: tpls });
   const note = 'Risky PRs still wait for you: type "risky merge on" to allow those too.';

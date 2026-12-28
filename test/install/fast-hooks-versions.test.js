@@ -1,4 +1,4 @@
-// Journey fast-hooks-versions (#825, docs/specs/fast-hooks.md, value 8): the new stub over an older pinned copy (no
+// Journey fast-hooks-versions (#825, docs/features/safety.md): the new stub over an older pinned copy (no
 // run.js) starts each hook as before and joins the answers; a status hook the copy lacks is skipped, a safety hook refuses.
 const test = require("node:test");
 const assert = require("node:assert/strict");

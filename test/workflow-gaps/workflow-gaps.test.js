@@ -1,4 +1,4 @@
-// #1121 (docs/specs/workflow-gaps-2012.md, rules R1-R5, journey workflow-gaps): five gaps met on 20-12, one test per rule, the failure
+// #1121 (docs/features/how-trickster-learns.md, rules R1-R5, journey workflow-gaps): five gaps met on 20-12, one test per rule, the failure
 // paths beside it. Temp projects with spaces and non-ASCII letters (the shared fixtures), real hooks and CLIs, fake gh and a fake codex
 // run by node; every child ends before its call returns. Choices of these tests (the spec leaves them open), for the builder to take or
 // to settle with the spec's author:

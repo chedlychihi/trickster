@@ -1,4 +1,4 @@
-// #438 Fix 2 and Fix 3, the state migration (docs/specs/workflow-simplify.md, config format 8 `state(dir)`): on an open
+// #438 Fix 2 and Fix 3, the state migration (spec workflow-simplify, config format 8 `state(dir)`): on an open
 // story `todo` becomes `task` serving line 1 (a story with no line gets one from its title; a live child of Fix 1 serves
 // its main's line 1) and no step keeps a `stage`; the open steps of a Done story go to the Inbox as ideas with a 14-day
 // expiry, each one a fact; an idea already in the Inbox gets the same grace expiry; a second run changes no byte.

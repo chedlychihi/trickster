@@ -1,4 +1,4 @@
-// #854 (docs/specs/dropped-verdicts.md): a reviewer stop that records no verdict from its own line leaves one finding
+// #854 (docs/features/reviews-and-building.md): a reviewer stop that records no verdict from its own line leaves one finding
 // "verdict line not recorded: <why>" on the story (it used to leave nothing: gh down at Waiting merge, an empty report);
 // a resumed reviewer (same agent id, no start event) is recorded like any other. Real stop hook, fake gh.
 const test = require("node:test");
@@ -33,7 +33,7 @@ test("gh down at Waiting merge: an APPROVED at the PR head approves nothing and 
   assert.match(notRecorded(p)[0].text, /GitHub could not be read for PR #7/);
 });
 
-// #876 (docs/specs/stop-without-verdict.md): a stop with no verdict line at all is "no verdict yet", never a CHANGES round
+// #876 (docs/features/reviews-and-building.md): a stop with no verdict line at all is "no verdict yet", never a CHANGES round
 const yet = (p) => p.item().log.filter((one) => /^no verdict yet/.test(one.text));
 const asked = (p) => p.item().steps.filter((step) => step.type === "question" && /^No verdict: #1 /.test(step.text));
 

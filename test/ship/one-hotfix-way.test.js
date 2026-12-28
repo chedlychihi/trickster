@@ -1,4 +1,4 @@
-// #1467 (docs/specs/one-hotfix-way.md, Test plan): a fix with no story ships and merges, its story made by ship, and git
+// #1467 (docs/features/ship-and-merge.md): a fix with no story ships and merges, its story made by ship, and git
 // alone shows that the test came first.
 const test = require("node:test");
 const assert = require("node:assert/strict");

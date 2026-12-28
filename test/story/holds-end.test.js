@@ -1,4 +1,4 @@
-// docs/specs/story-three-things.md, value 4, journey holds (#1192): a hold names its end.
+// spec story-three-things, value 4, journey holds (#1192): a hold names its end.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

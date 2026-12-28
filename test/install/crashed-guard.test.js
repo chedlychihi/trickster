@@ -1,4 +1,4 @@
-// #1204 (docs/specs/crashed-guard.md): after a safety check crashes, a subagent's shell calls and writes are refused and
+// #1204 (docs/features/safety.md): after a safety check crashes, a subagent's shell calls and writes are refused and
 // the cause is named; the main conversation gets no new refusal. Real stub, a temporary project, injected faults.
 const test = require("node:test");
 const assert = require("node:assert/strict");

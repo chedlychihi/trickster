@@ -1,4 +1,4 @@
-// #313 part 3, facts by tools (docs/specs/self-maintaining-stories.md Flow 6, Spec values "Agent fact lines"; Test plan
+// #313 part 3, facts by tools (spec self-maintaining-stories Flow 6, Spec values "Agent fact lines"; Test plan
 // "Part 3, journey facts"): a fact comes from a tool or a hook, never typed by hand. `story fact` by hand is refused
 // naming the tool; the main conversation's `--force "<reason>"` writes it with `via: forced`, a subagent's is refused;
 // the agent-stop hook writes the agent facts from the fact lines ending the agent's report; check and retro list every

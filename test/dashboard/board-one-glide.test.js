@@ -1,4 +1,4 @@
-// Journey board-one-glide, part B (docs/specs/one-list-behaviour-parts.md, #1413): the waiting state takes the final room at once.
+// Journey board-one-glide, part B (docs/features/screens.md, #1413): the waiting state takes the final room at once.
 // HOOKS: a grey waiting row is an element of class "sk" (test/helpers/drawn-heights.js gives it `size.grey`).
 // early: the last test reads every .jsx file of dashboard-src
 const h = require("../helpers/done-sample");

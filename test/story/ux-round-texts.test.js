@@ -1,4 +1,4 @@
-// #892 (docs/specs/ux-round.md, Test plan "Journey ux-round-texts" and "Rules"): the round itself is agent work, so these tests hold
+// #892 (docs/features/screen-work.md, Test plan "Journey ux-round-texts" and "Rules"): the round itself is agent work, so these tests hold
 // what a text limit or a missing file can break. Each assertion is a short intent phrase, never a whole sentence. Read-only tests
 // of this checkout's files; the only child is `trickster rule`, which ends before its test does.
 // Choices (the spec leaves them open): the new skill file's limit is the skills' 90 lines (test/docs/phase4b-docs.test.js); the rule file

@@ -1,4 +1,4 @@
-// #1283 part B (docs/specs/codex-collect-fixes.md, value 3): which agents on the story still block a collect. Fake codex only.
+// #1283 part B (docs/features/reviews-and-building.md, value 3): which agents on the story still block a collect. Fake codex only.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

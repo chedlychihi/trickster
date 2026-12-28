@@ -1,4 +1,4 @@
-// Journey show (#1317, docs/specs/allow-questions.md, value 1): one command reads the settings, changes nothing and
+// Journey show (#1317, docs/features/safety.md): one command reads the settings, changes nothing and
 // no ask rule matches it.
 const test = require("node:test");
 const assert = require("node:assert/strict");

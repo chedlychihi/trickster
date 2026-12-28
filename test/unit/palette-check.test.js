@@ -1,4 +1,4 @@
-// Journey palette-check (docs/specs/colour-system.md, Test plan 1-5, story #1278): `trickster palette check <file.md> [--css <file>]`
+// Journey palette-check (docs/features/screen-work.md, Test plan 1-5, story #1278): `trickster palette check <file.md> [--css <file>]`
 // run as a user runs it, on files of its own temp folder. It only reads.
 const test = require("node:test");
 const assert = require("node:assert/strict");

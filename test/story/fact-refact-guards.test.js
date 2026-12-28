@@ -1,4 +1,4 @@
-// #1001 Part B (docs/specs/fact-recording.md, Spec value 5 and Touches): the guards around `trickster story refact`: the call log
+// #1001 Part B (docs/features/reviews-and-building.md, Spec value 5 and Touches): the guards around `trickster story refact`: the call log
 // holds its text (scripts/story/call-log.js storyText, matches) so the CLI can tell who typed it, and the fact-guard hook's text layer
 // refuses it for a subagent whose TRICKSTER_AGENT is unset. Setup: test/helpers/story-facts-setup.js.
 const test = require("node:test");

@@ -1,4 +1,4 @@
-// #934 (docs/specs/night-run-stays-normal-not-away.md; replaces the night-as-Away rules of #1072): a night run is the
+// #934 (spec night-run-stays-normal-not-away; replaces the night-as-Away rules of #1072): a night run is the
 // nightRun switch on the clone's own profile, lapsing by itself; it holds nothing as Away does and needs no end step. The
 // night knobs stay valid, unread. The journeys: test/lib/night-stays-normal.test.js, test/merge/night-run.test.js. Real CLI,
 // hooks and git config in throwaway projects (spaces and non-ASCII letters in the path); every child ends before its test does.

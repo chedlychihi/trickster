@@ -1,4 +1,4 @@
-// Screens from the same parts (docs/specs/same-parts-data.md, Test plan "Texts", story #1187): the steps of the way are agent
+// Screens from the same parts (docs/features/screen-work.md, Test plan "Texts", story #1187): the steps of the way are agent
 // work, so only a step that would be skipped is checked in its text, never the wording around it.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -36,7 +36,7 @@ test("ux-round.md Away: the looks are made and the pick waits", () => {
   assert.match(away, /looks[^\n]*pick[^\n]*wait/i);
 });
 
-// #1322 (docs/specs/measured-alignment.md): the reader's order, so no measurement anchors the first look.
+// #1322 (docs/features/screen-work.md): the reader's order, so no measurement anchors the first look.
 test("ux-read.md: the draft read goes picture alone, then the measurements file, then the code", { timeout: 120000 }, () => {
   const text = read("skills/orchestrate/ux-read.md");
   assert.match(text, /picture alone[^\n]*measurements file[^\n]*code/i);

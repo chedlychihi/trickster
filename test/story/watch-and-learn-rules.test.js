@@ -1,4 +1,4 @@
-// #329 Watch and learn, the rules (docs/specs/watch-and-learn.md): the pack's caps and redaction, the threshold, the
+// #329 Watch and learn, the rules (docs/features/how-trickster-learns.md): the pack's caps and redaction, the threshold, the
 // once-per-session then +3 rule, the idea's shape, dedupe, cleanup. Run through the command; no real agent.
 const test = require("node:test");
 const assert = require("node:assert/strict");

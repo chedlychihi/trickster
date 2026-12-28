@@ -1,4 +1,4 @@
-// The To do column's order (docs/specs/board-stages-rest.md, "Groups in To do"; #965): the record of each story (`views`) carries its place
+// The To do column's order (docs/features/board.md; #965): the record of each story (`views`) carries its place
 // and group, from the one order status and nextList use (#1160). The state sends no `plan.todo` and no `placed`.
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -1,4 +1,4 @@
-// #824 (docs/specs/hook-fail-closed.md): a safety hook that did not finish (crash, timeout, untrusted copy, unreadable input)
+// #824 (docs/features/safety.md): a safety hook that did not finish (crash, timeout, untrusted copy, unreadable input)
 // refuses every GUARDED command (git commit/push, gh pr merge, gh alias naming merge, gh api merge calls), not only git writes;
 // anything else passes with one stderr line. Real children on a copy of the stub and a fake pinned package whose bin is a
 // tiny script (exit 1, exit 124, kills itself, hangs). The owner's one live look at the refusal line (Test plan 13) is not here.

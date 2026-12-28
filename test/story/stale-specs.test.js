@@ -1,4 +1,4 @@
-// Stale specs (docs/specs/stale-specs.md, story #894), the journeys stale-fresh, stale-held, stale-unknown and the plan's part of
+// Stale specs (docs/features/reviews-and-building.md, story #894), the journeys stale-fresh, stale-held, stale-unknown and the plan's part of
 // stale-away: an agreed spec remembers main; a merge in its area holds the start until the main conversation compared the change
 // (`spec-ready --changes`, `--still-right`, `--agreed`). Real CLI and hook in a temp project (spaces, non-ASCII letters).
 // The rules and the knob: test/unit/stale-specs.test.js.

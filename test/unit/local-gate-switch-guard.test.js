@@ -1,4 +1,4 @@
-// #749 part 1 (docs/specs/local-gate-switch.md, value 4; Test plan rows 12, 13): switches.json is a trust file like profile.json:
+// #749 part 1 (docs/features/safety.md; Test plan rows 12, 13): switches.json is a trust file like profile.json:
 // the file tools (Write, Edit) are refused for every caller and every spelling of the name, and a subagent's shell call that writes
 // switches.json or profile.json, or sets a switch, is refused by hook fact-guard (the shell hole of the profile file is closed too).
 // Choices of these tests (the spec leaves them): the file-tool refusal text is the profile file's, `Blocked: <name> skips git hooks or

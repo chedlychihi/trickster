@@ -1,4 +1,4 @@
-// #715 (docs/specs/reviews-beside-check.md, Test plan rows 31-36): the merge and the train. A held approval is released at the
+// #715 (docs/features/reviews-and-building.md, Test plan rows 31-36): the merge and the train. A held approval is released at the
 // merge (`merge <pr>` after its gates, `ready` before the train's refusal); a refused merge writes none; a forced fact never counts.
 const test = require("node:test");
 const assert = require("node:assert/strict");

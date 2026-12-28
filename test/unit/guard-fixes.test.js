@@ -1,4 +1,4 @@
-// #1184 (docs/specs/guard-fixes-an-agent-cannot-delete-or-re.md, values 3, 4, 9, 10, 11): the pure rules of the guard fixes.
+// #1184 (docs/features/safety.md): the pure rules of the guard fixes.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

@@ -1,4 +1,4 @@
-// #904 (docs/specs/builder-end-check.md, Test plan 7, values 7 and 8): one report order in the agent files and the rules (the summary,
+// #904: one report order in the agent files and the rules (the summary,
 // the `probe:` line, `Processes left: none`, then the `fact:` line last), and the `lib` lane selects on a workflow change.
 // Choice of these tests: the rule agent-reports names the order on one line holding probe:, Processes left and fact: in that order.
 const test = require("node:test");

@@ -64,7 +64,7 @@ test("record refuses a command with control characters; approve() never asks, it
   assert.equal(await approve(p.trust, "npm test", { lane: "unit" }), true);
 });
 
-// ---------- what approve says it did (docs/specs/ship-merge.md, Test plan "Approve")
+// ---------- what approve says it did (docs/features/ship-and-merge.md)
 
 const real = (file) => fs.realpathSync.native(file);
 const withConfig = (p, change) => put(p.wt, "trickster.config.json", minimalConfig({ ...p.config, ...change })); // the branch's own config

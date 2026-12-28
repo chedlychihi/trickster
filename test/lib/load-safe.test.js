@@ -1,4 +1,4 @@
-// Story #323 (docs/specs/load-safe-tests.md): product timeouts scale by TRICKSTER_LOAD_FACTOR, which the lanes set on a
+// Story #323: product timeouts scale by TRICKSTER_LOAD_FACTOR, which the lanes set on a
 // capped machine; the mergeability wait has an env seam. Temp folders hold spaces and non-ASCII letters (fixtures).
 const test = require("node:test");
 const assert = require("node:assert/strict");

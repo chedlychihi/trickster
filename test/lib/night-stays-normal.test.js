@@ -1,4 +1,4 @@
-// #934 (docs/specs/night-run-stays-normal-not-away.md, Test plan): a night run is the Normal profile, unattended until a clock
+// #934 (spec night-run-stays-normal-not-away, Test plan): a night run is the Normal profile, unattended until a clock
 // time. "night run until HH:MM" sets the nightRun switch and nothing else: no Away, no `night` profile, no question;
 // `trickster work night` sets the profile only. Real CLI and hooks in throwaway projects; the merge journey on the merge
 // train fixture (fake gh, bare remote). Rules of the switch and the texts: test/lib/night-run-rules.test.js.

@@ -1,4 +1,4 @@
-// Journey board-wheel, parts D1 and D2 (docs/specs/one-list-behaviour-parts.md, #1413): which box has the wheel, what marks it carries.
+// Journey board-wheel, parts D1 and D2 (docs/features/screens.md, #1413): which box has the wheel, what marks it carries.
 // The fake page draws no layout and no style sheet: heights are stubbed, and only the marks and values the code sets are read.
 // early: the last tests read the style sheets of dashboard-src
 const h = require("../helpers/done-sample");

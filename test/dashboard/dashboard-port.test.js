@@ -1,4 +1,4 @@
-// Journey dashboard-port, first and daily use (docs/specs/two-projects-on-one-pc-each-get-a-dashbo.md, #1065, Spec values 1, 2, 5, 6):
+// Journey dashboard-port, first and daily use (docs/features/screens.md, #1065, Spec values 1, 2, 5, 6):
 // two clones get two ports, a restart keeps the port, --ensure keeps it, --address prints the live URL and nothing else.
 // Real CLI runs in temp clones; the range is the env knob (TRICKSTER_DASHBOARD_PORT_BASE/_SPAN), a preload tripwire fails any
 // listen on 7777-8776; every dashboard a test starts is stopped by it.

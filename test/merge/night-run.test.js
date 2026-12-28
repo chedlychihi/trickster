@@ -1,4 +1,4 @@
-// #934 (docs/specs/night-run-stays-normal-not-away.md; issue 533 from #1072): a night run with auto merge on, both typed by the
+// #934 (spec night-run-stays-normal-not-away; issue 533 from #1072): a night run with auto merge on, both typed by the
 // owner, merges a green approved PR, a risky one too, in Normal mode; a config or workflow PR waits; "night run off" brings the
 // risky wait back; Away's merge policy does not apply to it; plain Away keeps risky waiting.
 // Fixture: test/helpers/merge-train.js (fake gh, bare remote, story #n per PR); the phrases go through the real chat hook.

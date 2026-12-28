@@ -1,4 +1,4 @@
-// Journey ask (#1317, docs/specs/allow-questions.md): a change runs alone and its question carries trickster's own sentence.
+// Journey ask (#1317, docs/features/safety.md): a change runs alone and its question carries trickster's own sentence.
 // The shell gates are called as a function (runGates, GATES); only the last test starts processes. The coverage and
 // empty-value rules of value 5 are here too.
 const test = require("node:test");
@@ -115,7 +115,7 @@ test("ask: profile and clone setting sentences name the old and new value", { ti
   assert.equal(asked(p.main, "trickster set --reset"), 'Remove every setting made with "trickster set" in this copy of the project? This has no undo.');
 });
 
-// #1328 (docs/specs/auto-look.md value 12)
+// #1328 (docs/features/screen-work.md)
 test("ask: a profile --clear that drops choices and has an undo says the undo does not bring them back", { timeout: 120000 }, (t) => {
   const p = repo(t);
   const back = "The undo brings back the profile only, not your proof and parallel-run choices.";

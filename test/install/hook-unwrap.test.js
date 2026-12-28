@@ -1,7 +1,7 @@
-// #388 hook unwrap (docs/specs/setup-install.md, Test plan "Hook unwrap"): git-flags strips the wrappers Claude Code
+// #388 hook unwrap (docs/features/install-and-update.md, Test plan "Hook unwrap"): git-flags strips the wrappers Claude Code
 // strips before matching a rule (time, nohup, timeout, nice, env, stdbuf, command), alone and nested, in both of
 // its passes, and splits a PowerShell command with PowerShell's escapes (backtick, '' in single quotes), never the
-// backslash. #391 redesign (docs/specs/git-flags-nested.md): xargs, shells and iex are runners, refused by the nesting
+// backslash. #391 redesign (docs/features/safety.md): xargs, shells and iex are runners, refused by the nesting
 // rule. The hook runs as the plugin runs it (test/helpers/git-flags.js).
 const test = require("node:test");
 const assert = require("node:assert/strict");

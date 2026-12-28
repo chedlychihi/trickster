@@ -1,4 +1,4 @@
-// #1213 (docs/specs/question-round.md, Test plan journeys answered-proposal and round-text): the question round on request.
+// #1213 (spec question-round, Test plan journeys answered-proposal and round-text): the question round on request.
 // The story CLI on a passed-in clock in a throwaway project (spaces, non-ASCII letters); skill `questions` is read as text.
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -1,4 +1,4 @@
-// Journey new-titles, Part A of docs/specs/dashboard-complete.md (#965, value 1; owner 15-12): every title on every screen is the story's short
+// Journey new-titles, Part A of docs/features/screens.md (#965, value 1; owner 15-12): every title on every screen is the story's short
 // title; a story with none shows its title cut at a word (cutTitle of scripts/story/short.js, 60 characters) and the full title on hover (the
 // element's `title` attribute); the second line of a card is the first sentence of the details and never the title again. A real server over
 // the sample project of test/helpers/new-board-sample.js (a folder with spaces and non-ASCII letters); the built file in a page without a browser.

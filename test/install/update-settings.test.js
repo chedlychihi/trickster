@@ -54,7 +54,7 @@ const assertRestored = (p, existed) => {
   assert.equal(fs.existsSync(path.join(p.state, "update-in-progress.json")), false);
 };
 
-// #294, #383 (docs/specs/allow-later.md): update offers every rule of ALLOW the settings do not allow yet
+// #294, #383 (docs/features/safety.md): update offers every rule of ALLOW the settings do not allow yet
 // (saveSettings.unallowed), with or without a pinned copy of the version it moves from, and never loads that copy's
 // code; the owner's yes runs `trickster setup --allow` (no version). The old form `--allow <from>` is still accepted.
 const { ALLOW } = require("../../scripts/install/plugin-settings");

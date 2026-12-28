@@ -1,4 +1,4 @@
-// Journey board-small, part E (docs/specs/one-list-behaviour-parts.md, #1413): rows 12 to 15.
+// Journey board-small, part E (docs/features/screens.md, #1413): rows 12 to 15.
 // early: the last two tests read the style sheets of dashboard-src
 const h = require("../helpers/done-sample");
 const test = require("node:test");

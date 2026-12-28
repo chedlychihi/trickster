@@ -1,4 +1,4 @@
-// #438 Fix 8 (docs/specs/workflow-simplify-part2.md "Session start"): the orchestrate skill's Session start reads the saved
+// #438 Fix 8 (spec workflow-simplify-part2 "Session start"): the orchestrate skill's Session start reads the saved
 // hand-off or checkpoint, prints it in at most 12 lines, asks ONE question (`Continue the batch, start a new batch, or look
 // at the Inbox?`, at most 3 options) and goes on the answer; doctor, sync and the dashboard start stay silent steps; the
 // improvements list and the issue intake move to Batch done (batch.md). Pure file reading, no process.

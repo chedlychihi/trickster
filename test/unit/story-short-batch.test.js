@@ -1,4 +1,4 @@
-// Part A of docs/specs/dashboard-complete.md (#965, value 1): the fill of the short titles for the old stories. `trickster story short --list`
+// Part A of docs/features/screens.md (#965, value 1): the fill of the short titles for the old stories. `trickster story short --list`
 // prints a batch (default 50, `--limit <n>`) of the stories that have no `short`, done and open, newest first, one per line (the id, then the
 // title); `trickster story short --set-file <json>` ([{id, short}]) writes a whole batch in ONE store change with ONE line in facts.jsonl,
 // refuses (nothing written, one plain sentence) an id that does not exist, a short over 60 characters, an empty one and a file that is not an

@@ -1,4 +1,4 @@
-// Counts the git starts of THIS process (#914, docs/specs/fast-tests.md value 4): wraps child_process, so require it
+// Counts the git starts of THIS process (#914): wraps child_process, so require it
 // before any module that destructures execFileSync. `counted(fn)` runs fn and returns { value, starts } with the
 // argument list of every git start made inside it; `refuse(match)` makes a git call whose arguments match fail like a
 // git that does not know the option (the only way to test "a git too old" without another git).

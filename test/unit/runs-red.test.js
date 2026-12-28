@@ -1,4 +1,4 @@
-// #438 Fix 5 (docs/specs/workflow-simplify-part2.md "runs.jsonl rows gain red", Spec value 4): a red check writes its run
+// #438 Fix 5 (spec workflow-simplify-part2 "runs.jsonl rows gain red", Spec value 4): a red check writes its run
 // row with `red: [{ lane, test }]`: the red lanes with their first failing test, at most 10 rows, a test at most 200
 // characters; a green row has none. A real git project in a temp folder (spaces, non-ASCII letters), the check run as a
 // person runs it, the row read from `<state>/runs.jsonl`.

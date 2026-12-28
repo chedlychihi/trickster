@@ -1,4 +1,4 @@
-// The sample project and the page's small tools for the new Board's tests (docs/specs/new-dashboard.md, part 3, #939). Built on fixture() of
+// The sample project and the page's small tools for the new Board's tests (docs/features/screens.md, #939). Built on fixture() of
 // dashboard-live.js: stories 1 Cart total, 2 a title that is markup (a question waits), 3 Search page (a builder works on it), 4 Release notes.
 //   THE HOOKS the tests read (the builder gives the page these `data-` names; a visible word is read as a person reads it):
 //   needs      [data-needs] the section; [data-need="<story id>"] a row, data-kind (question, look, round cap, ...), data-state open | answered | failed;

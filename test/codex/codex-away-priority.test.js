@@ -1,4 +1,4 @@
-// #318, #813 (docs/specs/work-profiles.md, values 2 and 5): the work profile's priority reaches the Codex job's process
+// #318, #813 (spec work-profiles, values 2 and 5): the work profile's priority reaches the Codex job's process
 // start (an agent's own work); away alone lowers nothing.
 // Lanes stay at normal priority: test/lib/attended-away-rules.test.js. Only a fake Codex runs (a node script on PATH).
 const test = require("node:test");

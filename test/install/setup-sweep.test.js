@@ -1,4 +1,4 @@
-// #754 setup sweep and goals Q&A (docs/specs/setup-sweep.md, Test plan).
+// #754 setup sweep and goals Q&A (docs/features/install-and-update.md, Test plan).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -148,7 +148,7 @@ test("detect proposes a pytest lane beside the JavaScript lane of a mixed projec
   assert.deepEqual(lanes[1].files, ["**/*.py"]);
 });
 
-// #793, #794 setup flow (docs/specs/setup-flow.md): a frontend one level down, and the skill's missing steps.
+// #793, #794 setup flow (docs/features/install-and-update.md): a frontend one level down, and the skill's missing steps.
 const front = (p, dir, dep, scripts = {}) => put(p.main, `${dir}/package.json`, JSON.stringify({ scripts, devDependencies: { [dep]: "1.0.0" } }));
 const lanesOf = (found) => found.answers.lanes.map((lane) => [lane.name, lane.command, lane.files]);
 const webLane = (dir) => [`test-${dir}`, `npm --prefix ${dir} test`, [`${dir}/**`]];

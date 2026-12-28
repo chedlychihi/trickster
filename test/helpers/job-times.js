@@ -1,4 +1,4 @@
-// Fixtures of the measured test groups (#1269, docs/specs/even-test-groups.md): a project whose lanes are folders of
+// Fixtures of the measured test groups (#1269): a project whose lanes are folders of
 // marker tests, on the GitHub route, and the job times a fake gh (fake-gh-times.js) keeps for it. Real `check --plan`.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

@@ -1,4 +1,4 @@
-// Journey section-folders-layout (docs/specs/dashboard-section-folders.md, story #1150): a page or a Board section of dashboard-src/ is one
+// Journey section-folders-layout (docs/features/screens.md, story #1150): a page or a Board section of dashboard-src/ is one
 // folder with its code and its sheet, main.jsx lists every sheet once, and a section imports only its own folder, the Board's own files and
 // shared/. Pure reads of the sources. What class stands in which sheet is not judged here (the spec's Design probe: a review point).
 const test = require("node:test");

@@ -1,4 +1,4 @@
-// Journey dashboard-needs, job A of docs/specs/new-dashboard-data.md (#947, Test plan): `status.needsList` of GET /api/state is one list
+// Journey dashboard-needs, job A of docs/features/screens.md (#947, Test plan): `status.needsList` of GET /api/state is one list
 // of every kind that waits for the owner, one row a story, and `short` is a story field of the story commands.
 // THE INTERFACE these tests pin (names the spec leaves open; the builder follows them):
 //   status.needsList: [{ kind, id, updatedAt, address?, command?, answers? }] in the order of the spec table; `id` is the story,

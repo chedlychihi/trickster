@@ -1,4 +1,4 @@
-// Story management, PR 1, part 2 (docs/specs/story-management.md): main stories, milestones, caps, steps as to-dos,
+// Story management, PR 1, part 2 (spec story-management): main stories, milestones, caps, steps as to-dos,
 // the log, and the facts rebuilt by doctor --restore. Part 1: story-management.test.js.
 const test = require("node:test");
 const { commitFor } = require("../helpers/tick");

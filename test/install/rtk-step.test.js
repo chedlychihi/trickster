@@ -1,4 +1,4 @@
-// Journey rtk-step, part 1 (#908, docs/specs/only-rtk.md value 6, Test plan "Journey rtk-step" line 1): the safety step passes rtk's shortened command
+// Journey rtk-step, part 1 (#908, docs/features/install-and-update.md, Test plan "Journey rtk-step" line 1): the safety step passes rtk's shortened command
 // on only when that takes away no question or refusal the user has today. Here: an ask or deny rule that could name the command or a part of it ->
 // as typed (no output at all). The step runs as Claude Code runs it, a plain-file fake rtk reached by a preload: the comment block of
 // test/helpers/rtk-step.js (interface of the step: `node <copy> <rtk path>`, hook JSON on stdin). Part 2: rtk-step-2.test.js.

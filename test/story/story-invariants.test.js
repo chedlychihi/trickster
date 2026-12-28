@@ -1,4 +1,4 @@
-// The story invariants as pure rules (docs/specs/self-maintaining-stories.md Invariants; Test plan "Part 1, rules"):
+// The story invariants as pure rules (spec self-maintaining-stories Invariants; Test plan "Part 1, rules"):
 // checkInvariants({ items, facts, prs }) → [{ invariant, story, cause, fix }], prs null when gh is absent. Each edge
 // beside the break it borders.
 const test = require("node:test");

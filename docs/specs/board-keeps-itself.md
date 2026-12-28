@@ -130,7 +130,7 @@ Changeability: a new answer is one word in `verdict-lows.js`.
 ## Contract
 - New: `story low`, `--risk`, Codex `risks`, the facts `low` and `low-answer`, the note of value 2.
 - Changed: `--low` for a file of the story is refused; a note on a punch list is refused.
-- Gone: `docs/specs/triage-pass.md` value 11 (packing notes).
+- Gone: spec triage-pass value 11 (packing notes).
 - Kept: the pass itself, other hook refusals, the round count, the owner's round-cap answers, `story notes`.
 
 ## Test plan

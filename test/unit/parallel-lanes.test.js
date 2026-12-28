@@ -1,4 +1,4 @@
-// #706 (docs/specs/parallel-lanes.md): `trickster check` runs independent lanes side by side.
+// #706: `trickster check` runs independent lanes side by side.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
