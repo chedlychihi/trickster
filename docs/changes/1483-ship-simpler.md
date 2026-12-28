@@ -1,6 +1,6 @@
 # Shipping and merging get simpler (#1483)
 
-- Story branches are gone, with their setting (`--story-branch`) and guard; `update` removes their two deny rules. A branch on GitHub is deleted only when the base holds all its commits, `story/` or not.
+- Story branches are gone, with their setting (`--story-branch`) and guard; `update` removes their two deny rules. A branch on GitHub is deleted only when the base or live branch holds all its commits, `story/` or not.
 
 - The proof choice per work mode is gone (`prGate.profiles.<name>.proof`, `trickster profile --proof`): `prGate.ci` alone says what proves a PR.
 

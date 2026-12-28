@@ -20,7 +20,6 @@ Not done yet; the removal story does it and deletes this list.
 - Only guards that stop damage or a hang stay: the block on multi-line scripts and the three prompt hints go.
 - A `git reset --hard` that loses work is refused. Today it only gets a hint.
 - Switches become ordinary settings with one command; set values carry over, those that protect something stay yours alone.
-- Deleting a branch on the remote passes when the base there holds all its commits, else it is refused (also when they cannot be compared). One rule for every branch that is not protected. This loosens a check.
 - The switches `approvalCarry` and `dashboardStart` go.
 
 ## The three layers

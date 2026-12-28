@@ -156,11 +156,6 @@ const dropOld = (raw) => dropShip(dropGone(dropIsolation(raw)));
 const REPAIR_SHIP = {
   notice: (raw) => heldShip(raw).map(([key, , why]) => `removed ${key}: ${why}`).join("; ") || null,
   config: (raw) => dropShip(raw),
-  // the deny rules of the story branches, which would still refuse such a push
-  settings: (raw) => {
-    const deny = raw.permissions?.deny, kept = deny?.filter((rule) => !/^(?:Bash|PowerShell)\(git push \*[Ss]tory\/\*\)$/.test(rule));
-    return !deny || kept.length === deny.length ? raw : { ...raw, permissions: { ...raw.permissions, deny: kept } };
-  },
   state: (dir) => {
     const Store = require("./main-checkout").cloneSettings;
     const state = Store.readState(dir);
@@ -169,6 +164,14 @@ const REPAIR_SHIP = {
     if (!keys.length) return null;
     try { Store.update(dir, (entries) => { for (const key of keys) delete entries[key]; }); } catch (error) { return `settings.json not repaired (${error.message})`; }
     return `removed from this clone's settings.json: ${keys.join(", ")}`;
+  },
+};
+
+/** REPAIRS step (migrations.js): the deny rules of the story branches, which would still refuse such a push */
+const REPAIR_STORY_DENY = {
+  settings: (raw) => {
+    const deny = raw.permissions?.deny, kept = deny?.filter((rule) => !/^(?:Bash|PowerShell)\(git push \*[Ss]tory\/\*\)$/.test(rule));
+    return !deny || kept.length === deny.length ? raw : { ...raw, permissions: { ...raw.permissions, deny: kept } };
   },
 };
 
@@ -236,4 +239,4 @@ const docsOf = (work) => {
   return { growth: own?.growth ?? "block", sizes: { ...DOC_SIZES, ...own?.sizes }, fold: own?.fold ?? "on" };
 };
 
-module.exports = { loosens, MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropOld, goneShip, REPAIR_ISOLATION, REPAIR_GONE, REPAIR_SHIP, UX_FINDINGS };
+module.exports = { loosens, MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropOld, goneShip, REPAIR_ISOLATION, REPAIR_GONE, REPAIR_SHIP, REPAIR_STORY_DENY, UX_FINDINGS };

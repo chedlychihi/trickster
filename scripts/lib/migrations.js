@@ -236,7 +236,7 @@ const REPAIRS = [{
 }, {
   // #732: the `hidden` flag is gone; the ideas an open batch hid are plain Inbox ideas with no expiry
   state: (dir) => require("../story/migrate-hidden").freeHidden(dir),
-}, require("./migrations-16").REPAIR, require("./config-work").REPAIR_ISOLATION, require("./config-work").REPAIR_GONE, require("./config-work").REPAIR_SHIP];
+}, require("./migrations-16").REPAIR, require("./config-work").REPAIR_ISOLATION, require("./config-work").REPAIR_GONE, require("./config-work").REPAIR_SHIP, require("./config-work").REPAIR_STORY_DENY];
 
 const convert = (raw, to = Infinity) => MIGRATIONS.filter((one) => one.config && one.to > (raw.version ?? 1) && one.to <= to).reduce((next, step) => step.config(next), raw); // #1253: for a writer that raises the number itself
 module.exports = { MIGRATIONS, REPAIRS, convert };
