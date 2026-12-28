@@ -7,6 +7,36 @@ import { useRef, useState } from "preact/hooks";
 export const halfUnit = (grip) => (grip.parentElement?.offsetWidth || 100) / 100;
 
 /** `say`: what stands beside the grip during a drag; `more`: further attributes of the grip */
+/** The corner (a trial): the lower corner beside a width line, two directions at once, by pointer only; Escape cancels.
+ *  `begin()` → the height the drag starts at; `move(dx, dy, from, keep)` */
+export function Corner({ side, begin, move, cancel }) {
+  const drag = useRef(null), [dragging, setDragging] = useState(false);
+  const end = (keep) => {
+    const from = drag.current;
+    if (!from) return;
+    drag.current = null;
+    setDragging(false);
+    window.removeEventListener("keydown", from.esc);
+    if (keep && (from.dx || from.dy)) move(from.dx, from.dy, from.height, true); else cancel();
+  };
+  return <div class="tile-corner" data-tile-corner={side} data-dragging={dragging ? "" : undefined} aria-hidden="true"
+    onPointerDown={(event) => {
+      event.preventDefault();
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      const esc = (key) => { if (key.key === "Escape") end(false); };
+      window.addEventListener("keydown", esc);
+      drag.current = { x: event.clientX, y: event.clientY, dx: 0, dy: 0, height: begin(), esc };
+      setDragging(true);
+    }}
+    onPointerMove={(event) => {
+      const from = drag.current;
+      if (!from) return;
+      from.dx = event.clientX - from.x; from.dy = event.clientY - from.y;
+      move(from.dx, from.dy, from.height, false);
+    }}
+    onPointerUp={() => end(true)} onPointerCancel={() => end(false)} />;
+}
+
 export function Splitter({ size, vertical, step = 1, unit = 1, label, say, more }) {
   const drag = useRef(null), [dragging, setDragging] = useState(false);
   const { value, min, max } = size;

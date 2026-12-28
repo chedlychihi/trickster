@@ -3,10 +3,11 @@
 import { createContext } from "preact";
 import { useContext, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Opener } from "../shared/Opener.jsx";
-import { Splitter } from "./Splitter.jsx";
+import { Corner, Splitter } from "./Splitter.jsx";
+import { widen } from "./layout.js";
 import { bodyHeights, watch } from "../shared/measured.js";
 import { mark } from "../shared/wheel.js";
-import { clamp } from "./sizes.js";
+import { clamp, keepLayout, savedLayout } from "./sizes.js";
 
 const perColumn = (grip) => (grip.parentElement?.offsetWidth || 1200) / 12; // px
 const LOW = 102, STEP = 16; // px: the smallest set height, one arrow key
@@ -64,6 +65,17 @@ export function Section({ name, title, answer, bar, caption, lead, red, inert, s
   const limit = (px) => clamp(px, LOW, drawn.max || px);
   const edge = { value: limit(h ?? drawn.now), min: LOW, max: drawn.max, reset: size?.reset,
     set: (next, keep) => size.set(next === null ? null : limit(next), keep) };
+  // the corner, a trial: height and both widths in one write, so one Undo step
+  const cancel = () => { size.set(null, false); tiles.draft(null); };
+  const corner = (side) => (dx, dy, from, keep) => {
+    const px = dy && drawn.max > LOW ? limit(from + dy) : null; // a short section keeps its height
+    const made = widen(savedLayout(), side === "right" ? name : at.left, Math.round(dx / perColumn(body.current.closest(".s4"))))
+      .map((one) => (one.id === name && px !== null ? { ...one, h: px } : one));
+    if (!keep) { if (px !== null) size.set(px, false); return tiles.draft(made); }
+    keepLayout(made);
+    cancel();
+  };
+  const corners = tiles?.editing && size ? ["left", "right"].filter((side) => at?.[side]) : [];
   const beside = tiles?.editing && at?.right ? tiles.line(name) : null;
   return <><Opener {...attrs} keep class="s4" style={placed(at)} data-section={name} data-strip={strip ? name : undefined} fold={`${strip ? "strip" : "section"}-${name}`}
     data-set={h !== null ? "" : undefined} data-red={red ? "" : undefined} data-inert={inert ? "" : undefined} boxRef={foldRef} inert={inert} headClass="section-head" sign={!tiles?.editing} locked={tiles?.editing}
@@ -76,6 +88,7 @@ export function Section({ name, title, answer, bar, caption, lead, red, inert, s
     </>}>
     <div ref={body} class={`s-body k-${name}`} style={h === null ? undefined : { maxHeight: `${Math.max(LOW, h)}px` /* never cut to drawn.max: that is measured from this height, a loop */ }}>{children}</div>
     {size && drawn.max > LOW && <Splitter size={edge} step={STEP} label={`Height of ${title}`} />}
+    {corners.map((side) => <Corner key={side} side={side} begin={() => h ?? drawn.now} move={corner(side)} cancel={cancel} />)}
   </Opener>
   {beside && <Splitter vertical size={beside.size} unit={perColumn} say={beside.say} label={`Width of ${title} and ${nameOf(at.right)}`}
     more={{ "data-width-line": "", style: { ...placed(at), "--col": at.col + at.span, "--span": 1 } }} />}

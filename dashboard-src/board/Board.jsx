@@ -128,7 +128,7 @@ export function Board({ state, store, queue, seen, windowId }) {
       tools={<Search rows={rows.filter((row) => row.stage !== "done" || meta.views?.[row.id]?.stage)} meta={meta} facts={facts} query={route.q} onQuery={(q) => update({ q })} />}>
       {state.ready && <>
         <MotionNotice />
-        <Tiles.Provider value={{ at, editing, key, line }}>
+        <Tiles.Provider value={{ at, editing, key, line, draft: setDraft }}>
         {editing && <div class="layout-bar" data-layout-bar>
           <span>Drag a section by its head. Drag the lines to size it.</span>
           <span class={told.refused ? "layout-say" : "vh"} aria-live="polite">{told.text}</span>
