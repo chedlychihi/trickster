@@ -26,7 +26,6 @@ Still in the product; the removal story takes them out and deletes this list.
 |---|---|
 | #1078 | Light and Turbo become numbers of Normal |
 | #1415 | a night is planned by the hour from ready stories |
-| #1438 | the closing jobs run at each night's end |
 
 ## Three ways today
 
@@ -38,6 +37,7 @@ Still in the product; the removal story takes them out and deletes this list.
 | Risky auto merge | yes, with `autoMerge` on | never | as your day settings; never while Away is on |
 
 - A night's stages are question round, preparation, build (`modes.md` "Night run").
+- At a night's end the closing jobs run by themselves: list check, issue intake, lessons, two proposals (`batch.md` "Night's end").
 - What waits for you unattended, and what is only proposed: `modes.md` "Unattended".
 - What merges: [Ship and merge](ship-and-merge.md).
 
