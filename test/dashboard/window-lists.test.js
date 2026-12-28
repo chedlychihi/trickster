@@ -1,4 +1,4 @@
-// Journey window-lists (docs/specs/story-window-checks-tests.md, "window-lists"; values 6 and 7, #1186). Part C. Hooks:
+// Journey window-lists (docs/features/screens.md; values 6 and 7, #1186). Part C. Hooks:
 // test/helpers/story-window-checks.js. The `line` an agent run keeps is in test/lib/switch-part-d-log.test.js too.
 const H = require("../helpers/story-window-checks");
 const { openPage } = require("../helpers/new-page");

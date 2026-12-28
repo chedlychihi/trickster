@@ -1,4 +1,4 @@
-// Journey board-checks-line (docs/specs/board-agents-checks.md "Checks" and "Contract", #965). Part 3. A fake gh, never the network.
+// Journey board-checks-line (docs/features/board.md, #965). Part 3. A fake gh, never the network.
 const { world, github, pr, poll, ago, words, stateOf, open, need, section, EVIL, building, red, running, summary, rowOf, links } = require("../helpers/board-live-sample");
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -9,7 +9,7 @@ const ids = (page) => rows(page).map((el) => Number(links(el)[0]?.getAttribute("
 const green = (w, name, branch, more = {}) => w.check(name, { branch, at: ago(0), ...more });
 const openRow = (el) => { if (!el.hasAttribute("open")) el.querySelector("summary").click(); }; // the first row is open by itself
 const outside = (page, start) => page.$$("a").filter((a) => String(a.getAttribute("href")).startsWith(start));
-// done-section.md value 8: the same poll also reads main's runs (`gh run list`); a log read is `run view --log-failed`
+// docs/features/board.md: the same poll also reads main's runs (`gh run list`); a log read is `run view --log-failed`
 const logReads = (gh) => gh.calls().filter((args) => args.includes("--log-failed"));
 const mainReads = (gh) => gh.calls().filter((args) => args[0] === "run" && args[1] === "list" && args.includes("--branch")); // one a round
 

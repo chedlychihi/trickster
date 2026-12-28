@@ -1,4 +1,4 @@
-// #668 changelog fragments, the rules around the join (docs/specs/changelog-fragments.md): the config key, two branches
+// #668 changelog fragments, the rules around the join (docs/features/install-and-update.md): the config key, two branches
 // merging clean, the folder entries the join refuses. Interfaces: see test/story/changelog-fragments.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

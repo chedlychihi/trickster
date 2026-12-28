@@ -159,7 +159,7 @@ test("source counts an untracked nested repository by folder name without readin
   assert.notEqual(sourceVersion(p.wt).fingerprint, added.fingerprint);
 });
 
-// #737 (docs/specs/fallback-lane-reuse.md): the GitHub fallback's local gate reads and saves greens as the local route does
+// #737 (spec fallback-lane-reuse): the GitHub fallback's local gate reads and saves greens as the local route does
 const { hosted, refused, merged } = require("../helpers/ci-hosted");
 const { run: ciRun, both } = require("../helpers/ci-clock");
 const { savedGreen } = require("../helpers/saved-green");

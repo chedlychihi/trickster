@@ -1,4 +1,4 @@
-// #438 Fix 9d, ship part (docs/specs/workflow-simplify-part3.md, "Fix 9d: tool gaps", Test plan 9d): `check --light` runs the
+// #438 Fix 9d, ship part (spec workflow-simplify-part3, "Fix 9d: tool gaps", Test plan 9d): `check --light` runs the
 // audit of the files the branch changed (as `ship` does) and is red on a new finding; the merge gate's red record keeps each
 // red lane's failing test lines as `red.tests` and `trickster merge` prints them. Choices of these tests (not fixed by the
 // spec): the record is the state folder's runs.jsonl, a row of kind `merge`, status `red`, `red: [{ lane, tests: [line] }]`;

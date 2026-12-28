@@ -103,7 +103,7 @@ test("agent traps: wait for CI in the foreground and report once, never stop to 
   assert.match(trap, /gh pr checks <n> --watch[^]*foreground[^]*report once/);
 });
 
-// story #324, then #1090 (docs/specs/title-first.md, Behaviour 3): how stories and pull requests are named to the user
+// story #324, then #1090 (spec title-first, Behaviour 3): how stories and pull requests are named to the user
 test("the workflow block and the chat messages rule give the form table, title first", () => {
   for (const name of ["workflow-block", "chat-messages"]) {
     const text = read("rules", `${name}.md`);

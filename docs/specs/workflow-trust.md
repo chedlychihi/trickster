@@ -88,7 +88,7 @@ command; release automation. Open questions: none.
      and its tree equals `H^{tree}`; no later CHANGES/BLOCKED of that role at A or H; every sha `^[0-9a-f]{40}$`.
      Exit 1, 129 or a timeout = exact sha only. The card-reviewer and the green at H are still needed; merge stays
      pinned with `--match-head-commit`.
-7. **Pulse** (superseded by docs/specs/agent-pulse.md, #983; was owner 03-12: 15 min; Running row, orchestrate, /checkup, one notice; no session-end, no planner).
+7. **Pulse** (superseded by docs/features/screens.md, #983; was owner 03-12: 15 min; Running row, orchestrate, /checkup, one notice; no session-end, no planner).
    - `async pulse(root, { now })` (`lib/pulse.js`) → rows `{ kind, name, story, since, lastAt, stale, why }` from
      `agents-active.json`, check records (check, ship, train, merge gate), heavy-slot (`waiting`) and lane-lock
      holders of this clone's key (read only, never `reapLaneLocks`), `background.json`, and cause records (value 9).
@@ -146,7 +146,7 @@ Grep 03-12 against origin/main e5297be.
 - V5: `hooks/agents-status.js` `stop`; `hooks/agent-gates.js` header (lines 3-4), `verdictOf`, `judge` (lines 144,
   167); `story/route.js` `rounds`, `due`; `story/round-cap.js` `ask`.
 - V6: `story/route.js` `routeOf`, `chooseRoute`, `lightFile`; `story/cards.js` `LIGHT_EXCLUDED`;
-  `lib/config-router.js` `DEFAULTS`; `hooks/review-gate.js` `atStart`, `settle`, `greenAt` (#715: docs/specs/reviews-beside-check.md replaced `holdsApproval`); `ship/merge.js` `ready`
+  `lib/config-router.js` `DEFAULTS`; `hooks/review-gate.js` `atStart`, `settle`, `greenAt` (#715: docs/features/reviews-and-building.md replaced `holdsApproval`); `ship/merge.js` `ready`
   (line 80), `mergePr`; `hooks/agent-gates.js` `judge`; `ship/ship.js`.
 - V7: new `lib/pulse.js`; `ship/merge-gate.js` `runGate`; `hooks/agents-status.js` `main` (line 220), `tool`;
   `hooks/welcome.js`; `dashboard/run-rows.js` `runningBlock`, `agentRows`; `dashboard/data.js`;

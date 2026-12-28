@@ -1,4 +1,4 @@
-// #937 agents band, the rules (docs/specs/agents-band.md, Test plan "Rules"; Spec values 3, 4, 5). Contract of hooks/band/rows.mjs
+// #937 agents band, the rules (docs/features/screens.md, Test plan "Rules"; Spec values 3, 4, 5). Contract of hooks/band/rows.mjs
 // (plain ES module, see the choice at the top of test/unit/agents-band.test.js): roleOf(type), look(role), fmtTime(ms),
 // rowsOf(entries, now), headOf(rows), bandOn(configText). #955, #1197: the pages of the rows (draw.mjs render; contract in the header of
 // test/unit/agents-band.test.js) stand at the end of this file, the journey file being at its line limit. Look table: the owner's band-look.md, copied into TONES below.

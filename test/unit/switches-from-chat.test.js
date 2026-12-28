@@ -1,4 +1,4 @@
-// Journey owner switches from chat (#998, docs/specs/switches-from-chat.md, Test plan): the owner's whole message sets one switch
+// Journey owner switches from chat (#998, docs/features/safety.md, Test plan): the owner's whole message sets one switch
 // through the real hook, answers the verb's own two lines, and nothing else changes anything. Real payloads against throwaway
 // projects (spaces and non-ASCII letters in the path). Words: test/unit/switch-chat-words.test.js; guards and the verb in a terminal:
 // switches-from-chat-guards.test.js.

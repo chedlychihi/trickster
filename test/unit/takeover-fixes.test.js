@@ -44,8 +44,4 @@ test("the texts: way back, scope of the removal commands, settings after the mer
   assert.match(skill, /fetch again/i);
   assert.match(skill, /setup step 1[\s\S]*step 3/i);
   assert.match(skill, /after the merge[^.]*`settings`/i);
-  const spec = read("docs", "specs", "take-over.md");
-  assert.match(spec, /\/trickster:settings/);
-  assert.match(spec, /install from `main` first/);
-  for (const file of ["take-over-data.md", "take-over-builder.md"]) assert.doesNotMatch(read("docs", "specs", file), /listTests|filesOnly|collect-only/, `${file}: no runner's own list is read`);
 });

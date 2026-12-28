@@ -1,4 +1,4 @@
-// #697 (docs/specs/fresh-repo-setup.md, Test plan): setup on a plain folder, an empty origin and the owner's first push.
+// #697 (docs/features/install-and-update.md, Test plan): setup on a plain folder, an empty origin and the owner's first push.
 // Only local git, a local bare origin (TRICKSTER_TEST_ORIGIN=1) and a fake node gh run here.
 // Assumed interface (the spec leaves it open): `setup --detect` prints `repo: { status, base }` and works without git;
 // `setup --answers <file>` takes `repo: { init, commit, create: "private"|"public" }` (a missing key is a no).

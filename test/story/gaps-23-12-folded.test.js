@@ -1,4 +1,4 @@
-// Workflow gaps run 23-12 (#1189), Spec value 1 (docs/specs/workflow-gaps-run-23-12.md): a story folded into another
+// Workflow gaps run 23-12 (#1189), Spec value 1 (workflow-gaps-run-23-12 spec, folded): a story folded into another
 // stays a step `from #<id>: <title>` there; the target's merge reopens what was not built. Real CLI in a temp project.
 const test = require("node:test");
 const { commitFor } = require("../helpers/tick");

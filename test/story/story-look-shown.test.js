@@ -1,4 +1,4 @@
-// `trickster story look-shown <id>` (#962, docs/specs/look-ok-in-chat.md value 5, Test plan "story-look-shown"): the one writer of
+// `trickster story look-shown <id>` (#962, docs/features/screen-work.md, Test plan "story-look-shown"): the one writer of
 // "the pictures were shown": one look-asked fact (never a look-shown kind) with data.shownAt, the story's picture labels and
 // the head of the checkout it runs in; labels bounded to 20 of 80 characters; an empty list for a story with no pictures;
 // a re-ask keeps the stage look and shows once; a subagent is refused. Choice the spec leaves open: the labels are read from
@@ -85,7 +85,7 @@ test("run from the main checkout (not the PR's worktree) the ask still names the
   assert.equal(p.asks()[0].data.head, PR_HEAD);
 });
 
-// #1328 (docs/specs/auto-look.md value 10): the pictures may be shown before the PR
+// #1328 (docs/features/screen-work.md): the pictures may be shown before the PR
 test("a story with no PR: the ask names the branch's head and the needs line names the branch", { timeout: 120000 }, (t) => {
   const p = project(t, ["before /"], { pr: false });
   const done = p.runIn(p.main, "look-shown", "1");

@@ -1,4 +1,4 @@
-// #641 part b1 (docs/specs/check-profiles.md, "Owner proof", owner 05-12): the proof of a looser profile is Claude Code's
+// #641 part b1: the proof of a looser profile is Claude Code's
 // own Allow prompt (settings rules, test/install/setup-install-deny.test.js), so the command takes no token, reads no decision
 // file and the prompt hook parses no chat. The name or --clear is the first argument; a subagent's call is refused
 // unless it prints or chooses strict; the state file sits in the trust folder under the shell guard that protects approvals.json.

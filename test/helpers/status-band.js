@@ -1,4 +1,4 @@
-// Helpers of the Status band tests (docs/specs/dashboard-status-band.md, #873): the apiSample fixture project with a goal
+// Helpers of the Status band tests (docs/features/screens.md, #873): the apiSample fixture project with a goal
 // (batch) and two tracks, and the report files of the three sources with set times. Each test makes its own project
 // (a temp folder with spaces and non-ASCII letters, removed by the project helper); servers are stopped by `serve`.
 const assert = require("node:assert/strict");

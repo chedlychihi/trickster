@@ -1,4 +1,4 @@
-// #956 (docs/specs/builder-check-on-github.md, Test plan, journey builder-check-github): a builder's end check on GitHub through the
+// #956: a builder's end check on GitHub through the
 // real commands, a real git remote and a fake gh run by node (test/helpers/fake-gh-draft.js on top of fake-gh.js). The contract these
 // tests assume is the header of test/unit/check-github.test.js. Choices of these tests (the spec leaves them open):
 //   - the wait's times are TRICKSTER_CHECK_GITHUB_TIMES, JSON in seconds { wait, start, poll }: the wait for the checks (spec: 540),

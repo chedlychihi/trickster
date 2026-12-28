@@ -1,4 +1,4 @@
-// #874 (docs/specs/workflow-map.md, Test plan "Journey workflow-map", rows 1-5): `trickster next` over temp projects (spaces,
+// #874 (spec workflow-map, Test plan "Journey workflow-map", rows 1-5): `trickster next` over temp projects (spaces,
 // non-ASCII letters); gh is a stub that leaves a marker, so a test fails when `next` starts it. Rules: test/unit/workflow-map.test.js.
 //
 // THE INTERFACE THESE TESTS ASSUME (the builder is bound to it; everything else is the builder's choice)

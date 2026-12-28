@@ -1,5 +1,5 @@
 // What the script may answer by itself and what `story points <id> --apply` takes as proof (#689,
-// docs/specs/stories-stay-true-data.md): a mark never drops work nobody read. Journey: points-net.test.js.
+// spec stories-stay-true-data): a mark never drops work nobody read. Journey: points-net.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

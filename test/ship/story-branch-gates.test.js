@@ -1,4 +1,4 @@
-// #408 story branches, part 1 (docs/specs/story-branches-gates.md Test plan 15, and the guard of Behaviour 4 / spec
+// #408 story branches, part 1 (spec story-branches-gates Test plan 15, and the guard of Behaviour 4 / spec
 // Test plan 7): an agent's `gh api` writes to refs, merges, commits and story-branch contents (every spelling, a
 // query or endpoint that is not plain text), `git push` of a story ref, the settings deny rules (checked by what they
 // match), the git hooks on a `story/…` branch (by the name alone, no env exception), and `ship` refusing a story

@@ -1,4 +1,4 @@
-// The local merge gate of `trickster merge <pr>` (docs/specs/ship-merge.md, Test plan): the lanes the PR's changed files
+// The local merge gate of `trickster merge <pr>` (docs/features/ship-and-merge.md): the lanes the PR's changed files
 // select (the base's config, docs-only PRs included) and `doctor --audit` run on the PR's head commit before `gh pr
 // merge`. Fake gh and a bare remote with refs/pull/1/head; lanes are test/helpers/gate-lane.js (it logs where it ran).
 // Effects are checked (lanes run, PR state, what is left behind), wording only where the spec fixes it.

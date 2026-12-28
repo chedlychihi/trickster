@@ -1,4 +1,4 @@
-// #675 design probe (docs/specs/design-probe.md), Test plan 6 and 8: a follow-up idea (`story idea ... --from <n> --probe`)
+// #675 design probe (docs/features/reviews-and-building.md), Test plan 6 and 8: a follow-up idea (`story idea ... --from <n> --probe`)
 // stores `from` and `probe`, stays an idea under a line, needs `--from`, never expires; since #1191 no idea
 // gets an end date; `story retro log --signal probe-missing` is the main conversation's and the retro
 // gather lists it with its count. No test claims an agent is stopped from filing an idea (value 10). Story CLI in a temp

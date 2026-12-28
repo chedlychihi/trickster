@@ -1,4 +1,4 @@
-// Journey points-net (#689, docs/specs/stories-stay-true.md and stories-stay-true-data.md): the points of an old story are
+// Journey points-net (#689, spec stories-stay-true and spec stories-stay-true-data): the points of an old story are
 // printed with the script's marks, a start is refused until they are checked, and answers are applied only with proof and
 // the main conversation's yes. Made-up stories in throwaway projects, a fake codex.
 const test = require("node:test");

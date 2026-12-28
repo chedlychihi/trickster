@@ -1,4 +1,4 @@
-// Lanes as parallel CI jobs (docs/specs/parallel-ci-jobs.md, #705), Test plan 5 to 9: the workflow `trickster setup` writes
+// Lanes as parallel CI jobs (#705), Test plan 5 to 9: the workflow `trickster setup` writes
 // for profile ci.parallel. Read as text (no GitHub in a test): job blocks, names, needs, the fail-closed result job.
 const test = require("node:test");
 const assert = require("node:assert/strict");

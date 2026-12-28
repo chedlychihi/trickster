@@ -1,4 +1,4 @@
-// #1190 (docs/specs/role-quality.md value 1, journey roles-due; role-quality-data.md "Value 1"): the view's one "Due:"
+// #1190 (docs/features/how-trickster-learns.md, journey roles-due; docs/features/how-trickster-learns.md "Value 1"): the view's one "Due:"
 // line, read from retros/, runs.jsonl, the facts and the running agents' list. Records are written by hand with past dates.
 const test = require("node:test");
 const assert = require("node:assert/strict");

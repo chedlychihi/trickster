@@ -1,4 +1,4 @@
-// #1260 part C (docs/specs/pc-stays-usable.md, values 5 and 6, Test plan "Journey tests-run"): `trickster tests run` runs
+// #1260 part C: `trickster tests run` runs
 // named test files under the limit, and the plain `node --test <file>` is refused. The interfaces: test/helpers/pc-usable.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

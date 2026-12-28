@@ -1,4 +1,4 @@
-// Journey window of docs/specs/cost-on-screen.md (#1312): the story window's "Time it took" line, its steps, the History rows and
+// Journey window of docs/features/screens.md (#1312): the story window's "Time it took" line, its steps, the History rows and
 // the token words. Hooks and data names: test/helpers/story-time.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

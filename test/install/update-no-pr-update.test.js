@@ -1,4 +1,4 @@
-// Updates without a chore PR (docs/specs/update-no-chore-pr.md, Test plan 6-11): `trickster update` on the stable channel.
+// Updates without a chore PR (docs/features/install-and-update.md, Test plan 6-11): `trickster update` on the stable channel.
 // The existing exact pin migrates once (one last chore PR), every later update changes no committed file, an optional
 // `pin` brings the PR back, `--auto` asks the owner before a format migration, `--rollback` returns to the previous copy.
 // Interfaces the tests fix: `update --auto`, `update --rollback`; the line `needs the owner`; `Rolled back to <version>`.

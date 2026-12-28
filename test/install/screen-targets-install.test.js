@@ -1,4 +1,4 @@
-// Screen targets in one sitting, part 1a (docs/specs/screen-targets-values.md, Spec values "Setup's ui write path" and
+// Screen targets in one sitting, part 1a (docs/features/screen-work.md, Spec values "Setup's ui write path" and
 // "Reference pictures"; Test plan "Install"): setup writes the `docs/references/*/` ignore line once, `doctor --setup`
 // warns when it is missing, and the answers' `extras.ui` has the new write semantics.
 const test = require("node:test");

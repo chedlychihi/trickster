@@ -1,4 +1,4 @@
-// Linux and Windows per check (docs/specs/ci-systems.md, #957), Test plan "Journey": `trickster profile --ci`, ship's label
+// Linux and Windows per check (#957), Test plan "Journey": `trickster profile --ci`, ship's label
 // and merge's wait, with a fake gh run by node that holds the repository variable (test/helpers/fake-gh-vars.js).
 // Interfaces fixed here: the variable is TRICKSTER_CI_SYSTEMS, read and written through `gh variable` or `gh api .../actions/variables`;
 // ship makes a draft ready with `gh pr ready <n>`; the label is set with `gh pr edit <n> --add-label trickster-full-check`.

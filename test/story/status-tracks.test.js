@@ -1,5 +1,5 @@
-// #698 part 1b (docs/specs/status-and-tracks.md values 13-17; rows 15-26 of status-and-tracks-tests.md) on the one list (#1191,
-// docs/specs/story-list-line.md): tracks and Needs-you notes are on the list, a story names its track, and `track order | move
+// #698 part 1b (spec status-and-tracks values 13-17; rows 15-26 of spec status-and-tracks-tests) on the one list (#1191,
+// spec story-list-line): tracks and Needs-you notes are on the list, a story names its track, and `track order | move
 // | remove` became `story set <id> --track <track>|none`. A temp project (spaces, non-ASCII letters).
 const test = require("node:test");
 const assert = require("node:assert/strict");

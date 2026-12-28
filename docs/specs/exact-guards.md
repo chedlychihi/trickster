@@ -12,7 +12,7 @@ What changes: Two kinds of certain data are blanked before judging; four word ru
 Who: every agent and the main conversation, many times a day
 Use case: an agent writes a note or runs its own script, and a guard refuses it for a word in the text.
 Not included: everything under Known limits.
-Threat model: a hurried agent, not an attacker (`docs/specs/trust-model.md`, `docs/specs/guards-judge-what-runs.md`).
+Threat model: a hurried agent, not an attacker (`docs/features/safety.md`, `docs/features/safety.md`).
 
 ## Root cause
 

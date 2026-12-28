@@ -1,4 +1,4 @@
-// Journey done-section, second file (docs/specs/done-section-data.md, "Test cases", #1194): groups, live updates, 45 rows, links,
+// Journey done-section, second file (docs/features/board.md, #1194): groups, live updates, 45 rows, links,
 // the Plan's button and Drift. The name says the part. Hooks: test/helpers/done-sample.js.
 const h = require("../helpers/done-sample");
 const test = require("node:test");

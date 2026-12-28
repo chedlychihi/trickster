@@ -1,4 +1,4 @@
-// #937 the agents band (docs/specs/agents-band.md, Test plan "Journey agents-band", Spec values 1-8).
+// #937 the agents band (docs/features/screens.md, Test plan "Journey agents-band", Spec values 1-8).
 //
 // CHOICE (the builder follows it): Node 22 runs no .tsx and a plugin module is an ES module, so the band's facts live in two plain
 // ES modules that the module imports and these tests load with import(): hooks/band/rows.mjs (roleOf, look, fmtTime, rowsOf, headOf,
@@ -9,7 +9,7 @@
 //             started: ms|null, ended: ms|null, backgroundTaskId?: string }   (backgroundTaskId set = a background command, no role)
 //   render(entries, now, { surface: terminal|desktop|vscode|mobile, width: bodyColumns, open: row id|"group", page, maxRows, over,
 //     dismissed: ids, titles: { story number: short title } }) -> null (nothing to show or any error) | { lines, page, pages, alt }
-//   a line is { key, id? (a row), parts: [{ text, key?, w?, color?, press?, button?, end?, svg?, alt? }] } (#1197, menu-section.md)
+//   a line is { key, id? (a row), parts: [{ text, key?, w?, color?, press?, button?, end?, svg?, alt? }] } (#1197, docs/features/screens.md)
 //   cutAgentRows(text) takes the status line's marked agent rows out of its stdout and leaves the rest.
 const test = require("node:test");
 const assert = require("node:assert/strict");

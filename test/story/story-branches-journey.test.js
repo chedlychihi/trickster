@@ -1,4 +1,4 @@
-// #408 story branches, part 1 (docs/specs/story-branches.md Test plan, journey 1 "Open"; Behaviour 3): the first
+// #408 story branches, part 1 (spec story-branches Test plan, journey 1 "Open"; Behaviour 3): the first
 // `trickster story card brief <id>` of a story with the setting on creates `story/<ref>-<slug>` on origin at
 // origin/<base>'s sha through GitHub's refs API (the fake gh writes the ref into a bare remote; no local push), stores
 // `link.storyBranch`, records `story-branch {branch, sha}` and names the story branch as the part's base; a second brief

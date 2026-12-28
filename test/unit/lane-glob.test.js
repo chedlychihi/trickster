@@ -1,4 +1,4 @@
-// #438 Fix 5 (docs/specs/workflow-simplify-part2.md "Fix 5: lanes, checks, runs", Spec values 1-2): a lane's `testGlob`
+// #438 Fix 5 (spec workflow-simplify-part2 "Fix 5: lanes, checks, runs", Spec values 1-2): a lane's `testGlob`
 // names its test files, the `git ls-files` matches (tracked files only, sorted, at most 400, relative, inside the
 // repository); the runner expands it before the per-file cache and the approval see the lane, so a glob lane is run,
 // cached and approved as a lane with the explicit file list. A real git project in a temp folder (spaces, non-ASCII

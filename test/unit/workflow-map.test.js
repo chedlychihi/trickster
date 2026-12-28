@@ -1,5 +1,5 @@
 // early: checks the whole workflow map
-// #874 (docs/specs/workflow-map.md values 1, 5-8, Test plan "Rules"): the map and trickster's real parts agree both ways, rule
+// #874 (spec workflow-map values 1, 5-8, Test plan "Rules"): the map and trickster's real parts agree both ways, rule
 // `workflow` is the printed map, the two skills name what the map names. The entry shape is in the header of
 // test/story/workflow-map.test.js. Every list is read from the code or the folders, never copied here:
 //  state words: the `id: "..."` literals of scripts/story/status-state.js (it exports only the in-flight and done lists);
@@ -153,7 +153,7 @@ test("every command of the map is accepted by the CLI with a story number; the h
   assert.deepEqual(refused, []);
 });
 
-// #1190 (docs/specs/role-quality.md value 3): each role says how it starts; a role nothing calls is red.
+// #1190 (docs/features/how-trickster-learns.md): each role says how it starts; a role nothing calls is red.
 const RHYTHM = /\b(daily|weekly|monthly|session end)\b/i;
 /** The problems of one role: kind from STARTS, description from its file, callers: the skills and rules naming trickster:<role> */
 function roleProblems(name, { kind, description, callers, dueRows }) {

@@ -161,7 +161,7 @@ test("journey update: reverting the pin, N runs on the backup it left", async (t
   assert.match(back.stdout, /restored/i);
   assert.deepEqual(["seen-users.json", "users-seen.json"].map((name) => fs.existsSync(path.join(p.state, name))), [true, false], "the state restored");
   assert.equal(read(path.join(p.state, "format.json")).version, PIN);
-  // going back (docs/specs/update-no-chore-pr.md): the config holds no version, the ref is the branch (dev: main), current.json names N
+  // going back (docs/features/install-and-update.md): the config holds no version, the ref is the branch (dev: main), current.json names N
   const { ref } = read(path.join(p.wt, ".claude/settings.json")).extraKnownMarketplaces.trickster.source;
   assert.deepEqual([ref, read(path.join(p.wt, "trickster.config.json")).trickster], [dev ? "main" : "stable", undefined]);
   assert.equal(read(path.join(p.state, "pkg", "current.json")).version, PIN);

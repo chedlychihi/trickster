@@ -1,4 +1,4 @@
-// Journey board-motion (docs/specs/board-follow-ups-motion.md, "Tests", #1271). A real server; the built file in a page without a browser.
+// Journey board-motion (docs/rules/dashboard-look-board.md, #1271). A real server; the built file in a page without a browser.
 // Each test says its part (D, A, B, C): a part's builder makes its own pass.
 // HOOKS: an element that moves carries data-motion with the words of what it does (open, place, mark, done, slide), taken away by a timer
 // of the page's clock; a way out played on a copy is inert. The View menu's switch is [data-motion-switch] with aria-checked; off, the

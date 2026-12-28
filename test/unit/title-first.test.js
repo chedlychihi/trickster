@@ -1,4 +1,4 @@
-// #1090 (docs/specs/title-first.md, Behaviour 1 and 2): `renamed(text, items)` turns a printed line's story and PR
+// #1090 (spec title-first, Behaviour 1 and 2): `renamed(text, items)` turns a printed line's story and PR
 // numbers into "title (#id)" and "title (PR n)", and leaves code, URLs, unknown numbers and lines a hook reads back.
 const test = require("node:test");
 const assert = require("node:assert/strict");

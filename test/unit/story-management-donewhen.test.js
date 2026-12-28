@@ -1,4 +1,4 @@
-// Story management, "Done when" on every story (docs/specs/story-management.md, Flow 3 and Migration; owner 25-11): a
+// Story management, "Done when" on every story (spec story-management, Flow 3 and Migration; owner 25-11): a
 // story in To do may have none yet, but can't leave To do without it; one already past To do without it (an old
 // story) is a needs-you line, never stopped mid-build. The migration's own Done-when round is the orchestrator's
 // question to the owner (skill text, PR 3): not a code path, so not tested here. Each variant goes through the

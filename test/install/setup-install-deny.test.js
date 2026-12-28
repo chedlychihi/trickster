@@ -1,4 +1,4 @@
-// Setup and install, part 1 (docs/specs/setup-install.md, Test plan): the deny list trimmed with its settings repair
+// Setup and install, part 1 (docs/features/install-and-update.md, Test plan): the deny list trimmed with its settings repair
 // and the git rules of the allow list (moved from test/install/setup-install.test.js unchanged, #388 step 1).
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -25,7 +25,7 @@ test("the settings deny rules are the Edit rules for approvals.json, the check p
   assert.deepEqual(DENY, ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)", "Edit(**/trickster/switches.json)", "Edit(.git/trickster/settings.json)", "Edit(**/trickster/settings.json)", "Edit(**/trickster/lanes-shown.json)"]); // #972: the shown lane list; #631: the clone settings layer
 });
 
-// #641 (docs/specs/check-profiles.md, "Owner proof", security round 2): Claude Code's Allow prompt is the owner's proof of a
+// #641: Claude Code's Allow prompt is the owner's proof of a
 // looser profile, as for `trickster approve`: the ask rules sit on the verb, never on an argument (a quoted or expanded
 // name matched no argument rule, and `trickster *` allowed it), in both shells and all three launcher forms.
 const PROFILE_ASK = ["Bash", "PowerShell"].flatMap((shell) => [`${shell}(trickster profile:*)`, `${shell}(trickster.cmd profile:*)`, `${shell}(node *trickster* profile*)`]);
@@ -68,7 +68,7 @@ test("setup and update (prepareSettings) write the profile rules once into exist
   assert.equal(fs.readFileSync(file, "utf8"), once, "a second run adds nothing");
 });
 
-// #813 (docs/specs/work-profiles.md, value 11): a change of work profile or away asks, as profile and switch do
+// #813 (spec work-profiles, value 11): a change of work profile or away asks, as profile and switch do
 const WORK_ASK = ["Bash", "PowerShell"].flatMap((shell) => [`${shell}(trickster work:*)`, `${shell}(trickster.cmd work:*)`, `${shell}(node *trickster* work*)`]);
 
 test("setup and update write the ask rules of `trickster work` once, in both shells and forms, and they match a change", (t) => {
@@ -118,7 +118,7 @@ function denies(rules, shell, command) {
   });
 }
 
-// #697 (docs/specs/fresh-repo-setup.md, value 4): the owner's Allow tap is the proof of `trickster first-push`, as for `approve`
+// #697 (docs/features/install-and-update.md): the owner's Allow tap is the proof of `trickster first-push`, as for `approve`
 test("the settings ask rules cover the verb `trickster first-push` in both shells and forms, and update writes them once", (t) => {
   const { ASK, prepareSettings } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
   const rules = ["Bash", "PowerShell"].flatMap((shell) => [`${shell}(trickster first-push:*)`, `${shell}(trickster.cmd first-push:*)`, `${shell}(node *trickster* first-push*)`]);

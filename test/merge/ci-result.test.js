@@ -1,4 +1,4 @@
-// The not-required trickster-ci run gives a result (docs/specs/windows-run-result.md, #699, values 5 to 7): `ship` and
+// The not-required trickster-ci run gives a result (#699): `ship` and
 // `merge <pr>` print it and go on. Fake gh (test/helpers/fake-gh-runs.js), the github route of test/helpers/ci-hosted.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

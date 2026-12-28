@@ -1,4 +1,4 @@
-// #997 Part A (docs/specs/fact-recording.md, Test plan): what the validator keeps per builderCheck value, on the tiny route, under
+// #997 Part A (docs/features/reviews-and-building.md, Test plan): what the validator keeps per builderCheck value, on the tiny route, under
 // light, with no link and on the Codex path, plus the branch rules (a link on another branch, the base, a missing branch). The real
 // agents-status hook is run as Claude Code runs it (test/helpers/review-gate.js: story #1 linked to feature/x, a chore).
 const test = require("node:test");

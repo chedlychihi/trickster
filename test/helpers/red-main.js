@@ -1,4 +1,4 @@
-// The world of the red-main journeys (#1288, docs/specs/red-main.md): the next-step world over the github-route fixture,
+// The world of the red-main journeys (#1288, spec red-main): the next-step world over the github-route fixture,
 // story #1 "A change" (PR #1, built and shipped), main's push runs in the fake gh, and the repair's own PR #2.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

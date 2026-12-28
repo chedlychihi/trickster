@@ -1,4 +1,4 @@
-// Shared by the three journeys of docs/specs/pictures-apart.md (drawings-apart, drawings-current, drawings-shared): real first
+// Shared by the three journeys of docs/features/screen-work.md (drawings-apart, drawings-current, drawings-shared): real first
 // bytes, the `story drawings` command and what a spec's shelf (refs/trickster/drawings/<spec>) holds.
 // Interface chosen by these tests: <spec> is the spec's name without folder and ".md" (the ref may keep the ".md").
 const assert = require("node:assert/strict");

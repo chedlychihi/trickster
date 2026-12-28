@@ -1,4 +1,4 @@
-// #677 part 1b (docs/specs/gates-read-profile.md, C1 to C3; rows 3 to 11 of gates-read-profile-tests.md): on the GitHub
+// #677 part 1b: on the GitHub
 // route a strict merge also requires the systems of `strict.ci.required`; a GitHub train does for a strict member. The
 // base's list here is Linux only, so Windows is the run strict adds. Fake gh, a bare remote, the wait's clock faked.
 const test = require("node:test");

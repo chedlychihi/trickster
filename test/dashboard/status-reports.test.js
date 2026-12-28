@@ -1,4 +1,4 @@
-// The Status band's reports (docs/specs/dashboard-status-band.md, #873, Test plan 3, 4, 5 and 10). Contract the tests pin:
+// The Status band's reports (docs/features/screens.md, #873, Test plan 3, 4, 5 and 10). Contract the tests pin:
 //  - `scripts/dashboard/reports.js`: `listReports(root, config)` -> groups [{ id: "handoff"|"root"|"session", label, files:
 //    [{ name, at, size }] }] (hand-off folder, repo root plan-*.md, session-reports/; top-level .md files only, newest
 //    first, empty groups left out), `readReport(root, config, group, name)` -> { status: 200, name, at, size, text, truncated }

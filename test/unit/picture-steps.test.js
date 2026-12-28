@@ -1,4 +1,4 @@
-// Picture steps (docs/specs/picture-steps.md, story #670), Test plan 1, 2 and 4: the config check of
+// Picture steps (docs/features/screen-work.md, story #670), Test plan 1, 2 and 4: the config check of
 // ui.screenshotLane.pages, the step validator and runner (scripts/lib/browser-steps.js) against a recording send(),
 // the lane's page entries (pageUrls) and the readers of ui.reference.pages.
 // Interfaces the tests fix (the spec leaves the names; see the hand-off 670-test-writer.md):
@@ -160,7 +160,7 @@ test("pageUrls: an object entry's path off the url's origin is refused naming th
 });
 
 test("docs: ui.reference.pages pairs with a screenshot page by its path, not by position", () => {
-  for (const file of ["rules/feature-spec.md", "docs/specs/target-compare.md"]) {
+  for (const file of ["rules/feature-spec.md"]) {
     const text = fs.readFileSync(path.join(ROOT, file), "utf8");
     assert.doesNotMatch(text, /by position/, file);
     assert.match(text, /pair(?:s|ed) by (?:the entry's )?path/, file);

@@ -1,4 +1,4 @@
-// #675 design probe (docs/specs/design-probe.md), Test plan 3: `card save` fails closed when no spec is found or git
+// #675 design probe (docs/features/reviews-and-building.md), Test plan 3: `card save` fails closed when no spec is found or git
 // fails (a feature card is refused with the note, a Fix card saves), treats a held
 // story like a todo one, and never refuses a missing `Probe` row. Temp repos with spaces and non-ASCII letters.
 // Interface these tests assume (the spec leaves it): scripts/story/design-probe.js `cardRefusal(store, item, { route, git })`

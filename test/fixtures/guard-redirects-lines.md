@@ -1,7 +1,7 @@
 <!-- template: spec -->
 # Everyday lines (story #1371)
 
-Expected answers: `docs/specs/guard-redirects.md`, test plan row 11. One JSON string per line of the shell; `\n` is a line break.
+Expected answers: `docs/features/safety.md`, test plan row 11. One JSON string per line of the shell; `\n` is a line break.
 
 ```json
 [

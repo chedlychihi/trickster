@@ -1,4 +1,4 @@
-// #329 Watch and learn, the journey (docs/specs/watch-and-learn.md, Test plan): a fixture transcript in a folder with
+// #329 Watch and learn, the journey (docs/features/how-trickster-learns.md, Test plan): a fixture transcript in a folder with
 // spaces and non-ASCII letters -> `story learn` prints the pack's path -> `story learn --apply <labels>` files the ideas.
 // The rules behind it: test/story/watch-and-learn-rules.test.js, test/lib/watch-and-learn-lib.test.js.
 const test = require("node:test");

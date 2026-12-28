@@ -1,4 +1,4 @@
-// #1208 part B (docs/specs/refuse-early.md values 2 and 8, Test plan "Journey small-gates"): a doc over its size limit is
+// #1208 part B (docs/features/reviews-and-building.md values 2 and 8, Test plan "Journey small-gates"): a doc over its size limit is
 // refused at the commit, by the check's measure and setting against the fetched base's tip; a new spec without the Design
 // probe's `Loop:` row is stopped by the ready check.
 const test = require("node:test");

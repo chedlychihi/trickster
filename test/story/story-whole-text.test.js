@@ -1,5 +1,5 @@
-// #313 part 4, whole step text (docs/specs/self-maintaining-stories.md Flow 7, Test plan "Part 4, journey whole text";
-// docs/specs/self-maintaining-stories-parts.md build part 4): a step text is stored whole up to 2000 Unicode code
+// #313 part 4, whole step text (spec self-maintaining-stories Flow 7, Test plan "Part 4, journey whole text";
+// spec self-maintaining-stories-parts build part 4): a step text is stored whole up to 2000 Unicode code
 // points (not UTF-16 units: emoji count once); 2001 is refused with its length, never cut; readers shorten on display
 // with "…" (`story show`, the panel's step row), the store never does; `story check` invariant 5 (a text stored cut at
 // 120 with its whole in `details`) is clean on a whole step. The story CLI runs in a temp project (spaces, non-ASCII).

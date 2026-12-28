@@ -1,4 +1,4 @@
-// Journey typed (#1417, docs/specs/typed-setting-at-night.md part A, Test plan): the owner's whole message `set <key> <value>` or
+// Journey typed (#1417, docs/features/night-and-away.md part A, Test plan): the owner's whole message `set <key> <value>` or
 // `work <profile>` applies through the real chat hook unless it loosens a safety check. One payload on stdin per message, temp
 // projects only (their own settings.json and git keys, never this clone's).
 const test = require("node:test");

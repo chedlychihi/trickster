@@ -1,4 +1,4 @@
-// #1386 part A (docs/specs/review-notes.md, Spec values 1 and 2, Test plan "notes"): the agents-status hook, run as Claude
+// #1386 part A (docs/features/reviews-and-building.md, Spec values 1 and 2, Test plan "notes"): the agents-status hook, run as Claude
 // Code runs it, saves a reviewer's hand-back in the main checkout's hand-off folder and tells the next review where it is.
 const test = require("node:test");
 const assert = require("node:assert/strict");

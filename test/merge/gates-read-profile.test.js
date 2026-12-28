@@ -1,4 +1,4 @@
-// #677 part 1a (docs/specs/gates-read-profile.md, P3 to P6, Test plan rows 3, 5, 7 to 11): `merge` and the train decide
+// #677 part 1a: `merge` and the train decide
 // from the PR's diff: a diff on the router's risky list is strict whatever the story chose, strict asks the security-
 // reviewer's APPROVED at the head, and the refusal names the command that fixes it. Fake gh, a bare remote, fake lanes;
 // reviewers through the agents-status hook. The profile line and the other commands: test/merge/gates-read-profile-line.test.js.

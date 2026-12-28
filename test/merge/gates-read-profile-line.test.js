@@ -1,4 +1,4 @@
-// #677 part 1a (docs/specs/gates-read-profile.md, P5, P9, D1, Test plan rows 6, 13, 14, 15): `check --light`, `ship` and
+// #677 part 1a (docs/checks.md, P5, P9, D1, Test plan rows 6, 13, 14, 15): `check --light`, `ship` and
 // `merge` print one `profile:` line; an unreadable base is strict and says so; a choice made during merge's wait applies
 // to the next run; tests first is asked under every profile. Fake gh, a bare remote, fake lanes, a fake clock.
 // Interface chosen by these tests: `profile: <name> (<reason>) · local <v> · CI <systems> · review <v>`; an unread base

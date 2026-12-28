@@ -1,4 +1,4 @@
-// Rows, facts and the window's "Time it took" block for docs/specs/cost-on-screen.md (#1312).
+// Rows, facts and the window's "Time it took" block for docs/features/screens.md (#1312).
 //   Names the spec leaves open, pinned here: GET /api/state/story/<id> gives time { seconds (start to merge, or since the start),
 //   agentSeconds, steps: [{ step, seconds }] in value 3's order }; in the window [data-time] is the block (its head the label and the
 //   sentence, opened by its aria-expanded part), [data-time-step="<Step>"] one row a step.

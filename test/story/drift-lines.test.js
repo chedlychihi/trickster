@@ -1,4 +1,4 @@
-// docs/specs/plan-upkeep.md part C (#1007, parent #1005), Behaviour 5 and the story's parity note (owner 17-12): `story status` prints one
+// spec plan-upkeep part C (#1007, parent #1005), Behaviour 5 and the story's parity note (owner 17-12): `story status` prints one
 // line per gap of this clone's own stories, each naming its one fix command; zero lines is the normal case; the dashboard's Needs-you strip
 // reads the SAME source, so an id in one and not the other is itself a drift.
 // Choices of these tests (the spec leaves them open, named in the report): the line wording is the spec's own words (/no track/, /in General/,

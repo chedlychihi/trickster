@@ -1,4 +1,4 @@
-// Journey board-columns (docs/specs/board-stages-rest.md, #965). Part 7. Hooks: board-sections-sample.js, and:
+// Journey board-columns (docs/features/board.md, #965). Part 7. Hooks: board-sections-sample.js, and:
 // an idea is a line [data-idea="<id>"]; the stage line is nav[aria-label="Stages"] with one button a stage, named by aria-label.
 const { openPage } = require("../helpers/new-page");
 const test = require("node:test");

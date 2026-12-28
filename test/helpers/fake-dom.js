@@ -1,4 +1,4 @@
-// A small DOM for the new dashboard's pages (docs/specs/new-dashboard.md, Test plan: the built file runs in a page without a
+// A small DOM for the new dashboard's pages (docs/features/screens.md, Test plan: the built file runs in a page without a
 // browser; copied from the trial of #929). No package: the classes of a browser that Preact touches (nodes with prototype getters,
 // elements, text, comments, fragments, <template> with an innerHTML parser, events that bubble), the two default actions a person's
 // click has (a summary opens its <details>, a disabled control does nothing) and a log of every change, so a test can say "this

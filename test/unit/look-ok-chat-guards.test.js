@@ -1,4 +1,4 @@
-// Journey Look OK in chat, guards (#962, docs/specs/look-ok-in-chat.md, Test plan): what is never read as the owner's
+// Journey Look OK in chat, guards (#962, docs/features/screen-work.md, Test plan): what is never read as the owner's
 // reply (agent text, frames, a payload with agent_id, a longer message), the switch and the old pinned copy, the lock, a
 // worktree session, a subagent claiming the pictures were shown, and a hook that never blocks or echoes the message.
 // Not tested: how the real UserPromptSubmit payload marks a loop, scheduled or hook-injected prompt: the spec leaves it open

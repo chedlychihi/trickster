@@ -13,7 +13,7 @@ const run = (pkg, cwd, args, env = {}) => spawnSync(process.execPath, [path.join
 });
 const update = (pkg, p, src) => run(pkg, p.wt, ["update", "--source", src.dir]);
 
-// #300 work router, Part 1 (docs/specs/work-router-parts.md "Migration: config format 5"; work-router.md Test plan
+// #300 work router, Part 1 (docs/features/reviews-and-building.md "Migration: config format 5"; docs/features/reviews-and-building.md Test plan
 // Route journeys 8-9): MIGRATIONS `to: 5` drops prGate.lightPath (false: nothing is tiny) and moves a light card's
 // path to its story's route; a second update changes nothing.
 /** A format 4 project with prGate.lightPath set, story #1 and its saved card with path "light" (the light path's card file) */

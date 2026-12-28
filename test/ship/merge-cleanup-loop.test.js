@@ -1,4 +1,4 @@
-// #1351 part A (docs/specs/merge-cleanup-loop.md, values 1 to 3): journeys handoffs-kept and sweep-retries 1 to 3.
+// #1351 part A (spec merge-cleanup-loop, values 1 to 3): journeys handoffs-kept and sweep-retries 1 to 3.
 // Value 4 (locks, deleted files): merge-cleanup-loop-lock.test.js. Temp repositories with a bare remote and the fake gh only.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -130,7 +130,7 @@ test("sweep, cleanup local: the record goes with the folder and local branch; th
   assert.ok(!record(p).includes(p.head), record(p));
 });
 
-// journey tidy-behind (docs/specs/tidy-once.md)
+// journey tidy-behind (spec tidy-once)
 test("sweep: without a record, a local tip one commit behind the merged head goes with its folder", LIMIT, (t) => {
   const p = recorded(t);
   fs.rmSync(path.join(p.state, "cleanup-kept.json"), { force: true });

@@ -1,4 +1,4 @@
-// The fixture of story #996's journeys (docs/specs/mechanical-check.md, Test plan): a shipping project whose four source tests are
+// The fixture of story #996's journeys: a shipping project whose four source tests are
 // stubs. Choices of these tests (the spec leaves them open): each source test exports `mechanical(root, files)` returning
 // [{ file, problem, fix }] (files: the changed files, relative with /); the step requires them from the project's root. A stub logs
 // its call to `.mech-calls` and is red while `RED-<name>` exists (both git-ignored, so the tree stays clean).

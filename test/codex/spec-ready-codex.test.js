@@ -1,4 +1,4 @@
-// Spec ready (docs/specs/spec-ready.md, story #857), the Codex door of journey ready-refused (value 6): `trickster codex run`
+// Spec ready (docs/features/reviews-and-building.md, story #857), the Codex door of journey ready-refused (value 6): `trickster codex run`
 // asks the same function as the other doors, before the tests-first gate. The fixture's story 1 keeps its tests-written fact
 // out of the way (value 11 would let it pass): the facts of that kind are removed first. Fake Codex only.
 const test = require("node:test");

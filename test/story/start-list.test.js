@@ -1,4 +1,4 @@
-// #1208 part A (docs/specs/refuse-early.md value 1, Test plan "Journey start-list"): everything that stops a builder or
+// #1208 part A (docs/features/reviews-and-building.md value 1, Test plan "Journey start-list"): everything that stops a builder or
 // test-writer is said at once, by the Agent hook and by `trickster story can-start`, which writes nothing and takes no
 // place. Story #1 (a risky feature) has no spec and no tests; story #2 (docs) is what fills the builders' places.
 const test = require("node:test");
@@ -167,7 +167,7 @@ test("in a night run a risky story without the owner's yes says so to can-start 
   assert.doesNotMatch(p.canStart(1).text, held, "work already begun goes on");
 });
 
-// #1406 (docs/specs/first-round.md, journeys first-round and first-round-build)
+// #1406 (docs/features/reviews-and-building.md, journeys first-round and first-round-build)
 test("first-round: a spec start is refused until the owner's answers are recorded; a subagent or any other decision does not count", { timeout: 120000 }, (t) => {
   const p = world(t);
   p.ok("add", "Asked é", "--kind", "feature");

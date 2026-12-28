@@ -121,7 +121,7 @@ test("a waiter prints the waiting line for a live holder while the holder's star
   assert.equal(lines.length, 1, "one waiting line");
 });
 
-// #375 (docs/specs/switch-part-a.md, Spec value 2): ships of one clone waiting for a heavy slot take it in the planner's
+// #375 (spec switch-part-a, Spec value 2): ships of one clone waiting for a heavy slot take it in the planner's
 // rank (`rank`, 1 = first; none: after the ranked ones), ties in request order. Each waiter is asked only once the one
 // before it waits (its first waiting line), so the request order is fixed; each releases the slot as soon as it has it.
 const CLONE = "C:/Users/x/shop/.git/trickster";

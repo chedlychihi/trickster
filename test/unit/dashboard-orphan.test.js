@@ -1,4 +1,4 @@
-// #841 (docs/specs/dashboard-orphan.md): a dashboard of this checkout that holds the port without a pid file is
+// #841 (docs/features/screens.md): a dashboard of this checkout that holds the port without a pid file is
 // recognised by its ping answer, replaced by --ensure and --restart, and the watcher retries a failed restart.
 // Every dashboard a test starts is killed by that test; ports are free ones, never 7777.
 const test = require("node:test");

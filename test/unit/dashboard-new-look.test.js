@@ -1,6 +1,6 @@
-// The measurable look rules of the new dashboard (docs/specs/new-dashboard.md, Spec values 10 and 11; story #405, part 2): text has a
+// The measurable look rules of the new dashboard (docs/features/screens.md; story #405, part 2): text has a
 // contrast of 4.5 or more in every pair of colours the built sheet sets; every movement takes 0.2 s or less, but the mark's fading
-// light (docs/specs/board-follow-ups-motion.md); motion that is off, by the page's <html data-motion-off>, stops it all. Reads the built sheet scripts/dashboard/assets/app.css and tokens.js: colours come by name from tokens.js
+// light (docs/rules/dashboard-look-board.md); motion that is off, by the page's <html data-motion-off>, stops it all. Reads the built sheet scripts/dashboard/assets/app.css and tokens.js: colours come by name from tokens.js
 // (`var(--name)`), so each pair resolves to two hex values. How it looks is judged by the picture check, never here.
 const test = require("node:test");
 const assert = require("node:assert/strict");

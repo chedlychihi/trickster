@@ -1,4 +1,4 @@
-// #749 part 1 (docs/specs/local-gate-switch.md, value 6-8, 15; Test plan rows 1-10, 15, 16): `localGate off` makes a PR that edits the
+// #749 part 1 (docs/features/safety.md-8, 15; Test plan rows 1-10, 15, 16): `localGate off` makes a PR that edits the
 // config, the workflows or a risky path certified by its required GitHub check alone: no lane runs, CI.route answers `reason` and
 // `fallback: false`. What stays (review gate, unread diff, workflowCheck, the secret scan, a PR that carries a switch) are guards,
 // named so. Fake gh, a bare remote, gate-lane.js lanes (p.ran() = what ran), the fast clock of test/helpers/ci-clock.js.

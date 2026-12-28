@@ -65,7 +65,7 @@ test("story: merge refuses a missing UI Look OK; a missing linked story fails cl
   run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /story|clone/i);
 });
 
-// ---------- target compare (docs/specs/target-compare.md): a screen change's brief needs owner-confirmed targets
+// ---------- target compare (docs/features/screen-work.md): a screen change's brief needs owner-confirmed targets
 
 const { project, minimalConfig } = require("../helpers/project");
 const CLI = path.join(__dirname, "..", "..", "bin", "trickster.js");
@@ -123,7 +123,7 @@ test("story: a card with no screen file whose spec has an unconfirmed Targets li
   assert.doesNotMatch(run.stdout + run.stderr, /target picture/);
 });
 
-// docs/specs/spec-aware-planner.md, Flow 7 (story #326): the card-save overlap warning, stderr only, never a refusal.
+// docs/features/planning.md, Flow 7 (story #326): the card-save overlap warning, stderr only, never a refusal.
 const { specProject } = require("../helpers/planner-specs");
 
 test("card save (#326, #742: under planner.overlap=warn, the old default): a card's Files that another open branch also changes warn on stderr; the save still exits 0", { timeout: 120000 }, (t) => {

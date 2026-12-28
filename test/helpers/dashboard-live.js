@@ -1,4 +1,4 @@
-// Helpers of the dashboard part 2 tests (docs/specs/dashboard.md, "Spec values", Part 2): a small project with
+// Helpers of the dashboard part 2 tests (docs/features/screens.md, Part 2): a small project with
 // stories, a failing page extension, a red check and a Codex job; a dashboard on port 0 stopped by the test; plain
 // requests; an event-stream reader; the outerHTML of a data-part element in a page.
 const assert = require("node:assert/strict");

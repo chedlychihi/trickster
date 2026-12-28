@@ -1,4 +1,4 @@
-// Spec ready (docs/specs/spec-ready.md, story #857), journey ready-on-board, the command and the store's part (values 17 and
+// Spec ready (docs/features/reviews-and-building.md, story #857), journey ready-on-board, the command and the store's part (values 17 and
 // 18): `trickster story spec-ready <id> --agreed|--unattended` writes the Owner line, commits that one file on the story's
 // branch and records `spec-agreed`; the store marks such a story `agreed` and takes it out of the Inbox once. Stories: #1 an Inbox Feature on feature/x (checked out in the project's
 // worktree), #2 a held Feature on feature/y (its own worktree), #3 a Feature with no branch, #4 a Fix.

@@ -1,4 +1,4 @@
-// #1190 (docs/specs/role-quality.md value 2; role-quality-data.md "Value 2"): `retro gather` writes a file the retro role
+// #1190 (docs/features/how-trickster-learns.md; docs/features/how-trickster-learns.md "Value 2"): `retro gather` writes a file the retro role
 // can read, and counts every merge where base and live are one branch.
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const { inbox, idea, line, PAST } = require("../helpers/inbox-work");
 
 const due = (id, fields = {}) => idea(id, { expiresAt: PAST, addedAt: PAST, updatedAt: PAST, touchedAt: PAST, ...fields });
-// #1 built, #2 merged, #3 a finding, #4 snoozed, #5 a probe follow-up (all worked); #6 never worked: untouched, no longer declined (#713, triage-pass.md value 3)
+// #1 built, #2 merged, #3 a finding, #4 snoozed, #5 a probe follow-up (all worked); #6 never worked: untouched, no longer declined (#713, spec triage-pass value 3)
 const items = () => [due(1), due(2), due(3, { from: 6 }), due(4, { snoozeUntil: "2999-01-01" }), due(5, { probe: true }), due(6)];
 const facts = [line(1, "built"), line(2, "merged", { pr: 61 }), line(3, "built"), line(4, "built"), line(5, "built")];
 const declined = (p) => p.facts().split("\n").filter(Boolean).map((one) => { try { return JSON.parse(one); } catch { return {}; } })

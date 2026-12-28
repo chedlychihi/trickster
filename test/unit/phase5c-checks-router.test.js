@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { ROOT } = require("../helpers/project");
 
-// ---------- the work router (#300, docs/specs/work-router.md, Test plan "Config"; replaces the light path of #76)
+// ---------- the work router (#300, docs/features/reviews-and-building.md, Test plan "Config"; replaces the light path of #76)
 
 const ROUTER_DEFAULTS = { tinyMaxLines: 20, tinyPaths: ["docs/**", "*.md"], riskyPaths: [".github/workflows/**",
   ".githooks/**", ".husky/**", "**/hooks/**", "**/install/**", "**/*install*.*", "**/*auth*", "**/*secret*", "**/*permission*", "scripts/git-guard.js", "scripts/lib/process-start.js", "scripts/lanes/approval*.js",

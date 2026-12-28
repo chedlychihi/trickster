@@ -1,4 +1,4 @@
-// #1283 part A (docs/specs/codex-collect-fixes.md, value 2, journey moved): the story's branch gets commits after `codex run`.
+// #1283 part A (docs/features/reviews-and-building.md, value 2, journey moved): the story's branch gets commits after `codex run`.
 // Fake codex only; every temp folder has spaces and non-ASCII letters.
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -1,4 +1,4 @@
-// #1298 (docs/specs/right-home.md, Test plan, journey homes): the one table of homes and the texts that bring an area rule
+// #1298 (docs/features/how-trickster-learns.md, Test plan, journey homes): the one table of homes and the texts that bring an area rule
 // to the agents. Stable words only, never a whole sentence. The pointers at the table are held by the tests that held the old
 // tables (install/playbooks, unit/root-cause-first, unit/retro-intake-hooks); the new doc places by unit/doc-growth.
 const test = require("node:test");

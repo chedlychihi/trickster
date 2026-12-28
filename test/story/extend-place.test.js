@@ -1,4 +1,4 @@
-// #1198 (docs/specs/own-agents.md, journey extend-place): `trickster extend check` holds an own agent or skill to the
+// #1198 (docs/features/reviews-and-building.md, journey extend-place): `trickster extend check` holds an own agent or skill to the
 // form, `extend place` writes its entry only after a passed try, and doctor names an entry that can never work.
 const test = require("node:test");
 const assert = require("node:assert/strict");

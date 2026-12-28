@@ -1,4 +1,4 @@
-// #668 changelog fragments (docs/specs/changelog-fragments.md, Test plan 1-8). Interfaces the tests fix:
+// #668 changelog fragments (docs/features/install-and-update.md, Test plan 1-8). Interfaces the tests fix:
 //   scripts/story/changelog.js: join(root, { version, config, out, err }) -> exit code; out/err are line writers
 //     (functions taking one string); config is a loaded config (withDefaults), its changelog.fragments the folder
 //   trickster changelog join [--version <text>]; config key changelog.fragments

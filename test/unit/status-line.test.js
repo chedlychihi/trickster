@@ -1,4 +1,4 @@
-// #785 status line with the running agents (docs/specs/status-line.md, Test plan: the layout's rules). Every run goes
+// #785 status line with the running agents (docs/features/screens.md, Test plan: the layout's rules). Every run goes
 // through the Contract, `trickster hook statusline`: Claude Code's JSON on stdin, lines on stdout.
 const test = require("node:test");
 const assert = require("node:assert/strict");

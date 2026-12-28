@@ -1,4 +1,4 @@
-// Journey takeover (#1212, docs/specs/take-over.md): the audit reads and changes nothing, --plan refuses what could lose work,
+// Journey takeover (#1212, docs/features/install-and-update.md): the audit reads and changes nothing, --plan refuses what could lose work,
 // --stories makes each story once, --check is green only when every row is done, and nothing is gone without a row.
 const test = require("node:test");
 const assert = require("node:assert/strict");

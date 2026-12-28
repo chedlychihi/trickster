@@ -1,7 +1,7 @@
 # One usage limit, day and night (#1417, part B)
 
 `modes.usageCap` is the only usage limit for every profile, day and night.
-Spec: [typed-setting-at-night.md, Part B](../specs/typed-setting-at-night.md#part-b-one-usage-limit).
+Page: [Night and Away](../features/night-and-away.md).
 
 | Change | Behaviour |
 |---|---|

@@ -1,4 +1,4 @@
-// #1328 (docs/specs/auto-look.md, value 13): each tip once, to the main conversation only, and only while its switch is off and
+// #1328 (docs/features/screen-work.md): each tip once, to the main conversation only, and only while its switch is off and
 // was never set. The tips are read from what `story look-shown` and `merge` print and from the `offered` fact.
 const test = require("node:test");
 const assert = require("node:assert/strict");
