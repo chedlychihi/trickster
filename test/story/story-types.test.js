@@ -1,5 +1,5 @@
-// #313 part 2, typed steps and log (docs/specs/self-maintaining-stories.md Flow 4-5, Spec values; Test plan "Part 2,
-// journey types"), steps retyped by #438 Fix 2 (docs/specs/workflow-simplify.md): the story CLI in a temp project (spaces,
+// #313 part 2, typed steps and log (spec self-maintaining-stories Flow 4-5, Spec values; Test plan "Part 2,
+// journey types"), steps retyped by #438 Fix 2 (spec workflow-simplify): the story CLI in a temp project (spaces,
 // non-ASCII letters). Steps are `task` (serves a Done-when line) or `question` (its answer
 // clears the needs-you line); `parked` is a resolution kind only; at most 10 open per story, the 11th refused naming split or park; a text
 // over 2000 code points refused with its length, never cut. Log entries carry a `type` with their fields and writers;

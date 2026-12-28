@@ -1,4 +1,4 @@
-// Journey plan-panel-columns (docs/specs/plan-panel.md, part B, value 4, #1096): one header for every section, the plan's own steps and the
+// Journey plan-panel-columns (docs/features/screens.md, #1096): one header for every section, the plan's own steps and the
 // track rows. A real server; the built file in a page without a browser (no layout: heights, colours and bars are screenshot checks).
 // HOOKS: the existing ones of the Plan tests, plus [data-head] (shared/Head.jsx) on each section and [data-step-waits] on a held step.
 const test = require("node:test");
@@ -140,7 +140,7 @@ test("a track row says the stage of the one record, never the stored one; a held
   page.$('[data-track="shop"] [data-track-more]').click();
   await page.until(() => page.$$('[data-track="shop"] [data-track-story]').length === 5, 6000, "all five");
   const { views, columns } = await stateOf(dashboard);
-  const named = { look: "Look", merge: "Merge" }; // the columns' own names (docs/specs/board-stages-rest.md)
+  const named = { look: "Look", merge: "Merge" }; // the columns' own names (docs/features/board.md)
   const word = (id) => (views[id].hold ? "On hold" : named[views[id].stage] || columns.find((one) => one.id === views[id].stage).label);
   for (const id of ids) assert.ok(words(page.$(`[data-track-story="${id}"]`)).endsWith(word(id)), `#${id}: the record's word, ${word(id)}`);
 });

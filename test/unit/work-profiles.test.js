@@ -1,4 +1,4 @@
-// #813 (docs/specs/work-profiles.md): the work profile (how much runs) and away (a switch with an end) are two choices:
+// #813 (spec work-profiles): the work profile (how much runs) and away (a switch with an end) are two choices:
 // the config keys and their migration, `trickster work`, the storage in git config, "back", and who may change it.
 // Merging while away: test/merge/away-merge.test.js. Every child ends before its test does.
 const test = require("node:test");
@@ -74,7 +74,7 @@ test("config: knobs take their ranges; a bad value, a user's own profile name an
   for (const bad of ["night", "away", "fast"]) assert.ok(errors({ default: bad }).some((line) => line.startsWith("work.default: ")), bad);
 });
 
-// #863 (docs/specs/builder-check-profile.md, Test plan 1; lasting): the builder's own check is one optional knob per profile
+// #863: the builder's own check is one optional knob per profile
 test("config: builderCheck reads new, none, related, touched or all per profile; any other value is refused naming its key", { timeout: 120000 }, () => {
   const { validateConfig, withDefaults } = lib("config");
   for (const value of ["new", "none", "related", "touched", "all"]) {

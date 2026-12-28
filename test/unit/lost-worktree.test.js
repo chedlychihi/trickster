@@ -1,4 +1,4 @@
-// #919 (docs/specs/own-cleanup.md, value 6; journey lost-worktree): the rule "is this folder a worktree git lists that has no .git file", as the
+// #919 (spec own-cleanup, value 6; journey lost-worktree): the rule "is this folder a worktree git lists that has no .git file", as the
 // shell guard asks it. Interface chosen by these tests (the spec leaves it):
 //   scripts/hooks/lost-worktree.js exports gate(input) like the other shell gates: input = { tool_name: "Bash"|"PowerShell", cwd, tool_input: { command } };
 //     it returns { code: 2, message } for a refusal, else nothing (or any result whose code is not 2). The refusal's message holds, with the folders by

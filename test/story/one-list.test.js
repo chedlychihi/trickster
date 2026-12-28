@@ -1,4 +1,4 @@
-// docs/specs/story-list-line.md, values 1-3, 5 and 6, journey one-list (#1191): one order, the line, its count, where new
+// spec story-list-line, values 1-3, 5 and 6, journey one-list (#1191): one order, the line, its count, where new
 // stories go, and who may change them. The real story CLI in throwaway projects.
 const test = require("node:test");
 const assert = require("node:assert/strict");

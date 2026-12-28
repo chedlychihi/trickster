@@ -1,4 +1,4 @@
-// #641 part b1 (docs/specs/check-profiles.md, value 4 and "Schema"): prGate.profiles = { default, quick|standard|strict:
+// #641 part b1: prGate.profiles = { default, quick|standard|strict:
 // { local, ci: { runs, required }, review } }, every key optional, defaults from the value 4 table, refusals of the config
 // check, read through the base-config loader (parseConfig). Choices of these tests (the spec leaves them): ci runs and
 // required name systems "linux" and "windows"; off is runs []; the refusals name `prGate.profiles`.

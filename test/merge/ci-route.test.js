@@ -1,4 +1,4 @@
-// The GitHub checks route (docs/specs/ci-route.md, values 1, 4 "Green means" and 6; Build parts 9c-a 1-2): the
+// The GitHub checks route (spec ci-route, values 1, 4 "Green means" and 6; Build parts 9c-a 1-2): the
 // prGate.ci / prGate.ciWaitMinutes keys, readChecks' fields, the green rule and the one wait. GitHub is faked.
 // Choices of these tests (the spec leaves the names): `waitChecks(ctx, repo, { number, headRefOid }, required,
 // { minutes, now, sleep })` is exported by scripts/ship/pr-checks.js, resolves the last read ({ checks }) and rejects

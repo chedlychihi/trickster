@@ -1,4 +1,4 @@
-// #973 (docs/specs/short-route.md, journey short-path): a small text change ships with one reader and no hold; code never
+// #973 (docs/features/reviews-and-building.md, journey short-path): a small text change ships with one reader and no hold; code never
 // passes. Real CLI on a temp project, fake gh, real merge commits. The caps: test/story/short-path-caps.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

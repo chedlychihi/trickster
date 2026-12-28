@@ -1,4 +1,4 @@
-// The dashboard's key in tests (docs/specs/dashboard-key.md, story #900). One key per clone in <state>/dashboard-key (24
+// The dashboard's key in tests (docs/features/screens.md, story #900). One key per clone in <state>/dashboard-key (24
 // random bytes as hex); a test that starts a dashboard on a project writes its own known key first (`writeKey`), so the
 // page's buttons and the POST helpers send it. `fullPing` is the launcher's proof of identity (Spec value 7): a nonce,
 // the HMAC-SHA256 of it under the key (hex), and only then the key in the x-trickster-token header. `fakeOpener` stands in

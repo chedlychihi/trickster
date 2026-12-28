@@ -1,4 +1,4 @@
-// #1211 (docs/specs/setup-asks.md and setup-asks-data.md, Test plan, journey ready-sets): `trickster settings --ready` shows, `trickster
+// #1211 (docs/features/install-and-update.md and docs/features/install-and-update.md, Test plan, journey ready-sets): `trickster settings --ready` shows, `trickster
 // set --ready` writes and reads back. Where the two spec files differ, "Rules for the builder" and "Tests, more exactly" decide.
 const test = require("node:test");
 const assert = require("node:assert/strict");

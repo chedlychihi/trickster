@@ -1,4 +1,4 @@
-// #1427 (docs/specs/big-story-in-parts.md), journey parts-rounds: a story with `Part <letter>:` steps ships each part to one
+// #1427 (spec big-story-in-parts), journey parts-rounds: a story with `Part <letter>:` steps ships each part to one
 // draft PR, is ticked part by part and merges once. Steps 1-10 of the Test plan. Real CLI and hooks, a real git remote,
 // the fake gh; helpers: test/helpers/next-step.js, opens-green.js (built), own-start.js (a story ready to merge).
 const test = require("node:test");

@@ -1,4 +1,4 @@
-// #996 (docs/specs/mechanical-check.md, value 2): each source test exports its checking function, returning structured problems
+// #996: each source test exports its checking function, returning structured problems
 // { file, problem, fix }. Choices of these tests (the spec leaves them open): the export is `mechanical(root, files)`, root the
 // project folder to read, files the changed files (relative, with /) that decide whether the check has anything to look at;
 // no changed file of its kind: []. Requiring a source test must not run its own test() calls (register them only when

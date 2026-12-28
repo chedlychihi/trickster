@@ -6,7 +6,7 @@ const path = require("node:path");
 const { gitIn, minimalConfig } = require("../helpers/project");
 const { fixture, seed, check, count, put } = require("../helpers/lanes");
 
-// #375 (docs/specs/switch-part-a.md, Spec value 3): a `node --test` lane (the testParts shape) skips each test file that
+// #375 (spec switch-part-a, Spec value 3): a `node --test` lane (the testParts shape) skips each test file that
 // is unchanged since a green run, with what it requires and the lane's non-test files. test/a.test.js requires
 // lib/help.js (outside the lane's files), which requires lib/deep.js; each test file counts its runs.
 const counted = (name, extra = "") => `${extra}require('node:fs').appendFileSync('.trickster-count-${name}', 'run\\n');\nrequire('node:test')('${name}', () => {});\n`;

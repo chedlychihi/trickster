@@ -106,7 +106,7 @@ test("release run: check --all runs every lane without cache; releaseRunsAll fal
   assert.equal(count(q, "A"), 1); assert.equal(count(q, "B"), 1);
 });
 
-// ---------- #445 value 13 (docs/specs/ci-route-reuse.md): merge waits only on required checks.
+// ---------- #445 value 13 (spec ci-route-reuse): merge waits only on required checks.
 // Choices of these tests (the spec leaves the names): `refusal(result, required, { anyRed })`; `report(result, required)`
 // prints "PR check <name>: pending (not required)"; `settled(ctx, repo, number, required, { now, sleep })` is exported by
 // scripts/ship/dev-release.js and ends at 30 min of its clock.

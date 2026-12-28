@@ -1,4 +1,4 @@
-// #1190 (docs/specs/role-quality.md value 3, journey role-notes; role-quality-data.md "Value 3"): `trickster doctor`
+// #1190 (docs/features/how-trickster-learns.md, journey role-notes; docs/features/how-trickster-learns.md "Value 3"): `trickster doctor`
 // names, in one note, the roles of kind step and due with no run in the last 14 days (state.retentionDays when shorter).
 const test = require("node:test");
 const assert = require("node:assert/strict");

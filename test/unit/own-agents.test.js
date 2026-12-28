@@ -1,4 +1,4 @@
-// #1198 (docs/specs/own-agents.md, "Rules"): the entry's keys, the risky path of its file and the format step.
+// #1198 (docs/features/reviews-and-building.md, "Rules"): the entry's keys, the risky path of its file and the format step.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

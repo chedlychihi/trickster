@@ -34,7 +34,7 @@ function coreFiles() {
 }
 
 
-// ---------- target compare (docs/specs/target-compare.md, story #24)
+// ---------- target compare (docs/features/screen-work.md, story #24)
 
 const REFUSAL = /screen change without an owner-confirmed target picture/;
 const PROPERTIES = [/glyph/i, /colou?r/i, /size/i, /row layout/i];
@@ -128,7 +128,7 @@ test("README stays short (#424): at most 120 lines, build history lives in CHANG
   assert.ok(fs.existsSync(path.join(ROOT, "CHANGELOG.md")), "CHANGELOG.md");
 });
 
-// ---------- specs map what they touch (docs/specs/one-away-mode.md Part 2, values 9-15, and #444's Reuse decision)
+// ---------- specs map what they touch (spec one-away-mode Part 2, values 9-15, and #444's Reuse decision)
 
 test("feature-spec rule: the template is v3 with Touches (In flight row), Alternatives and non-goals, Design probe, Rollout, Contract and a required Reuse row filled before the Q&A", () => {
   const rule = read("rules", "feature-spec.md");
@@ -172,7 +172,7 @@ test("orchestrate: the security spec pass of a risky route comes after the spec-
   assert.ok(at("spec-reviewer") >= 0 && at("security-reviewer") > at("spec-reviewer") && at("security-reviewer") < at("test-writer"), chain);
 });
 
-// ---------- the front door a friend meets (docs/specs/friends-release.md, journey front-door, #451)
+// ---------- the front door a friend meets (docs/features/install-and-update.md, journey front-door, #451)
 
 test("front door: the problem form sets feedback and warns, before any field, that everyone can read it", { timeout: 120000 }, () => {
   assert.ok(fs.existsSync(path.join(ROOT, ".github", "ISSUE_TEMPLATE", "problem.yml")), ".github/ISSUE_TEMPLATE/problem.yml");

@@ -1,4 +1,4 @@
-// Story #38, docs/specs/workflow-self-fixes.md: role names as trickster:<name>, the agent's story, the main-story
+// Story #38, workflow-self-fixes spec, folded: role names as trickster:<name>, the agent's story, the main-story
 // guard, one parity file, ship by `trickster ship`, and the ship / merge tasks ticking from the shipped / merged facts.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -73,7 +73,7 @@ test("fix 6: a shipped and a merged fact tick no line by its words, and the stor
   assert.match(shown, /· Done/);
 });
 
-// ---------- story #386 (docs/specs/running-agents.md): every running agent is on the list, whatever its role or story
+// ---------- story #386 (docs/features/screens.md): every running agent is on the list, whatever its role or story
 const HOOK = path.join(ROOT, "scripts", "hooks", "agents-status.js");
 const send = (cwd, payload) => spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ cwd, ...payload }), cwd, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, CLAUDE_PROJECT_DIR: cwd } });
 const listed = (main) => { try { return agentsOf(main); } catch { return []; } }; // no file yet: nobody listed

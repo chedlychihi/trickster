@@ -1,4 +1,4 @@
-// Journey git-starts (docs/specs/fast-tests.md, Spec values 3 and 4, #914): trickster asks git less often and gives the
+// Journey git-starts (#914): trickster asks git less often and gives the
 // same answers. Starts are counted in THIS process (test/helpers/git-count.js wraps child_process), so the number is
 // what the asking code started, never a trace that misses children. One sample repository for the file (with a bare
 // origin and 30 branches); each test sets the keys it needs through its own git calls, outside the counted window.

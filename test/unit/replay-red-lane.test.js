@@ -1,4 +1,4 @@
-// Replay a red lane on the merge base (docs/specs/replay-red-lane.md, #837): a lane red on the PR is run again, failed files
+// Replay a red lane on the merge base (#837): a lane red on the PR is run again, failed files
 // only, on the merge base in a temp folder outside the repository; the same failing files there pass the lane with the
 // note `<lane>: already red on main (base <sha9>)`, recorded in runs.jsonl as `redOnBase`. Any other outcome blocks.
 // Choices of this test (the spec leaves them open): the replay folder's name holds `trickster-replay-`; the inconclusive
@@ -120,7 +120,7 @@ test("check.replayRedOnBase refuses a value that is not true or false", { timeou
   assert.match(out(run), /check\.replayRedOnBase.*(boolean|true or false)/);
 });
 
-// #863 (docs/specs/builder-check-profile.md, Test plan 3, 5, 6): the builder's command is CI's own form, `check --no-post --story <id>`.
+// #863: the builder's command is CI's own form, `check --no-post --story <id>`.
 function builderCheck(p) {
   const added = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", "add", "Builder check"], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 60000 });
   assert.equal(added.status, 0, added.stdout + added.stderr);
@@ -145,7 +145,7 @@ test("the builder's command on a docs-only branch runs the docs lane, not the bl
   assert.deepEqual(p.ran().map((one) => one.name), ["b.test.js"], "only the docs lane's file ran, a.test.js (red) did not");
 });
 
-// transitional: removed if the replay later compares test names (docs/specs/replay-red-lane.md compares file names only)
+// transitional: removed if the replay later compares test names
 test("replay limit: a new failing test inside a file already red on main still passes as already red on main", { timeout: 120000 }, (t) => {
   const p = replayFixture(t);
   p.commit("T/a.test.js", testFile(p.log, `${FAILS}\nrequire("node:test")("new failure", { timeout: 20000 }, () => { require("node:assert").fail("new"); });`));

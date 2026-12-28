@@ -1,4 +1,4 @@
-// #389 (docs/specs/remote-refs.md): git resolves `origin/<base>` to a tag of that name before the remote-tracking
+// #389 (spec remote-refs): git resolves `origin/<base>` to a tag of that name before the remote-tracking
 // branch, so every site names the branch in full through one helper; `trickster doctor` warns about such a tag.
 // The helper the spec fixes: scripts/lib/branches.js exports remoteBase(base) -> "refs/remotes/origin/<base>".
 // Each fixture: a project (temp folder with spaces and accents) with a bare origin, and a tag `origin/main` on a

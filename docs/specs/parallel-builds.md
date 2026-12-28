@@ -31,7 +31,7 @@ What exists when this is built; Contract and Test plan are derived from it.
   each merge; related small stories on one PR in ordered parts; with 2 or more ready PRs use the train; while a local
   merge or check gate runs, no builder or test-writer runs tests; merge the most-clashing PR first (one line).
 - Reused. `clashesOf`, `scan`, `syncBase`, `story-branch.js`, `withLock`, `acquireHeavy`. The train
-  (`merge-train.md`, #702) already rebuilds the rest of a group when the base moves; it lands 2 or more ready PRs as one
+  (spec merge-train, #702) already rebuilds the rest of a group when the base moves; it lands 2 or more ready PRs as one
   tested group. #737 (fallback lane reuse, PR #258) is merged: a catch-up head re-uses saved green lanes. #739 reuses
   the catch-up step if it needs a branch brought up to date. Done elsewhere: #668 changelog fragments, #667 lane lines,
   #733 one gate on the Version commit.
@@ -52,7 +52,7 @@ Config keys with defaults; none is a literal in code. `planner.*` in `scripts/li
 6. `merge.syncMax`: 6. At most this many branches are caught up per merge; the rest are named.
 7. `merge.syncScope`: `"touching"` (default; owner, 06-12: only branches whose files meet the merged files; the rest
    sync at ship, as today), `"all"` (every open branch) or `"none"` (#866: the catch-up prints `skipped: syncScope none` and merges main
-   into no branch; with `merge.behindOk: "clean"` the merge needs no catch-up, docs/specs/merge-without-catch-up.md).
+   into no branch; with `merge.behindOk: "clean"` the merge needs no catch-up, spec merge-without-catch-up).
 8. `merge.syncTimeoutSeconds`: 60. The most the catch-up polls `origin/<base>` for the merged sha (replaces a fixed wait).
 9. Not settings (stay literal): a conflicted catch-up merge is aborted and never pushed; the head sha binds the
    approval; the delta review runs after every base merge that changes the head.
@@ -91,7 +91,7 @@ Declared files are the spec's `Touches` plus the card's `Files`, plain paths and
   only prints a note. Under `planner.overlap=warn` the same line is printed as a warning and the ship goes on.
 - Two starts at once: the check and the branch open run under `withLock` (`scripts/lib/artifacts`) on
   `<store.dir>/story-start`, as `story-branch.js` locks `story-branch-<id>`; the second waits, then sees the first.
-- In flight: from the branch open until the PR is merged or closed (an open PR keeps blocking); a story with [nothing built](draft-no-block.md) only warns (#1367). A group whose part 1
+- In flight: from the branch open until the PR is merged or closed (an open PR keeps blocking); a story with nothing built (spec draft-no-block) only warns (#1367). A group whose part 1
   merged leaves part 1 out; the later parts stay in flight.
 - Old cards without Touches: `story plan --path` and its line "N open stories declare no Touches" are gone (#1191);
   the start of such a story still names the missing Touches (`planner.requireTouches`).

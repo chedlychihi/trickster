@@ -1,4 +1,4 @@
-// #313 part 3, facts by tools (docs/specs/self-maintaining-stories.md Flow 6, Spec values "Agent fact lines"; Test plan
+// #313 part 3, facts by tools (spec self-maintaining-stories Flow 6, Spec values "Agent fact lines"; Test plan
 // "Part 3, journey facts"): a fact comes from a tool or a hook, never typed by hand. `story fact` by hand is refused
 // naming the tool; the main conversation's `--force "<reason>"` writes it with `via: forced`, a subagent's is refused;
 // the agent-stop hook writes the agent facts from the fact lines ending the agent's report; check and retro list every
@@ -90,7 +90,7 @@ test("an agent_type that is only a prefix is logged as the agent_id, never as th
   assert.equal(calls(p).at(-1).agent, "a1b2");
 });
 
-// ---- #420 Part 1 (A1): a subagent never writes the runs log or the saved greens (docs/specs/faster-stories.md)
+// ---- #420 Part 1 (A1): a subagent never writes the runs log or the saved greens
 
 const AGENT = { agent_id: "b1", agent_type: "trickster:builder" };
 

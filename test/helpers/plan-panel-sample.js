@@ -1,4 +1,4 @@
-// The stories and the page's small tools of the Plan panel's columns and tiles tests (docs/specs/plan-panel.md, parts B to D, #1096):
+// The stories and the page's small tools of the Plan panel's columns and tiles tests (docs/features/screens.md, parts B to D, #1096):
 // over fixture() of dashboard-live.js (1 Cart total, 2 a title that is markup and a question, 3 Search page, 4 Release notes).
 const fs = require("node:fs");
 const path = require("node:path");

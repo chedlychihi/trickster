@@ -1,4 +1,4 @@
-// docs/specs/story-three-things.md, "Test plan", Texts (#1192): what trickster ships no longer names a gone command or a
+// spec story-three-things, "Test plan", Texts (#1192): what trickster ships no longer names a gone command or a
 // main story.
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -1,4 +1,4 @@
-// `trickster story check` (docs/specs/self-maintaining-stories.md Flow 8, Invariants; parts file, part 1): the
+// `trickster story check` (spec self-maintaining-stories Flow 8, Invariants; parts file, part 1): the
 // invariant checker run through the CLI on a fixture list in a temp project, gh faked (TRICKSTER_GH); and `story log`
 // / `story show --full` printing every log entry of an Inbox item; `--new` against the last check's snapshot, and the
 // merge gate refusing a break new since it.

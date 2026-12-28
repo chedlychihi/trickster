@@ -1,4 +1,4 @@
-// Journey board-scroll-plan (docs/specs/board-scroll-plan.md, #1115, R1; test plan cases 1 and 3, on the columns of #965): each column's cards
+// Journey board-scroll-plan (docs/features/board.md, #1115, R1; test plan cases 1 and 3, on the columns of #965): each column's cards
 // sit in one list of their own, `[data-card-list]`, under the header, and that list is the same node after a live change and a further draw, so
 // its scroll stays. The height and the scrolling itself (case 2) are checked by screenshot.
 const test = require("node:test");

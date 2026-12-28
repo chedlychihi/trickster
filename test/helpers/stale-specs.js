@@ -1,4 +1,4 @@
-// Shared fixture of the stale-specs tests (docs/specs/stale-specs.md, story #894): story #1 (a Fix on feature/x, checked out in
+// Shared fixture of the stale-specs tests (docs/features/reviews-and-building.md, story #894): story #1 (a Fix on feature/x, checked out in
 // the project's worktree) whose agreed spec names `src/cart.js` and `src/pay/**`, and merges landed on the base branch `dev` after it.
 // Built on #857's readySpec (test/helpers/spec-ready.js), whose Owner line has no `main <sha9>` part: the legacy line, pinned to the merge base.
 const fs = require("node:fs");

@@ -1,4 +1,4 @@
-// docs/specs/story-list-line.md, value 6 and part F (#1191): no skill, rule or agent names a command that is gone.
+// spec story-list-line, value 6 and part F (#1191): no skill, rule or agent names a command that is gone.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

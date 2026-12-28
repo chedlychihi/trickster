@@ -1,4 +1,4 @@
-// Journey new-board, part 1 of docs/specs/dashboard-base.md (#911): the server gives the Board's state as data. A real
+// Journey new-board, part 1 of docs/features/screens.md (#911): the server gives the Board's state as data. A real
 // server on port 0 over a temp project; a page without a browser (test/helpers/new-board-client.js). Part 2 (the trial
 // Boards) has no test here.
 //

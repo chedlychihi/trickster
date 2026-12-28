@@ -1,4 +1,4 @@
-// The merge train's journeys, the lock, Away and a tag shadowing the base (#291, #389; docs/specs/merge-train.md).
+// The merge train's journeys, the lock, Away and a tag shadowing the base (#291, #389; spec merge-train).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -68,7 +68,7 @@ test("away with work.awayMerge train: a single merge is still refused, a train m
   assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" });
 });
 
-// #389 (docs/specs/remote-refs.md): a tag named origin/main (here on a commit conflicting with PR 1's A/pr1.txt) is never
+// #389 (spec remote-refs): a tag named origin/main (here on a commit conflicting with PR 1's A/pr1.txt) is never
 // the base the train builds on or the tree it tags against: origin's main is
 const shadowBase = (p) => {
   p.git("checkout", "-q", "--detach", p.base);

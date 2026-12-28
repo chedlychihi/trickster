@@ -1,4 +1,4 @@
-// The projects and page tools of the Done section's tests (docs/specs/done-section.md, done-section-data.md, #1194), over
+// The projects and page tools of the Done section's tests (docs/features/board.md, #1194), over
 // board-sections-sample.js. GitHub runs are a small fake gh of its own.
 //   THE HOOKS the page tests read (the spec names none: the builder gives the page these, all inside <details data-section="done">):
 //   head      its <summary>: the words, and one <i data-tone="green|work|you"> a piece (over 20 pieces: one a tone)

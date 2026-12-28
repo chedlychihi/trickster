@@ -1,4 +1,4 @@
-// The fixture of the lost-worktree tests (docs/specs/own-cleanup.md, value 6): worktrees INSIDE a temp project (the case git gets wrong:
+// The fixture of the lost-worktree tests (spec own-cleanup, value 6): worktrees INSIDE a temp project (the case git gets wrong:
 // without its `.git` file a folder inside the project belongs to the main folder), every spelling of "the folder a command works in",
 // and the refusal's exact text. Temp projects only (names with spaces and non-ASCII letters); no real worktree is touched.
 const fs = require("node:fs");

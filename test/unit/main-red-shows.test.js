@@ -1,4 +1,4 @@
-// A broken main shows red (docs/specs/main-red-shows.md, #952, Test plan 1 to 7): when the merge base is the checked commit itself
+// A broken main shows red (spec main-red-shows, #952, Test plan 1 to 7): when the merge base is the checked commit itself
 // and the tree is clean, a red lane is compared with nothing: it stays red, no replay, no `redOnBase`, never saved as green.
 // Choices of this test (the spec leaves them open): the lines are `unit: red on main itself` and
 // `unit: red, the full check compares with nothing` (spec values 1 and 3); "the base branch itself" is the fixture's main checkout.

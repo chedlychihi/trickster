@@ -1,5 +1,5 @@
 // #1375 review round: when a watch counts as alive, what a dead or orphaned one leaves behind, and what a live one may
-// count as told (docs/specs/next-step-starts.md, value 4).
+// count as told (spec next-step-starts, value 4).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

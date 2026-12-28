@@ -1,4 +1,4 @@
-// #337 (docs/specs/reload-when-needed.md, Test plan): "type /reload-plugins" shows only when the new version changed what a
+// #337 (docs/features/install-and-update.md, Test plan): "type /reload-plugins" shows only when the new version changed what a
 // running session loads (skills/, agents/, hooks/, plugin.json without its version, .mcp.json).
 // Interfaces the tests fix: scripts/lib/reload-needed.js `reloadNeeded(stateDir, from, to)` -> { needed, area } with area one of
 // skills, agents, hooks, plugin, unknown; the texts `(<area> changed)` and `no reload needed for this update` (spec "Contract").

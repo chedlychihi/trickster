@@ -1,4 +1,4 @@
-// The Checks page tools (docs/specs/story-window-checks.md, #1186) and a fake `gh` of runs, over story-window-checks.js. The fake
+// The Checks page tools (docs/features/screens.md, #1186) and a fake `gh` of runs, over story-window-checks.js. The fake
 // answers `pr list`, `run list [--branch] [--limit]`, `run view <id> --json jobs` and `run view --job <id> --log-failed`; its run and
 // job shapes are those of the Done section's fake (done-sample.js, #1194).
 //   THE HOOKS the page tests read (the spec names none: the builder gives the page these, all under [data-checks]):

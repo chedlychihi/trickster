@@ -1,4 +1,4 @@
-// #1090 (docs/specs/title-first.md, Test plan "Journey title-first"): `story` output and refusals name a story
+// #1090 (spec title-first, Test plan "Journey title-first"): `story` output and refusals name a story
 // "title (#id)" and a PR "title (PR n)", while --json, a card brief and a PR name stay; the titles line counts
 // "title (#id)" as named only with that story's title right before the number. The real CLI and hook, as a session runs them.
 // The stories have no `short` title, so the title to print is not in question.

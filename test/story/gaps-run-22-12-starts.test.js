@@ -1,4 +1,4 @@
-// Workflow gaps run 22-12, starts and stops (docs/specs/workflow-gaps-run-22-12.md, values 21, 24 and 25, story #1172): the
+// Workflow gaps run 22-12, starts and stops (workflow-gaps-run-22-12 spec, folded, values 21, 24 and 25, story #1172): the
 // running list's readers see no finished agent, a blocked hand-back counts for nothing, and a reviewer does not start on a
 // head origin lacks. The entries themselves (value 21): test/story/gaps-run-22-12-loops.test.js.
 const test = require("node:test");

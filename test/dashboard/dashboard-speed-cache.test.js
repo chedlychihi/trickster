@@ -1,6 +1,6 @@
 // State cache rules (#659, kept by #943) for state-cache.js and server.js: two requests with no change read the state
 // once; a changed facts file or checks folder rebuilds; a POST drops the cache. Counts calls of data.readState.
-// The journeys "change shows" and "missed change" and the hand-off folder rule: docs/specs/fast-dashboard-server.md (#1412).
+// The journeys "change shows" and "missed change" and the hand-off folder rule: docs/features/screens.md (#1412).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

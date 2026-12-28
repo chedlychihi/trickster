@@ -1,4 +1,4 @@
-// docs/specs/story-three-things.md, value 2, journey merge-waits (#1192): the merge waits for the checklist.
+// spec story-three-things, value 2, journey merge-waits (#1192): the merge waits for the checklist.
 // Fixtures: test/helpers/merge-train.js (fake gh, bare remote, story #n per PR) and test/helpers/spec-ready.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

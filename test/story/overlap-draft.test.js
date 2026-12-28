@@ -1,4 +1,4 @@
-// Story #1367 (docs/specs/draft-no-block.md): a story with nothing built warns and refuses no other story. Rule tests on
+// Story #1367 (docs/features/planning.md): a story with nothing built warns and refuses no other story. Rule tests on
 // scan, startCheck and undeclaredChanges with a small store and a fake git and gh, then one real journey.
 // Assumed: every git read about the other story (diff, worktree list, status, remote) goes through the `git` option.
 const test = require("node:test");
@@ -164,8 +164,8 @@ test("ship and end check: a file only a draft declares is one bare warning namin
   assert.ok(!s.asked.includes("merge-tree"), "no trial merge");
 });
 
-// #1408 (docs/specs/ship-false-stops.md): what the trial merge's pass may read. Which diffs pass as short change
-// is tested elsewhere, so that answer is stubbed here.
+// #1408 (docs/features/ship-and-merge.md): what the trial merge's pass may read. Which diffs pass as short change or
+// hotfix is tested elsewhere, so those two answers are stubbed here.
 const STOPPED = /^Undeclared change: src\/a\.js is declared by #1; #9 did not declare it/;
 const CLEAN = "Undeclared change: src/a.js is declared by #1; a trial merge of feature/a-1-draft is clean";
 const differs = { status: 1, stdout: "", stderr: "" }; // exit 1: differs, not there, not held

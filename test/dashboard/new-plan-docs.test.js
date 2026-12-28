@@ -1,4 +1,4 @@
-// Journey new-plan-docs, Part C of docs/specs/dashboard-complete.md (#980; values 3 and 9; targets dash-30 to dash-33): the documents per
+// Journey new-plan-docs, Part C of docs/features/screens.md (#980; values 3 and 9; targets dash-30 to dash-33): the documents per
 // goal, per track and by date, opened and closed. A real server over test/helpers/new-docs-sample.js; the built file in a page without a browser.
 //
 // THE DATA: GET /api/reports[?from=<n>&kind=<kind>&track=<id>] -> { total, rows: [at most 20, newest first: { dir, name, kind, title, at,

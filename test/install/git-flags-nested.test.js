@@ -1,4 +1,4 @@
-// #391 redesign (docs/specs/git-flags-nested.md, Tests): git-flags refuses a guarded command it can't read plainly
+// #391 redesign (docs/features/safety.md, Tests): git-flags refuses a guarded command it can't read plainly
 // (a shell, cmd, PowerShell, eval, xargs, an interpreter's -e, a remote starter) instead of unwrapping it, naming the
 // plain form; substitutions are read level by level with the plain checks; one time budget per check.
 const test = require("node:test");

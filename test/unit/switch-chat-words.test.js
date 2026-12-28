@@ -1,4 +1,4 @@
-// The words of the switch chat (#998, docs/specs/switches-from-chat.md value 1 and Behaviour 1, Test plan "a hooks words test"): the whole
+// The words of the switch chat (#998, docs/features/safety.md and Behaviour 1, Test plan "a hooks words test"): the whole
 // message, trimmed, any case, without one final "." or "!", is `auto merge on|off`, `night run until HH:MM|off` or `switch <name> <value>|clear`
 // (24 h only); any longer message is an ordinary one and stays silent. The matcher has no export the spec names, so each message goes
 // through the real hook against a project and the state is read back.

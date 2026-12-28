@@ -1,4 +1,4 @@
-// #1142 (docs/specs/workflow-gaps-run-21-12-hook-caller-iden.md) Parts A and B. Part A: the main conversation is not refused as
+// #1142 (workflow-gaps-run-21-12-hook-caller-iden spec, folded) Parts A and B. Part A: the main conversation is not refused as
 // "a subagent" while an agent runs (`lanes --unapproved`; the `story line` and `story move` verbs, the batch verbs before #1191); Part B: a late verdict is judged against its own
 // branch and a refusal names the brief form. Parts C to E: gaps-run-21-12-carry/-links/-related.test.js; rules: test/unit/gaps-run-21-12.test.js.
 // Every call is logged by the real fact-guard hook (as the harness runs it) and run through the real CLI or hook, in a temp project with

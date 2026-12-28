@@ -1,4 +1,4 @@
-// `story reopen` and `story spec-ready` are logged like `undo|restore` (docs/specs/parts-as-stories.md, story #993): a subagent's line
+// `story reopen` and `story spec-ready` are logged like `undo|restore` (spec parts-as-stories, story #993): a subagent's line
 // refuses the call, the main conversation's line stays allowed while an agent line is in the same window.
 const test = require("node:test");
 const assert = require("node:assert/strict");

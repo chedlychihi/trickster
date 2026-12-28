@@ -1,5 +1,5 @@
-// #720 (docs/specs/dev-pin-rewrite.md, Test plan 1-6, 8, 9; row 7 is in test/merge/dev-pin-merge.test.js), moved by #846
-// (docs/specs/update-no-chore-pr.md, value 3): the CI workflow is one fixed text with no pin, so `trickster update` only
+// #720 (docs/features/install-and-update.md, Test plan 1-6, 8, 9; row 7 is in test/merge/dev-pin-merge.test.js), moved by #846
+// (docs/features/install-and-update.md): the CI workflow is one fixed text with no pin, so `trickster update` only
 // rewrites an older file with a pin commit in it (the migration's PR) and leaves the fixed one alone. A plain update by a plugin older than
 // the clone's pin is refused unless --to names it. Interfaces the tests fix: `update --workflow`, `update --to <v>`.
 const test = require("node:test");

@@ -1,4 +1,4 @@
-// Story truth part 0a, rows a1-a14 (docs/specs/story-truth-part0.md, story #696): every changing write of stories.json
+// Story truth part 0a, rows a1-a14 (spec story-truth-part0, story #696): every changing write of stories.json
 // appends a baseline line (`wrote`, `facts`, `cmd`; `outside: true` and `copy` when the list was not the last baseline's) to
 // backups/list/manifest.jsonl; `story check` and `story orchestrate` print ONE "state changed outside the tool" line when the
 // list's hash differs from the newest baseline, facts.jsonl is shorter than it, or an outside line has no later seen line;

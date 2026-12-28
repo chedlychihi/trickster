@@ -1,4 +1,4 @@
-// #1190 (docs/specs/role-quality.md values 2 and 4; role-quality-data.md "Tests"): the shipped texts name the roles they
+// #1190 (docs/features/how-trickster-learns.md; docs/features/how-trickster-learns.md "Tests"): the shipped texts name the roles they
 // start, and say what the roles do. Pure file reading, no process.
 const test = require("node:test");
 const assert = require("node:assert/strict");

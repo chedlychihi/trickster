@@ -1,4 +1,4 @@
-// Journey owner switches from chat, guards (#998, docs/specs/switches-from-chat.md values 2 and Threat model, Test plan "Guards file"):
+// Journey owner switches from chat, guards (#998, docs/features/safety.md and Threat model, Test plan "Guards file"):
 // what the owner never typed sets nothing (agent frames, agent_id, extra words), the hook cannot be fed from a shell, a script that
 // requires the library has no way in, the ask rule and its repair exist, and the verb works in the owner's own terminal (an injected
 // isTTY, never an env var) while a subagent and a call with no terminal stay refused. The shell refusal is hook fact-guard's exit 2.

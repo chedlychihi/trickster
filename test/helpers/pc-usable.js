@@ -1,4 +1,4 @@
-// Shared by the tests of "Your PC stays usable while trickster tests" (#1260, docs/specs/pc-stays-usable.md and -data.md):
+// Shared by the tests of "Your PC stays usable while trickster tests" (#1260):
 // test/merge/end-check-place.test.js (part A), test/lib/run-limits.test.js and test/unit/run-limits-rules.test.js (B),
 // test/install/tests-run.test.js (C).
 //

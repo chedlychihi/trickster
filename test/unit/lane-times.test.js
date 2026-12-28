@@ -1,4 +1,4 @@
-// The rules of the measured test groups (docs/specs/even-test-groups.md, values 1, 2, 3 and 6, #1269), read off the real
+// The rules of the measured test groups (#1269), read off the real
 // plan line: the job times come from a fake gh.
 const test = require("node:test");
 const assert = require("node:assert/strict");

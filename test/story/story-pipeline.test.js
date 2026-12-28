@@ -1,4 +1,4 @@
-// docs/specs/story-three-things.md value 7 (#1192 part G): main stories, the triage pass and the sweep are gone; each old
+// spec story-three-things value 7 (#1192 part G): main stories, the triage pass and the sweep are gone; each old
 // command typed by hand prints the new one, changes nothing and exits 1.
 const test = require("node:test");
 const assert = require("node:assert/strict");

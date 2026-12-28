@@ -1,4 +1,4 @@
-// Shared by the #438 workflow-simplification tests (docs/specs/workflow-simplify.md, workflow-simplify-part2.md): the
+// Shared by the #438 workflow-simplification tests (spec workflow-simplify, spec workflow-simplify-part2): the
 // story CLI in a temp project (spaces, non-ASCII letters), a list seeded in the new model, facts written through the
 // store, and `<state>/view.json`. Choices of these tests (the specs name the file, not its shape): view.json is
 //   { at: <iso>, prs: { "<n>": { state: "OPEN"|"MERGED"|"CLOSED", branch } }, branches: { "<branch>": { head, ahead } } }
@@ -82,7 +82,7 @@ function migrating(t, items, { facts = [], prs = [], extra = {} } = {}) {
   return p;
 }
 
-/** The plan's change list of one type (docs/specs/plan-three-features.md): batch.changes = [{ type: "joined"|"removed", id, why, at }] */
+/** The plan's change list of one type (spec plan-three-features): batch.changes = [{ type: "joined"|"removed", id, why, at }] */
 const changesOf = (batch, type) => (batch?.changes || []).filter((one) => one.type === type);
 
 module.exports = { simplify, migrating, story, main, changesOf, AT, ROOT, CLI };

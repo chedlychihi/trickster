@@ -1,4 +1,4 @@
-// The fixture of the merge train on the GitHub CI route (docs/specs/github-merge-train-tests.md): the merge train's project
+// The fixture of the merge train on the GitHub CI route (spec github-merge-train-tests): the merge train's project
 // (test/helpers/merge-train.js) with prGate.ci "github", the generated workflow on the base, the saved pin, a fast clock for
 // the CI wait, and the fake gh's train hooks (test/helpers/fake-gh-train.js). Members are PRs 1..N, so the first train PR is
 // #N+1. `p.pushes()` is every push the remote received (a pre-receive hook), `p.trainRefs()` the train branches on it.

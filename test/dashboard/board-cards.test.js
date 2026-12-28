@@ -1,4 +1,4 @@
-// Journey board-cards (docs/specs/board-cards.md, "The card, top to bottom", "States", "Use"; #965). Part 8. Hooks: board-sections-sample.js.
+// Journey board-cards (docs/features/board.md; #965). Part 8. Hooks: board-sections-sample.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { world, github, pr, ago, lib, words, open, need, section, press, point, live, pictured, stripOf, EVIL } = require("../helpers/board-sections-sample");

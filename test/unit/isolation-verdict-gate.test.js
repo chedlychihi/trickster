@@ -1,4 +1,4 @@
-// #1092 (docs/specs/path-by-risk.md, part B; was #878): on the risky route `merge <pr>` needs the security-reviewer's APPROVED at
+// #1092 (spec path-by-risk, part B; was #878): on the risky route `merge <pr>` needs the security-reviewer's APPROVED at
 // the PR head and no isolation verdict; an old isolation CHANGES blocks, on any route, until a security APPROVED at the head.
 // Reviewers report through the real agents-status hook (test/helpers/review-hook.js); fake gh (test/helpers/merge-train.js).
 const test = require("node:test");

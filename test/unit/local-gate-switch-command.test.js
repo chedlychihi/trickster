@@ -1,4 +1,4 @@
-// #749 part 1 (docs/specs/local-gate-switch.md, values 1-3, 9, 11-13; Test plan rows 11, 16, 18, 19, 20): `trickster switch` lists,
+// #749 part 1 (docs/features/safety.md-3, 9, 11-13; Test plan rows 11, 16, 18, 19, 20): `trickster switch` lists,
 // prints, sets and clears the per-clone switches, keeps them in <trustDir>/switches.json, writes the switch-set fact, refuses an
 // agent, reads a bad file as the default, and `trickster doctor` warns of a switch left off. Printing every line in the other
 // commands is local-gate-switch-prints.test.js. Choices of these tests (the spec leaves them): the list row is

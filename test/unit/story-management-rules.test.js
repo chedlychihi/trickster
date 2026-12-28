@@ -1,4 +1,4 @@
-// Story management, PR 1: the pure rules (docs/specs/story-management.md, Test plan "Rules"): the FORMAT 2 fields of a
+// Story management, PR 1: the pure rules (spec story-management, Test plan "Rules"): the FORMAT 2 fields of a
 // new story, the to-do step limits, the new facts and how they apply, the config keys and their defaults. Existing
 // functions are extended, so each variant is tested through them (addStory, stepStory, applyFacts, problemOf, withDefaults).
 const test = require("node:test");

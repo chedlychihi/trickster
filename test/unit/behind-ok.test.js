@@ -1,4 +1,4 @@
-// #866 (docs/specs/merge-without-catch-up.md, Test plan 1): the rule of `merge.behindOk: "clean"` as rule tests on the throwaway git
+// #866 (spec merge-without-catch-up, Test plan 1): the rule of `merge.behindOk: "clean"` as rule tests on the throwaway git
 // repo of PR 383 (test/helpers/carry-repo.js: a bare origin and a clone, folders with spaces and non-ASCII letters).
 // The module under test, scripts/ship/behind-ok.js, is required inside each test so a missing module fails that test only.
 // Choices of these tests (the spec leaves them): behindOk(ctx, { base: "main", head: sha }) with ctx { root, config, state }

@@ -1,4 +1,4 @@
-// #675 design probe (docs/specs/design-probe.md), Test plan 5: the rule's text and where the other files point to it.
+// #675 design probe (docs/features/reviews-and-building.md), Test plan 5: the rule's text and where the other files point to it.
 // The rule is `rules/design-probe.md` (at most 70 lines); every other file holds `design-probe` once, as one short
 // pointer line; rule, template and PROBE_LABELS keep the same five labels. test/docs/fewer-tokens.test.js must pass too
 // (run it with this file: its 8-word sentence rule is what the short pointer line serves).

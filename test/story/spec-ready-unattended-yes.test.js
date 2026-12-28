@@ -1,4 +1,4 @@
-// #1406 (docs/specs/first-round.md, "spec-ready --agreed while unattended"): the yes needs a recorded answer of the owner's,
+// #1406 (docs/features/reviews-and-building.md, "spec-ready --agreed while unattended"): the yes needs a recorded answer of the owner's,
 // newer than the critic's read. By day: test/story/spec-ready-agreed.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

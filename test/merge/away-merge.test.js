@@ -1,4 +1,4 @@
-// #813 (docs/specs/work-profiles.md, values 8-10): what merges while away. `work.awayMerge` (any, train, none) comes from
+// #813 (spec work-profiles, values 8-10): what merges while away. `work.awayMerge` (any, train, none) comes from
 // the base's config only; away also asks for an approval at the PR head, the autoMerge switch, no config or workflow
 // change and the main conversation; an away whose time ran out holds everything. Same fixtures as the merge trains
 // (test/helpers/merge-train.js, github-train.js). `train` on both routes: journeys/github-merge-train-frame.test.js #22

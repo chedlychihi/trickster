@@ -33,7 +33,7 @@ test("the neutral scan skips binary files holding a project word in their bytes 
   assert.deepEqual(offenders(dir, ["docs"], FIRST_PROJECT_WORDS), [path.join("docs", "note.md")]);
 });
 
-// ---------- story #1401: the word checks read project files, as git lists them (docs/specs/word-checks-read-git.md)
+// ---------- story #1401: the word checks read project files, as git lists them
 
 const template = projectTemplate();
 test.after(() => template.dispose());

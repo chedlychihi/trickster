@@ -1,4 +1,4 @@
-// docs/specs/story-list-line.md, "Test plan", Rules (#1191): the pure conversion `convert(list, plan)` of
+// spec story-list-line, "Test plan", Rules (#1191): the pure conversion `convert(list, plan)` of
 // scripts/story/one-list.js answers the new list. Rows in full: test/install/list-update.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

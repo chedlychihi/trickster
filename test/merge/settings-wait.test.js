@@ -1,4 +1,4 @@
-// #851 part A (docs/specs/safety-before-release.md, Test plan "settings-wait"): a PR that changes the permission rules
+// #851 part A (docs/features/safety.md, Test plan "settings-wait"): a PR that changes the permission rules
 // needs the security review and never merges by itself. Real `trickster merge`, fake gh (test/helpers/merge-train.js).
 const test = require("node:test");
 const assert = require("node:assert/strict");

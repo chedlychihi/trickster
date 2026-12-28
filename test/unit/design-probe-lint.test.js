@@ -1,4 +1,4 @@
-// #675 design probe (docs/specs/design-probe.md), Test plan 1 and 7: the doc lint of a `spec v3` doc's `## Design probe`
+// #675 design probe (docs/features/reviews-and-building.md), Test plan 1 and 7: the doc lint of a `spec v3` doc's `## Design probe`
 // section (templateProblems, the check behind `doctor --audit`) and the marks `spec`, `spec v2`, `spec v3` read by
 // lintFile and specs.js. Pure rules on values. Message choice of these tests (the spec leaves it): a refusal names the
 // section "Design probe"; one about a label names it; "none" names none; length names 240; lines names 12.

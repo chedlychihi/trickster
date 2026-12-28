@@ -1,4 +1,4 @@
-// The merge train's journeys, races (#291, docs/specs/merge-train.md): the base or a PR's head moves while a train runs.
+// The merge train's journeys, races (#291, spec merge-train): the base or a PR's head moves while a train runs.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

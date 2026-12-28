@@ -1,5 +1,5 @@
 // The merge train on the GitHub CI route, Part 1, tip diff, races and the open window (story #702,
-// docs/specs/github-merge-train.md steps 4, 7-9; rows 10-18 of github-merge-train-tests.md). Same fixture as
+// spec github-merge-train steps 4, 7-9; rows 10-18 of spec github-merge-train-tests). Same fixture as
 // github-merge-train.test.js (test/helpers/github-train.js); the gh hooks are FAKE_GH_* env keys (test/helpers/fake-gh-train.js).
 const test = require("node:test");
 const assert = require("node:assert/strict");

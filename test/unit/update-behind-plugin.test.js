@@ -1,5 +1,5 @@
 // A plugin newer than the pinned copy (an update that failed halfway) never blocks the clone
-// (docs/specs/update-lock-race.md, Test plan 3 and 4; story #429). Fakes only: a temp project, copies saved by the
+// (docs/features/install-and-update.md, Test plan 3 and 4; story #429). Fakes only: a temp project, copies saved by the
 // dev-pin helpers; the hook stub runs as a child, never the real claude.
 // 3: no exact version in the config: the copy runs, `inspect` says `behind`, the session is told once.
 // 4: one row per unchanged refusal: each still exit 2 on `git commit`.

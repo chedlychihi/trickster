@@ -1,5 +1,5 @@
-// docs/specs/story-three-things.md, value 8, journey three-update (#1192): `trickster update` turns main stories and parts
-// into ideas, stories and tracks, counts them, and keeps the way back. Rows: story-three-things-data.md, "Conversion".
+// spec story-three-things, value 8, journey three-update (#1192): `trickster update` turns main stories and parts
+// into ideas, stories and tracks, counts them, and keeps the way back. Rows: spec story-three-things-data, "Conversion".
 // The project, its list of format 4 (config format 22) and its state are made up and lie in a temp folder.
 const test = require("node:test");
 const assert = require("node:assert/strict");

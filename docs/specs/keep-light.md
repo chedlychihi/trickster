@@ -52,7 +52,7 @@ Leaving and off:
 2. **The board gets open stories only.** `stories` in `/api/state` and the live stream holds every story not done, plus a done bigger story of a drawn row, with those between, and the done stories a project's stage after Merge draws (`placed`).
    - New: `title` and `short` on each check run (its story by id, else by branch). Done count: still `status.stages.done`.
    - New: `row` (`id`, `title`, `short`, `link`) on a `needsList` entry of a done story (a red check of main); `needsOf` and `driftOf` fall back to it.
-3. **Done loads when seen.** Its answers and list: `done-section-data.md`, "Contract" (#1194). A story with no finish time stands last.
+3. **Done loads when seen.** Its answers and list: `docs/features/board.md`, "Contract" (#1194). A story with no finish time stands last.
 4. **Search finds everything.** Open stories match at once; after 200 ms `GET /api/find?q=` adds at most 6 done ones under them, by title, short title, number, kind, tag. Enter opens the first shown.
    - Answer: `{ rows }`. Text over 200 characters is cut there; archive not opened.
 5. **A done story's window** takes its row from a new `row` (`rowOf`) in `/api/state/story/<id>`, also for `expect`, and reads again on every `changed` message.

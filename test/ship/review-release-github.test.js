@@ -1,4 +1,4 @@
-// #715 (docs/specs/reviews-beside-check.md, Test plan rows 22-30): the GitHub route (the base's prGate.ci "github"). An APPROVED
+// #715 (docs/features/reviews-and-building.md, Test plan rows 22-30): the GitHub route (the base's prGate.ci "github"). An APPROVED
 // counts only when the story's open PR has its required runs green at the verdict's sha; gh is a fake (test/helpers/slow-gh.js).
 const test = require("node:test");
 const assert = require("node:assert/strict");

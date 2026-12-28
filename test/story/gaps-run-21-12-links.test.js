@@ -1,4 +1,4 @@
-// #1142 Part D (docs/specs/workflow-gaps-run-21-12-hook-caller-iden.md, Spec values 7 to 10): a story agreed on a shared docs branch gets
+// #1142 Part D (workflow-gaps-run-21-12-hook-caller-iden spec, folded, Spec values 7 to 10): a story agreed on a shared docs branch gets
 // its own branch at `card brief` and `story set --branch` accepts the move; a punch list's spec is found by its heading; `ship` links a
 // PR by the heading of the spec files its branch adds. Real CLI in temp projects (spaces and non-ASCII letters). GUARD marks a test that
 // passes today; the others are red today. The shared-branch fixture: story 1 has link.branch docs/specs-21-12 (not named by the story's

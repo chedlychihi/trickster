@@ -1,4 +1,4 @@
-// An update that fails halfway never blocks the clone (docs/specs/update-lock-race.md, Test plan 1, 2 and 5; story #429).
+// An update that fails halfway never blocks the clone (docs/features/install-and-update.md, Test plan 1, 2 and 5; story #429).
 // 1: backUp/restore skip top-level `*.lock` entries and an entry that vanishes while copying (ENOENT), never other errors.
 //    No new seam: the vanishing file is injected by patching fs.lstatSync (copyTree reads it through `fs`), always put back.
 // 2: the update retries ENOENT/EBUSY/EPERM/EACCES/"is locked by pid" up to 3 attempts, 1 s apart; a refusal is never retried.

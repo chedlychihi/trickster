@@ -58,7 +58,7 @@ test("#888 row 8: a file the other story's spec says its change stays out of doe
   assert.doesNotMatch(p.say(run), /Undeclared change:.*declared by/);
 });
 
-// #1408 (docs/specs/ship-false-stops.md): a fix, and an area page for every kind, pass a clash on a clean trial merge.
+// #1408 (spec ship-false-stops): a fix, and an area page for every kind, pass a clash on a clean trial merge.
 const code = (count, word = "v") => Array.from({ length: count }, (_, at) => `const ${word}${at + 1} = 1;\n`).join("");
 const REST = code(40).slice(code(1).length);
 const NEAR = `const near = 2;\n${REST}`; // story 1 changes line 1

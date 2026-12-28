@@ -1,4 +1,4 @@
-// #1298 part C (docs/specs/right-home-data.md, Test plan, journey audit): the documentation audit's listing, its ways in and
+// #1298 part C (docs/features/how-trickster-learns.md, Test plan, journey audit): the documentation audit's listing, its ways in and
 // its safety lines. Stable words only, never a whole sentence. The clean-up's own steps: docs/playbook-homes.
 const test = require("node:test");
 const assert = require("node:assert/strict");

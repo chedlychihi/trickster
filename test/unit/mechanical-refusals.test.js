@@ -1,4 +1,4 @@
-// #1002 (docs/specs/mechanical-check.md Part B, low on the Part A refusal check): the refusal-texts function covers every refusal
+// #1002: the refusal-texts function covers every refusal
 // test/unit/hook-refusal-texts.test.js pins, not only fact-guard's: trust-guard, git-flags, the story CLI and pr-format. Each case
 // changes the remedy text in a copy of the scripts and expects a problem naming that refusal and the test file as the fix.
 const test = require("node:test");

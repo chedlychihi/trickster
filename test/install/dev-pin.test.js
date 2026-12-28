@@ -1,4 +1,4 @@
-// The dev pin (docs/specs/dev-pin.md, Test plan 1-3 and 5; 4 is test/merge/dev-pin-merge.test.js, 6 the update journey):
+// The dev pin (docs/features/install-and-update.md, Test plan 1-3 and 5; 4 is test/merge/dev-pin-merge.test.js, 6 the update journey):
 // on `channel: "dev"` the committed config says `"trickster": "dev"`, the exact version lives in the clone's
 // <state>/pkg/current.json, and every reader (the hooks' `inspect`, the shim, the git hooks, `update`) takes it from
 // there. Interfaces the tests fix (the spec leaves the names to the build): `trickster update --latest [--source <repo>]`;
@@ -107,7 +107,7 @@ test("hooks on the dev pin: a plugin older than current.json runs the copy and s
   assert.ok(said("session é 2").includes(RELOAD(NEWER)), "another session is told once too");
 });
 
-test("hooks on the dev pin: a plugin newer than current.json runs the copy and is no refusal (docs/specs/update-lock-race.md)", { timeout: 240000 }, (t) => {
+test("hooks on the dev pin: a plugin newer than current.json runs the copy and is no refusal (docs/features/install-and-update.md)", { timeout: 240000 }, (t) => {
   const p = devProject(t);
   saveVersion(p.main, OLDER);
   setCurrent(p.main, OLDER);

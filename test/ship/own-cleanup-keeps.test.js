@@ -1,4 +1,4 @@
-// #877 part 1 (docs/specs/own-cleanup.md, value 3 at the merge; journeys own-cleanup 3 and 5): what the merge must NOT
+// #877 part 1 (spec own-cleanup, value 3 at the merge; journeys own-cleanup 3 and 5): what the merge must NOT
 // remove, each condition alone, with its reason in the `Kept #1: <what> (<reason>)` line, and an ignored `.env` that
 // goes with its folder. A failed or unreadable GitHub keeps everything and never makes the merge red.
 // Fixture: test/helpers/own-cleanup.js (temp repositories, a bare remote, the fake gh; `afterMerge` acts right after gh merged).

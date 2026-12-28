@@ -1,4 +1,4 @@
-// #1260 part A (docs/specs/pc-stays-usable.md, values 1 and 2, Test plan "Journey end-check-place"): a builder's end check
+// #1260 part A: a builder's end check
 // runs where the setting says, `builderCheck: new` too, and what is shown is what happens. Real commands, a real git remote
 // and a fake gh run by node. The interfaces: test/helpers/pc-usable.js.
 const test = require("node:test");
