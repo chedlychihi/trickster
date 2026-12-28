@@ -17,7 +17,7 @@ Flow:
 Who can do what: reviewers give verdicts as today; only the hook, the check and the merge write `approved`.
 Created / changed: no new file or fact kind; `approved` facts always carry `sha`.
 Ends / cleanup: a held approval is only a verdict fact: nothing to sweep; a new head makes it stale, except that the merge gate
-carries an approval over a clean merge of the base (#611, `docs/specs/one-proof-per-tree.md`, rules 2a-2f; switch `approvalCarry`).
+carries an approval over a clean merge of the base (#611, spec one-proof-per-tree, rules 2a-2f; switch `approvalCarry`).
 Settings: none. The route is the base's `prGate.ci`, the required run the base's `prGate.requiredChecks`.
 Notifications: one story log line per held approval and one per release; no finding, no problem entry.
 Reuse: `greensOf`, `triggered`, `headOf`, `atStart` (`scripts/hooks/review-gate.js`); `judge`
@@ -204,7 +204,7 @@ Test files: `test/journeys/review-gate.test.js`, `test/journeys/review-release.t
 - `autoShip` at the check's end finds an agent still in the worktree: its skip line lands in the log; ship by hand.
 - No story linked at the check's end, or a crash before `settle`: the verdict fact stands; a later moment settles.
 
-The head an approval counts at: docs/specs/approval-head.md (#730).
+The head an approval counts at: spec approval-head (#730).
 
 ## Known limits
 

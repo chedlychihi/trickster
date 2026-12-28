@@ -1,4 +1,4 @@
-// #877 part 2 (docs/specs/own-cleanup.md, value 5): which saved versions of a clone stay. Interface chosen by these tests:
+// #877 part 2 (spec own-cleanup, value 5): which saved versions of a clone stay. Interface chosen by these tests:
 // scripts/install/update-parts.js exports trimVersions({ saved, current, previous, configs }) → { keep, remove }:
 //   saved: the version names found in <state>/pkg as v<version> (strings, any order); current, previous: current.json's
 //   `version` and `previous` (either can be missing); configs: { "<where>": <the parsed trickster.config.json> } of the

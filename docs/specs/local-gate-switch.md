@@ -4,7 +4,7 @@
 Owner decisions, 06-12 and 07-12: "i want to disable the gate, fix it then use it again, this has been blocking my
 time the whole week". Then, widened: "anything else that has been blocking us in the workflow can have its settings
 like this". A PR that edits `trickster.config.json` or `.github/**` falls back to the local merge gate
-(`one-ci-loop.md`, `ci-route.md`): every lane runs here, and a red or slow lane blocks the very PR that would fix it.
+(`one-ci-loop.md`, spec ci-route): every lane runs here, and a red or slow lane blocks the very PR that would fix it.
 
 So this is one mechanism, not a one-off: a per-clone registry of switches the owner sets with the Allow-tap proof,
 the machinery of `trickster profile` (`check-profiles.md`, "Owner proof"). A switch is a value in the clone's trust

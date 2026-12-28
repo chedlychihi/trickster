@@ -57,7 +57,7 @@ Touches: new `scripts/story/route.js` (the route rule; `lightPathRefusal` moves 
   new `scripts/lib/config-router.js`, `scripts/lib/migrations.js` (step `to: 5`); agents `card-reviewer`,
   `builder`, `test-writer`, `ux-reviewer`, new `security-reviewer`; skills `orchestrate` (`notice.md`, `modes.md`,
   `job-card.md`, `list.md`), `triage`, `feature-build`; rule `feature-spec` (Workflows 2 and 3); specs
-  `light-path.md` (superseded note), `merge-train.md`; #290 (folded in), #286 (folded in: the hardcoded 50 at
+  `light-path.md` (superseded note), spec merge-train; #290 (folded in), #286 (folded in: the hardcoded 50 at
   `card-reviewer.md:28` and `notice.md:7`), #67 (folded into #310), #270 (the lens's checklist);
   `docs/specs/trickster.md` Status; `README.md`.
 Reuse: `lightPathRefusal` and `lightFile` (`scripts/story/cards.js`) for the Build's line count and the Files

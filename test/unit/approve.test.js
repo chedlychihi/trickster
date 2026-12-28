@@ -122,7 +122,7 @@ test("approve without a config says where and what to run; an approvals.json tha
   assert.doesNotMatch(failed.stdout, /Approved in this clone/);
 });
 
-// ---------- #656 `approve --all` (docs/specs/ci-route.md value 8): the workflow approves every lane of its fresh clone
+// ---------- #656 `approve --all` (spec ci-route value 8): the workflow approves every lane of its fresh clone
 
 test("approve --all saves every lane's approval and prints one Approved line per lane", (t) => {
   const p = fixture(t);

@@ -1,6 +1,6 @@
 <!-- template: spec -->
 # Feature spec: the gates read the profile; affected tests by import map (stories #677, #612)
-One proof reader per PR and profile CI shape are defined by [profile-proof.md](profile-proof.md) (#870).
+One proof reader per PR and profile CI shape are defined by [the area page](../features/ship-and-merge.md) (#870).
 
 Feature: check profiles part b2. Part 1a is the first block below and is buildable alone. The later parts and the
 import map's values: `docs/specs/gates-read-profile-parts.md`; their test rows: `gates-read-profile-tests.md`.
@@ -126,7 +126,7 @@ C1. Under `strict` on a GitHub-route merge that is not a fallback PR, the list i
     (`merge.js`, `dev-release.js`, `train.js`, `train-github.js`) passes it as both `required` and `list`; a GitHub
     train holding a `strict` member also requires those names for its train PR, and a split half works it out again from
     its own members (owner 08-12). So `kindOf` is
-    unchanged. `quick` and `standard` keep the base's list (`required-ci-run.md` A9 stands for them and is
+    unchanged. `quick` and `standard` keep the base's list (spec required-ci-run A9 stands for them and is
     amended for `strict`). The wait for the second run is the one wait: `ciWaitMinutes` (default 30), inside
     the workflow's own job limit.
 C2. **How a project turns it on**: it stores both systems in `prGate.profiles.strict.ci.required`. Nothing
@@ -163,7 +163,7 @@ Grep 06-12 on origin/main 5a6217b; review 1's line numbers kept.
 `scripts/ship/train-github.js` and `train-github-own.js` (`certify`, `stillOurs`, the merged proof). Later parts: the
 parts file.
 **Docs amended**: `docs/specs/check-profiles.md` value 9 (1a), value 4 and "One source per key" (1b);
-`docs/specs/required-ci-run.md` A9 (1b); `docs/checks.md` (1a, 1b, 2b).
+spec required-ci-run A9 (1b); `docs/checks.md` (1a, 1b, 2b).
 **Old tests**: `test/work-router.test.js` (the list, 1a); `test/check-profiles-effective.test.js` (expiry read
 from `stories.json`, 1a); `test/check-profiles-config.test.js`, `check-profiles-migration.test.js` (the `strict` default, 1b);
 `test/ci-route-merge.test.js` "ship on github: ... no lane run, no status" (true under `quick` only, part 3).

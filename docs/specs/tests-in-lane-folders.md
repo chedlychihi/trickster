@@ -54,9 +54,9 @@ Owner decisions (06-12, fixed): one folder per lane, `test/<lane>/**`; journeys 
 
 Answer: no, a PR that only adds `test/<lane>/new.test.js` no longer falls back. `route()` (`ci-merge.js:43`) sets
   `fallback` for two reasons only: a diff path matching `^\.github\/` or `^trickster\.config\.json$`, or a diff
-  that cannot be read (`:39`); `ci-route.md:31-35` says the same. Neither holds. CI finds the file through `git
+  that cannot be read (`:39`); spec ci-route says the same. Neither holds. CI finds the file through `git
   ls-files` (`globs.js:20`) and the lane's glob. A PR that edits the config for any other reason still falls back
-  (`route()` ignores that `prGate` keys select no lane, `ci-route-reuse.md:52`): a follow-up, not this story.
+  (`route()` ignores that `prGate` keys select no lane, spec ci-route-reuse): a follow-up, not this story.
 Known limits (unchanged: `import.js:13`, `rule-churn.js:33`): an untracked test is skipped silently by a glob lane
   (`check` selects the lane, the file is not listed); a follow-up can print untracked `*.test.js` under a lane
   folder.

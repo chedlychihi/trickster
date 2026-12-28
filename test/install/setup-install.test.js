@@ -166,7 +166,7 @@ for (const command of ['pwsh -c "trickster setup --allow"', "bash -c 'trickster 
   });
 }
 
-// #375 (docs/specs/switch-part-a.md, Spec value 1): a PR merges only through `trickster merge` (its merge gate); gh's own
+// #375 (spec switch-part-a, Spec value 1): a PR merges only through `trickster merge` (its merge gate); gh's own
 // merge is refused in every form a tool call can take, with its own message naming `trickster merge`
 const GH_MERGES = [
   "gh pr merge 5", "gh pr merge 5 --squash --delete-branch", "gh pr merge https://github.com/o/r/pull/5 --merge",

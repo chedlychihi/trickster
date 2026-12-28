@@ -62,7 +62,7 @@ Open questions: (1) should a dev-channel project moving to a release version rew
   CRLF rows. `test/dev-pin-merge.test.js` busy rows. `test/journeys/update.test.js` "reverting the pin…".
 **Lanes**: `install`, `merge`, `ship`.
 **Build items**: 5 (the rewrite rule, setup, the flag, the move-back refusal, docs).
-**In flight**: story #673 part B (`docs/specs/required-ci-run-part-b.md`, B8) edits the same `update` and `setup`
+**In flight**: story #673 part B (spec required-ci-run-part-b, B8) edits the same `update` and `setup`
   in `ci-file.js`: the second to land rebases; its legacy text counts as generated text here.
 
 ## Alternatives and non-goals

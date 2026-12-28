@@ -3,7 +3,7 @@
 
 PR #264 was cancelled at 15m17 with the `unit` lane running (CI run 47743394411): the generated workflow wrote a literal
 `timeout-minutes: 15` (`scripts/install/ci-workflow.js`). Owner rule: a workflow part a user could tune is a setting
-with a default. Extends `docs/specs/ci-route.md` (the generated workflow) and `docs/specs/required-ci-run-part-b.md`.
+with a default. Extends spec ci-route (the generated workflow) and spec required-ci-run-part-b.
 
 ## Spec values
 

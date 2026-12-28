@@ -133,7 +133,7 @@ test("guard: a head config cannot drop a base lane's timeout credit, nor change 
   assert.equal(q.merged(), false);
 });
 
-// #375 (docs/specs/switch-part-a.md, Spec value 4): a PR behind the base is checked again only where the base touched
+// #375 (spec switch-part-a, Spec value 4): a PR behind the base is checked again only where the base touched
 // it, on a temp merge of the base into its head; every other lane reuses the head's green check.
 const lines6 = (first, fifth) => ["l0", "l1", "l2", "l3", "l4", "l5"].map((one, at) => (at === 0 ? first : at === 5 ? fifth : one)).join("\n");
 /** PR #1 of `pr` files, its head's green check of `lanes` saved (as ship leaves it); then the base gets `base` files */
@@ -186,7 +186,7 @@ test("behind the base: a conflict between the base and the head blocks the merge
   assert.deepEqual(p.ran(), []);
 });
 
-// #389 (docs/specs/remote-refs.md): a tag named origin/main (on a commit that breaks lane A) never stands in for origin's
+// #389 (spec remote-refs): a tag named origin/main (on a commit that breaks lane A) never stands in for origin's
 // main: the PR behind the base is gated on its temp merge with the branch (lane B re-runs for B/base.txt) and merges.
 test("behind the base: a tag named origin/main is not the base: the temp merge uses origin's branch, the PR merges", (t) => {
   const p = behind(t, { pr: { "A/pr.txt": "pr\n" }, lanes: ["A"], base: { "B/base.txt": "base\n" } });

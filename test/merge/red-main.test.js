@@ -1,4 +1,4 @@
-// #1288 (docs/specs/red-main.md, Test plan): while main's own push run is red only its repair merges, and the repair ships
+// #1288 (spec red-main, Test plan): while main's own push run is red only its repair merges, and the repair ships
 // by itself. Journeys repair (steps 1 to 9) and rerun (1 to 4), one test a step. Helper: test/helpers/red-main.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -29,7 +29,7 @@ Created / changed: config keys `channel` (`stable` or `dev`), `minVersion`, opti
   next free number after main's top 13: if #813 lands first the build takes the next free one, the tests read the step
   by `to > 13`); `<state>/pkg/current.json` gains `previous`; `.claude/settings.json` marketplace `ref` is a branch;
   `.github/workflows/trickster-ci.yml` becomes one fixed text; `update --auto`, `update --rollback`; text in skills
-  `sync`, `update`, `setup`, specs `dev-pin.md`, `setup-install.md`, `ci-route.md`.
+  `sync`, `update`, `setup`, specs `dev-pin.md`, `setup-install.md`, spec ci-route.
 Ends / cleanup: older `pkg/v*` copies stay (`project-cleanup`); rollback keeps the copy it leaves.
 Settings: `channel` (default `stable`), `minVersion` (default none), `pin` (default none).
 Notifications: the session-start lines above; the migration's notice.
@@ -92,7 +92,7 @@ Open questions: none (owner decisions 09-12).
 `scripts/install/ci-workflow.js`, `scripts/install/ci-file.js`, `scripts/install/setup.js`,
 `scripts/install/shim-run.js`, `hooks/pinned.js`, `scripts/lib/git-hooks.js`, `bin/trickster.js`, `skills/sync/SKILL.md`,
 `skills/update/SKILL.md`, `skills/setup/SKILL.md`, `docs/specs/dev-pin.md`, `docs/specs/setup-install.md`,
-`docs/specs/ci-route.md`; this repo's `trickster.config.json` and `.claude/settings.json` (migrated in the same PR);
+spec ci-route; this repo's `trickster.config.json` and `.claude/settings.json` (migrated in the same PR);
 tests `test/install/update-no-pr-config.test.js`, `test/install/update-no-pr-update.test.js`,
 `test/install/update-no-pr-session.test.js`, `test/helpers/update-no-pr.js`.
 **Old tests**: tests that expect `trickster` in a written config, a `ref: v<version>` marketplace, a pin commit in the

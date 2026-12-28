@@ -36,7 +36,7 @@ Each is updated in the same PR as the part that changes it.
 - `docs/specs/dashboard-linked.md:18`: Flat becomes the default; By main story becomes a Display option.
 - `dashboard.md`, `dashboard-part3.md`, `dashboard-part3-routes.md`, `dashboard-colour-pass.md`: the Running now
   strip is replaced by the In flight band and the rail.
-- `merge-train.md`: the train's Running now row becomes the band's train row, with steps.
+- spec merge-train: the train's Running now row becomes the band's train row, with steps.
 - `dashboard-story-panel.md` "Card pictures": its Recommended values are taken as written.
 
 ## Rules (every part)

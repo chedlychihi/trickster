@@ -1,4 +1,4 @@
-// #730: what both approval-head test files share (docs/specs/approval-head.md): the commits that keep an approval or end it
+// #730: what both approval-head test files share (spec approval-head): the commits that keep an approval or end it
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");

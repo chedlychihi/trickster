@@ -1,4 +1,4 @@
-// #978 (docs/specs/auto-merge-setting.md, Test plan): auto-merge is two owner switches, `autoMerge` (on|off, default off) and
+// #978 (spec auto-merge-setting, Test plan): auto-merge is two owner switches, `autoMerge` (on|off, default off) and
 // `nightRun` (<HH:MM>|off, lapses at its time), and `trickster merge <pr> --auto` checks the switch, the risky rule and the
 // approved fact. Fixture: test/helpers/merge-train.js (fake gh, bare remote, story #n per PR); switches by the real CLI.
 // Choices of these tests (the spec leaves them): nightRun's state entry is { value: "HH:MM" local time, at: ISO }, its end is

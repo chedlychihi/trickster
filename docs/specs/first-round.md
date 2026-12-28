@@ -31,7 +31,7 @@ Open questions: none.
 | Passes when | Spec agent start, day list | Night list |
 |---|---|---|
 | a `decision` log entry carries `firstRound` | yes | yes |
-| the story is an active red-main repair (`red-main.md`) | yes | yes |
+| the story is an active red-main repair (spec red-main) | yes | yes |
 | the spec has an `Owner: agreed` line | yes | yes |
 | a `tests-written` or `built` fact | yes | yes |
 | a `critiqued` or `spec-agreed` fact, or a `## Critique` section (another clone has no facts) | yes | no |

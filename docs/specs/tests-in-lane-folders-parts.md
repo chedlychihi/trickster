@@ -10,7 +10,7 @@ None of its own: values 1-6 are in the main file.
 
 ## Why two PRs, and the transitional form (no code change)
 
-The gate runs the BASE's lanes on the head's tree (`ci-route.md:37`, `merge-gate.js:157`) and counts audit findings
+The gate runs the BASE's lanes on the head's tree (spec ci-route, `merge-gate.js:157`) and counts audit findings
   per path against the base's baselines (`merge-gate.js:116-125`). One PR that moves files and swaps the lanes
   would run old paths that no longer exist (red, `approval.js:46`). So the base must already accept the new layout.
   A lane takes `command` test names and `testGlob` together, but the names are dropped: `expandLane` runs

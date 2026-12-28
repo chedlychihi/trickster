@@ -1,6 +1,6 @@
 <!-- template: spec -->
 # Check profiles: quick, standard, strict (#641)
-Proof and CI shape are extended by [profile-proof.md](profile-proof.md) (#870).
+Proof and CI shape are extended by [the area page](../features/ship-and-merge.md) (#870).
 
 Owner decisions, 03-12. A small change costs the same checks as a large one: on #639 the full local run (about
 17 minutes) ran three times, once after a three-line doc edit, and Ubuntu CI tested it again. Projects must be able
@@ -31,7 +31,7 @@ green before a merge.
 
    An optional system never blocks (owner, 05-12): it is not waited for, and one that is red at the merge's last read
    is printed, then the merge goes on. This is the one exception to "any red
-   check blocks" (`ci-route.md`, value 4), for a generated name the profile lists under `runs` but not `required`.
+   check blocks" (spec ci-route, value 4), for a generated name the profile lists under `runs` but not `required`.
 
 ### Part (b) after spec review (owner, 05-12)
 
@@ -60,7 +60,7 @@ green before a merge.
   changes nothing. A choice loosened after a green run
   never reuses a stricter run's verdict silently.
 - **One source per key.** `prGate.ci` stays the only route switch; the profile's CI knob is `runs` and `required`,
-  both within the generated names. The required run is the one picked in `prGate.requiredChecks` (`required-ci-run.md`, A9); on a GitHub-route merge `strict` adds the systems of its `ci.required` to it (`gates-read-profile.md`, C1 to C3). With `prGate.ci: "local"` the CI knob is ignored.
+  both within the generated names. The required run is the one picked in `prGate.requiredChecks` (spec required-ci-run, A9); on a GitHub-route merge `strict` adds the systems of its `ci.required` to it (`gates-read-profile.md`, C1 to C3). With `prGate.ci: "local"` the CI knob is ignored.
   `prGate.testsFirst` off wins over value 9. Forced strict uses the router's risky paths (`routeOf`) plus
   `trickster.config.json`: no second list.
 - **Schema.** `prGate.profiles` = `{ default, quick|standard|strict: { local, ci: { runs, required }, review } }`, every

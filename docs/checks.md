@@ -22,7 +22,7 @@ A later profile name keeps these overrides; `--clear --proof` or `--clear --ci-p
 worked out by `profileAt` from the base's definitions (never the branch's; an unreadable base is strict) and the diff: a
 changed file on the router's risky list, a risky route, or an unread diff gives `strict`, whatever was chosen. Today only
 `review`, `local` and `ci.required` act: under `strict` `merge` and the train ask the security-reviewer's APPROVED at the PR
-head (its isolation checks are part of that review). A security approval stays while no changed file is on the risky list, decides for a gate, steers agents, installs, builds or starts something, or is no plain file (`docs/specs/risk-follows-change.md`); the card-reviewer reads every kept change and can end the approval with the class `needs-security-look`. One refusal names every missing role, open CHANGES and red required check, and under proof `ci` also wait for the runs of `strict.ci.required` (see "The GitHub route"). `ci.runs` is only
+head (its isolation checks are part of that review). A security approval stays while no changed file is on the risky list, decides for a gate, steers agents, installs, builds or starts something, or is no plain file ([ship and merge](features/ship-and-merge.md)); the card-reviewer reads every kept change and can end the approval with the class `needs-security-look`. One refusal names every missing role, open CHANGES and red required check, and under proof `ci` also wait for the runs of `strict.ci.required` (see "The GitHub route"). `ci.runs` is only
 printed: the generated workflow runs both systems. `ship` follows from a later part of `docs/specs/gates-read-profile.md`.
 When `local` is `affected`, `check --light` also prints an `affected:` block after that line: the test files a scan of
 imports and paths says the change reaches, with a reason each. On the local route it is a plan only; every selected lane
@@ -87,7 +87,7 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
   saved as a reusable green. Any other outcome (a file red only on the PR, a green base, a crash, a timeout, a lane that
   is not `node --test`) keeps it red, with `<lane>: replay on main inconclusive (<why>)` when the replay did not decide.
   `check.replayRedOnBase: false` turns it off (default `true`). Spec: `docs/specs/replay-red-lane.md`.
-  Two exceptions never replay (#952): a clean tree on its own merge base (main itself) prints `<lane>: red on main itself`, and `check --all` without `--no-post` prints `<lane>: red, the full check compares with nothing`; both stay red and print the failing output. Spec: `docs/specs/main-red-shows.md`.
+  Two exceptions never replay (#952): a clean tree on its own merge base (main itself) prints `<lane>: red on main itself`, and `check --all` without `--no-post` prints `<lane>: red, the full check compares with nothing`; both stay red and print the failing output. Spec: [ship and merge](features/ship-and-merge.md).
 - A red `node --test <files>` lane records its failed files in the trust folder (`rerun-failed.json`). The next check
   or ship runs them first, and alone when nothing in the repository changed and the recorded run was complete. A
   forced lane records too, but runs every file. The merge gate, `--all` and `--no-post` never read or write the record;
@@ -127,7 +127,7 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
   `prGate.requiredChecks` to hold one of `check (ubuntu-latest)`, `check (windows-latest)`: that is the default of what a merge waits for (`ciSystems.merge` below changes it); a generated run a merge does not wait for never blocks (red, cancelled or timed out). On `local` neither is listed, so neither blocks: the local check is the gate. `prGate.ciWaitMinutes` (1-120,
   default 30) bounds the wait for GitHub's checks.
 - While main's required check is red (`prGate.ci: github`), only its repair (`story add … --kind fix --repair`)
-  merges; other merges wait until main's next run is green ([spec](specs/red-main.md)).
+  merges; other merges wait until main's next run is green ([ship and merge](features/ship-and-merge.md)).
 - `prGate.ciSystems: { build, pr, main, nightly, merge }` (#957, each `linux`, `windows` or both) says which systems a
   draft, an open PR, the base and the nightly run on, and what a merge waits for. `trickster profile --ci
   pr=linux,windows` (the owner's) changes it without a PR, `--ci default` undoes that. Defaults and rules:
@@ -221,5 +221,5 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
 - Projects follow `stable`; they change version only through `trickster update`.
 - `trickster check --all` runs every lane with no cached result (`releaseRunsAll`, default true).
 - The generated GitHub workflow schedules `check --all --no-post` nightly. Release refusal based on the nightly
-  result remains a separate build item in the [CI route spec](specs/ci-route.md).
+  result remains a separate build item in the [ship and merge page](features/ship-and-merge.md).
 - The end check (builderCheck new, touched, all, none) first runs `check --mechanical`; ship runs it only without a green row at the head.

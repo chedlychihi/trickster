@@ -131,7 +131,7 @@ Test files: `test/docs/phase1-neutral.test.js`, `test/unit/docs-neutral.test.js`
 
 ## Critique
 
-Findings of the critic read of `docs/specs/ship-false-stops.md` (#1408), where this was part 2.
+Findings of the critic read of spec ship-false-stops (#1408), where this was part 2.
 
 - 8: a new file lister can turn a word check green by reading nothing; name its shape → Spec value 2
 

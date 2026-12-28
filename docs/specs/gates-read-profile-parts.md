@@ -175,7 +175,7 @@ The rows of every part after 1a: `docs/specs/gates-read-profile-tests.md`.
   merge and codex wide. Part 2a's number decides whether 2b is worth building.
 - A test in a lane the globs do not select is not run here even when it imports the changed file (as today).
 - Displays (`dashboard/prs.js`, `needs-you.js`) read the base's list: under `strict` they may show a red second
-  run as not blocking; the merge decides (`required-ci-run.md` A7).
+  run as not blocking; the merge decides (spec required-ci-run A7).
 - Until part 4, a story routed normal with a risky diff is still marked `approved` by the card-reviewer alone;
   `merge` and the train refuse it with P6's text.
 - Nobody is told when the nightly run is red (its reader is its own story).

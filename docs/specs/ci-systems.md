@@ -54,7 +54,7 @@ Leaving and off:
 - Writing the variable on GitHub's page by hand: possible, the command only writes it correctly.
 - A trigger `ready_for_review`: it starts a second full run for each draft, also when nothing is missing.
 - A whole check off (`none`): the nightly run is switched off on GitHub's page; a plan without lanes would be red every night.
-- Taking `ci.runs` out of the profiles: its empty list has a meaning of its own (`profile-proof.md`), and a migration for a word is not worth it.
+- Taking `ci.runs` out of the profiles: its empty list has a meaning of its own (spec profile-proof), and a migration for a word is not worth it.
 - macOS, other versions of Node, own runners (#674): not now; a new system is one more name in one list.
 
 ## Design probe

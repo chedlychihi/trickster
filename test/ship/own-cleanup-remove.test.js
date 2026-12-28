@@ -1,4 +1,4 @@
-// #877 part 1 (docs/specs/own-cleanup.md, values 1 and 3): `trickster worktree remove <story>` is the command form of
+// #877 part 1 (spec own-cleanup, values 1 and 3): `trickster worktree remove <story>` is the command form of
 // "what may go". It removes a merged story's clean, quiet folder (its links first, never through a link) and, for every
 // condition of value 3 taken alone, keeps the folder and says why. Unreadable git, GitHub or story list keeps everything.
 // Interface chosen by these tests: a refusal is exit 1 with the reason in the output (wording per case below).

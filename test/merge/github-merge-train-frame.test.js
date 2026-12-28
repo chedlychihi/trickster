@@ -1,5 +1,5 @@
 // The merge train on the GitHub CI route, Part 1, the ownership proofs and the run's frame (story #702,
-// docs/specs/github-merge-train.md steps 5, 11; rows 19-26 of github-merge-train-tests.md). Same fixture as
+// spec github-merge-train steps 5, 11; rows 19-26 of spec github-merge-train-tests). Same fixture as
 // github-merge-train.test.js (test/helpers/github-train.js); the gh hooks are FAKE_GH_* env keys (test/helpers/fake-gh-train.js).
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -40,7 +40,7 @@ Flow:
      Test (`test/attended-away.test.js`): both prompt kinds in Away keep the mode and `awayUntil` and add no
      context; a typed return or request in Away still ends it.
 Who can do what: only the user merges, answers the block and picks the length; Away never merges a single PR (a merge
-  train may: merge-train.md), approves a lane, stops a process the user did not start, or changes a ruleset.
+  train may: spec merge-train), approves a lane, stops a process the user did not start, or changes a ruleset.
 Created / changed: `git config trickster.mode` (`away`, with `trickster.awayUntil` = an ISO time); steps on stories;
   the session hand-off.
 Ends / cleanup: at `awayUntil`, an empty plan or a usage limit, the mode goes back to the config's `modes.default` and

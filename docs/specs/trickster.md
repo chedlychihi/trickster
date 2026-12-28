@@ -399,7 +399,7 @@ approves its summary. Every key has a default; the values below are an example w
     "status": "local checks",         // the GitHub commit status's context name (an importing project keeps its old one)
     "testsFirst": ["feature", "fix"], // branch kinds whose card or brief needs the tests-written fact
     "prTemplate": ".github/pull_request_template.md", "profiles": { "standard": { "ci": { "parallel": false } }, "strict": { "ci": { "parallel": false } } },   // #870: parallel needs no screenshotLane
-    "requiredChecks": ["ci/test"]     // optional: remote PR checks (gh pr checks) the merge gate needs green; default none. Red on main: only its repair merges (red-main.md)
+    "requiredChecks": ["ci/test"]     // optional: remote PR checks (gh pr checks) the merge gate needs green; default none. Red on main: only its repair merges (spec red-main)
   },
 
   "devEnv": {                         // round 4: generic hooks the project fills in

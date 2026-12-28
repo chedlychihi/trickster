@@ -31,7 +31,7 @@ Data file of the spec `next-step-starts.md`. One row: event, next step, who. "Sa
 | approved | Approved and green at the head | trickster merges | trickster ships (A) | D |
 | merge-refused | Merge refused | conflict: pr-shipper; else main conversation | same | D |
 | merged | Merged, no recap line | main conversation, `story recap <id>` | same | D |
-| base-red | A required run at the newest merge commit ended red | the main conversation calls the repair (red-main.md), once per red commit, before new work | none | D |
+| base-red | A required run at the newest merge commit ended red | the main conversation calls the repair (spec red-main), once per red commit, before new work | none | D |
 | base-red-optional | An optional run there ended red | ci-fixer, at its normal place, once per failing test; holds nothing | none | D |
 
 - Screen changes: the picture check comes before the reviewers, as today.

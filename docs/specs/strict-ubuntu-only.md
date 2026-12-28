@@ -10,7 +10,7 @@ Owner decision 09-12, temporary until parallel CI jobs (#705) give a Windows run
 1. `prGate.profiles.strict.ci.required` in this repo's `trickster.config.json` is `["linux"]`; `runs` stays
    `["linux", "windows"]`.
 2. A Windows run that is not required never waits and never blocks, red or cancelled: the gate prints it as
-   "(not required)" (docs/checks.md; required-ci-run.md A4). Until #705 a red Windows run blocks nothing. The owner
+   "(not required)" (docs/checks.md; spec required-ci-run A4). Until #705 a red Windows run blocks nothing. The owner
    accepted this on 09-12 after the security review corrected the first wording.
 3. The code default of the strict profile is unchanged (`linux`, `windows`): this is this repo's own config, not the product.
 4. Restore `windows` in `required` when #705 is merged and a Windows run finishes under 30 minutes.

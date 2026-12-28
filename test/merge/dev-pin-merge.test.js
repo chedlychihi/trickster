@@ -42,7 +42,7 @@ test("dev merge, main checkout clean on main: merged and tagged, then pulled, th
   assert.equal(nonEmpty(run.stdout).at(-1), `Updated this clone to ${VERSION}: type /reload-plugins (unknown changed)`);
 });
 
-// #389 (docs/specs/remote-refs.md): the Version commit goes onto origin's main, never onto a tag named origin/main (here a
+// #389 (spec remote-refs): the Version commit goes onto origin's main, never onto a tag named origin/main (here a
 // commit conflicting with the PR's A/input.txt): the PR is up to date with the branch, so it merges and is tagged
 test("dev merge: a tag named origin/main is not the base the Version commit merges onto: merged and tagged", { timeout: 240000 }, (t) => {
   const p = merging(t);
@@ -183,7 +183,7 @@ test("race: two updates at once in one clone run the claude steps once; the othe
   assert.equal(currentOf(p.main).version, NEWER);
 });
 
-// #733 (docs/specs/version-only-second-gate.md): on the dev channel a local gate runs once, on the Version commit
+// #733 (spec version-only-second-gate): on the dev channel a local gate runs once, on the Version commit
 const gates = (run) => (run.stdout.match(/^Merge gate: PR #\d+ at /gm) || []).length;
 const retro = (p) => { const file = path.join(p.state, "stories.json"); return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")).items.flatMap((item) => (item.log || []).filter((entry) => entry.type === "retro")) : []; };
 const pushedNothing = (p) => {

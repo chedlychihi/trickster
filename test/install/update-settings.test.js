@@ -182,7 +182,7 @@ for (const existed of [true, false]) {
   });
 }
 
-// #1092 (docs/specs/path-by-risk.md, part B): the update step drops `isolation` from codexReviews in the config and the clone's settings.
+// #1092 (spec path-by-risk, part B): the update step drops `isolation` from codexReviews in the config and the clone's settings.
 const KEY = "work.profiles.normal.codexReviews";
 function listing(t) {
   const p = fixture(t, false);

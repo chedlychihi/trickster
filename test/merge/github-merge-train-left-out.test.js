@@ -1,4 +1,4 @@
-// The merge train on the GitHub CI route, row 4 of docs/specs/github-merge-train-tests.md: the PRs a train leaves out.
+// The merge train on the GitHub CI route, row 4 of spec github-merge-train-tests: the PRs a train leaves out.
 // A draft is skipped without a line (docs/specs/builder-check-on-github.md, value 5).
 const test = require("node:test");
 const assert = require("node:assert/strict");

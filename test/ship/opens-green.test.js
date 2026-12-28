@@ -189,7 +189,7 @@ test("a push that was no ship: next says ship again, and the unshipped head is n
   assert.equal(p.pr().isDraft, true);
 });
 
-/** #1157, journey merge-waits (docs/specs/finish-command.md): the dev channel, a shipped draft whose check is still running.
+/** #1157, journey merge-waits (spec finish-command): the dev channel, a shipped draft whose check is still running.
  *  The PR's own head turns green during the merge's wait; the Version commit's check stays pending for good. */
 function waiting(t) {
   const p = world(t, { extra: { channel: "dev" } });

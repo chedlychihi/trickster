@@ -53,7 +53,7 @@ test("red: PR 2 of 4 breaks a lane: halves rebuilt, 1, 3 and 4 merge, PR 2 gets 
   assert.deepEqual(p.left(), { worktrees: [], refs: [] }, "refs and worktrees gone after red");
 });
 
-// #671 (docs/specs/merge-base-holes.md): the train's base comes from origin's config, never the checkout it runs in
+// #671 (spec merge-base-holes): the train's base comes from origin's config, never the checkout it runs in
 test("base: a train run from a checkout naming another base merges the configured base's PR and leaves the other", { timeout: 300000 }, (t) => {
   const p = train(t, [{}, {}]);
   const forged = (dir) => {
