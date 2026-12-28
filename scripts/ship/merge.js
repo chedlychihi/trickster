@@ -227,7 +227,11 @@ function mergePr(ctx, repo, pr, head, linked) {
   try {
     const body = path.join(dir, "body.md");
     fs.writeFileSync(body, pr.body || "");
-    gh(["pr", "merge", String(pr.number), "--repo", repo, "--merge", "--match-head-commit", head, "--body-file", body], { cwd: ctx.root });
+    try { gh(["pr", "merge", String(pr.number), "--repo", repo, "--merge", "--match-head-commit", head, "--body-file", body], { cwd: ctx.root }); } catch (error) {
+      let state = null; // #1484: an error answer after GitHub took the merge: the PR says what happened
+      try { ({ state } = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "state"], { cwd: ctx.root })); } catch { /* unread: the first error stands */ }
+      if (state !== "MERGED") throw error;
+    }
     require("../story/steps-merge").noteMerge(ctx.root, ctx.config, pr.number, process.env.CLAUDE_CODE_SESSION_ID); // #1256 value 8
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
