@@ -209,7 +209,7 @@ test("part B: the open section is two halves in one grid with a line between, ea
   assert.ok(need(page, `${S} .done-cols [role="separator"][aria-orientation="vertical"]`));
   const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "..", "dashboard-src", "board", "done", "done.css"), "utf8");
   assert.match(css, /\.done-cols\{[^}]*grid-template-columns:minmax\(360px,var\(--left\)\) 32px minmax\(360px,var\(--right\)\)/);
-  assert.match(css, /@container s4 \(max-width:1000px\)\{[\s\S]*?\.done-cols>\.split,\.done-half>\.lf\{display:none\}/);
+  assert.match(css, /@container s4 \(max-width:786px\)\{[\s\S]*?\.done-cols>\.split,\.done-half>\.lf\{display:none\}/);
 });
 
 test("part B: with nothing new the newest day takes the left half, the earlier ones the right", { timeout: 120000 }, async (t) => {
