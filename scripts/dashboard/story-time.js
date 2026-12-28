@@ -1,8 +1,9 @@
 // "Time it took" and the History run rows of the story window (docs/specs/cost-on-screen.md): both from the same cost rows,
-// so one window shows one total. Numbers only; the words are TimeTook.jsx's.
+// so one window shows one total. The time sentence is story-clock.js's (#1178); the other words are TimeTook.jsx's.
 const { keptCosts } = require("./numbers");
 const { viewsOf } = require("./story-view");
 const { short, startOf, tokensOn } = require("../lib/cost");
+const { clockWords } = require("../lib/story-clock");
 
 const ORDER = ["Spec", "Tests", "Building", "Review", "Checks", "Look", "Merge", "Other"];
 const STEP = new Map([["spec-writer", "Spec"], ["spec-reviewer", "Spec"], ["test-writer", "Tests"], ["builder", "Building"], ["cavecrew-builder", "Building"],
@@ -63,7 +64,7 @@ function tokensOf(done) {
   return { written: short(sum(got, (row) => row.tokens.output) ?? 0), codex: done.length > agents.length, runs: agents.length - got.length };
 }
 
-/** The line's numbers, or null for a story not started */
+/** The line's numbers and the clock's sentence, or null for a story not started */
 function timeOf(state, item, facts, { done, running }, rows, tokens) {
   const stage = viewsOf(state)[item.id]?.stage, finished = item.stage === "done" || !stage;
   const any = done.length || running.length;
@@ -75,14 +76,13 @@ function timeOf(state, item, facts, { done, running }, rows, tokens) {
   const timed = done.filter((row) => row.seconds !== null);
   const merged = finished ? Math.max(0, ...facts.filter((fact) => fact.kind === "merged").map((fact) => Date.parse(fact.ts) || 0)) : 0;
   const kind = merged ? "merged" : finished ? "closed" : "since";
-  // with no measured run and nothing at work the start is only a guess
-  const start = timed.length || running.length ? startOf([...done, ...running]) : null;
+  const clock = clockWords({ kind, done, running, facts, end: merged || state.now });
   const builds = [...done, ...running].filter((row) => row.kind === "codex" || STEP.get(row.role) === "Building");
   const built = facts.filter((fact) => fact.kind === "built").map((fact) => Date.parse(fact.ts)).filter(Number.isFinite);
   const from = Math.min(startOf(builds) ?? Infinity, ...built);
   const checks = rows.filter((row) => row.kind === "check" && row.on === "github" && row.seconds !== null);
-  return { kind, finished, seconds: start === null || kind === "closed" ? null : Math.max(0, Math.round(((merged || state.now) - start) / 1000)),
-    agentSeconds: sum(timed, (row) => row.seconds), untimed: done.length - timed.length,
+  return { kind, finished, seconds: clock.seconds, sentence: clock.sentence,
+    agentSeconds: sum(timed, (row) => row.seconds), untimed: clock.untimed,
     steps: timed.length ? stepsOf(done, checks, from, tokens) : [], ...(tokens && done.length ? { tokens: tokensOf(done) } : {}) };
 }
 
