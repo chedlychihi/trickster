@@ -13,7 +13,6 @@ const { chatProject } = require("../helpers/switch-chat");
 const { designScreen } = require("../helpers/design-screen");
 const { cli, seedState, entry } = require("../helpers/switch");
 const { train, say } = require("../helpers/merge-train");
-const { gtrain } = require("../helpers/github-train");
 const { read, put, openPr } = require("../helpers/ship");
 const { trustDir } = require("../../scripts/lib/main-checkout");
 
@@ -171,23 +170,6 @@ test("a head that moves at the write is refused: no fact", { timeout: 120000 }, 
   assert.ok(p.calls().some((args) => args[0] === "pr" && args[1] === "merge"), `the refusal came at the write: ${say(run)}`);
   assert.deepEqual(p.facts("look-standing"), []);
 });
-
-const TRAIN_UI = { lookStep: true, files: ["web/**"], uxReviewer: true };
-for (const [name, make] of [["merge --train", train], ["the GitHub train", gtrain]]) {
-  test(`${name} takes a proven screen PR on the standing yes: the fact and the line`, { timeout: 300000 }, (t) => {
-    const p = make(t, [{ files: { "web/page.html": "<p>é</p>\n", [PICTURE]: "drawn é", [SPEC]: drawing("drawn é") } }, {}], { ui: TRAIN_UI });
-    p.fact(1, "spec-agreed", "claude", { branch: "feature/pr1", commit: p.heads[0], spec: SPEC, values: "0" });
-    p.fact(1, "verdict", "hook", { role: "ux-reviewer", verdict: "APPROVED", sha: p.heads[0], lenses: 4 });
-    const shot = p.run("story", ["picture", "1", png(p), "--label", "After: Board 1440"]);
-    assert.equal(shot.status, 0, say(shot));
-    switches(p);
-    const run = p.train();
-    assert.equal(run.status, 0, say(run));
-    assert.equal(p.states()[1], make === gtrain ? "CLOSED" : "MERGED", say(run)); // the GitHub train closes its members itself
-    assert.match(run.stdout, LINE);
-    assert.deepEqual(p.facts("look-standing").map((one) => [String(one.story), one.data.pr, one.data.sha]), [["1", 1, p.heads[0]]]);
-  });
-}
 
 test("the owner sets it in the chat; in Away it is held, and an agent is refused", { timeout: 120000 }, (t) => {
   const p = chatProject(t);

@@ -49,7 +49,6 @@ test("parts: set --ready says from and to; a setup call the command refuses gets
 test("parts: ship --queue only reads, also in a night run", { timeout: 120000 }, (t) => {
   const p = repo(t);
   shipAsk(p.main);
-  assert.match(asked(p.main, "trickster merge --train --max 2"), /^Add up to 2 ready pull requests to/);
   for (const tool of ["Bash", "PowerShell"]) silent(p.main, "trickster ship --queue", { tool });
   nightOn(p.main);
   silent(p.main, "trickster ship --queue");

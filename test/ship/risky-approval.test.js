@@ -123,23 +123,6 @@ function riskyTrain(t) {
   return p;
 }
 
-test("train: a risky PR without the security-reviewer's APPROVED at its head is not ready, named; the normal PR merges", TRAIN, (t) => {
-  const p = riskyTrain(t);
-  const run = p.train();
-  assert.equal(run.status, 0, say(run));
-  assert.ok(run.stdout.includes(p.refusal()), say(run));
-  assert.deepEqual(p.states(), { 1: "OPEN", 2: "MERGED" });
-});
-
-test("train: the security-reviewer's APPROVED at the risky PR's head makes it ready: both merge", TRAIN, (t) => {
-  const p = riskyTrain(t);
-  p.security("APPROVED");
-  const run = p.train();
-  assert.equal(run.status, 0, say(run));
-  assert.ok(!run.stdout.includes("not ready"), say(run));
-  assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" });
-});
-
 test("merge <pr>: a risky PR whose security-reviewer's latest verdict at its head is CHANGES is refused, never merged; APPROVED after it merges", TRAIN, (t) => {
   const p = riskyTrain(t);
   p.security("APPROVED");

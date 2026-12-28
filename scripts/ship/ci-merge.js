@@ -1,6 +1,6 @@
 // GitHub merge gates: the base chooses the route, a fresh fetched head supplies the diff and audit, and the final
 // check read is bound to the same head after fetching the base again. proof.js chooses the single reader; these CI
-// readers are never called for local or train proof. No clone-local green evidence is read here.
+// readers are never called for local proof. No clone-local green evidence is read here.
 const fs = require("node:fs");
 const path = require("node:path");
 const { git, gitWith } = require("./context");
@@ -43,7 +43,7 @@ function diffOf(ctx, gate, pr) {
 const localDiffOf = (ctx, gate, pr) => gitQuick(ctx.root, "diff", "--name-only", "--no-renames", "-z", gitQuick(ctx.root, "merge-base", remoteBase(baseOf(gate, pr)), pr.headRefOid).trim(), pr.headRefOid).split("\0").filter(Boolean);
 
 /**
- * Read the diff and certify the workflow. The legacy fallback reason still screens the GitHub train; for a single PR,
+ * Read the diff and certify the workflow. For a single PR,
  * proof.prepare selects the reader after ready computes its profile. → { fallback, files, reason, line, skipped }
  */
 function route(ctx, gate, pr) {
@@ -82,14 +82,14 @@ function pickNote(ctx, gate, pr) {
 }
 
 /**
- * #866: with merge.behindOk "clean" in the BASE's config (never the PR's) and the clone's switch on, a head behind its base that git shows
- * clean and disjoint (behind-ok.js) is accepted → the judged result, or null. A fork PR is never accepted. A moved head throws.
+ * #866: a head behind its base that git shows clean and disjoint (behind-ok.js) is accepted → the judged result, or null. A fork PR is
+ * never accepted, nor a PR GitHub calls BEHIND (it demands an up-to-date branch). A moved head throws.
  * `said.why` gets the reason of a refusal (smoother-work.md value 9).
  * A final call (`after`) says so once and marks the PR for the merged fact (the watcher adds `behind: true`).
  */
 function acceptBehind(ctx, gate, pr, { after = false, said = {} } = {}) {
   const BO = require("./behind-ok"), base = baseOf(gate, pr);
-  if (!BO.enabled(ctx.root, gate.config) || pr.isCrossRepository !== false) return null;
+  if (pr.isCrossRepository !== false || pr.mergeStateStatus === "BEHIND") return null;
   let got;
   try { got = fetched(ctx, pr, (ref) => BO.behindOk({ root: ctx.root, config: gate.config, state: ctx.state, repo: ctx.repo }, { base, head: ref })); } catch (error) {
     if (error.message === headMoved().message) throw error;
@@ -116,7 +116,7 @@ function recordMerge(ctx, repo, pr) {
 /** Unknown ancestry is behind, never permission to merge. The second call follows the wait, under the merge lock. */
 function upToDate(ctx, gate, pr, { after = false } = {}) {
   const base = baseOf(gate, pr);
-  const behind = after ? "base moved during the wait: merge it in, CI runs again" : `behind ${base}: merge it in, CI runs again`;
+  const behind = after ? "base moved during the wait: run merge again" : `behind ${base}: merge it in, CI runs again`;
   if (after) {
     const current = ghJson(["pr", "view", String(pr.number), "--repo", ctx.repo, "--json", "headRefOid"], { cwd: ctx.root });
     if (current.headRefOid !== pr.headRefOid) throw headMoved();
@@ -157,7 +157,7 @@ function finalChecks(ctx, gate, repo, pr, { fallback = false, carry = [] } = {})
  * The merge's own decision, printing nothing (finalChecks reports it; the review gate's `greenAt` reads it, #715): the PR's head
  * is read before and after the checks and must be `pr.headRefOid` → { result, required, list, why: refusal or null }; a moved
  * head, a conflict or a failed gh read throws (a moved head or conflict: `.held`). carry: required names whose pending state counts as green (a version
- * commit carrying its parent's green, #953; empty for the review gate and the train). timeout: ms, or a function giving it, for each gh call
+ * commit carrying its parent's green, #953; empty for the review gate). timeout: ms, or a function giving it, for each gh call
  */
 function decideChecks(ctx, gate, repo, pr, { fallback = false, timeout, carry = [] } = {}) {
   const bound = () => { const ms = typeof timeout === "function" ? timeout() : timeout; return ms ? { timeout: ms } : {}; };

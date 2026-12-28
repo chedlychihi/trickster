@@ -192,7 +192,7 @@ const MESSAGES = {
   ...MAIN_ONLY,
   [STASH]: "Blocked: git stash is shared by every worktree: commit WIP on your own branch instead.",
   [OUTPUT]: "Blocked: git --output writes a file at any path: let the command print to the terminal instead.",
-  [GH_MERGE]: "Blocked: gh's own PR merge skips the merge gate: use `trickster merge <pr>` (or `trickster merge --train`).",
+  [GH_MERGE]: "Blocked: gh's own PR merge skips the merge gate: use `trickster merge <pr>`.",
 };
 function message(reason) {
   if (reason.failed) return `git-flags: the check failed (${reason.failed}); split the command`;

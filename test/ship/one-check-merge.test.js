@@ -1,5 +1,5 @@
 // #953 (spec one-check-per-merge, Test plan 1, 2, 4): on the GitHub route of the dev channel the Version commit carries the PR
-// head's green when only the version number changed (case a), or when main was merged in first (case b, merge.behindOk); the one wait is
+// head's green when only the version number changed (case a), or when main was merged in first (case b); the one wait is
 // on the PR's own head, before the push. Fixture: test/helpers/one-check.js. Next: one-check-merge-2.test.js (5 to 10).
 // Lasting (owner rule #869): every test here.
 const test = require("node:test");
@@ -11,7 +11,7 @@ const { run, NAMES } = require("../helpers/ci-clock");
 const { read, put } = require("../helpers/ship");
 const Marks = require("../../scripts/story/behind-marks");
 const [LINUX, WINDOWS] = NAMES;
-const { BRANCH, TIP, GREEN_TIP, clean, lines, MAIN_IN, dev: devWith, moveMain, carriedLine, refusedAt, merged, noPush, stopped } = require("../helpers/one-check");
+const { BRANCH, TIP, GREEN_TIP, lines, MAIN_IN, dev: devWith, moveMain, carriedLine, refusedAt, merged, noPush, stopped } = require("../helpers/one-check");
 const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 const dev = (t, options) => devWith(t, tpls, options);
@@ -55,7 +55,7 @@ test("a red PR is refused and nothing is pushed; --no-wait refuses a pending one
 
 // --- 4: case b, main merged in first ------------------------------------------------------------------------------
 test("case b: main bumped the version and changed other files: merged in, the green carries, the mark of a PR behind main is left", { timeout: 240000 }, (t) => {
-  const p = dev(t, { behind: true, merge: clean }), main = p.remoteGit("rev-parse", "refs/heads/main"), result = p.go();
+  const p = dev(t, { behind: true }), main = p.remoteGit("rev-parse", "refs/heads/main"), result = p.go();
   merged(p, result);
   const head = p.merges()[0].head;
   assert.equal(p.waits(), 0);
@@ -68,25 +68,17 @@ test("case b: main bumped the version and changed other files: merged in, the gr
 });
 
 // no case b: the merge-in of the dev route is refused before any wait or push, as today (the fallback route, test 9, merges it in itself)
-test("no case b (a file both changed, or merge.behindOk off): a PR behind main is refused as today: no wait on the old head, nothing pushed", { timeout: 240000 }, async (t) => {
-  const cases = {
-    "a file both changed": [{ merge: clean, base: { "A/shared.txt": lines("line") }, prFiles: { "A/shared.txt": lines("line").replace("line 1\n", "line 1 by the PR\n") } },
-      (p) => moveMain(p, { "A/shared.txt": lines("line").replace("line 20\n", "line 20 by main\n") })],
-    "merge.behindOk off": [{}, () => {}],
-  };
-  for (const [name, [options, change]] of Object.entries(cases)) await t.test(name, { timeout: 240000 }, (t) => {
-    const p = dev(t, { behind: true, prPending: true, ...options });
-    change(p);
-    // smoother-work.md value 9: behindOk off gives no reason, so the line ends as before
-    refusedAt(p, p.go(), name === "merge.behindOk off" ? /behind main: merge it in, CI runs again\r?$/m : /behind main: merge it in, CI runs again/);
-    noPush(p);
-    assert.equal(p.waits(), 0);
-  });
+test("no case b (a file both changed): main is merged into the story's branch, and the changed file asks the card review again", { timeout: 240000 }, (t) => {
+  const p = dev(t, { behind: true, base: { "A/shared.txt": lines("line") }, prFiles: { "A/shared.txt": lines("line").replace("line 1\n", "line 1 by the PR\n") } });
+  moveMain(p, { "A/shared.txt": lines("line").replace("line 20\n", "line 20 by main\n") });
+  const result = p.go();
+  refusedAt(p, result, /run the card-reviewer on/);
+  assert.match(result.stdout, /behind main: merged it in/);
 });
 
 test("case b: main moves during the wait: judged again before the push; the green already read counts", { timeout: 240000 }, (t) => {
   const moved = `fs.writeFileSync(file + ".moved", inRemote("rev-parse", "refs/heads/main"));`;
-  const p = dev(t, { behind: true, merge: clean, prPending: true, steps: { 1: `tools.moveBase(); ${moved}`, 2: GREEN_TIP } });
+  const p = dev(t, { behind: true, prPending: true, steps: { 1: `tools.moveBase(); ${moved}`, 2: GREEN_TIP } });
   const result = p.go();
   merged(p, result);
   const head = p.merges()[0].head, now = fs.readFileSync(`${p.file}.moved`, "utf8").trim();
@@ -98,7 +90,7 @@ test("case b: main moves during the wait: judged again before the push; the gree
 // the security review of 14-12: main's change was merged in and carried, though acceptBehind had refused it
 test("main gains a file that no PR may be behind on, during the wait: nothing is carried, the new head waits for its own checks", { timeout: 240000 }, (t) => {
   const moved = `inRemote("update-ref", "refs/heads/main", inRemote("rev-parse", "refs/heads/later"));`;
-  const p = dev(t, { behind: true, merge: clean, prPending: true, steps: { 1: moved, 2: GREEN_TIP, 4: GREEN_TIP } });
+  const p = dev(t, { behind: true, prPending: true, steps: { 1: moved, 2: GREEN_TIP, 4: GREEN_TIP } });
   put(p.main, ".github/probe.yml", "name: probe\n");
   p.git("add", "-A"); p.git("commit", "-qm", "main: a workflow file"); p.git("push", "-q", "origin", "HEAD:refs/heads/later");
   const result = p.go();
@@ -109,7 +101,7 @@ test("main gains a file that no PR may be behind on, during the wait: nothing is
 });
 
 test("case b: a mark that cannot be written refuses the merge, nothing pushed", { timeout: 240000 }, (t) => {
-  const p = dev(t, { behind: true, merge: clean });
+  const p = dev(t, { behind: true });
   const preload = path.join(p.dir, "no mark é.js"); // the rename that writes behind-prs.json fails (the same on every system)
   fs.writeFileSync(preload, `const fs = require("node:fs"), rename = fs.renameSync;
 fs.renameSync = (from, to, ...rest) => { if (/behind-prs\\.json$/.test(String(to))) throw Object.assign(new Error("EIO: no write"), { code: "EIO" }); return rename(from, to, ...rest); };

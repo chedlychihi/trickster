@@ -55,13 +55,6 @@ test("6: under ci a red required run still blocks (the one reader reads CI)", { 
   refused(p, p.merge(), /check \(ubuntu-latest\)/);
 });
 
-test("6: merge <pr> by hand refuses a PR whose proof is train, naming merge --train, and runs nothing", { timeout: 240000 }, (t) => {
-  const p = hosted(t, { prGate: LOCAL_GATE, config });
-  choose(p, "--proof", "train");
-  refused(p, p.merge(), /merge --train/);
-  assert.deepEqual(p.ran(), [], "no lane ran");
-});
-
 // --- 7: the merged fact -----------------------------------------------------------------------------------------------
 /** the watcher's one tick over the fake gh, in this process, then the clone's `merged` facts (the watcher writes them, as it did #866's) */
 function mergedFacts(p) {
@@ -114,26 +107,6 @@ test("8b: and a red required run then blocks, as under any ci proof", { timeout:
   refused(p, p.merge(), /check \(ubuntu-latest\)/);
 });
 
-// --- 11: the train -----------------------------------------------------------------------------------------------------
-test("11: a train of two train PRs gates the group's tip once and each merged fact says proof train", { timeout: 300000 }, (t) => {
-  const p = train(t, [{}, {}], { template: tpls });
-  choose(p, "--proof", "train");
-  const done = p.train();
-  assert.equal(done.status, 0, say(done));
-  assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" });
-  assert.equal(p.gates("A"), 1, "one tip run");
-  assert.deepEqual(p.facts("merged").map((fact) => fact.data.proof), ["train", "train"]);
-});
-
-test("11: a train of one PR is accepted and its merged fact says proof train", { timeout: 300000 }, (t) => {
-  const p = train(t, [{}], { template: tpls });
-  choose(p, "--proof", "train");
-  const done = p.train();
-  assert.equal(done.status, 0, say(done));
-  assert.deepEqual(p.states(), { 1: "MERGED" });
-  assert.deepEqual(p.facts("merged").map((fact) => fact.data.proof), ["train"]);
-});
-// (the mixed dev train of #870 review B2 is gone: a named requiredChecks keeps every member on ci, O1, so a train and a ci member never meet in one config)
 
 test("a ci proof with an empty requiredChecks list is refused naming requiredChecks: no lane, no wait, no merge (#870)", { timeout: 240000 }, (t) => {
   const p = hosted(t, { prGate: LOCAL_GATE, checks: [run(LINUX, "pending")], config });

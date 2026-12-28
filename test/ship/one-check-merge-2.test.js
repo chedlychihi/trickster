@@ -10,7 +10,7 @@ const { read } = require("../helpers/ship");
 const { hosted } = require("../helpers/ci-hosted");
 const { secured } = require("../helpers/secured");
 const [LINUX, WINDOWS] = NAMES;
-const { BRANCH, TIP, GREEN_TIP, clean, lines, MAIN_IN, dev: devWith, moveMain, carriedLine, refusedAt, merged, noPush, stopped } = require("../helpers/one-check");
+const { BRANCH, TIP, GREEN_TIP, lines, MAIN_IN, dev: devWith, moveMain, carriedLine, refusedAt, merged, noPush, stopped } = require("../helpers/one-check");
 const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 const dev = (t, options) => devWith(t, tpls, options);
@@ -98,14 +98,14 @@ test("a PR that edits the workflow: no wait on the old head, the local gate runs
 test("a security approval at the PR's head, case b: the merge passes, and so does a run again after its push", { timeout: 240000 }, async (t) => {
   const files = { "scripts/hooks/x.js": "module.exports = 1;\n" };
   await t.test("the merge", { timeout: 240000 }, (t) => {
-    const p = dev(t, { behind: true, merge: clean, prFiles: files });
+    const p = dev(t, { behind: true, prFiles: files });
     secured(p, { branch: "feature/pr1", sha: p.heads[0], add: false });
     const result = p.go();
     merged(p, result);
     carriedLine(p, result, p.merges()[0].head, p.heads[0], MAIN_IN);
   });
   await t.test("a run again", { timeout: 240000 }, (t) => {
-    const p = dev(t, { behind: true, merge: clean, prFiles: files, steps: { 2: GREEN_TIP } });
+    const p = dev(t, { behind: true, prFiles: files, steps: { 2: GREEN_TIP } });
     secured(p, { branch: "feature/pr1", sha: p.heads[0], add: false });
     const version = stopped(p);
     merged(p, p.go());

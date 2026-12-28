@@ -1,4 +1,4 @@
-// #1089 A: collect the reviews and known red checks before any CI wait. Shared by merge and its train.
+// #1089 A: collect the reviews and known red checks before any CI wait. Used by merge.
 const Facts = require("../story/facts");
 const { refOf } = require("../story/clone");
 const AC = require("./approval-carry");

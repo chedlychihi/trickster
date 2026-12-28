@@ -179,13 +179,6 @@ test("--auto refuses a change nobody reviewed with merge's words", T, (t) => {
   refused(p, needs(p.sha), p.run("merge", ["1", "--auto"]));
 });
 
-test("a train leaves out a PR nobody reviewed, with merge's words", T, (t) => {
-  const p = train(t, [{ story: { approved: false } }], { ...ONE, template: templates });
-  const run = p.train();
-  assert.ok(say(run).includes("needs the card-reviewer's APPROVED at"), say(run));
-  assert.deepEqual(p.states(), { 1: "OPEN" });
-});
-
 test("a PR without a story on a work branch of this repository is refused with the story add line", T, (t) => {
   refused(pr(t, { story: false }), "trickster story add");
 });

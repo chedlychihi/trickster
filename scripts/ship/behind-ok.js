@@ -1,4 +1,4 @@
-// `merge.behindOk: "clean"` (value 2, 7): a PR head behind its base merges without a catch-up when
+// #866, #1483: a PR head behind its base merges as it is when
 // git shows the merge is clean and main's changes and the PR's share no path, mode or blob. Read from git alone, 8 s in all, and any
 // failure is "not ok" (fails closed). Tests: test/unit/behind-ok.test.js, test/ship/behind-ok-merge.test.js.
 const path = require("node:path");
@@ -60,11 +60,8 @@ function behindOk(ctx, { base, head }, { read = lastGreen } = {}) {
       const cleared = (sha) => held.has(sha.toLowerCase());
       if ([...seen.values()].filter((sha) => !cleared(sha)).length >= STREAK) return { ok: false, why: `${STREAK} behind merges in a row and no green run on ${base} since: wait for one` };
     }
-    return { ok: true, files: mine.length, since, versionTouched: theirs.some((file) => VERSION_FILES.includes(file)) }; // dev: main's own Version bump clashes with ours
+    return { ok: true, files: mine.length, since, behind: fork !== since, versionTouched: theirs.some((file) => VERSION_FILES.includes(file)) }; // dev: main's own Version bump clashes with ours
   } catch (error) { return { ok: false, why: `not read: ${String(error.message).split("\n")[0].slice(0, 160)}` }; }
 }
 
-/** Is `behindOk` on for this base: the BASE's config says clean and the clone's owner switch is not off */
-const enabled = (root, config) => config?.merge?.behindOk === "clean" && require("../lib/switches").get(root, "behindOk").value !== "off";
-
-module.exports = { behindOk, enabled, STREAK };
+module.exports = { behindOk, STREAK };

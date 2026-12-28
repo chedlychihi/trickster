@@ -24,27 +24,6 @@ function checkoutRoute(p, prGate) {
   fs.writeFileSync(file, JSON.stringify({ ...read(file), prGate }));
 }
 
-test("a github-base train uses the base route (not the checkout's local one): no lane runs, no merge, the lock is released", slow, (t) => {
-  const p = train(t, [{}], { prGate: GITHUB, template: tpls });
-  checkoutRoute(p, { ci: "local" });
-  const result = p.train();
-  assert.equal(result.status, 0, p.say(result)); // #702: the github train is real; this base has no generated workflow, so PR #1 leaves it
-  assert.match(p.say(result), /PR #1 left the train: .*workflow/);
-  assert.deepEqual(p.ran(), []);
-  assert.deepEqual(p.states(), { 1: "OPEN" });
-  assert.deepEqual(p.merges(), []);
-  assert.equal(fs.existsSync(p.lockFile()), false);
-});
-
-test("local train still uses the base route and gates its tip when the checkout says github", slow, (t) => {
-  const p = train(t, [{}], { template: tpls });
-  checkoutRoute(p, GITHUB);
-  const result = p.train();
-  assert.equal(result.status, 0, p.say(result));
-  assert.deepEqual(p.states(), { 1: "MERGED" });
-  assert.ok(p.gates() > 0);
-});
-
 test("other workflows merge with expressions in runs-on, shell && and cron *", slow, (t) => {
   const p = gating(t, { prGate: GITHUB, template: tpls });
   savedPin(p.main);
