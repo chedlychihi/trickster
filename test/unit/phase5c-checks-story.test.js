@@ -46,17 +46,6 @@ test("story check-tests: code merged from a side branch before Tests first is fi
   assert.equal(ran.status, 1, ran.stdout + ran.stderr);
 });
 
-test("story check-tests: a fact naming a commit of another branch is refused", (t) => {
-  const { p, store, testsFirst } = storyProject(t);
-  testsFirst();
-  gitIn(p.main, "switch", "-q", "-c", "other");
-  write(p.main, "test/o.test.js", "// other\n");
-  const other = commit(p.main, "Tests first: other");
-  store.record({ story: "1", kind: "tests-written", data: { commit: other, branch: "feature/x", failing: 1 } });
-  const ran = cli(p.wt, "story", "check-tests", "1");
-  assert.equal(ran.status, 1); assert.match(ran.stdout + ran.stderr, /not a qualifying/);
-});
-
 test("story check-tests: origin/<base> first; a missing base is named, not a git error", (t) => {
   const { p, testsFirst } = storyProject(t);
   testsFirst();

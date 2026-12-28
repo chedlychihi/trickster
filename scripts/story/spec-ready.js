@@ -95,13 +95,16 @@ function riskySpec(store, route, text) {
     || require("./route").riskyHit(require("./stale-specs").touchesFiles(text), store.config, store.root, { settings: true }) !== null;
 }
 
+/** Does this story need a spec? Not on the tiny route, not for a kind without tests, not the story ship made for a small fix (#1467) */
+const needsSpec = (store, item, route = item.route?.path) => item.by !== "ship" && route !== "tiny" && Cards.needsTests(item, store.config);
+
 /**
  * The first missing step as a line (null: ready) → { line } | { spec } where spec = { key, ref, text, fact, critique } is the spec that passed.
  * `owner: false`: the Owner line and its hash are not asked (the command that writes it); `exempt: false`: no route, kind or work exemption.
  * `sheet: false`: no ready check. `warnings`: its lines that do not stop (#987).
  */
 function assess(store, item, { route = item.route?.path, git, owner = true, exempt = true, stale = true, sheet = true, sources, strict = false, grandfather = true, readOnly = false } = {}) {
-  if (exempt && (route === "tiny" || !Cards.needsTests(item, store.config))) return { line: null };
+  if (exempt && !needsSpec(store, item, route)) return { line: null };
   const { facts, worked: begun } = factsOf(store, item), worked = exempt && begun;
   const { found, specs } = sources || findSpecs(store, item, git);
   const not = (what) => ({ line: `#${item.id}: the spec is not ready: ${what}` });
@@ -158,7 +161,7 @@ const REREAD = 3; // values added or changed since the builder's read make it to
  */
 function readRefusal(store, item, { route = item.route?.path, git } = {}) {
   try {
-    if ((route && route !== "risky") || !Cards.needsTests(item, store.config)) return null;
+    if ((route && route !== "risky") || !needsSpec(store, item, route)) return null;
     const { facts, worked } = factsOf(store, item);
     if (worked) return null;
     const unread = readSpecs(store, findSpecs(store, item, git).specs).find((one) => {
@@ -215,7 +218,7 @@ function firstRound(store, item, { night }) {
     const refs = [String(item.id), refOf(item.id, store.clone())];
     const read = () => facts.some((one) => ["critiqued", "spec-agreed"].includes(one.kind) && refs.includes(String(one.story)));
     // the day list alone: another clone has no facts, so the critic's section counts
-    if (!night && (!Cards.needsTests(item, store.config) || read() || every((one) => critiqueOf(one.text)))) return null;
+    if (!night && (!needsSpec(store, item) || read() || every((one) => critiqueOf(one.text)))) return null;
   } catch (error) {
     process.stderr.write(`warning: #${item.id}: the first round check failed (${String(error.message).split("\n")[0].slice(0, 160)}); work goes on: run trickster doctor\n`);
     return null;
@@ -243,4 +246,4 @@ function specReady(store, item, { route, git } = {}) {
   return line ?? null;
 }
 
-module.exports = { findSpecs, sectionOf, valuesHash, critiqueOf, critiqueProblem, SIDE, assess, notReady, specReady, riskySpec, readRefusal, riskyHeld, firstRound, modeOf, SPEC_FILE };
+module.exports = { needsSpec, findSpecs, sectionOf, valuesHash, critiqueOf, critiqueProblem, SIDE, assess, notReady, specReady, riskySpec, readRefusal, riskyHeld, firstRound, modeOf, SPEC_FILE };

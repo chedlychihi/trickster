@@ -31,7 +31,7 @@ test("ship on github: the cheap gates still refuse before the push; a clean bran
   openStore(p.wt).change((list) => addStory(list, { title: "Feature", kind: "feature" }));
   p.commit("A/input.txt", "two");
   const untested = p.run("ship", [...p.args, "--story", "1"]);
-  assert.notEqual(untested.status, 0); assert.match(p.say(untested), /tests-written/);
+  assert.notEqual(untested.status, 0); assert.match(p.say(untested), /before its first code commit/);
   p.commit("A/secret.txt", `token = "${"ghp_" + "a".repeat(30)}"`);
   const secret = p.run("ship", p.args);
   assert.notEqual(secret.status, 0); assert.match(p.say(secret), /secret\.txt/);
