@@ -197,8 +197,8 @@ test("estimates: the defaults by size and kind until 5 stories of a kind have th
   const { storyEstimate, plan, phaseSamples } = lib("estimates");
   const item = { id: 1, title: "Cart", kind: "fix", size: "S", stage: "todo" };
   const base = storyEstimate(item, { facts: [], now: NOW });
-  assert.deepEqual(base.phases.map((phase) => [phase.phase, phase.minutes]), [["tests", 5], ["build", 10], ["review", 5], ["fixes", 2], ["checks", 10], ["ship wait", 5], ["merge", 1]]);
-  assert.equal(base.total, 38);
+  assert.deepEqual(base.phases.map((phase) => [phase.phase, phase.minutes]), [["tests", 5], ["build", 10], ["review", 5], ["merge", 1]]);
+  assert.equal(base.total, 21);
   assert.equal(base.few, true);
   assert.equal(storyEstimate({ ...item, kind: "feature" }, { facts: [], now: NOW }).phases[1].minutes, 15, "a feature's build x1.5");
   const facts = [];
@@ -207,9 +207,12 @@ test("estimates: the defaults by size and kind until 5 stories of a kind have th
   assert.equal(phaseSamples(facts, { clone: "a" }).filter((one) => one.phase === "build").length, 5);
   const measured = storyEstimate(item, { facts, now: NOW, clone: "a", kindOf: kinds });
   assert.equal(measured.phases.find((phase) => phase.phase === "build").minutes, 40);
+  const merges = [];
+  for (let id = 2; id <= 6; id += 1) merges.push(...[["approved", 0], ["shipped", 29], ["merged", 30]].map(([kind, minute]) => ({ ts: new Date(at(minute)).toISOString(), story: `a-${id}`, kind, data: {} })));
+  assert.equal(storyEstimate(item, { facts: merges, now: NOW, clone: "a", kindOf: kinds }).phases.at(-1).minutes, 30, "merge counts from approved, not shipped");
   const planned = plan([item, { ...item, id: 7, title: "Big", size: "L", kind: "feature" }], 45, { facts: [], now: NOW });
   assert.deepEqual(planned.entries.map((entry) => entry.id), [1]);
-  assert.match(planned.text, /#1 Cart: tests 5, build 10, .+= 38 min \(38-38, n=0\) \(few runs\), ends \d\d:\d\d/);
+  assert.match(planned.text, /#1 Cart: tests 5, build 10, .+= 21 min \(21-21, n=0\) \(few runs\), ends \d\d:\d\d/);
   assert.match(planned.text, /Next time: #7/);
 });
 

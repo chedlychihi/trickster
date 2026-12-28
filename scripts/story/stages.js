@@ -1,6 +1,6 @@
 // A story's stage, kind, state group and work tag (spec Flow 4, the daily loop): the stages in workflow order, the
 // kinds that skip a stage, the groups the list shows (Needs you, Agents working, Next ranked, Waiting merge, On hold;
-// Done apart) and the work tag the tracker agent sets (spec Flow 3: counted per tag for the skill-gap rule).
+// Done apart) and the work tag (spec Flow 3: counted per tag for the skill-gap rule).
 // A stage is derived, never stored (stageOf: flags, a resolution, the PR, the branch; workflow-simplify-part2.md Fix 7): todo, doing,
 // merge, done, plus the flags inbox and hold. spec, tests, building, checks and look are display words of doing and merge, read
 // from the story's latest fact (history.js displayOf). Tests: test/story/phase3-stories.test.js, test/story/derived-stage.test.js.

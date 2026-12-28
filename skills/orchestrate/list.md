@@ -57,7 +57,7 @@ edits (`story set <id> --done-when "<line>"`). Todo needs it; a story past Todo 
 
 ## Keep the list clean
 
-After each merge and each agent's report (`trickster:tracker` for a big pass):
+After each merge and each agent's report:
 - Reports go to `story log <id> --kind report --role <agent> --verdict <verdict> "<text>"` (no verdict: `--kind note`);
   decisions (`--source "<the owner's words>"`) and notes use their log types, never steps.
 - A merge waits for the checklist: each open line is ticked with its commit (`story tick <id>.<n> <commit>`), moved

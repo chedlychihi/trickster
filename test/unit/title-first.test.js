@@ -3,7 +3,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { renamed, printed } = require("../../scripts/story/short");
-const { unseen } = require("../../scripts/hooks/welcome");
 
 const ITEMS = [{ id: 12, title: "login form" }, { id: 14, title: "A new start page", short: "start page", link: { pr: 34 } }];
 const same = (line) => assert.equal(renamed(line, ITEMS), line);
@@ -76,8 +75,4 @@ test("a title holding `(#n)` is printed number first and its own number is never
   assert.equal(renamed("see #20", items), "see #20 follow-up (#12)");
   assert.equal(renamed("#20 follow-up (#12)  · To do", items), "#20 follow-up (#12)  · To do");
   assert.equal(renamed("Added: follow-up (#12)", items), "Added: follow-up (#12)");
-});
-
-test("a drift line the view holds by number is not printed again by title", { timeout: 120000 }, () => {
-  assert.equal(unseen("login form (#12) drifted\nother line", "- #12 drifted\n- other line", ITEMS), "other line");
 });

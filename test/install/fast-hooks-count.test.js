@@ -59,7 +59,7 @@ const ROWS = [
   ...["Edit", "Write"].map((tool) => [`${tool} before`, EDIT, 60, 1, 0, 0, { hook_event_name: "PreToolUse", tool_name: tool, tool_input: { file_path: "a.txt" } }]),
   ["env Read before", ["secret-read"], 60, 1, 0, 0, { hook_event_name: "PreToolUse", tool_name: "Read", tool_input: { file_path: ".env.example" } }], // #1274
   ["question before", ["chat-titles"], 60, 1, 0, 0, { hook_event_name: "PreToolUse", tool_name: "AskUserQuestion", tool_input: { questions: [{ question: "Ship #1?", options: [] }] } }],
-  ["Agent before", ["agents-status"], 60, 1, 0, 0, { hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "tracker", prompt: "Look around.", description: "look" } }],
+  ["Agent before", ["agents-status"], 60, 1, 0, 0, { hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "docs-checker", prompt: "Look around.", description: "look" } }],
   ["hand-back before", ["agents-status"], 60, 1, 0, 0, { hook_event_name: "PreToolUse", tool_name: "SubagentHandback", tool_input: { message: "DONE" }, ...AGENT }],
   ["ls after", AFTER, 15, 1, 0, 0, { hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command: "ls" } }],
   ["an agent's Read after", AFTER, 15, 1, 0, 0, { hook_event_name: "PostToolUse", tool_name: "Read", tool_input: { file_path: "a.txt" }, ...AGENT }],
@@ -69,7 +69,7 @@ const ROWS = [
   ["Stop", ["chat-titles", "watch-ask"], 60, 1, 0, 0, { hook_event_name: "Stop", last_assistant_message: "#1 is done." }],
   ["PreCompact", ["checkpoint"], 15, 1, 1, 0, { hook_event_name: "PreCompact", trigger: "manual" }],
   ["user prompt", PROMPT, 15, 1, 1, 0, { hook_event_name: "UserPromptSubmit", prompt: "hello" }],
-  ["SessionStart", ["welcome"], 15, 3, 5, 1, { hook_event_name: "SessionStart", source: "startup" }],
+  ["SessionStart", ["welcome"], 15, 2, 5, 1, { hook_event_name: "SessionStart", source: "startup" }],
 ];
 
 /** Fires each row in `dir`; returns "label: got ... want ..." for every row that differs */

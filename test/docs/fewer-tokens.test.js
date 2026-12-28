@@ -13,7 +13,7 @@ const SCANNED = ["rules", "agents", "skills"];
 const MIN_WORDS = 8;
 
 const POINTER = "read the agent traps first (trickster rule rule:agent-traps)";
-const POINTERS = ["card-reviewer", "ci-fixer", "docs-checker", "pr-shipper", "retro", "spec-reviewer", "tracker"]
+const POINTERS = ["card-reviewer", "ci-fixer", "docs-checker", "pr-shipper", "retro", "spec-reviewer"]
   .map((name) => `agents/${name}.md`);
 const ALLOW = [
   { sentence: POINTER, files: POINTERS,

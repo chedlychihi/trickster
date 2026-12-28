@@ -102,7 +102,7 @@ const SCHEMA = obj({
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
   dashboard: obj({ port: { type: "nullable", item: int(1, 65535) }, /* null: derived per clone (#1065) */ wip: { type: "map", values: int(1, 99) },
     stageHints: { type: "map", values: rule(str, (value) => value.length <= 120, "must be at most 120 characters") } }),
-  stories: obj({ staleDays: int(1), doneDays: int(1), caps: obj({ mains: int(1), /* dropped in format 20, still read */ inFlightPerMain: int(1), inFlight: int(1), openPerMain: int(1) }), doneWhenMax: int(1, 5) }), knownErrors: KnownErrors.SCHEMA, traps: obj({ file: str }), sweep: obj({ quickWins: int(1), perSection: int(1) }),
+  stories: obj({ staleDays: int(1), doneDays: int(1), caps: obj({ mains: int(1), /* dropped in format 20, still read */ inFlightPerMain: int(1), inFlight: int(1), openPerMain: int(1) }), doneWhenMax: int(1, 5) }), knownErrors: KnownErrors.SCHEMA, sweep: obj({ quickWins: int(1), perSection: int(1) }),
   tracks: { type: "map", values: obj({ paths: list(str), words: list(str) }) },
   codex: obj({ enabled: oneOf(["auto", true, false]), worktreeRoot: str, timeoutMinutes: rule({ type: "number" }, (value) => Number.isFinite(value) && value > 0 && value <= 1440, "must be minutes above 0, at most 1440") }),
   modes: obj({ default: oneOf([...MODES, "Night"]), awayLengths: rule(list({ type: "number" }), (value) => value.length > 0 && value.every((hours) => hours > 0), "must be a list of hours above 0"),
@@ -131,7 +131,7 @@ const check = require("./config-check")(EXTENSION);
 
 /** Every problem of a parsed config, as "<key path>: <problem>"; [] when it is valid */
 function validateConfig(raw) {
-  raw = Work.dropIsolation(raw);
+  raw = Work.dropOld(raw);
   const errors = [];
   check(SCHEMA, raw, "", errors);
   if (raw.trickster === "dev" && raw.channel !== "dev") errors.push('trickster: "trickster": "dev" needs "channel": "dev"');
@@ -253,7 +253,7 @@ function parseConfig(text, where = CONFIG_FILE) {
   if (isObject(raw)) for (const step of require("./migrations").MIGRATIONS.filter((one) => one.to >= 5 && one.to > (raw.version ?? 1) && one.config).sort((a, b) => a.to - b.to)) raw = step.config(raw, { glob: false }); // an older file before its update (#300 on)
   const errors = validateConfig(raw);
   if (errors.length) throw new ConfigError(`${where}: ${errors.join("; ")}`, errors);
-  return withDefaults(Work.dropIsolation(raw));
+  return withDefaults(Work.dropOld(raw));
 }
 
 module.exports = { CONFIG_FILE, FORMAT, MODES, SCHEMA, ConfigError, validateConfig, withDefaults, loadConfig, parseConfig, isInside };
