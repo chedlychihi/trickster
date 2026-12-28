@@ -6,9 +6,9 @@ const { profileAt } = require("../lib/profile");
 const { loadBaseConfig } = require("../lib/config-base");
 const { systemsFor } = require("../lib/ci-systems");
 
-/** `profile: strict (forced: scripts/hooks/x.js) · local affected · CI linux, windows · review risky · proof ci · parallel on` */
-const lineOf = ({ name, why, knobs, proof, parallel }, pr) =>
-  `profile: ${name} (${why}) · local ${knobs.local} · CI ${(knobs.ci.runs.length && (pr || knobs.ci.runs).join(", ")) || "off"} · review ${knobs.review} · proof ${proof} · parallel ${parallel ? "on" : "off"}`;
+/** `profile: strict (forced: scripts/hooks/x.js) · local affected · CI linux, windows · review risky · parallel on` */
+const lineOf = ({ name, why, knobs, parallel }, pr) =>
+  `profile: ${name} (${why}) · local ${knobs.local} · CI ${(knobs.ci.runs.length && (pr || knobs.ci.runs).join(", ")) || "off"} · review ${knobs.review} · parallel ${parallel ? "on" : "off"}`;
 
 /** check --light and ship: the branch's own diff (`files()` may throw: unread), the base's config (null when unread, offline included).
  * `github`: the base's route (an unread base is not GitHub, so nothing is narrowed) */

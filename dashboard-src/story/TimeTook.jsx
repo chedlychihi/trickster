@@ -10,11 +10,13 @@ function tokenWords({ written, codex, runs }) {
   return `${written}\u00a0tokens written${without ? `, without ${without}` : ""}.`;
 }
 
-function sentence({ kind, days, seconds, agentSeconds, untimed, tokens }) {
+// the server's sentence; a number and its unit never break apart
+const unbroken = (text) => text.replace(/(\d+) (h|min|s)\b/g, "$1\u00a0$2").replace(/h (?=\d+\u00a0min)/g, "h\u00a0");
+
+function sentence({ kind, days, sentence: clock, untimed, tokens }) {
   if (kind === "old") return `Not measured. Numbers go back ${days}\u00a0days.`;
   if (kind === "none") return "Not measured.";
-  return [seconds !== null && `${took(seconds)} ${kind === "merged" ? "from start to merge" : "since the start"}.`,
-    agentSeconds !== null && `Agents ran ${took(agentSeconds)}${seconds !== null && agentSeconds > seconds ? ", some side by side" : ""}.`,
+  return [clock && unbroken(clock),
     untimed > 0 && `${count(untimed, "run")} ${untimed === 1 ? "was" : "were"} not measured.`,
     tokens && tokenWords(tokens)].filter(Boolean).join(" ");
 }
@@ -26,6 +28,6 @@ export function TimeTook({ time }) {
     <div class="story-steps">{time.steps.map(({ step, seconds, wrote }) => <div key={step} data-time-step={step}>
       <span>{step}</span><span>{took(seconds)}</span><span>{step === "Checks" ? " on GitHub" : wrote ? " · " : ""}</span><span>{wrote}</span>
     </div>)}</div>
-    <p class="story-without">Without the main conversation, which works on many stories at once.</p>
+    <p class="story-without">Without the main conversation, which works on many stories at once. Side by side counts once.</p>
   </Opener>;
 }

@@ -11,7 +11,7 @@ const after = (p, prompt) => { p.seed({}); const done = p.say(prompt); assert.eq
 
 test("the whole message is the words: any case, trimmed, one final dot or bang", { timeout: 240000 }, (t) => {
   const p = chatProject(t);
-  const cases = [["switch localGate off", "localGate", "off"], ["switch behindOk off.", "behindOk", "off"], // before the night phrases: a night is Away and holds a looser row (#1072)
+  const cases = [["switch localGate off", "localGate", "off"], ["switch approvalCarry off.", "approvalCarry", "off"], // before the night phrases: a night is Away and holds a looser row (#1072)
     ["auto merge on", "autoMerge", "on"], ["Auto Merge On", "autoMerge", "on"], ["AUTO MERGE ON", "autoMerge", "on"], ["  auto merge on  ", "autoMerge", "on"],
     ["auto merge on\n", "autoMerge", "on"], ["auto merge on.", "autoMerge", "on"], ["auto merge on!", "autoMerge", "on"], ["switch autoMerge on", "autoMerge", "on"],
     ["SWITCH autoMerge ON.", "autoMerge", "on"], ["night run until 12:00", "nightRun", "12:00"], ["Night Run Until 06:30!", "nightRun", "06:30"],

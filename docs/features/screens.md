@@ -29,6 +29,7 @@ trickster shows its work in a local dashboard, in a box above the message field 
 
 | Concern | Behaviour | Code |
 |---|---|---|
+| Running agents | an agent leaves the list when it stops (also by `TaskStop`); a start no agent claimed after 5 minutes; any entry after 12 hours | `scripts/hooks/agents-status-lib.js`, `scripts/story/agent-pulse.js` |
 | Plain words | the story window starts with "What it is", "Why", "How it works for you", "What changes"; a row without text is left out | `dashboard-src/story/Sections.jsx` |
 | Waiting | the story window shows one block for what waits, with the Board's answer controls or a command to copy | `dashboard-src/story/Now.jsx` |
 | History | by day; main points first (decisions, stage changes, verdicts, holds), everything on a switch | `dashboard-src/story/History.jsx` |
@@ -37,7 +38,7 @@ trickster shows its work in a local dashboard, in a box above the message field 
 | Band and status line | while the band draws, the status line leaves trickster's agent rows out | `hooks/band/register.tsx` |
 | Band size | full or compact (the fold button); opening or paging does not push the page around | `hooks/band/draw.mjs` |
 | Usual times in the band | the median of the last five good runs of a role; taking long is more than twice that and longer than each remembered run, from three runs on | `hooks/band/usual.mjs`, `hooks/band/rows.mjs` |
-| Time a story took | one line in the story window, from the first agent run to the merge; it opens into one line a step | `dashboard-src/story/TimeTook.jsx` |
+| Time a story took | one line in the story window, from the first agent run to the merge: how long an agent worked, what was waited for, when no agent was at work (the merge line says the same); it opens into one line a step | `dashboard-src/story/TimeTook.jsx` |
 | Night button | your own Enter starts or ends a night run; a button only puts the words in the box | `hooks/band/ask.tsx` |
 | Shown text | every text a screen shows is escaped; terminal escapes and direction marks are removed | `scripts/hooks/statusline.js`, `dashboard-src/` |
 | Writing needs the key | reading is open on this PC; a change needs the clone's key; the page and the plain ping never hold it | `scripts/dashboard/key.js` |

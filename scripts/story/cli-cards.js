@@ -14,7 +14,6 @@ const { withLock } = require("../lib/artifacts");
 const { find, withItem } = require("./stories");
 const Route = require("./route");
 const { branchName } = require("./clone");
-const Branch = require("./branch-setting");
 const { hasSpecStage, extensionKinds } = require("./stages");
 const { logEntry } = require("./management");
 const CardList = require("./card-list");
@@ -62,7 +61,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
         const { route, who: forWho } = checked;
         const items = Route.buildItems(text), big = items > Route.NIGHT_ITEMS && !require("./spec-parts").partSteps(found.item).length; // #438 Fix 9c: the mark rides on the route, which each save replaces
         const { tooBig: _, ...plain } = route;
-        const stored = store.change((list) => withItem(list, id, (item) => { const { freed, ...own } = item; return { item: { ...own, route: big ? { ...plain, tooBig: true } : plain, storyBranchRule: Branch.ruleOf(store, item) } }; }, { now: store.now() }));
+        const stored = store.change((list) => withItem(list, id, (item) => { const { freed, ...own } = item; return { item: { ...own, route: big ? { ...plain, tooBig: true } : plain } }; }, { now: store.now() }));
         if (stored.error) return fail(stored.error);
         Cards.saveCard(store.dir, id, text, { for: forWho, now: store.now() });
         if (forWho !== who) err(`note: #${id} is on the tiny route: saved --for builder (its builder writes the test)`);
@@ -96,18 +95,17 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       const found = storyOf();
       if (found.error) return fail(found.error);
       const checked = CardList.collect(store, found.item, undefined, { brief: true, cwd, env, err });
-      let base, branch, refused = false;
+      let branch, refused = false;
       try {
-        base = withLock(path.join(store.dir, "story-start"), () => {
+        withLock(path.join(store.dir, "story-start"), () => {
           const reasons = [...checked.reasons, ...CardList.clashes(store, found.item.id, checked.text, { env, err })];
           if (reasons.length) { fail(CardList.listText("job card", found.item.id, reasons)); refused = true; return null; }
           found.item = require("./shared-branch").moveOwn(store, found.item); // #1142: the shared docs branch builds on its own
           branch = found.item.link?.branch || Cards.testsWrittenOf(store, found.item.id)?.data?.branch || branchName(found.item, store.clone(), store.config.branches.prefixes, store.kinds);
           const started = require("./overlap").started(store, found.item.id);
           if (started?.error) throw new Error(started.error);
-          return require("../ship/story-branch").open(store, found.item.id, { env });
         });
-      } catch (error) { return fail(`Story branch: ${error.message}`); }
+      } catch (error) { return fail(error.message); }
       if (refused) return 1;
       out(Cards.brief({ id: found.item.id, branch, compare: checked.comparison.compare, limit: Route.tinyLimit(found.item, store.config) }));
       for (const line of require("../docs/pages").areaLines(cwd, Cards.filesOf(checked.text))) out(line);
@@ -115,7 +113,6 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       const profile = require("../lib/workflow-mode").profileOf(store.root, store.config);
       for (const line of require("../lib/config-work").startLines(profile.agents, "builder")) out(line);
       if (found.item.route?.path !== "tiny") out(`Chain: ${Cards.chainOf(store, found.item)}`);
-      if (base) out(`Part base: origin/${base}`);
       const building = require("./steps-ship").openPartStep(found.item);
       if (building) out(`Builds Part ${require("./spec-parts").partLetter(building)}: the report's built line ends with part=${require("./spec-parts").partLetter(building)}`);
       return 0;

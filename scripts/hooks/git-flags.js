@@ -10,7 +10,7 @@ const { parse } = require("./shell-traps");
 const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, trustFile, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget, coreConfig, LAUNCHER, detourKey, detourConfig, mainOnly, MAIN_ONLY } = require("./git-flags-parse");
 const { ENCODED, nesting, said } = require("./git-flags-nest");
 const { withCleaned, pastAssignment } = require("./shell-runs");
-const { REF_WRITE, ghRefWrite, storyPush } = require("./story-refs");
+const { REF_WRITE, ghRefWrite } = require("./story-refs");
 clock.start = START;
 
 const GUARDED = new Set(["commit", "push", "merge", "rebase", "am", "cherry-pick"]);
@@ -167,7 +167,6 @@ function refusal(command, inherited = new Set(), agent = false, powershell = fal
     if (name === "gh" && agent && ghRefWrite(args)) return REF_WRITE;
     if (name === "gh" && ghMerge(args)) return GH_MERGE;
     if (name === "git") {
-      if (storyPush(args)) return REF_WRITE;
       if (callEnv.size) return [...callEnv][0];
       const flag = gitFlag(args);
       if (flag) return flag;
@@ -184,7 +183,7 @@ const MESSAGES = {
   "core.hooksPath": "Blocked: core.hooksPath skips git hooks: use the normal git hooks. To check that the git hooks run, run `trickster doctor --setup`.",
   [CORE_CONFIG]: "Blocked: removing or renaming git's core section, or editing the config file, can switch the git hooks off: set one key with `git config <name> <value>`.",
   [DETOUR]: "Blocked: include and alias settings (and a key holding a backslash or a variable) can switch the git hooks off by a detour: the owner sets them in their own terminal.",
-  [REF_WRITE]: "Blocked: story branch refs and merges change only through trickster's merge gate; write the endpoint and GraphQL query as plain text.",
+  [REF_WRITE]: "Blocked: branch refs and merges change only through trickster's merge gate; write the endpoint and GraphQL query as plain text.",
   [TOO_COMPLEX]: "git-flags: command too complex to check within its time budget; run each git command as its own call",
   [ENCODED]: "git-flags: -EncodedCommand can't be checked; run the command as plain text",
   [UNCLEAR]: "git-flags: a wrapper option that is abbreviated or clustered can't be checked and may hide a flag that skips git hooks; write it in full",
@@ -192,7 +191,7 @@ const MESSAGES = {
   ...MAIN_ONLY,
   [STASH]: "Blocked: git stash is shared by every worktree: commit WIP on your own branch instead.",
   [OUTPUT]: "Blocked: git --output writes a file at any path: let the command print to the terminal instead.",
-  [GH_MERGE]: "Blocked: gh's own PR merge skips the merge gate: use `trickster merge <pr>` (or `trickster merge --train`).",
+  [GH_MERGE]: "Blocked: gh's own PR merge skips the merge gate: use `trickster merge <pr>`.",
 };
 function message(reason) {
   if (reason.failed) return `git-flags: the check failed (${reason.failed}); split the command`;

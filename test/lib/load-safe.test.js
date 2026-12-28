@@ -11,8 +11,8 @@ const FAKE = path.join(ROOT, "test", "helpers", "fake-cpu.js");
 
 test("mergeability: TRICKSTER_MERGEABLE_WAIT_MS sets the wait, and the refusal names it", { timeout: 120000 }, (t) => {
   const { train } = require("../helpers/merge-train");
-  const p = train(t, [{}, {}], { dev: true });
-  const run = p.train([], { FAKE_GH_MERGEABLE: "2:UNKNOWN", TRICKSTER_MERGEABLE_WAIT_MS: "1000" });
+  const p = train(t, [{}], { dev: true });
+  const run = p.run("merge", ["1"], { env: { ...p.env, FAKE_GH_MERGEABLE: "1:UNKNOWN", TRICKSTER_MERGEABLE_WAIT_MS: "1000" } });
   assert.equal(run.status, 1, `${run.stdout}\n${run.stderr}`);
   assert.match(`${run.stdout}\n${run.stderr}`, /mergeability is still UNKNOWN on GitHub after 1 s\b/);
 });

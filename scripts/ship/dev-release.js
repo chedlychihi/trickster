@@ -121,7 +121,7 @@ async function settled(ctx, repo, number, required, { now = Date.now, sleep = pa
 }
 
 /** The version commit on the PR's head, local and ungated: { head, version } (head: the PR's own when it needs none);
- * onto ({ sha, name }, the train's base): a branch behind it is merged up to date first (#312) */
+ * onto ({ sha, name }): a branch behind it is merged up to date first (#312) */
 function versionCommit(ctx, gate, repo, pr, onto) {
   // the bump is pushed to origin's branch of that name: a fork's branch is not there, a protected one is never written
   if (pr.isCrossRepository) throw new Error(`PR #${pr.number} comes from a fork: channel "dev" commits the version on the PR's branch in origin; merge it from a branch of origin. Nothing pushed`);
@@ -142,6 +142,9 @@ function carrying(root, head, pr, since) {
   return since && parents.length === 2 && parents[0] === from && parents[1] === since && versionOnly(root, from, parent, FILES) ? ", main merged in (no shared file)" : null;
 }
 
+/** Is `commit` in `head`? Unreadable: no */
+function holds(root, commit, head) { try { git(root, "merge-base", "--is-ancestor", commit, head); return true; } catch { return false; } }
+
 /** The head to merge and its version: the bump commit, certified (merge gate, status posted, checks read). On the github route a commit that can
  * carry (value 1) waits once on the PR's own head, then pushes and merges without a second wait → { head, version, carried } */
 async function devHead(ctx, gate, repo, pr, before, { wait = true } = {}) {
@@ -150,10 +153,13 @@ async function devHead(ctx, gate, repo, pr, before, { wait = true } = {}) {
   const build = () => {
     fetchBase();
     const onto = { sha: git(ctx.root, "rev-parse", remoteBase(base)), name: `origin/${base}` };
-    // #866: a head behind cleanly (merge.behindOk) gets its Version commit on itself: no merge-in, unless main bumped the version files (its bump would clash with ours)
-    const accepted = route && require("./ci-merge").acceptBehind(ctx, gate, pr);
+    // #866: a head behind cleanly gets its Version commit on itself: no merge-in, unless main bumped the version files (its bump would clash with ours)
+    const github = gate.config.prGate.ci === "github", said = {};
+    const clear = github && require("./ci-merge").acceptBehind(ctx, gate, pr, { said }), accepted = route && clear;
     const merged = accepted?.versionTouched ? { ...onto, sha: accepted.since } : onto; // case b merges the commit acceptBehind judged
     const built = versionCommit(ctx, gate, repo, pr, accepted && !accepted.versionTouched ? null : merged);
+    // #1232: the story test guards a merge-in acceptBehind did not accept; local only so far, nothing is pushed
+    if (github && !clear && !holds(ctx.root, onto.sha, pr.headRefOid)) require("./behind-ok").ownerMerges(ctx, gate.config, pr, base, said.why);
     return { ...built, since: merged.sha, carry: route ? carrying(ctx.root, built.head, pr, accepted?.versionTouched ? accepted.since : null) : null }; // a main commit acceptBehind did not accept is never carried
   };
   let built = build();
@@ -194,7 +200,6 @@ async function publish(ctx, gate, repo, pr, { head, version, before }) {
   await mergeable(ctx, repo, pr);
   push(ctx, pr, head, version);
   await shown(ctx, repo, pr.number, head);
-  if (require("./proof").byProfile(gate, gate.proof)) return head; // the full local/tip run is the only reader, unless requiredChecks is named (#870)
   const required = gate.config.prGate.requiredChecks;
   if (gate.config.prGate.ci === "github") {
     if (!gate.githubFallback) await waitChecks(ctx, repo, { ...pr, headRefOid: head }, required, { minutes: gate.config.prGate.ciWaitMinutes, list: required });
@@ -236,4 +241,4 @@ function tagMerge(ctx, repo, number, version) {
   console.log(`Tagged v${version} on ${sha.slice(0, 7)}`);
 }
 
-module.exports = { upToDate, publishes, settled, devHead, versionCommit, publish, tagMerge, nextVersion, versionOn };
+module.exports = { upToDate, publishes, settled, devHead, versionCommit, publish, tagMerge };

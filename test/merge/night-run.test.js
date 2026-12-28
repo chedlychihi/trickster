@@ -11,7 +11,6 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { train, say } = require("../helpers/merge-train");
 const { templateSet, ROOT } = require("../helpers/project");
-const { gtrain } = require("../helpers/github-train");
 const { put } = require("../helpers/ship");
 const { logCall, storyText } = require("../../scripts/story/call-log");
 const { cli, seedState, entry } = require("../helpers/switch");
@@ -84,14 +83,6 @@ test("a night run in Normal: a subagent is refused a risky --auto merge, the mai
   assert.match(owner(p, "work").stdout, /^away: off$/m, "Normal, not Away");
   holds(p, 1, auto(p, 1, SUBAGENT), /main conversation|subagent/i);
   merges(p, 1, auto(p, 1));
-});
-
-test("work.awayMerge none or train does not apply to a night run: --auto of one PR merges", { timeout: 300000 }, (t) => {
-  for (const awayMerge of ["none", "train"]) {
-    const p = train(t, [{}], { work: { awayMerge }, template: tpls });
-    startNight(p);
-    merges(p, 1, auto(p, 1));
-  }
 });
 
 test("a night run never weakens a gate: red, unapproved and unreviewed risky PRs are not merged by --auto", { timeout: 300000 }, (t) => {
@@ -172,26 +163,4 @@ test("the night ends between a single merge's start and its merge: the risky PR 
   const run = auto(p, 1);
   assert.match(ended(), /^(?!pr merge)./, "the night ended before the merge");
   holds(p, 1, run, /night run: off \(lapsed/);
-});
-
-test("the night ends between pick and merge: the local train leaves the risky member and merges the rest", { timeout: 120000 }, (t) => {
-  const p = train(t, PAIR, { template: tpls });
-  secure(p, 1);
-  switchedOn(p);
-  const ended = nightEnds(p, { gated: true });
-  const run = p.train(["--auto"]);
-  assert.match(ended(), /^(?!pr merge)./, `the night ended before the merge: ${say(run)}`);
-  assert.deepEqual(p.states(), { 1: "OPEN", 2: "MERGED" }, say(run));
-  assert.match(say(run), /night run: off \(lapsed/);
-});
-
-test("the night ends between pick and merge: the GitHub train leaves the risky member and merges the rest", { timeout: 120000 }, (t) => {
-  const p = gtrain(t, PAIR, { template: tpls });
-  secure(p, 1);
-  switchedOn(p);
-  const ended = nightEnds(p, { words: ["pr", "create"] });
-  const run = p.train(["--auto"]);
-  assert.match(ended(), /^(?!pr merge)./, `the night ended before the merge: ${say(run)}`);
-  assert.deepEqual([p.states()[1], landed(p)], ["OPEN", [2]], say(run));
-  assert.match(say(run), /night run: off \(lapsed/);
 });

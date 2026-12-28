@@ -3,8 +3,8 @@
 // `workflow` is the printed map, the two skills name what the map names. The entry shape is in the header of
 // test/story/workflow-map.test.js. Every list is read from the code or the folders, never copied here:
 //  state words: the `id: "..."` literals of scripts/story/status-state.js (it exports only the in-flight and done lists);
-//  modes: MODES of scripts/lib/config.js; work profiles: config-work NAMES; proofs: ship/proof MODES;
-//  merge routes (no list in the code): the values of prGate.ci (config-ci SCHEMA) plus "train" (scripts/ship/train.js exists);
+//  modes: MODES of scripts/lib/config.js; work profiles: config-work NAMES; 
+//  merge routes (no list in the code): the values of prGate.ci (config-ci SCHEMA) ;
 //  skills and agents: the folders skills/ and agents/.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -25,14 +25,14 @@ const covered = (kind, name) => W.entries().some((one) => one[kind] === name) ||
 
 test("the map is plain data: five kinds and the parts that are no part, each with an id, a name and one clean line", { timeout: 60000 }, () => {
   const entries = W.entries();
-  assert.ok(Array.isArray(entries) && entries.length > 30, "the map holds the states, modes, profiles, routes and proofs");
+  assert.ok(Array.isArray(entries) && entries.length > 30, "the map holds the states, modes, profiles, routes");
   const seen = new Set();
   for (const one of entries) {
     const key = `${one.kind}:${one.id}`;
     assert.ok(!seen.has(key), `${key} twice`);
     seen.add(key);
     if (one.part === false) { assert.ok(["skill", "agent"].includes(one.kind) && one.reason, `${key}: part false needs a skill or agent kind and a reason`); continue; }
-    assert.ok(["step", "mode", "profile", "route", "proof"].includes(one.kind), `${key}: kind`);
+    assert.ok(["step", "mode", "profile", "route"].includes(one.kind), `${key}: kind`);
     for (const field of ["id", "name", "line"]) assert.ok(typeof one[field] === "string" && one[field].trim(), `${key}: ${field}`);
     assert.doesNotMatch(`${one.name}${one.line}`, /[\u0000-\u001f\u007f<>]/, `${key}: one clean line, no markup (the panel and the text print it)`);
   }
@@ -49,13 +49,13 @@ test("the map is plain data: five kinds and the parts that are no part, each wit
   }
 });
 
-test("code to map: every state word, mode, work profile, proof, merge route, skill and agent has an entry (or part: false with its reason)", { timeout: 60000 }, () => {
+test("code to map: every state word, mode, work profile, merge route, skill and agent has an entry (or part: false with its reason)", { timeout: 60000 }, () => {
   const words = stateWords();
   const { IN_FLIGHT_IDS, DONE_IDS } = require("../../scripts/story/status-state");
   assert.ok(IN_FLIGHT_IDS.concat(DONE_IDS).every((id) => words.includes(id)) && words.length >= 19, "the state words were read");
-  const routes = [...require("../../scripts/lib/config-ci").SCHEMA.ci.values, ...(fs.existsSync(path.join(ROOT, "scripts", "ship", "train.js")) ? ["train"] : [])];
+  const routes = require("../../scripts/lib/config-ci").SCHEMA.ci.values;
   const wanted = [["step", words], ["mode", require("../../scripts/lib/config").MODES.map((mode) => mode.toLowerCase())], ["profile", require("../../scripts/lib/config-work").NAMES],
-    ["proof", require("../../scripts/ship/proof").MODES], ["route", routes]];
+    ["route", routes]];
   assert.deepEqual(wanted.flatMap(([kind, ids]) => ids.filter((id) => !has(kind, id)).map((id) => `${kind}:${id}`)), []);
   assert.deepEqual(skillNames().filter((name) => !covered("skill", name)), [], "a skill nobody names and no part: false entry");
   assert.deepEqual(agentNames().filter((name) => !covered("agent", name)), [], "an agent nobody names and no part: false entry");

@@ -341,7 +341,7 @@ Config keys (values and an example: "## Config file"): `trickster` (version pin;
 `fallbackLane` + `releaseRunsAll`, `env` (pass), `ui` (screenshotLane, lookStep, uxReviewer), `runtime` (parallelLanes: [checks](../checks.md), paths,
 protected, docsMap, scanRoots), `state` (dir, retentionDays), `prGate` (localCheck, status, redLogBytes, testsFirst, prTemplate,
 requiredChecks: optional, added in phase 5b2),
-`lint` (maxLines, specMarker: [lint-settings](lint-settings.md)), `tests` (slowFileSeconds, onFinding: [checks](../checks.md)), `devEnv` (start, perWorktree, worktreeRoot, linkDirs), `dashboard` (port), `codex`, `modes`, `playbook`, `tools`,
+`lint` (maxLines, specMarker: [checks](../checks.md)), `tests` (slowFileSeconds, onFinding: [checks](../checks.md)), `devEnv` (start, perWorktree, worktreeRoot, linkDirs), `dashboard` (port), `codex`, `modes`, `playbook`, `tools`,
 `extensions` (page, lane, agents, skills, agent: [own-agents](../features/reviews-and-building.md), stage, importer, override, kind, fact).
 
 ## Config file
@@ -440,7 +440,7 @@ Reference keys are optional: absent `references` and `referencesRejected` read a
 slugs (`[a-z0-9-]`, 1-40 characters), links are `https://` URLs, areas are one or more main-story titles or `"*"`,
 and `researched` is null until fetched research lands. Rejection reasons are the user's text, one line, at most
 200 characters; dates are `YYYY-MM-DD`. Config validation checks shapes only; doctor notes unknown areas against
-the story list. The core ships no reference. See [references](references.md) for picking, research files and reuse.
+the story list. The core ships no reference. See [skill references](../../skills/references/SKILL.md) for picking, research files and reuse.
 
 ## Importer contract (phase 9)
 

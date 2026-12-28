@@ -13,7 +13,7 @@ const configOf = (root) => { const C = require("./config"); return (root && C.lo
 const shownValue = (value) => (value === undefined || value === null || value === "" || (Array.isArray(value) && !value.length) ? null
   : typeof value === "object" ? JSON.stringify(value) : String(value));
 
-const SWITCH_WORDS = { localGate: "check risky changes on this PC first", approvalCarry: "keep a review after a clean update", behindOk: "add work that is slightly behind", dashboardStart: "start the dashboard with a session" };
+const SWITCH_WORDS = { localGate: "check risky changes on this PC first", approvalCarry: "keep a review after a clean update", dashboardStart: "start the dashboard with a session" };
 /** `<name> <to>`; before: the value the hook reads now */
 const SWITCH = {
   nightRun: (to, before, root) => (to === "off"
@@ -68,7 +68,7 @@ function profile(args, root) {
     const arg = args[at];
     if (arg === "--story") story = args[++at];
     else if (arg === "--clear") clear = true;
-    else if (arg === "--proof" || arg === "--ci-parallel") knobs.push({ key: arg === "--proof" ? "proof" : "parallel", to: clear ? null : args[++at] });
+    else if (arg === "--ci-parallel") knobs.push({ to: clear ? null : args[++at] });
     else if (!arg.startsWith("-") && !name) name = arg;
     else return null;
   }
@@ -84,14 +84,14 @@ function profile(args, root) {
     const cleared = id === null ? { ...state, clone: undefined } : { ...state, stories: { ...state.stories, [id]: undefined } };
     const to = name || Profile.current(table.default, cleared, id, () => {}).name;
     const what = `Change how strictly work is checked, ${task || "in this copy of the project"}`;
-    const drops = clear ? " It also drops your own proof and parallel-run choices." : "";
-    const only = drops && !knobs.length ? " The undo brings back the profile only, not your proof and parallel-run choices." : ""; // #1328 value 12
+    const drops = clear ? " It also drops your own parallel-run choice." : "";
+    const only = drops && !knobs.length ? " The undo brings back the profile only, not your parallel-run choice." : ""; // #1328 value 12
     said.push(to === now ? `${what}? ${same(now)}${drops} Your code stays.` : `${what}, from ${now} to ${to}?${drops} Your code stays.${undo(`check profile ${now}`)}${only}`);
   }
   if (knobs.length) {
     const held = Profile.overridesOf(state, id), onOff = (value) => (value ? "on" : "off");
-    const words = knobs.map(({ key, to }) => `${key === "proof" ? "proof" : "parallel runs"}: ${to ?? "the profile's own"}`);
-    const before = knobs.map(({ key }) => (key === "proof" ? `proof ${held.proof ?? table[now].proof}` : `parallel runs ${onOff(held.parallel ?? table[now].ci.parallel)}`));
+    const words = knobs.map(({ to }) => `parallel runs: ${to ?? "the profile's own"}`);
+    const before = knobs.map(() => `parallel runs ${onOff(held.parallel ?? table[now].ci.parallel)}`);
     said.push(`Change how tests prove a change on this PC${task && ` ${task}`} (${words.join(", ")})? Your code stays.${undo(`set it back to ${before.join(", ")}`)}`);
   }
   return said.join(" ") || null;
@@ -175,9 +175,8 @@ const ROWS = {
   audit: (args) => (args.includes("--stories") ? `Add the proposed tasks to trickster's to-do list? Your code stays.${undo("remove those tasks")}` : null),
   ship: () => `Send this work to GitHub for review? The main version stays.${undo("close the pull request")}`,
   merge: (args) => {
-    const pr = args.find((one) => /^\d+$/.test(one)), max = args.includes("--max") && args[args.indexOf("--max") + 1];
-    const what = args.includes("--train") ? (max ? `up to ${max} ready pull requests` : "every ready pull request") : pr ? `pull request ${pr}` : null;
-    return what ? `Add ${what} to the project's main version?${undo("revert it")}` : null;
+    const pr = args.find((one) => /^\d+$/.test(one));
+    return pr ? `Add pull request ${pr} to the project's main version?${undo("revert it")}` : null;
   },
 };
 

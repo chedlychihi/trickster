@@ -36,10 +36,9 @@ const noShort = (profiles) => Object.fromEntries(Object.entries(profiles).map(([
 
 const NORMAL = { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", codexReviews: [], wideRun: "refuse", maxMemory: 40, specCases: "block", specReady: "block", partItems: 4, partLines: 150, staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto" };
 
-test("config: the two built-in profiles, normal and night, work.awayMerge any and no work.default are the defaults", { timeout: 120000 }, () => {
+test("config: the two built-in profiles, normal and night and no work.default are the defaults", { timeout: 120000 }, () => {
   const { work: got } = lib("config").withDefaults(valid());
   assert.equal(got?.default, undefined);
-  assert.equal(got.awayMerge, "any");
   assert.deepEqual(Object.keys(got.profiles).sort(), ["night", "normal"]);
   // #1072 value 8: the night profile also carries its end (until); its rules are in test/lib/night-run-rules.test.js
   const { until, ...nightKnobs } = got.profiles.night;

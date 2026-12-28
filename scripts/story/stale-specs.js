@@ -131,19 +131,4 @@ function pending(store, items) {
   });
 }
 
-/** #1172 value 19: one line per waiting spec (agreed, no tests or build, on hold too) that the merge `sha` counts for */
-function rechecked(store, sha) {
-  const { refOf } = require("./clone"), facts = require("./facts").readFacts(store.factsFile).facts;
-  const begun = (item) => facts.some((one) => ["tests-written", "built"].includes(one.kind) && [String(item.id), refOf(item.id, store.clone())].includes(String(one.story)));
-  return store.read().items.filter((one) => !["done", "inbox"].includes(one.stage) && !begun(one)).flatMap((item) => {
-    try {
-      const { spec } = require("./spec-ready").assess(store, item, { stale: false, sheet: false });
-      const files = spec && scan(store, item, spec).merges.find((merge) => merge.sha === sha)?.files;
-      if (!files) return [];
-      const more = files.length > 5 ? `, +${files.length - 5} more` : "";
-      return [`#${item.id}: merge ${sha.slice(0, 9)} changed ${files.slice(0, 5).join(", ")}${more} in its area: compare them (trickster story spec-ready ${item.id} --changes)`];
-    } catch { return []; } // a spec that cannot be read is named by the plan's own check
-  });
-}
-
-module.exports = { scan, changes, pending, rechecked, namedFiles, touchesFiles };
+module.exports = { scan, changes, pending, namedFiles, touchesFiles };

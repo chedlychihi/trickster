@@ -8,7 +8,7 @@ const path = require("node:path");
 
 const ROOT = path.join(__dirname, "..", "..");
 const TOUCHED = ["scripts/story/retro-log.js", "scripts/story/log-types.js", "scripts/story/retro.js", "scripts/story/store.js", "scripts/story/cli.js",
-  "scripts/story/cli-more.js", "scripts/story/handoffs.js", "scripts/lib/runs.js", "scripts/lanes/check.js", "scripts/ship/train.js",
+  "scripts/story/cli-more.js", "scripts/story/handoffs.js", "scripts/lib/runs.js", "scripts/lanes/check.js",
   "scripts/ship/merge-gate.js", "scripts/ship/ship.js", "scripts/hooks/agents-status.js", "scripts/hooks/guided-collab.js", "scripts/hooks/known-errors.js",
   "bin/trickster.js", "test/helpers/retro-intake.js",
   ...[["story", "writer"], ["story", "close"], ["ship", "signals"], ["unit", "hooks"], ["unit", "run"], ["unit", "threats"]].map(([lane, area]) => `test/${lane}/retro-intake-${area}.test.js`),

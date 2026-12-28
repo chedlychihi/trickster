@@ -55,11 +55,11 @@ test("night run until HH:MM sets nightRun, night run off clears it; a night run 
 
 test("switch <name> <value> sets any row, a stricter row says stricter, clear restores the default and says no second line", { timeout: 180000 }, (t) => {
   const p = chatProject(t);
-  answers(said(p, "switch behindOk off"), "behindOk", "off");
-  assert.equal(p.saved().behindOk.value, "off");
+  answers(said(p, "switch approvalCarry off"), "approvalCarry", "off");
+  assert.equal(p.saved().approvalCarry.value, "off");
   answers(said(p, "switch localGate off"), "localGate", "off");
-  answers(said(p, "Switch BEHINDOK clear"), "behindOk", "on");
-  assert.equal(p.saved().behindOk, undefined); assert.equal(p.saved().localGate.value, "off");
+  answers(said(p, "Switch APPROVALCARRY clear"), "approvalCarry", "on");
+  assert.equal(p.saved().approvalCarry, undefined); assert.equal(p.saved().localGate.value, "off");
   answers(said(p, "switch localGate clear."), "localGate", "on");
   assert.deepEqual(p.saved() || {}, {}, "every switch is back at its default");
 });
@@ -82,10 +82,10 @@ test("Away holds the loosening direction only (#1072 value 3): a looser safety r
   assert.match(said(p, "switch localGate off"), /^Nothing set: .*Away/);
   answers(said(p, "switch dashboardStart off"), "dashboardStart", "off"); // no safety check (#1417)
   assert.equal(p.saved().dashboardStart.value, "off");
-  answers(said(p, "switch behindOk off"), "behindOk", "off");
+  answers(said(p, "switch approvalCarry off"), "approvalCarry", "off");
   answers(said(p, "auto merge off"), "autoMerge", "off");
   answers(said(p, "switch localGate clear"), "localGate", "on");
-  assert.equal(p.saved().behindOk.value, "off"); assert.equal(p.saved().autoMerge, undefined); assert.equal(p.saved().localGate, undefined);
+  assert.equal(p.saved().approvalCarry.value, "off"); assert.equal(p.saved().autoMerge, undefined); assert.equal(p.saved().localGate, undefined);
   answers(said(p, "auto merge on"), "autoMerge", "on");
   assert.equal(p.saved().autoMerge.value, "on", "the owner's typed auto merge on passes in Away (issue 533)");
   assert.equal(p.saved().autoMerge.until, undefined, "a typed one has no end: it stays after Away");

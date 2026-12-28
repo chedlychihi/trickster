@@ -2,8 +2,8 @@
 // protected path: the trust folder's saved greens, as #375's per-lane reuse). Status.save(ctx, sha, lanes, { root }) also
 // saves, per green lane, the fingerprint of the lane's command and its files' content in `root` (the lane cache's
 // fingerprint(root, lane)); Status.greenLanes(ctx, sha, lanes, { root }) then returns only the lanes saved green for `sha`
-// whose fingerprint in `root` (the merged tree) is the saved one; without `root` it is today's per-sha answer. Journeys:
-// test/merge/train-skips-green-lanes.test.js.
+// whose fingerprint in `root` (the merged tree) is the saved one; without `root` it is today's per-sha answer.
+// The gate that uses it: test/merge/one-proof.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

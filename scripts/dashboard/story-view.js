@@ -17,7 +17,7 @@ const { staleMerge } = require("../story/links");
 const { AGENT_REPORT } = require("../story/migrate-steps");
 const { waitingIn } = require("./registry");
 const { prListed } = require("./placement");
-const { isRunning, resultOf, heldByTrain, alive } = require("./run-rows");
+const { isRunning, resultOf, alive } = require("./run-rows");
 const { commonDir, mergeQueue, headOf } = require("./branch-heads");
 
 const NEXT_SIZE = 6, KEPT_DIRS = 8;
@@ -150,7 +150,7 @@ function recordsOf(state) {
     const facts = mine.get(item.id) || [], out = { ...record, ...made.get(item.id) };
     const check = checkOf(state, item), pr = item.link?.pr;
     if (check) out.check = check;
-    if (pr && (merging.has(pr) || heldByTrain(item, state))) out.merging = true;
+    if (pr && merging.has(pr)) out.merging = true;
     if (record.stage === "merge") {
       const files = (state.prs || []).find((one) => one.number === pr)?.files; // not read: the open steps count
       const onlySpecs = files && !files.some(workFile(item.kind, facts.filter((fact) => fact.kind === "spec-agreed")));

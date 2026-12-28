@@ -30,14 +30,17 @@ function read(file, fallback) {
 function knobsOf(raw, where, warn) {
   const out = {};
   for (const [key, value] of Object.entries(raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {})) {
-    if (key === "proof" && require("../ship/proof").MODES.includes(value)) out.proof = value;
-    else if (key === "parallel" && typeof value === "boolean") out.parallel = value;
-    else warn(`profile.json: unknown ${where} ${key} ${JSON.stringify(value)}; counted as unset`);
+    if (key === "parallel" && typeof value === "boolean") out.parallel = value;
+    else if (key !== "proof") warn(`profile.json: unknown ${where} ${key} ${JSON.stringify(value)}; counted as unset`);
   }
   return out;
 }
 /** The knob overrides in force: the story's over the clone's */
 const overridesOf = (state, story) => ({ ...state.knobs, ...(story != null ? state.stories[story]?.knobs : null) });
+/** The CI shape in force and where it came from */
+function shapeOf(table, chosen, overrides) {
+  return { parallel: overrides.parallel ?? table[chosen].ci.parallel, parallelWhy: overrides.parallel === undefined ? "profile" : "override" };
+}
 
 function readState(trust, dir, warn = console.error) {
   const raw = read(path.join(trust, "profile.json"), {});
@@ -88,8 +91,7 @@ function profileAt(ctx, { config, story = null, files, settings = false }) {
   const force = !config ? "forced: base not read" : !files ? "forced: diff not read" : story?.route?.path === "risky" ? "risky route" : file ? `forced: ${file}` : null;
   const state = readState(ctx.trust, ctx.state), chosen = current(table.default, state, story?.id);
   const done = force && chosen.name !== "strict" ? { name: "strict", source: "forced" } : chosen;
-  const shape = require("../ship/proof").settle({ gate: config?.prGate, table, chosen: chosen.name, done: done.name, forced: !!force,
-    workflow: files?.some((one) => /^\.github\/workflows\//i.test(one)), overrides: overridesOf(state, story?.id) });
+  const shape = shapeOf(table, chosen.name, overridesOf(state, story?.id));
   return { ...done, why: done.source === "forced" ? force : done.source, knobs: table[done.name], ...shape, ...(file && done.source === "forced" ? { file } : {}) };
 }
 
@@ -97,12 +99,12 @@ function profileAt(ctx, { config, story = null, files, settings = false }) {
 function change(trust, { dir, table, name, story = null, clear = false, set = {}, unset = [], agent, now = Date.now, warn = console.error }) {
   const knobs = Object.keys(set).length > 0 || unset.length > 0;
   for (const [key, value] of Object.entries(set)) {
-    if (!(key === "proof" && require("../ship/proof").MODES.includes(value)) && !(key === "parallel" && typeof value === "boolean")) throw new Error(`unknown profile knob ${key}: ${JSON.stringify(value)}`);
+    if (!(key === "parallel" && typeof value === "boolean")) throw new Error(`unknown profile knob ${key}: ${JSON.stringify(value)}`);
   }
-  if (unset.some((key) => !["proof", "parallel"].includes(key))) throw new Error("unknown profile knob to clear");
-  if (agent && (clear || knobs || name !== "strict")) throw new Error("only the owner chooses a profile or its proof and shape; an agent may only print or choose strict");
+  if (unset.some((key) => key !== "parallel")) throw new Error("unknown profile knob to clear");
+  if (agent && (clear || knobs || name !== "strict")) throw new Error("only the owner chooses a profile or its shape; an agent may only print or choose strict");
   if (name != null) rank(name);
-  else if (!clear && !knobs) throw new Error("nothing to change: give a profile name, --proof, --ci-parallel or --clear");
+  else if (!clear && !knobs) throw new Error("nothing to change: give a profile name, --ci-parallel or --clear");
   const base = table.default, file = path.join(trust, "profile.json");
   return withLock(file, () => {
     const at = typeof now === "function" ? now() : now;
@@ -133,4 +135,4 @@ function change(trust, { dir, table, name, story = null, clear = false, set = {}
   });
 }
 
-module.exports = { profileAt, effective, stricter, readState, storyOf, current, change, overridesOf };
+module.exports = { shapeOf, profileAt, effective, stricter, readState, storyOf, current, change, overridesOf };

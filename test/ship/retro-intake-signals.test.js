@@ -80,16 +80,7 @@ test("a ship whose check is red leaves red-ship naming the lane and its reason, 
   assert.ok(entriesOf(p).some((entry) => entry.signal === "red-check" && entry.subject === "A"));
 });
 
-// ---- 6: merge train and merge <pr>
-
-test("the merge train leaves merge-gate on the story of the red PR: PR #2, the lane", TIMEOUT, (t) => {
-  const p = train(t, [{}, { files: { "A/pr2.txt": "BROKEN\n" } }, {}]);
-  p.train();
-  const found = entriesOf(p).filter((entry) => entry.signal === "merge-gate");
-  assert.equal(found.length, 1, JSON.stringify(entriesOf(p)));
-  assert.deepEqual([found[0].story, found[0].subject], [2, "PR #2"]);
-  assert.match(found[0].evidence, /\bA\b/);
-});
+// ---- 6: merge <pr>
 
 test("merge <pr> refused by the gate leaves merge-gate for that PR with the lane", TIMEOUT, (t) => {
   const p = gating(t, { work: { profiles: { normal: { shortLines: 0 } } } }); // #973: this docs PR has no story; the gate is under test

@@ -72,7 +72,7 @@ test("ask: switch sentences name the value and what undoes it", { timeout: 12000
   assert.equal(asked(p.main, "trickster switch autoMerge off"), 'Stop trickster adding work to the main version without asking? Work already added stays. Undo: type "auto merge on".');
   assert.equal(asked(p.main, "trickster switch autoMerge --clear"), 'Stop trickster adding work to the main version without asking? Work already added stays. Undo: type "auto merge on".');
   assert.equal(asked(p.main, "trickster switch riskyMerge on"), 'Set "add risky work without asking" to on? It only does this while auto merge is on. Checks still run. Undo: type "switch riskyMerge off".');
-  const words = { localGate: "check risky changes on this PC first", approvalCarry: "keep a review after a clean update", behindOk: "add work that is slightly behind", dashboardStart: "start the dashboard with a session" };
+  const words = { localGate: "check risky changes on this PC first", approvalCarry: "keep a review after a clean update", dashboardStart: "start the dashboard with a session" };
   for (const [name, text] of Object.entries(words)) assert.equal(asked(p.main, `trickster switch ${name} off`), `Set "${text}" to off? Your files stay. Undo: type "switch ${name} on".`);
   assert.equal(asked(p.main, "trickster switch nightRun off"), "Turn off the night run? Risky work waits for you again.", "no night set: nothing to go back to");
   nightOn(p.main);
@@ -104,8 +104,7 @@ test("ask: profile and clone setting sentences name the old and new value", { ti
   assert.equal(asked(p.main, "trickster profile strict"), 'Change how strictly work is checked, in this copy of the project, from standard to strict? Your code stays. Undo: tell Claude "check profile standard".');
   assert.match(asked(p.main, "trickster profile quick --story 5"), /checked, for task 5, from standard to quick\?/);
   assert.match(asked(p.main, "trickster profile --clear"), /, in this copy of the project\? It is already standard/);
-  assert.match(asked(p.main, "trickster profile --proof local"), /^Change how tests prove a change on this PC \(.+\)\? Your code stays\. Undo: tell Claude "set it back to .+"\.$/);
-  assert.match(asked(p.main, "trickster profile --ci-parallel off"), /^Change how tests prove a change on this PC \(.+\)\?/);
+  assert.match(asked(p.main, "trickster profile --ci-parallel off"), /^Change how tests prove a change on this PC \(.+\)\? Your code stays\. Undo: tell Claude "set it back to .+"\.$/);
   assert.match(asked(p.main, "trickster profile --ci linux"), /^Change which systems GitHub tests on, for everyone in this project \(.+\)\? Code stays\.$/);
   assert.match(asked(p.main, "trickster set work.builderCheckOn github"), /^Change .+ from pc to github, only in this copy of the project\? The team's settings stay\. Undo: tell Claude "set it back to pc"\.$/);
   for (const command of ["trickster set --unset work.builderCheckOn", "trickster unset work.builderCheckOn"]) {
@@ -118,11 +117,11 @@ test("ask: profile and clone setting sentences name the old and new value", { ti
 // #1328 (docs/features/screen-work.md)
 test("ask: a profile --clear that drops choices and has an undo says the undo does not bring them back", { timeout: 120000 }, (t) => {
   const p = repo(t);
-  const back = "The undo brings back the profile only, not your proof and parallel-run choices.";
+  const back = "The undo brings back the profile only, not your parallel-run choice.";
   const set = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "profile", "strict"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, CLAUDECODE: "" } });
   assert.equal(set.status, 0, set.stderr);
   assert.ok(asked(p.main, "trickster profile --clear").includes(back), asked(p.main, "trickster profile --clear"));
-  assert.ok(!asked(p.main, "trickster profile --clear --proof").includes(back));
+  assert.ok(!asked(p.main, "trickster profile --clear --ci-parallel").includes(back));
 });
 
 // #1328 value 2
@@ -167,7 +166,7 @@ test("ask: setup and the other verbs say what they write and how to undo it", { 
 test("ask: ship and merge without the ship question are untouched, also in a night run", { timeout: 120000 }, (t) => {
   const p = repo(t);
   nightOn(p.main);
-  const commands = ["trickster ship", "trickster merge 5 --auto", "git add -A && trickster ship", "trickster merge --train"];
+  const commands = ["trickster ship", "trickster merge 5 --auto", "git add -A && trickster ship"];
   for (const command of commands) silent(p.main, command);
   shipAsk(p.main, { text: "{ not json" });
   for (const command of commands) silent(p.main, command);
@@ -183,7 +182,6 @@ test("ask: with the ship question ship and merge ask, run alone, and wait in a n
     assert.equal(asked(p.main, "trickster ship", { tool }), 'Send this work to GitHub for review? The main version stays. Undo: tell Claude "close the pull request".');
     assert.equal(asked(p.main, "trickster merge 5 --auto", { tool }), 'Add pull request 5 to the project\'s main version? Undo: tell Claude "revert it".');
   }
-  assert.equal(asked(p.main, "trickster merge --train"), 'Add every ready pull request to the project\'s main version? Undo: tell Claude "revert it".');
   refused(p.main, "git add -A && trickster ship", /Run it alone: trickster ship/);
   nightOn(p.main);
   refused(p.main, "trickster ship", /Not run: put it in the morning report/);

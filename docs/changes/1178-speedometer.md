@@ -1,0 +1,1 @@
+- Changed: a story's time line, in its window and at the merge, says how long an agent worked, what was waited for (a yes on the spec, the merge) and how long no agent was at work.

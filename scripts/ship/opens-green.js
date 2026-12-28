@@ -111,16 +111,6 @@ function open(ctx, repo, pr, { store = storeOf(ctx), shipping = false, required 
   }
 }
 
-/** The train: a waiting draft with a green check is opened first; still one: said; any other draft is left silently → PR or null */
-function forTrain(ctx, repo, listed) {
-  if (!listed.isDraft) return listed;
-  if (!waits(ctx, listed)) return null;
-  const pr = open(ctx, repo, listed);
-  if (!pr.isDraft) return pr;
-  console.log(`PR #${listed.number} left the train: draft until its check is green`);
-  return null;
-}
-
 /** `next` and the watch: each waiting draft of an open story is opened when its shipped head is green, else named
  *  → [{ pr, line, waits? }]; `waits`: only its check is awaited, nothing to do. open() compares that head, so a later push that was no ship is never opened */
 function readSaved(store) {
@@ -142,4 +132,4 @@ function readSaved(store) {
 /** The watch's one call: a run read green opens its shipped draft; open() checks the head and the proof itself */
 const onGreen = (store, repo, one) => { open({ root: store.root, config: store.config }, repo, { number: one.pr, headRefOid: one.head }, { store }); };
 
-module.exports = { open, forTrain, readSaved, fullRun, openHead, onGreen };
+module.exports = { open, readSaved, fullRun, openHead, onGreen };

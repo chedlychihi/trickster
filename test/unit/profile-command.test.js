@@ -112,7 +112,6 @@ test("profile quick: accepted on route local, whose merge proof is a full local 
   const p = profileProject(t);
   const done = p.run(["quick"]);
   assert.equal(done.status, 0, done.stderr);
-  assert.match(done.stdout, /proof: local \(route local\)/);
   assert.equal(p.saved().clone, "quick");
 });
 
@@ -178,9 +177,8 @@ test("profile: with no origin remote, an origin/HEAD naming the job branch chang
   const p = hijacked(t);
   p.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/heads/feature/x");
   strictFromMain(p);
-  const quick = p.run(["quick"]); // #870 value 7: route local accepts quick; the proof line shows whose config judged it
+  const quick = p.run(["quick"]); // #870 value 7: route local accepts quick
   assert.equal(quick.status, 0, quick.stderr);
-  assert.match(quick.stdout, /proof: local \(route local\)/, "judged by the main checkout's config (prGate.ci local), not the branch's github one");
 });
 
 test("profile: with an origin remote, an origin/HEAD naming the pushed job branch changes nothing", T, (t) => {

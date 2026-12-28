@@ -36,7 +36,7 @@ Rules every session of trickster's development follows, for every person, clone 
 - Simplest general way (owner 27-12): for every story, spec and gap, before drafting, ask in order: what can be removed, which one general rule covers all cases, only then what to add. A second case in one area: stop, find the shared cause, no patch. An earlier spec gets this cut before its start; a cut changing what the owner agreed is shown first. Nothing here weakens a safety gate, review or hook without the owner's yes.
 - A change to how the workflow runs (who does a step, a harness format, a rule's wording) gets the owner's Q&A first (options, a recommendation), never decided alone (owner 21-12).
 - Stories sharing files, area or spec: the start check refuses the second (`planner.overlap`) and names the other story; related small stories go on one PR (`story put <x> into <y>`) in ordered parts, one in flight, the owner's first.
-- With `merge.syncScope: "none"` and `merge.behindOk: "clean"` (#866) a behind PR merges when its merge with main is clean and shares no file (`trickster switch behindOk off`, owner, turns it off). Otherwise after each merge: `trickster story catch-up --merged <sha>`, re-ship, delta review (the base merge's diff only); 2+ ready PRs use the train, most-clashing first.
+- A behind PR merges as it is when its merge with main is clean and shares no file. `trickster merge` takes the base into any other story's branch itself.
 - While a local merge or check gate runs, no builder or test-writer runs tests.
 - Decide a change's home (story, branch, worktree) before the first write; a blocked tool means re-plan, never a workaround.
 - A new thing found on the way is fixed only if it blocks the session's goal, else parked as one line on its story.
@@ -62,7 +62,7 @@ Rules every session of trickster's development follows, for every person, clone 
 - A red is read from its saved cause, never by re-running; never cut a background run's output.
 - Each red also fixes the plan-time step that missed it and is logged (`trickster story retro log`) the same turn.
 - An open PR's new head goes out with `trickster ship`, never `git push`; CI green first, then reviews. An approval stays until its subject changes (`approvalCarry`, `docs/features/ship-and-merge.md`): a changelog commit keeps both, a test, CSS or picture change keeps security's, any other voids both.
-- Several ready PRs: one `trickster merge --train`. A lone one: merge, wait for CI once, merge again.
+- Several ready PRs: merge one at a time.
 
 ## Releases
 

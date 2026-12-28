@@ -18,7 +18,7 @@ test.after(() => { tpls.check(); tpls.dispose(); });
 const low = (sha, text = "rounds wrong") => ({ file: "A/pr1.txt", text, sha, risk: true });
 const ANSWER = /story low 1\.1\b/;
 
-test("an undecided low stops merge, auto merge at night and the train, each naming its command; answered, it merges", { timeout: 300000 }, (t) => {
+test("an undecided low stops merge and auto merge at night, each naming its command; answered, it merges", { timeout: 300000 }, (t) => {
   const p = train(t, [{}, {}], { template: tpls });
   p.fact(1, "low", "codex", low(p.heads[0]));
   const own = { ...p.env, TRICKSTER_AGENT: "" };
@@ -33,7 +33,6 @@ test("an undecided low stops merge, auto merge at night and the train, each nami
   }
   p.asked("1 --auto");
   holds(p.run("merge", ["1", "--auto"]));
-  holds(p.train());
   const answered = p.run("story", ["low", "1.1", "drop not worth it"], { env: own });
   // a risk is never dropped (value 5): it becomes an idea
   assert.notEqual(answered.status, 0, say(answered));
@@ -54,19 +53,6 @@ test("a low that arrives while the merge waits for CI refuses the merge", { time
   assert.equal(p.run("story", ["add", "A change", "--kind", "chore", "--branch", "feature/x"], { cwd: p.main }).status, 0);
   refused(p, p.run("merge", ["1"]), ANSWER);
   assert.ok(p.waits() >= 1, "it did wait");
-});
-
-test("a low that arrives while the train runs takes that one PR out, the others merge", { timeout: 300000 }, async (t) => {
-  const p = train(t, [{}, { files: { "A/pr2.txt": "change 2\n", hold: "1\n" } }, {}], { template: tpls });
-  const common = path.join(p.main, ".git");
-  p.asked("--train");
-  const running = p.start("merge", ["--train"]);
-  await until(() => fs.existsSync(path.join(common, "lane-held"))); // the gate runs: the start's own check is behind it
-  p.fact(2, "low", "codex", low(p.heads[1]));
-  fs.writeFileSync(path.join(common, "lane-release"), "");
-  const ended = await running.done;
-  assert.deepEqual(p.states(), { 1: "MERGED", 2: "OPEN", 3: "MERGED" }, ended.output);
-  assert.match(ended.output, /PR #2 left the train[^\n]*story low 2\.1\b/);
 });
 
 test("after a merge on GitHub, story status names the undecided low until it is answered", { timeout: 120000 }, (t) => {

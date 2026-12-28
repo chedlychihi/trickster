@@ -60,12 +60,3 @@ test("merge <pr>: a normal-route PR with an isolation CHANGES is refused naming 
   p.say("security-reviewer", "APPROVED");
   merges(p);
 });
-
-test("merge --train: a risky PR with no security verdict at its head is not merged by the train (it names the security-reviewer only); the normal PR merges", T, (t) => {
-  const p = pr(t, "risky");
-  const run = p.train();
-  assert.ok(say(run).includes(NEEDS), say(run));
-  assert.ok(!say(run).includes("isolation-reviewer"), say(run));
-  assert.equal(p.states()[1], "OPEN");
-  assert.equal(p.states()[2], "MERGED");
-});
