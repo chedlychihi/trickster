@@ -235,5 +235,5 @@ The 16 findings on the earlier one are in `git show f352507d3:docs/specs/board-t
 - 28-12: three answers taken (stacks and filling dropped, corners a trial); part D gone.
 - 28-12: the critic's 8 findings on f5b7b3a57 taken.
 - 28-12: the user confirmed the new sheets and the spec (value 15), answered the open question and removed the click-first wheel (value 14).
-- Next: the failing tests.
+- Tests first: 3a159cb59. Next: build part A.
 - Look: the owner judges the corners; if not kept, their build item is deleted.
