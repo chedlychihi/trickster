@@ -72,7 +72,7 @@ test("ask: switch sentences name the value and what undoes it", { timeout: 12000
   assert.equal(asked(p.main, "trickster switch autoMerge off"), 'Stop trickster adding work to the main version without asking? Work already added stays. Undo: type "auto merge on".');
   assert.equal(asked(p.main, "trickster switch autoMerge --clear"), 'Stop trickster adding work to the main version without asking? Work already added stays. Undo: type "auto merge on".');
   assert.equal(asked(p.main, "trickster switch riskyMerge on"), 'Set "add risky work without asking" to on? It only does this while auto merge is on. Checks still run. Undo: type "switch riskyMerge off".');
-  const words = { localGate: "check risky changes on this PC first", approvalCarry: "keep a review after a clean update", behindOk: "add work that is slightly behind", dashboardStart: "start the dashboard with a session" };
+  const words = { localGate: "check risky changes on this PC first", approvalCarry: "keep a review after a clean update", dashboardStart: "start the dashboard with a session" };
   for (const [name, text] of Object.entries(words)) assert.equal(asked(p.main, `trickster switch ${name} off`), `Set "${text}" to off? Your files stay. Undo: type "switch ${name} on".`);
   assert.equal(asked(p.main, "trickster switch nightRun off"), "Turn off the night run? Risky work waits for you again.", "no night set: nothing to go back to");
   nightOn(p.main);

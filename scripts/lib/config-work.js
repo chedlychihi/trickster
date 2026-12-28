@@ -128,6 +128,7 @@ function dropGone(raw) {
 // #1483 (docs/specs/ship-simpler.md): the merge choices that went, as [config key, the value that goes (unset: any), what changes]
 const SHIP_GONE = [
   ...["trainMax", "trainWaitMinutes", "trainRebuilds"].map((name) => [`merge.${name}`, undefined, "the merge train is gone"]),
+  ["merge.behindOk", undefined, "a behind PR with no shared file now merges (also where it was off)"],
   ["work.awayMerge", undefined, "away merging follows autoMerge alone (also where it was none or train)"],
   ...["quick", "standard", "strict"].map((name) => [`prGate.profiles.${name}.proof`, "train", "the merge train is gone"]),
 ];

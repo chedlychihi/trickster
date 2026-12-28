@@ -82,14 +82,14 @@ function pickNote(ctx, gate, pr) {
 }
 
 /**
- * #866: with merge.behindOk "clean" in the BASE's config (never the PR's) and the clone's switch on, a head behind its base that git shows
- * clean and disjoint (behind-ok.js) is accepted → the judged result, or null. A fork PR is never accepted. A moved head throws.
+ * #866: a head behind its base that git shows clean and disjoint (behind-ok.js) is accepted → the judged result, or null. A fork PR is
+ * never accepted, nor a PR GitHub calls BEHIND (it demands an up-to-date branch). A moved head throws.
  * `said.why` gets the reason of a refusal (smoother-work.md value 9).
  * A final call (`after`) says so once and marks the PR for the merged fact (the watcher adds `behind: true`).
  */
 function acceptBehind(ctx, gate, pr, { after = false, said = {} } = {}) {
   const BO = require("./behind-ok"), base = baseOf(gate, pr);
-  if (!BO.enabled(ctx.root, gate.config) || pr.isCrossRepository !== false) return null;
+  if (pr.isCrossRepository !== false || pr.mergeStateStatus === "BEHIND") return null;
   let got;
   try { got = fetched(ctx, pr, (ref) => BO.behindOk({ root: ctx.root, config: gate.config, state: ctx.state, repo: ctx.repo }, { base, head: ref })); } catch (error) {
     if (error.message === headMoved().message) throw error;
@@ -116,7 +116,7 @@ function recordMerge(ctx, repo, pr) {
 /** Unknown ancestry is behind, never permission to merge. The second call follows the wait, under the merge lock. */
 function upToDate(ctx, gate, pr, { after = false } = {}) {
   const base = baseOf(gate, pr);
-  const behind = after ? "base moved during the wait: merge it in, CI runs again" : `behind ${base}: merge it in, CI runs again`;
+  const behind = after ? "base moved during the wait: run merge again" : `behind ${base}: merge it in, CI runs again`;
   if (after) {
     const current = ghJson(["pr", "view", String(pr.number), "--repo", ctx.repo, "--json", "headRefOid"], { cwd: ctx.root });
     if (current.headRefOid !== pr.headRefOid) throw headMoved();
@@ -180,4 +180,4 @@ function decideChecks(ctx, gate, repo, pr, { fallback = false, timeout, carry = 
 const requiredFor = (gate, result, fallback) => gate.config.prGate.requiredChecks
   .filter((name) => !fallback || result.checks?.some((one) => one.name === name));
 
-module.exports = { recordMerge, acceptBehind, route, diffOf, localDiffOf, upToDate, auditHead, finalChecks, requiredFor };
+module.exports = { recordMerge, acceptBehind, route, diffOf, localDiffOf, upToDate, auditHead, finalChecks, decideChecks, requiredFor };

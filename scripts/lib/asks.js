@@ -13,7 +13,7 @@ const configOf = (root) => { const C = require("./config"); return (root && C.lo
 const shownValue = (value) => (value === undefined || value === null || value === "" || (Array.isArray(value) && !value.length) ? null
   : typeof value === "object" ? JSON.stringify(value) : String(value));
 
-const SWITCH_WORDS = { localGate: "check risky changes on this PC first", approvalCarry: "keep a review after a clean update", behindOk: "add work that is slightly behind", dashboardStart: "start the dashboard with a session" };
+const SWITCH_WORDS = { localGate: "check risky changes on this PC first", approvalCarry: "keep a review after a clean update", dashboardStart: "start the dashboard with a session" };
 /** `<name> <to>`; before: the value the hook reads now */
 const SWITCH = {
   nightRun: (to, before, root) => (to === "off"

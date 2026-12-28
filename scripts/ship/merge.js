@@ -23,7 +23,7 @@ const { requiring, keyed, strictAdds } = require("../lib/config-ci"); const CS =
 const { needsLook, wordsRefusal } = require("../lib/ui-targets"); const AM = require("./away-merge"); // #813
 const Refusal = require("./review-refusal");
 
-const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,isDraft,labels";
+const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,mergeStateStatus,isDraft,labels";
 
 /** A story's names in its facts: its id and its clone-scoped ref */
 const refsOf = (store, story) => [String(story.id), refOf(story.id, store.clone())];
@@ -144,7 +144,7 @@ async function main(args, cwd = process.cwd(), cause) {
     const away = AM.guard(ctx, gate, pr); // away: autoMerge, the main conversation, no config or workflow change; away's time up holds
     if (pr.isDraft) pr = require("./opens-green").open({ ...ctx, config: gate.config }, repo, pr); // #1282: a reader of a green run opens it, whatever a later gate says
     const github = gate.config.prGate.ci === "github";
-    if (github && !publishes(ctx.root, gate.config, base)) cause.head = (pr = await require("./bring-in").bringIn(ctx, gate, repo, pr, PR_FIELDS, () => { // #756: behind, cleanly, our own branch: the gates at the old head, then merged in and pushed
+    if (github) cause.head = (pr = await require("./bring-in").bringIn(ctx, gate, repo, pr, PR_FIELDS, () => { // #756: behind, cleanly, our own branch: the gates at the old head, then merged in and pushed
       const at = CS.atMerge(ctx.root, repo, gate, base), got = ready(ctx, at, repo, pr, { wait, approved: away || auto });
       if (auto) require("./auto-merge").mayMerge(ctx, at, pr, got); // #1256 S3: a PR that waits for the owner is pushed nothing
     })).headRefOid;

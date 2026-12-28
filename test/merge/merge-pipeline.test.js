@@ -5,7 +5,7 @@
 // Choices of these tests (the spec leaves them):
 // - value 3: the second `merge` of a held lock exits 0 and prints `queued behind PR 1`; the running merge merges the queue
 //   (both PRs MERGED) before it returns; the lock is held by a real `merge 1` kept in its gate by the lane file `hold`.
-// - value 4: on the github route with merge.behindOk off, the merge brings main in, pushes the PR branch and merges the new head
+// - value 4: on the github route, a story's PR that shares a file with main: the merge brings main in, pushes the PR branch and merges the new head
 //   (the `--match-head-commit` of gh is not the old head, and holds main's commit); a conflict names the files and pushes nothing.
 // - value 5: tests plus docs files (no code, no `Tests first:` commit, no tests-written fact) pass the tests-first gate of a feature story.
 // - value 6: the dev channel's Version commit moves the head by the merge's own hand: `--auto` merges; a head moved by someone else refuses.
@@ -45,9 +45,11 @@ test("3. a merge on a held lock queues the PR and returns; the running merge mer
   assert.deepEqual(order, ["1", "2"], "the queue goes in order, after the running PR");
 });
 
-test("4. a PR behind main with a clean merge is brought up to main by the merge itself, pushed, and merged at the new head", { timeout: 240000 }, (t) => {
-  const p = hosted(t, { config: { template: tpls } });
-  p.onBase("B/base.txt", "moved");
+test("4. a story's PR behind main that shares a file is brought up to main by the merge itself, pushed, and merged at the new head", { timeout: 240000 }, (t) => {
+  const p = hosted(t, { config: { template: tpls }, base: { "A/shared.txt": lines("line") }, files: { "A/shared.txt": lines("line").replace("line 1\n", "line 1 by the PR\n") } });
+  const added = p.run("story", ["add", "Cart", "--kind", "other", "--branch", "feature/x"], { env: p.env });
+  assert.equal(added.status, 0, say(added));
+  p.onBase("A/shared.txt", lines("line").replace("line 20\n", "line 20 by main\n"));
   const base = remoteOf(p, "rev-parse", "refs/heads/main");
   const run = p.merge(FOLLOW);
   merged(p, run);
@@ -141,8 +143,8 @@ test("3. a queued merge that queues itself again ends the loop and stays queued"
 });
 
 test("4. a protected branch of the PR is never pushed to: the old behind-main refusal stands, nothing is pushed", { timeout: 240000 }, (t) => {
-  const p = hosted(t, { config: { template: tpls, branches: { base: "main", live: "main", protected: ["feature/x"] } } });
-  p.onBase("B/base.txt", "moved");
+  const p = hosted(t, { config: { template: tpls, branches: { base: "main", live: "main", protected: ["feature/x"] } }, base: { "A/shared.txt": lines("line") }, files: { "A/shared.txt": lines("line").replace("line 1\n", "line 1 by the PR\n") } });
+  p.onBase("A/shared.txt", lines("line").replace("line 20\n", "line 20 by main\n"));
   refused(p, p.merge(FOLLOW), /behind main: merge it in, CI runs again/);
   assert.equal(remoteOf(p, "rev-parse", "refs/heads/feature/x"), p.sha, "the PR branch is as it was");
 });

@@ -18,8 +18,7 @@ Still in the product; the removal story takes them out and deletes this list.
 
 - Story branches, with their setting and guard.
 - The proof choice per work mode (`proof`); `prGate.ci` stays the one setting.
-- `merge.behindOk`, the switch `behindOk`, `merge.syncScope` and `trickster story catch-up`.
-- Instead of them, one rule: a PR behind the base merges as it is when clean and sharing no file with what came in, else trickster takes the base in, checks again and merges.
+- `merge.syncScope` and `trickster story catch-up`.
 - The difference between Away and a night run: both become one way, with one rule for risky PRs and no separate night numbers.
 - Auto look (`autoLook`).
 - The check levels `quick`, `standard` and `strict`; a security review is asked for risky work only.
@@ -71,6 +70,16 @@ Every blocker is named in one refusal.
 - The base is always read as origin's branch, never a tag of the same name (`scripts/lib/branches.js`).
 - Nobody merges with `gh pr merge`: a hook refuses it (`scripts/hooks/git-flags.js`).
 - `gh pr merge` runs inside `trickster merge`, pinned to the judged head, as a merge commit that carries the PR text.
+
+## A PR behind its base (`behind-ok.js`, `bring-in.js`)
+
+| Case | What the merge does |
+|---|---|
+| Clean merge, no shared file | merges as it is; ship and the end check keep the head too |
+| GitHub says `BEHIND`, or a shared, risky, workflow or config file came in, or 3 behind merges with no green main run; a story's branch of this clone | merges the base in, pushes, waits for the checks, merges |
+| The same, any other branch | refused, nothing pushed: its owner merges the base in |
+| Conflict | refused, the files named |
+| Base moved during the wait and no longer fits | refused: run merge again |
 
 ## Which run proves a PR
 

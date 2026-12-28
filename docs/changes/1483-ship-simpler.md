@@ -1,5 +1,7 @@
 # Shipping and merging get simpler (#1483)
 
+- A PR behind its base with a clean merge and no shared file now merges as it is, also where `merge.behindOk` was off; the switch `behindOk` is gone. Any other behind PR gets the base merged in only on a story's branch of this clone (#1232).
+
 Spec: `docs/specs/ship-simpler.md`.
 
 - The merge train is gone, on both routes: `merge --train`, `merge.trainMax`, `trainWaitMinutes`, `trainRebuilds` and the value `train` of `proof`. PRs merge one at a time.

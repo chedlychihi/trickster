@@ -22,10 +22,10 @@ async function run(ctx, opts, { staticGreen, testsHere }) {
     if (problem) return stop(1, problem);
     if (!(await gatesGreen())) return stop(1, "End check red before push");
     const BO = require("../ship/behind-ok");
-    const keep = BO.enabled(ctx.root, ctx.config) && BO.behindOk(ctx, { base, head: "HEAD" });
-    if (keep?.ok) console.log(`behind ${base}: kept as is (clean merge, base ${keep.since.slice(0, 7)})`);
+    const keep = BO.behindOk(ctx, { base, head: "HEAD" });
+    if (keep.ok && keep.behind) console.log(`behind ${base}: kept as is (clean merge, base ${keep.since.slice(0, 7)})`);
     let sync;
-    try { sync = keep?.ok ? {} : require("../ship/base").syncBase(ctx.root, base); }
+    try { sync = keep.ok ? {} : require("../ship/base").syncBase(ctx.root, base); }
     catch (error) { return stop(3, `Base not reachable: ${error.message}; ${AGAIN}`); }
     const beforeSync = sha;
     sha = source(ctx.root).sha;
