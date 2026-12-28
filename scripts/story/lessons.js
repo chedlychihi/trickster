@@ -59,7 +59,7 @@ function marks(main, team) {
   const found = new Map();
   const paths = ["CLAUDE.md", "docs/rules", ".claude/rules", ...(team ? [team] : [])];
   let files = [];
-  try { files = git(main, "ls-files", "-z", "--", ...paths).split("\0").filter(Boolean); } catch { /* no line */ }
+  try { files = git(main, "ls-files", "-z", "--", ...paths).split("\0").filter(Boolean); } catch { return { found, paths }; }
   for (const file of files) {
     let text = "";
     try { text = fs.readFileSync(path.join(main, file), "utf8"); } catch { continue; }
