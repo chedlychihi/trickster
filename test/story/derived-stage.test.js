@@ -28,7 +28,7 @@ test("a story with no branch and no PR is To do", T, (t) => {
 
 test("a branch ahead of the base with no PR is doing", T, (t) => {
   const p = simplify(t);
-  p.seed([story(1, { link: { pr: null, branch: "feature/a" } })]);
+  p.seed([story(1, { agent: "builder", link: { pr: null, branch: "feature/a" } })]); // with no agent and no work fact it is only prepared (#1415)
   p.view(fresh({ branches: branch("feature/a", 2) }));
   assert.match(shown(p, 1), /^Doing$/i);
 });
