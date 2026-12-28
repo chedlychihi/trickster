@@ -125,19 +125,24 @@ test("an accept naming no commit is refused when it is typed", T, (t) => {
   assert.match(say(done), /0000000 names no commit here, or more than one: give the full sha/);
 });
 
-test("a fork's README typo without a story merges, saying nobody reviewed this", T, (t) => {
+/** #1512: the merge made story #1 for PR #1 and asks only for its review */
+function madeAndRefused(p, run = p.merge()) {
+  refused(p, needs(p.sha), run);
+  assert.ok(say(run).includes("PR #1 had no story: made #1 for it (kind other)"), say(run));
+  assert.doesNotMatch(say(run), /nobody reviewed this|needs a story|story add/);
+}
+
+test("a fork's README typo without a story gets one and needs the review", T, (t) => {
   const p = pr(t, { files: { "README.md": "a typo fixed\n" }, story: false });
   shownAs(p, { isCrossRepository: true });
-  assert.match(say(merges(p)), /nobody reviewed this/);
+  madeAndRefused(p);
 });
 
-test("the story-less refusal gives a command that runs as printed", T, (t) => {
+test("the made story's title carries no character of the PR title that a shell reads", T, (t) => {
   const p = pr(t, { story: false });
   shownAs(p, { title: "A change; $(x) \"q\"" });
-  refused(p, "trickster story add \"A change x q\" --branch feature/x, then trickster next");
-  const added = p.run("story", ["add", "A change x q", "--branch", "feature/x"], { cwd: p.main });
-  assert.equal(added.status, 0, say(added));
-  refused(p, needs(p.sha));
+  madeAndRefused(p);
+  assert.equal(read(path.join(p.state, "stories.json")).items[0].title, "PR #1 by me: A change x q");
 });
 
 test("only one named story's steps read the diff for who is owed, never a list of steps", T, (t) => {
@@ -179,24 +184,22 @@ test("--auto refuses a change nobody reviewed with merge's words", T, (t) => {
   refused(p, needs(p.sha), p.run("merge", ["1", "--auto"]));
 });
 
-test("a PR without a story on a work branch of this repository is refused with the story add line", T, (t) => {
-  refused(pr(t, { story: false }), "trickster story add");
+test("a PR without a story on a work branch of this repository gets one and needs the review", T, (t) => {
+  madeAndRefused(pr(t, { story: false }));
 });
 
-test("a fork's PR without a story merges by the plain merge, saying nobody reviewed this; --auto does not merge it", T, (t) => {
+test("a fork's PR without a story needs the review, by the plain merge and by --auto", T, (t) => {
   const p = pr(t, { story: false });
   shownAs(p, { isCrossRepository: true, fork: true });
   autoOn(p);
-  const auto = p.run("merge", ["1", "--auto"]);
-  assert.equal(auto.status, 1, say(auto));
-  assert.equal(p.merged(), false);
-  assert.match(say(merges(p)), /nobody reviewed this/);
+  refused(p, needs(p.sha), p.run("merge", ["1", "--auto"]));
+  refused(p, needs(p.sha));
 });
 
-test("a bot's PR outside the work prefixes merges by the plain merge, saying nobody reviewed this", T, (t) => {
+test("a bot's PR outside the work prefixes gets a story and needs the review", T, (t) => {
   const p = pr(t, { story: false });
   shownAs(p, { headRefName: "dependabot/npm/x" });
-  assert.match(say(merges(p)), /nobody reviewed this/);
+  madeAndRefused(p);
 });
 
 test("normal route, a risky file: the refusal, trickster next and ship's last line name both reviewers", T, (t) => {

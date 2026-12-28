@@ -87,6 +87,18 @@ test("D2: set --branch on a story on a shared branch is accepted without --force
   assert.ok(logOf(p, 1).includes(SHARED), logOf(p, 1));
 });
 
+test("moveOwn keeps a hand-named branch that holds no spec of the story", { timeout: 180000 }, (t) => {
+  const p = intake(t, { story: false });
+  bareRemote(p);
+  p.ok("add", "Hand named é", "--kind", "docs");
+  gitIn(p.main, "update-ref", "refs/heads/dev", "HEAD"); // the base this project names
+  gitIn(p.main, "branch", "claude/hand-named");
+  p.ok("set", "1", "--branch", "claude/hand-named");
+  const moved = require("../../scripts/story/shared-branch").moveOwn(openStore(p.main), p.item(1));
+  assert.equal(moved.link.branch, "claude/hand-named");
+  assert.equal(p.item(1).link.branch, "claude/hand-named");
+});
+
 // ---------- a punch list's spec is found by its heading
 
 test("D1: a spec headed with a punch list's id is found: spec-ready reads it, and the plan still lists no punch list", { timeout: 180000 }, (t) => {

@@ -91,11 +91,16 @@ test("merge, github fallback PR (it edits trickster.config.json): refused with P
   merged(p, p.merge());
 });
 
-test("no story and a risky file: refused with the text that names story add, story set and the reviewer", { timeout: 300000 }, (t) => {
+test("no story and a risky file: a story is made and the refusal asks only for the security review", { timeout: 300000 }, (t) => {
   const p = gating(t);
   p.commit(HOOK, CODE);
   p.sha = p.publish();
-  refusedWith(p, `PR #1 touches ${HOOK} (strict): its security review needs a story. Run trickster story add "<title>", then trickster story set <id> --branch feature/x, then the security-reviewer`);
+  const run = p.merge();
+  assert.equal(run.status, 1, say(run));
+  assert.ok(say(run).includes("PR #1 had no story: made #1 for it (kind other)"), say(run));
+  assert.ok(say(run).includes(needs(p)), say(run));
+  assert.doesNotMatch(say(run), /needs a story/);
+  assert.equal(p.merged(), false, "pr merge never called");
 });
 
 test("no story and no risky file merges as today under review none (guard)", { timeout: 300000 }, (t) => {

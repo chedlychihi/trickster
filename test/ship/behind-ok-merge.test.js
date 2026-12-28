@@ -19,10 +19,12 @@ const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
 const lines = (text) => Array.from({ length: 20 }, (_, at) => `${text} ${at + 1}`).join("\n") + "\n";
-const BEHIND = /behind main: the branch's owner merges the base in/;
+// #1512: another person's branch is never pushed to
+const BEHIND = /PR #1 is behind main \(.+\) and feature\/x is alice's: alice updates it, then trickster merge 1/;
 const ACCEPTED = /behind main accepted: clean merge, \d+ PR files, base [0-9a-f]{7}/g;
 const clean = { config: { template: tpls } };
 /** the PR edits line 1 of A/shared.txt; `onBase` later edits line 20 (a clean merge that shares a path) */
+const byAlice = (p) => { put(p.dir, "github.json", JSON.stringify(read(p.file).map((one) => ({ ...one, author: { login: "alice" } })))); return p; };
 const shared = { base: { "A/shared.txt": lines("line") }, files: { "A/shared.txt": lines("line").replace("line 1\n", "line 1 by the PR\n") } };
 
 test("clean: the accepted line is printed once, names the PR files and the base sha, and the merge pins the PR's own head", { timeout: 240000 }, (t) => {
@@ -37,9 +39,9 @@ test("clean: the accepted line is printed once, names the PR files and the base 
 });
 
 test("clean: an overlapping path (a clean merge) is refused, the line says why, nothing merges", { timeout: 240000 }, (t) => {
-  const p = hosted(t, { ...clean, ...shared });
+  const p = byAlice(hosted(t, { ...clean, ...shared }));
   p.onBase("A/shared.txt", lines("line").replace("line 20\n", "line 20 by main\n"));
-  refused(p, p.merge(), /behind main: the branch's owner merges the base in \(main also changes A\/shared\.txt\)/); // smoother-work.md value 9
+  refused(p, p.merge(), /PR #1 is behind main \(main also changes A\/shared\.txt\) and feature\/x is alice's: alice updates it, then trickster merge 1/); // smoother-work.md value 9
 });
 
 // #1483 (spec ship-simpler): one rule, no key to set
@@ -96,23 +98,23 @@ test("behind with a shared file, a story's branch: the base is merged in, then t
   mergedIn(p, p.run("merge", ["1"]));
 });
 
-test("behind with a shared file, a branch no story links (#1232): refused, nothing pushed", { timeout: 240000 }, (t) => {
-  const p = hosted(t, { config: { template: tpls }, ...shared });
+test("behind with a shared file, another author's PR no story links (#1232): refused, nothing pushed", { timeout: 240000 }, (t) => {
+  const p = byAlice(hosted(t, { config: { template: tpls }, ...shared }));
   p.onBase("A/shared.txt", lines("line").replace("line 20\n", "line 20 by main\n"));
-  refused(p, p.merge({ FAKE_GH_FOLLOW: "1" }), /the branch's owner merges the base in/);
+  refused(p, p.merge({ FAKE_GH_FOLLOW: "1" }), BEHIND);
   assert.equal(gitIn(p.dir, "--git-dir", p.remote, "rev-parse", "refs/heads/feature/x").trim(), p.sha);
 });
 
 test("clean: a risky path, the CI workflow or trickster.config.json on main forces the merge-in, as today", { timeout: 240000 }, async (t) => {
   for (const file of [".github/workflows/other.yml", "trickster.config.json", "scripts/hooks/guard.js"]) await t.test(file, { timeout: 240000 }, (t) => {
-    const p = hosted(t, clean);
+    const p = byAlice(hosted(t, clean));
     p.onBase(file, file.endsWith(".json") ? `${fs.readFileSync(path.join(p.main, file), "utf8")}\n` : "x\n");
     refused(p, p.merge(), BEHIND);
   });
 });
 
 test("clean: three behind merges in a row with no green main run: the fourth waits (refused with today's text)", { timeout: 240000 }, (t) => {
-  const p = hosted(t, clean);
+  const p = byAlice(hosted(t, clean));
   for (const n of [1, 2, 3]) appendFact(path.join(p.state, "facts.jsonl"), { story: String(n), kind: "merged", by: "merge", via: "merge", data: { pr: n, behind: true } });
   p.onBase("B/base.txt", "moved");
   refused(p, p.merge(), BEHIND);
