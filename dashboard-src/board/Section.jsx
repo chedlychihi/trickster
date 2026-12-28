@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Opener } from "../shared/Opener.jsx";
 import { Splitter } from "./Splitter.jsx";
 import { watch } from "../shared/measured.js";
+import { mark } from "../shared/wheel.js";
 import { clamp } from "./sizes.js";
 
 const LOW = 102, STEP = 16; // px: the smallest set height, one arrow key
@@ -46,6 +47,7 @@ export function Section({ name, title, answer, bar, caption, lead, red, inert, s
     const box = body.current;
     if (!box || !size) return undefined;
     const measure = () => {
+      if (h !== null || box.hasAttribute("data-wheel")) mark(box); // a set height scrolls: the fade's mark and the Tab stop
       const next = heights(box, h !== null);
       setDrawn((was) => (was.now === next.now && was.max === next.max ? was : next));
     };
@@ -66,6 +68,6 @@ export function Section({ name, title, answer, bar, caption, lead, red, inert, s
       <span class="h-lead">{open ? lead?.open : lead?.closed}</span>
     </>}>
     <div ref={body} class={`s-body k-${name}`} style={h === null ? undefined : { maxHeight: `${limit(h)}px` }}>{children}</div>
-    {size && drawn.max > 0 && <Splitter size={edge} step={STEP} label={`Height of ${title}`} />}
+    {size && drawn.max > LOW && <Splitter size={edge} step={STEP} label={`Height of ${title}`} />}
   </Opener>;
 }
