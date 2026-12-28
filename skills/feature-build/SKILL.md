@@ -45,7 +45,7 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
    Every spec of the story must be ready; a side spec says `Belongs to <spec>` or `Replaced by <spec>`. Commit nothing on the branch until a started ux-reviewer stops.
    The builder read also lists `## Cases` for the tests; tests already committed, or `Cases: no file` after it listed some: `trickster:test-writer` adds them first, the cases in its brief.
    A card on the tiny route (`card save` prints it) skips this review and the test-writer:
-   one builder writes the failing-test commit and ends its report with the `tests-written` fact line before the fix commit.
+   one builder writes the failing-test commit before the fix commit.
 4. **Tests first**, before any feature code: `trickster:test-writer` writes the failing journey and rule tests, commits
    "Tests first: <feature> (failing)" (a project's commit rule: the form in rule feature-spec) and ends its report with the `fact: tests-written …` line (the stop hook records it, never `story fact`). No card or `trickster:builder` start without that fact (tests-first gate).
 5. **The build**: the job card (skill `orchestrate`, `job-card.md`), then `trickster:builder`; or the main conversation

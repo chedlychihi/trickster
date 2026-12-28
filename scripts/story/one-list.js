@@ -188,8 +188,9 @@ function setLine(list, id, { goal, until, fresh }, { now = Date.now() } = {}) {
   return { status: 200, list: { ...list, line }, item, lineMoved: true };
 }
 
-/** The stories in flight (Tests, Build, Checks, or an agent), `except` left out: a story with several lines running counts once */
-const inFlight = (list, except) => list.items.filter((item) => (IN_FLIGHT.includes(item.stage) || item.agent) && item.stage !== "done" && item.id !== except);
+/** The stories in flight (Tests, Build, Checks, or an agent), `except` left out: a story with several lines running counts once.
+ * One that ship made for a small fix holds no start (#1467) */
+const inFlight = (list, except) => list.items.filter((item) => (IN_FLIGHT.includes(item.stage) || item.agent) && item.stage !== "done" && item.id !== except && item.by !== "ship");
 
 /** The overall cap of stories in flight (#813 value 13): { cap, profile, knob } from, first that applies, (a) the active profile's `stories` set in
  * the config, (b) for normal only an explicit `stories.caps.inFlight`, (c) the profile's built-in value; read at every start, never cached */

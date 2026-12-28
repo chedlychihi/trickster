@@ -1,0 +1,1 @@
+- Changed: a small fix on a `fix/` branch ships with no spec and no planned story (`trickster ship` makes it, outside the in-flight limit), and the merge gate reads test first from git alone; the hotfix size rule is gone.

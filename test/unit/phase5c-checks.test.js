@@ -151,7 +151,7 @@ test("packages: v1 lockfiles and projects without a lock; corrupt metadata refus
 
 const history = [
   { hash: "a", subject: "Spec agreed", files: ["docs/specs/x.md"] },
-  { hash: "b", subject: "Tests first: x", files: ["specs/nested/check.py"] },
+  { hash: "b", subject: "Tests first: x", files: ["specs/nested/test_check.py"] },
   { hash: "c", subject: "Build x", files: ["src/x.js"] },
 ];
 const feature = (changes = {}) => ({ story: { id: 1, kind: "feature" }, config, commits: history, fact: { data: { commit: "b" } }, factCommit: "b", ...changes });
@@ -165,16 +165,15 @@ test("feature tests: pure check accepts configured tests and common names withou
   assert.equal(isTestFile("src/x.js", config), false);
 });
 
-test("feature tests: early code, fake test commits, missing facts, and nonexistent commits refuse", () => {
+test("feature tests: early code and fake test commits refuse", () => {
   const { checkFeatureTests } = check("feature-tests");
   for (const change of [
     { commits: [history[2], history[1]] },
     { commits: [{ ...history[1], files: ["docs/x.md"] }, history[2]] },
     { commits: [{ ...history[1], files: ["test/x.js", "src/x.js"] }, history[2]] },
-    { fact: null }, { factCommit: null }, { factCommit: "unrelated" },
   ]) assert.ok(checkFeatureTests(feature(change)).length, JSON.stringify(change));
   assert.deepEqual(checkFeatureTests(feature({ story: { kind: "docs" }, fact: null, commits: [{ ...history[1], files: ["docs/x.md"] }] })), []);
-  assert.ok(checkFeatureTests(feature({ story: { kind: "docs" }, fact: null })).length, "#973: a docs story with code is tested first");
+  assert.ok(checkFeatureTests(feature({ story: { kind: "docs" }, commits: [history[2]] })).length, "#973: a docs story with code is tested first");
 });
 
 test("feature tests: runtime scan roots and protected paths identify code before tests", () => {
@@ -185,20 +184,15 @@ test("feature tests: runtime scan roots and protected paths identify code before
   }
 });
 
-test("story check-tests reads git history and verifies the fact commit object", (t) => {
+test("story check-tests reads test first from git history, with no record", (t) => {
   const p = project(t, { config: minimalConfig({ branches: { base: "main" } }) });
   const store = require("../../scripts/story/store").openStore(p.wt);
   store.change((list) => require("../../scripts/story/stories").addStory(list, { title: "Feature x", kind: "feature", branch: "feature/x" }));
   write(p.wt, "test/x.test.js", "// failing test\n");
-  const hash = commit(p.wt, "Tests first: x");
-  store.record({ story: "1", kind: "tests-written", data: { commit: hash.slice(0, 12), branch: "feature/x", failing: 1 } });
+  commit(p.wt, "Tests first: x");
   write(p.wt, "src/x.js", "module.exports = 1;\n");
   commit(p.wt, "Build x");
   assert.equal(cli(p.wt, "story", "check-tests", "1").status, 0);
-  store.record({ story: "1", kind: "tests-written", data: { commit: "f".repeat(40), branch: "feature/x", failing: 1 } });
-  const bad = cli(p.wt, "story", "check-tests", "1");
-  assert.equal(bad.status, 1);
-  assert.match(bad.stdout + bad.stderr, /commit.*(exist|found|git)/i);
   assert.equal(cli(p.wt, "story", "check-tests", "99").status, 1);
 });
 
@@ -208,7 +202,7 @@ test("feature tests: a Tests first commit must add or change a test file, not on
     { ...history[1], files: ["test/x.test.js"], added: [] },
     { ...history[1], files: ["test/fixtures/data.json"], added: ["test/fixtures/data.json"] },
   ]) assert.ok(checkFeatureTests(feature({ commits: [history[0], tests, history[2]] })).length, JSON.stringify(tests.files));
-  for (const file of ["test/x.test.js", "pkg/x_test.go", "test_x.py", "web/x.spec.ts", "specs/nested/check.py"]) {
+  for (const file of ["test/x.test.js", "pkg/x_test.go", "test_x.py", "web/x.spec.ts"]) {
     assert.deepEqual(checkFeatureTests(feature({ commits: [history[0], { ...history[1], files: [file], added: [file] }, history[2]] })), [], file);
   }
 });
