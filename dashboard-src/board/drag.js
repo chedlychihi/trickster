@@ -6,7 +6,7 @@ import { keepLayout, savedLayout } from "./sizes.js";
 
 const START = 4; // px the pointer travels before a press is a drag
 const EDGE = 64, FAST = 12; // px from the window's top or bottom where a held head scrolls the page, and px each 16 ms
-const tileIn = (grid, id) => grid.querySelector(id === "columns" ? "[data-columns]" : `[data-section="${id}"]`);
+export const tileIn = (grid, id) => grid.querySelector(id === "columns" ? "[data-columns]" : `[data-section="${id}"]`);
 
 /** What a release at x, y would do, else null: `refused`, or `tiles` with the tile `on` and the `side` of it */
 function aim(grid, places, id, x, y) {
@@ -23,7 +23,7 @@ function aim(grid, places, id, x, y) {
 }
 
 /** `head(id)`: what a tile's head gets while editing; `held`: {id, x, y, el} under a running drag; `target`: where it would land now */
-export function useDrag(editing, grid, places) {
+export function useDrag(editing, grid, places, onMoved) {
   const press = useRef(null), [held, setHeld] = useState(null);
   /** Forgets the press; true when a drag was running */
   const end = () => {
@@ -70,7 +70,7 @@ export function useDrag(editing, grid, places) {
       if (from?.pointer !== event.pointerId) return;
       end();
       const made = from.moved && aim(grid.current, places, id, event.clientX, event.clientY);
-      if (made?.tiles) keepLayout(made.tiles);
+      if (made?.tiles) { keepLayout(made.tiles); onMoved(id); }
     },
     onPointerCancel: end,
     onLostPointerCapture: end,

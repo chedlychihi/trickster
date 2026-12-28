@@ -14,7 +14,7 @@ The Board shows what needs your answer, what is running, what comes next and wha
 | Plan | Now, Needs you and Drift, Done and Detours, Next and Tracks; its goal and full lists load when opened | `dashboard-src/board/plan/PlanStrip.jsx`; `scripts/dashboard/status-band.js` |
 | Done | Merged and closed stories since your previous visit, earlier days, and work still unfinished | `scripts/dashboard/done.js` |
 | Stage columns | To do, Spec, Tests, Building, Checks, Look and Merge, plus configured extension stages | `scripts/dashboard/new/state.js`; `dashboard-src/board/data.js` |
-| Edit layout | View menu: drag a head (touch: the six dots) to move, drag the lines to size; Done or Esc keeps it, Undo goes a step back, Standard layout resets | `dashboard-src/board/Board.jsx` |
+| Edit layout | View menu: drag a head (touch: the six dots) to move, drag the lines to size; Done or Esc keeps it, Undo goes a step back, Standard layout resets; a section that lands behind the edit bar is scrolled into view | `dashboard-src/board/Board.jsx` |
 
 ## Agreed values
 

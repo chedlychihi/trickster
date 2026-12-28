@@ -6,7 +6,6 @@ import { useRef, useState } from "preact/hooks";
 /** px for one percent of a pair of halves: the grip's parent is the grid */
 export const halfUnit = (grip) => (grip.parentElement?.offsetWidth || 100) / 100;
 
-/** `say`: what stands beside the grip during a drag; `more`: further attributes of the grip */
 /** The corner (a trial): the lower corner beside a width line, two directions at once, by pointer only; Escape cancels.
  *  `begin()` → the height the drag starts at; `move(dx, dy, from, keep)` */
 export function Corner({ side, begin, move, cancel }) {
@@ -37,6 +36,7 @@ export function Corner({ side, begin, move, cancel }) {
     onPointerUp={() => end(true)} onPointerCancel={() => end(false)} />;
 }
 
+/** `say`: what stands beside the grip during a drag; `more`: further attributes of the grip */
 export function Splitter({ size, vertical, step = 1, unit = 1, label, say, more }) {
   const drag = useRef(null), [dragging, setDragging] = useState(false);
   const { value, min, max } = size;

@@ -27,7 +27,7 @@ import { openAt } from "../shared/Opener.jsx";
 import { Tiles, nameOf } from "./Section.jsx";
 import { inRows, moveTile, placeLayout, widen } from "./layout.js";
 import { over } from "../shared/wheel.js";
-import { useDrag } from "./drag.js";
+import { tileIn, useDrag } from "./drag.js";
 import { Drop } from "./Drop.jsx";
 import { watch } from "../shared/measured.js";
 import { keepLayout, savedLayout, useLayout } from "./sizes.js";
@@ -77,7 +77,12 @@ export function Board({ state, store, queue, seen, windowId }) {
   const places = placeLayout(wide ? draft || layout.tiles : inRows(layout.tiles).map((one) => ({ ...one, w: 12 })), hidden);
   const at = around(places);
   const [told, setTold] = useState({ text: "" });
-  const drag = useDrag(editing, grid, places);
+  const [moved, setMoved] = useState(null); // the tile just placed by a drag or a key
+  useLayoutEffect(() => { // the sticky bar lies over the top of the page: a tile that lands behind it is brought out
+    const tile = moved && tileIn(grid.current, moved.id), bar = document.querySelector("[data-layout-bar]");
+    if (tile && bar && tile.getBoundingClientRect().top < bar.getBoundingClientRect().bottom) tile.scrollIntoView({ block: "start" });
+  }, [moved]);
+  const drag = useDrag(editing, grid, places, (id) => setMoved({ id }));
   const key = (id, event) => {
     const way = WAYS[event.key];
     if (!way || (event.shiftKey && (way === "up" || way === "down"))) return;
@@ -87,6 +92,7 @@ export function Board({ state, store, queue, seen, windowId }) {
     if (made.refused) return setTold({ text: made.refused, refused: true });
     if (made.tiles === tiles) return;
     keepLayout(made.tiles);
+    setMoved({ id });
     setTold({ text: whereOf(around(placeLayout(made.tiles))[id]) });
   };
   /** The width line right of `id`: the columns one gains, the other gives */

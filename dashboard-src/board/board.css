@@ -6,13 +6,14 @@
 .tiles{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;align-items:start}
 .tiles>*{grid-row:var(--row);grid-column:var(--col)/span var(--span);min-width:0}
 .tiles>.kboard{margin-top:12px} /* 20 px stay above the columns */
-.tiles[data-editing]>.s4{border-color:color-mix(in srgb,var(--accent) 40%,var(--line2));scroll-margin-top:64px}
+.tiles[data-editing]>.s4{border-color:color-mix(in srgb,var(--accent) 40%,var(--line2))}
+.tiles[data-editing]>*{scroll-margin-top:64px} /* a tile brought into view stands below the sticky bar */
 /* Edit layout's bar: at the top, over the stage line */
-.layout-bar{position:sticky;top:-12px;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:8px;padding:9px 8px 9px 16px;border:1px solid var(--line2);border-radius:10px;background:var(--card-h)}
+.layout-bar{position:sticky;top:-12px;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:-12px;/* 8 px to the first tile, against the page's 20 px gap */padding:9px 8px 9px 16px;border:1px solid var(--line2);border-radius:10px;background:var(--card-h)}
 .layout-acts{display:flex;gap:8px;margin-left:auto}
 .layout-bar .btn:disabled,.menu button:disabled{opacity:.45;cursor:default}
 .menu button:disabled:hover{background:none}
-.menu button:disabled .cnt{white-space:nowrap}
+.menu button:disabled,.menu button:disabled .cnt{white-space:nowrap}
 .layout-say{padding:2px 8px;border:1px solid var(--line2);border-radius:var(--r-5);font-size:12.5px;color:var(--text)}
 /* the six dots, where the head's arrow was; before the columns a cell of its own beside the stage line */
 .tile-grip{position:relative;z-index:1;display:grid;place-items:center;width:16px;height:28px;padding:0;border:0;border-radius:4px;background:none;color:var(--muted);cursor:grab}
@@ -29,6 +30,9 @@
 .drop-held>.layout-say{background:var(--card-h)}
 .tile-grip:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .wayrow>.tile-grip{flex:none;width:40px;height:40px;padding-left:6px;/* its dots on the sections' dots */border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line2));border-radius:10px;background:var(--panel)}
+/* frame 22: the dots' cell is joined to the stage line */
+.wayrow>.tile-grip{margin-right:-8px;border-right:0;border-radius:10px 0 0 10px}
+.wayrow>.tile-grip+.way{border-color:color-mix(in srgb,var(--accent) 40%,var(--line2));border-radius:0 10px 10px 0}
 .head .sub[data-waits]{color:var(--you);font-weight:600}
 .s4{container:s4/inline-size;position:relative;border:1px solid var(--line2);border-radius:10px;background:var(--panel);overflow:hidden}
 .s4>summary,.s4>.sk-sum{display:grid;grid-template-columns:16px 16px 252px 360px minmax(0,1fr);column-gap:10px;align-items:center;height:56px;padding:0 16px 0 14px;list-style:none;cursor:pointer;white-space:nowrap}
@@ -70,8 +74,9 @@
 .split>i{width:32px;height:4px;border-radius:2px;background:var(--faint)}
 .split:focus-visible{outline:none}
 .split:focus-visible>i{outline:2px solid var(--accent);outline-offset:3px}
-/* a set height (docs/specs/board-tiles.md): the body scrolls and ends above the grip */
-.s4[data-set] .s-body{overflow-y:auto;scrollbar-gutter:stable;margin-bottom:14px}
+/* a set height (docs/specs/board-tiles.md): the body scrolls and ends above the grip; margin and split add up to the 6 px of an unset
+   one, so the grip stays under the pointer at the first drag */
+.s4[data-set] .s-body{overflow-y:auto;scrollbar-gutter:stable;margin-bottom:6px;border-bottom:2px solid transparent}
 .s4[data-set]>.op-body>.split{margin-top:-12px}
 /* the width line between two tiles, in the grid's gap; its words while it is dragged */
 .tiles>.split[aria-orientation=vertical]{align-self:stretch;justify-self:start;width:12px;margin-left:-10px;z-index:2}

@@ -69,3 +69,66 @@ test("Esc ends a running drag and leaves edit mode on; touch on a head drags not
   assert.deepEqual(at(page, "checks"), [2, 1, 12]);
   assert.equal(s.storage.has(KEPT), false);
 });
+
+test("a tile dropped behind the edit bar is scrolled into view below it", { timeout: 120000 }, async (t) => {
+  const { page } = await editing(t);
+  bar(page).getBoundingClientRect = () => ({ bottom: 10000 }); // the fake page draws no sticky bar
+  page.doc.scrolledTo = null;
+  drag(page, "checks", above, "needs").drop();
+  await when(page, () => page.doc.scrolledTo === h.tile(page, "checks"), "the dropped tile scrolled into view");
+});
+
+test("touch drags a tile by its six dots", { timeout: 120000 }, async (t) => {
+  const { page } = await editing(t);
+  const dots = h.grip(page, "checks"), point = beside(page, "needs"), touch = { pointerType: "touch" };
+  fire(page, dots, "pointerdown", { ...touch, clientX: 20, clientY: rect(page, "checks").top + 10 });
+  fire(page, dots, "pointermove", { ...touch, ...point });
+  fire(page, dots, "pointerup", { ...touch, ...point });
+  await placed(page, "checks", [1, 7, 6]);
+});
+
+test("the columns are dragged by their stage line to a row above", { timeout: 120000 }, async (t) => {
+  const { page } = await editing(t);
+  const way = need(page, "[data-columns] .way"), point = above(page, "needs");
+  fire(page, way, "pointerdown", { clientX: 200, clientY: rect(page, "columns").top + 10 });
+  fire(page, way, "pointermove", point);
+  fire(page, way, "pointerup", point);
+  await placed(page, "columns", [1, 1, 12]);
+  await placed(page, "needs", [2, 1, 12]);
+});
+
+test("a live update during a drag keeps it, and the release still lands beside the tile", { timeout: 120000 }, async (t) => {
+  const { s, page } = await editing(t);
+  const held = drag(page, "checks", beside, "needs");
+  await when(page, () => page.$("[data-drop-line]"), "the drop line");
+  for (const id of s.ids) s.w.finish(id);
+  await page.untilAdvancing(() => !page.$('[data-section="needs"] [data-need]'), 40, "the live update");
+  assert.ok(page.$("[data-dragging]"), "still dragging");
+  held.drop();
+  await placed(page, "checks", [1, 7, 6]);
+});
+
+test("a lost pointer ends the drag of a head and of the width line, and Esc ends the line's too; nothing moves", { timeout: 120000 }, async (t) => {
+  const kept = layoutText(["needs", 6], ["checks", 6]);
+  const { s, page } = await editing(t, { kept });
+  const held = drag(page, "plan", above, "needs");
+  await when(page, () => page.$("[data-dragging]"), "the dragged head");
+  fire(page, head(page, "plan"), "pointercancel");
+  await when(page, () => !page.$("[data-dragging]") && !page.$("[data-drop-line]"), "the drag to end");
+  held.drop();
+  const line = need(page, "[data-width-line]");
+  const esc = () => { // a browser runs the Board's capturing window listener before the line's own
+    for (const on of [page.doc.defaultView, line]) on.dispatchEvent(Object.assign(new page.doc.defaultView.Event("keydown", { bubbles: true, cancelable: true }), { key: "Escape" }));
+  };
+  for (const lose of [() => fire(page, line, "pointercancel"), esc]) {
+    fire(page, line, "pointerdown", { clientX: 800 });
+    fire(page, line, "pointermove", { clientX: 1070 });
+    await placed(page, "checks", [1, 9, 4]);
+    lose();
+    await placed(page, "checks", [1, 7, 6]);
+    fire(page, line, "pointerup", { clientX: 1070 });
+    await page.until(() => true);
+    assert.ok(bar(page), "still editing");
+    assert.equal(s.storage.get(KEPT), kept);
+  }
+});

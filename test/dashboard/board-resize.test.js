@@ -5,6 +5,9 @@ const { world, open, need, section, press, ago, line, notes } = require("../help
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { drawn } = require("../helpers/drawn-heights");
+const fs = require("node:fs");
+const path = require("node:path");
+const { ROOT } = require("../helpers/project");
 
 const edgeOf = (name) => `[data-section="${name}"] [role="separator"][aria-orientation="horizontal"]`;
 const EDGE = edgeOf("needs"), BODY = '[data-section="needs"] .s-body', KEPT = "trickster-layout:shop";
@@ -196,4 +199,16 @@ test("part 6: the line between two halves moves by keys, resets, and is kept aft
   await again.until(() => now(again, DIVIDER) === need(again, DIVIDER).getAttribute("aria-valuemin"), 4000, "the smallest");
   twice(again, DIVIDER);
   await again.until(() => now(again, DIVIDER) === first, 4000, "a double-click resets");
+});
+
+test("part B: a sized Reports keeps its columns: every box above a row takes the grid's tracks", { timeout: 120000 }, async (t) => {
+  drawn(t);
+  const w = world(t);
+  notes(w, 3);
+  const page = await open(t, await w.server(), { storage: new Map([[KEPT, '{"v":1,"tiles":[{"id":"agents","w":12,"h":200}]}']]) });
+  await section(page, "agents", "[data-doc]");
+  const css = fs.readFileSync(path.join(ROOT, "dashboard-src/board/agents/agents.css"), "utf8");
+  const through = /\.row-grid :is\(([^)]*)\)\{[^}]*grid-template-columns:subgrid/.exec(css)[1].replace(/\/\*[\s\S]*?\*\//g, "");
+  await when(page, () => need(page, '[data-section="agents"] .s-body').style.maxHeight === "200px", "the kept height");
+  for (let box = need(page, '[data-section="agents"] [data-doc]').parentElement; !box.matches(".row-grid"); box = box.parentElement) assert.ok(box.matches(through), `${box.short} hands the columns on`);
 });
