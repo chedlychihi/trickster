@@ -101,3 +101,5 @@
 .kid>.rc,.kid>.copy-n{display:none}
 .kid:is(:hover,:focus-within)>.rc,.kid:is(:hover,:focus-within)>.copy-n{display:inline-grid}
 .kid{grid-template-columns:16px minmax(0,1fr) auto auto auto}
+/* frames 25, 26: a Now row keeps its story and who holds it */
+@container (max-width:480px){.now-row{grid-template-columns:minmax(0,1fr) auto;column-gap:12px;padding-left:8px}.now-row>.now-stage{display:none}}
