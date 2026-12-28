@@ -40,7 +40,7 @@ test("--auto leaves a PR that changes .claude/settings.json open, by day and in 
   merged(p, p.run("merge", ["1"]));
 });
 
-test("away with awayMerge any leaves a settings PR open; back, it merges", T, (t) => {
+test("away leaves a settings PR open; back, it merges", T, (t) => {
   const p = opened(t, [RULES]);
   secure(p, 1);
   autoMergeOn(p);

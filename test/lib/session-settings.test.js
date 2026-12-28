@@ -53,7 +53,7 @@ test("set parses a value as JSON, else a bare word; work.<knob> means the clone'
 test("set refuses a key that is not tunable with its reason, and writes nothing", { timeout: 180000 }, (t) => {
   const p = settingsProject(t, COMMITTED);
   const refused = [["prGate.requiredChecks", /gate/i], ["branches.protected", /safety/i], ["version", /format/i], ["bogus.thing", /unknown/i],
-    ["work.awayMerge", /./], ["work.profiles.normal.nope", /./], ["work.profiles.nobody.stories", /./]];
+    ["work.profiles.normal.nope", /./], ["work.profiles.nobody.stories", /./]];
   for (const [key, reason] of refused) {
     const done = p.set([key, "[]"]);
     assert.notEqual(done.status, 0, key);

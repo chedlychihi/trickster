@@ -1,5 +1,4 @@
-// Work profiles (#813): the knobs of light, normal, turbo and night, `work.default` and
-// `work.awayMerge`. Optional keys, merged down to each profile's four knobs. Tests: test/unit/work-profiles*.test.js.
+// Work profiles (#813): the knobs of light, normal, turbo and night, and `work.default`. Optional keys, merged down to each profile's four knobs. Tests: test/unit/work-profiles*.test.js.
 // #1101 (docs/specs/agents-per-profile.md): the kinds of trickster's agents with their shipped model and effort (equal to
 // the agents' files, a test) and the setting `agents.<kind>`; here, not a file of its own, for the hooks' module budget
 const MODELS = ["haiku", "sonnet", "opus", "fable"];
@@ -28,7 +27,7 @@ function startLines(agents, only) {
 const NAMES = ["light", "normal", "turbo", "night"];
 const PLAN_DEFAULTS = { cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, partLines: 150, quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto", maxMemory: 40 };
 const DEFAULTS = {
-  default: "normal", awayMerge: "any",
+  default: "normal",
   profiles: {
     light: { shortLines: 150, builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "new", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 } },
     normal: { shortLines: 150, builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 } },
@@ -78,7 +77,6 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
 } }; // #863, #873
 const SCHEMA = { type: "object", required: [], keys: {
   default: { type: "enum", values: ["light", "normal", "turbo"] }, // night is away: never a default
-  awayMerge: { type: "string" }, // any | none; an unknown value holds as none (read where merges decide)
   profiles: { type: "object", required: [], keys: Object.fromEntries(NAMES.map((name) => [name, knobs])) },
 } };
 
@@ -130,7 +128,7 @@ function dropGone(raw) {
 // #1483 (docs/specs/ship-simpler.md): the merge choices that went, as [config key, the value that goes (unset: any), what changes]
 const SHIP_GONE = [
   ...["trainMax", "trainWaitMinutes", "trainRebuilds"].map((name) => [`merge.${name}`, undefined, "the merge train is gone"]),
-  ["work.awayMerge", "train", "the merge train is gone"],
+  ["work.awayMerge", undefined, "away merging follows autoMerge alone (also where it was none or train)"],
   ...["quick", "standard", "strict"].map((name) => [`prGate.profiles.${name}.proof`, "train", "the merge train is gone"]),
 ];
 const at = (raw, parts) => parts.reduce((node, part) => node?.[part], raw);
@@ -214,7 +212,6 @@ const UX_FINDINGS = {
 function withDefaults(raw = {}) {
   const work = structuredClone(DEFAULTS);
   work.default = raw.default ?? work.default;
-  work.awayMerge = raw.awayMerge ?? work.awayMerge;
   for (const name of NAMES) work.profiles[name] = { ...work.profiles[name], ...structuredClone(raw.profiles?.[name]), uxFindings: { ...work.profiles[name].uxFindings, ...raw.profiles?.[name]?.uxFindings } };
   work.storiesSet = NAMES.filter((name) => raw.profiles?.[name]?.stories !== undefined);
   work.builderCheckOnSet = NAMES.filter((name) => raw.profiles?.[name]?.builderCheckOn !== undefined);

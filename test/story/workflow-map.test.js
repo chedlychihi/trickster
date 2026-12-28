@@ -126,12 +126,12 @@ test("2. a held story, an open question and a ref with the clone's letter each g
 
 test("3. two PRs ready: the settings are named with the value read, never more than two", { timeout: 180000 }, (t) => {
   const items = [1, 2].map((id) => story(id, { link: { pr: 100 + id, branch: `feature/s${id}` } }));
-  const p = project(t, items, { work: { awayMerge: "none" }, merge: { behindOk: "clean" } });
+  const p = project(t, items, { merge: { behindOk: "clean" } });
   p.view({ prs: { 101: { state: "OPEN", branch: "feature/s1" }, 102: { state: "OPEN", branch: "feature/s2" } }, branches: {} });
   p.record(1, "approved"); p.record(2, "approved");
   const { one, step } = read(p, 1, "waiting-merge");
-  for (const key of ["work.awayMerge", "merge.behindOk"]) assert.ok(step.settings.includes(key), `the map lists ${key} for a PR that waits to merge`);
-  const set = { "work.awayMerge": "none", "merge.behindOk": "clean" };
+  for (const key of ["merge.behindOk"]) assert.ok(step.settings.includes(key), `the map lists ${key} for a PR that waits to merge`);
+  const set = { "merge.behindOk": "clean" };
   const shown = step.settings.filter((key) => set[key]).slice(0, 2);
   const line = one.lines.find((entry) => entry.startsWith("Settings:"));
   assert.ok(line, "a Settings line");
@@ -217,11 +217,11 @@ test("8. the merge step names `trickster merge <pr>` with the story's PR, none w
   assert.equal(lines(2).some((line) => /^run: trickster merge/.test(line)), false);
 });
 
-test("9. a setting that keeps a named part off says so: `merging while Away: off here, work.awayMerge is none`, at most 2 settings", { timeout: 180000 }, (t) => {
-  const p = project(t, [story(1, { link: { pr: 101, branch: "feature/s1" } }), story(2)], { work: { awayMerge: "none" }, merge: { behindOk: "clean" }, codex: { enabled: false } });
+test("9. a setting that keeps a named part off says so: `merge behind its base: off here, merge.behindOk is off`, at most 2 settings", { timeout: 180000 }, (t) => {
+  const p = project(t, [story(1, { link: { pr: 101, branch: "feature/s1" } }), story(2)], { merge: { behindOk: "off" }, codex: { enabled: false } });
   p.view({ prs: { 101: { state: "OPEN", branch: "feature/s1" } } });
   p.record(1, "approved"); p.record(2, "fixes"); // story 2 is being built: the Codex part is that step's
-  assert.match(W.stories(p, "#1")[0].lines.find((line) => line.startsWith("Settings:")), /merging while Away: off here, work\.awayMerge is none; merge\.behindOk is clean/);
+  assert.match(W.stories(p, "#1")[0].lines.find((line) => line.startsWith("Settings:")), /merge behind its base: off here, merge\.behindOk is off/);
   assert.match(W.stories(p, "#2")[0].lines.find((line) => line.startsWith("Settings:")), /Codex: off here, codex\.enabled is false/);
 });
 

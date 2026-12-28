@@ -18,7 +18,6 @@ Still in the product; the removal story takes them out and deletes this list.
 
 - Story branches, with their setting and guard.
 - The proof choice per work mode (`proof`); `prGate.ci` stays the one setting.
-- `work.awayMerge`; merging while away stays, under `autoMerge`.
 - `merge.behindOk`, the switch `behindOk`, `merge.syncScope` and `trickster story catch-up`.
 - Instead of them, one rule: a PR behind the base merges as it is when clean and sharing no file with what came in, else trickster takes the base in, checks again and merges.
 - The difference between Away and a night run: both become one way, with one rule for risky PRs and no separate night numbers.

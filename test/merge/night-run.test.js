@@ -85,14 +85,6 @@ test("a night run in Normal: a subagent is refused a risky --auto merge, the mai
   merges(p, 1, auto(p, 1));
 });
 
-test("work.awayMerge none or train does not apply to a night run: --auto of one PR merges", { timeout: 300000 }, (t) => {
-  for (const awayMerge of ["none", "train"]) {
-    const p = train(t, [{}], { work: { awayMerge }, template: tpls });
-    startNight(p);
-    merges(p, 1, auto(p, 1));
-  }
-});
-
 test("a night run never weakens a gate: red, unapproved and unreviewed risky PRs are not merged by --auto", { timeout: 300000 }, (t) => {
   const p = train(t, [{ status: false }, { story: { approved: false } }, { files: RISKY }], { template: tpls });
   startNight(p);

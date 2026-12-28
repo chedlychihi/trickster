@@ -4,7 +4,7 @@ const MODES = [
   { id: "light", kind: "mode", name: "Light", line: "One topic, built by the main conversation itself.", skill: "orchestrate" },
   { id: "normal", kind: "mode", name: "Normal", line: "The default: 2 builder agents at a time.", skill: "orchestrate" },
   { id: "turbo", kind: "mode", name: "Turbo", line: "3 builder agents at a time.", skill: "orchestrate" },
-  { id: "away", kind: "mode", name: "Away", line: "A plan for a length agreed before the owner leaves; merges follow work.awayMerge.", skill: "orchestrate" },
+  { id: "away", kind: "mode", name: "Away", line: "A plan for a length agreed before the owner leaves; merges need the autoMerge switch.", skill: "orchestrate" },
 ];
 const PROFILES = [
   { id: "light", kind: "profile", name: "light", line: "no builder agent (the main conversation builds), 2 stories in flight; before a push, only the new and changed tests." },

@@ -1,5 +1,4 @@
-// Merging while away (#813 values 8-10). `work.awayMerge` (any, none; read from the base's
-// config only, an unknown value counts as none) says what may merge while away. A merge also needs the autoMerge switch
+// Merging while away (#813 values 8-10). A merge needs the autoMerge switch
 // (set by the owner, #978), the main conversation, an approved fact at the PR head (merge asks `ready` for it) and a
 // PR that changes none of trickster.config.json, .github/**, .claude/settings*.json and fixes no ship-blocker or hotfix story (#1095). After away's time ran out every merge waits for the owner.
 // Tests: test/merge/away-merge.test.js.
@@ -20,11 +19,10 @@ function agent(ctx, words = ["merge"]) {
 /** A refusal that only the owner ends: its `merge refused` row gets no command (#1289) */
 const owners = (message) => Object.assign(new Error(message), { owner: true });
 
-/** Why a merge waits, or null; gate.config is the base's */
-function hold(ctx, gate) {
+/** Why a merge waits, or null */
+function hold(ctx) {
   const held = WM.awayHold(ctx.root, ctx.config, "merge"); // away on, or its time ran out unseen
   if (!held || !away(ctx)) return held;
-  if (gate.config.work?.awayMerge !== "any") return held;
   if (require("../lib/switches").get(ctx.root, "autoMerge").value !== "on") return `Away merges only with the autoMerge switch on (the owner's: type "auto merge on" in chat). ${held}`;
   if (agent(ctx)) return "Away's merges are the main conversation's: a subagent never merges while away";
   return null;
@@ -49,13 +47,13 @@ function blockerFix(ctx, pr) {
 
 /** First thing of a merge: away's time ran out unseen holds, before any repository work (away on is judged later, with the base's config) */
 function early(ctx) {
-  const held = away(ctx) ? null : hold(ctx, null);
+  const held = away(ctx) ? null : hold(ctx);
   if (held) throw owners(held);
 }
 
 /** Before a merge: throws when it waits; true while away is on (the caller then asks for the approved fact); `pr`: also screens its files */
 function guard(ctx, gate, pr) {
-  const held = hold(ctx, gate);
+  const held = hold(ctx);
   if (held) throw owners(held);
   const on = away(ctx);
   if (on && pr) screen(ctx, gate, pr);

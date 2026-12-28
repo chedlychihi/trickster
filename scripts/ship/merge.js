@@ -141,7 +141,7 @@ async function main(args, cwd = process.cwd(), cause) {
     if (!into.includes(base)) throw new Error(`PR #${pr.number} goes into ${clean(base)}: merge takes a PR into ${into.join(" or ")} only (branches.base and branches.live of origin's config); retarget it to ${trusted.base} on GitHub`);
     // The base's config and template, never the checkout's: the PR's branch could weaken its own gate.
     let gate = baseGate(ctx.root, base);
-    const away = AM.guard(ctx, gate, pr); // away: work.awayMerge of the base, autoMerge, the main conversation, no config or workflow change; away's time up holds
+    const away = AM.guard(ctx, gate, pr); // away: autoMerge, the main conversation, no config or workflow change; away's time up holds
     if (pr.isDraft) pr = require("./opens-green").open({ ...ctx, config: gate.config }, repo, pr); // #1282: a reader of a green run opens it, whatever a later gate says
     const github = gate.config.prGate.ci === "github";
     if (github && !publishes(ctx.root, gate.config, base)) cause.head = (pr = await require("./bring-in").bringIn(ctx, gate, repo, pr, PR_FIELDS, () => { // #756: behind, cleanly, our own branch: the gates at the old head, then merged in and pushed

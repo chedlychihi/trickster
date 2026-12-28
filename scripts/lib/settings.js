@@ -28,7 +28,7 @@ function resolve(key, { profile = "normal" } = {}) {
   const reason = kind && !Object.hasOwn(Work.SHIPPED, kind) ? `unknown agent kind; the kinds are ${Object.keys(Work.SHIPPED).join(", ")}`
     : /^(version|trickster|minVersion|pin|channel)(\.|$)/.test(key) ? "format key"
     : /^(branches|runtime|state|env)(\.|$)/.test(key) ? "safety key"
-      : /^(prGate|lanes|fallbackLane|releaseRunsAll|work\.(default|awayMerge))(\.|$)/.test(key) ? "gate reads it" : "unknown key";
+      : /^(prGate|lanes|fallbackLane|releaseRunsAll|work\.default)(\.|$)/.test(key) ? "gate reads it" : "unknown key";
   return { refusal: `${key}: not tunable: ${reason}` };
 }
 

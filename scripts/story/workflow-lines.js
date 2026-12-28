@@ -6,7 +6,7 @@ const MAX_SETTINGS = 2;
 let defaults;
 const pathOf = (tree, key) => key.split(".").reduce((node, part) => (node && typeof node === "object" ? node[part] : undefined), tree);
 
-/** "key is value" for the first two settings of the step that are not at their default or that keep a named part off (`offs`: "merging while Away: off here, key is value") */
+/** "key is value" for the first two settings of the step that are not at their default or that keep a named part off (`offs`: "Codex: off here, key is value") */
 function settingsOf(step, { config, profile = "normal" }) {
   const offs = step.offs || [];
   if (!config || !(step.settings?.length || offs.length)) return "";
