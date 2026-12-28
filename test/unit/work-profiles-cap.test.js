@@ -20,7 +20,7 @@ const chore = (id, fields) => story(id, { kind: "chore", ...fields });
 function inFlight(t, n, { profile, config } = {}) {
   const p = simplify(t, config);
   const names = Array.from({ length: n }, (_, i) => `feature/s${i + 1}`);
-  p.seed([...names.map((name, i) => chore(i + 1, { link: { pr: null, branch: name } })), chore(n + 1, { link: null })]);
+  p.seed([...names.map((name, i) => chore(i + 1, { agent: "builder", link: { pr: null, branch: name } })), chore(n + 1, { link: null })]);
   p.view({ branches: Object.fromEntries(names.map((name) => [name, { head: SHA, ahead: 2 }])) });
   if (profile) p.git("config", "--local", "trickster.work", profile);
   return p;

@@ -25,8 +25,6 @@ Still in the product; the removal story takes them out and deletes this list.
 | Story | Changes this page |
 |---|---|
 | #1078 | Light and Turbo become numbers of Normal |
-| #1415 | a night is planned by the hour from ready stories |
-| #1438 | the closing jobs run at each night's end |
 
 ## Three ways today
 
@@ -38,6 +36,9 @@ Still in the product; the removal story takes them out and deletes this list.
 | Risky auto merge | yes, with `autoMerge` on | never | as your day settings; never while Away is on |
 
 - A night's stages are question round, preparation, build (`modes.md` "Night run").
+- The ready list (`trickster story orchestrate --ready`) says how many stories a usual night still lacks; in a night run each ready story shows the hour it should be done, or `spare`.
+- 30 minutes before its end nothing new starts. A list done early goes on with the next ready stories.
+- At a night's end the closing jobs run by themselves: list check, issue intake, lessons, two proposals (`batch.md` "Night's end").
 - What waits for you unattended, and what is only proposed: `modes.md` "Unattended".
 - What merges: [Ship and merge](ship-and-merge.md).
 
