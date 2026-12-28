@@ -44,7 +44,7 @@ test("the spec's example config is valid", () => {
 test("loadConfig reads a BOM and CRLF config from the project root; no config: null", (t) => {
   const { loadConfig } = lib("config");
   const p = project(t, { config: `\uFEFF{\r\n  "version": 1,\r\n  "trickster": "${PIN}",\r\n  "modes": { "default": "Night" }\r\n}\r\n` });
-  assert.equal(loadConfig(p.main).work?.default, "normal", "Away is time-boxed, never a default: Night reads as normal");
+  assert.equal(loadConfig(p.main).work?.default, undefined, "a format-1 file with a Night default reads; no profile default is left");
   const bare = project(t, { config: null });
   assert.equal(loadConfig(bare.main), null);
 });
