@@ -8,7 +8,7 @@ File names without a folder are in `scripts/ship/`. "GitHub route" is `prGate.ci
 
 1. The base changes only through trickster's merge, on the exact version that was reviewed and is green.
 2. A test comes before the code, and someone who did not build it approves.
-3. Risky work, settings changes and workflow changes wait for you, unless you switched that on; settings changes always wait.
+3. Risky work waits for you unless you switched it on. A change of the config, a CI workflow or the permission settings always waits (one exception: version and test-file lines of the config).
 4. An approval stays valid only while the reviewed files do not change.
 5. A red main stops every merge except its repair.
 
@@ -22,6 +22,9 @@ Still in the product; the removal story takes them out and deletes this list.
 - `work.awayMerge`; merging while away stays, under `autoMerge`.
 - `merge.behindOk`, the switch `behindOk`, `merge.syncScope` and `trickster story catch-up`.
 - Instead of them, one rule: a PR behind the base merges as it is when clean and sharing no file with what came in, else trickster takes the base in, checks again and merges.
+- The difference between Away and a night run: both become one way, with one rule for risky PRs and no separate night numbers.
+- Auto look (`autoLook`).
+- The check levels `quick`, `standard` and `strict`; a security review is asked for risky work only.
 
 ## The path
 
@@ -98,7 +101,7 @@ Every blocker is named in one refusal.
 | Rule | File |
 |---|---|
 | `--auto` needs the owner's switch `autoMerge` | `auto-merge.js` |
-| A risky PR also needs a night run, or `riskyMerge` by day outside Away, asked by the main conversation or by trickster's own start | `auto-merge.js`, `own-start.js` |
+| A risky PR also needs a night run, or `riskyMerge` by day outside Away, asked by the main conversation or by trickster's own start; a ship-blocker's fix waits in a night run, and a risky one also by day | `auto-merge.js`, `own-start.js` |
 | A PR that changes the config, a workflow or `.claude/settings*.json` is the owner's (one exception: version or test-file lines in the config) | `away-merge.js`, `settings-diff.js` |
 | In Away: `autoMerge` on, the main conversation, no config or workflow change, no ship-blocker fix | `away-merge.js` |
 | Trickster starts `merge --auto` once per approved, green head; a start held by risk or a red main is made again when the hold ends | `auto-next.js` |
@@ -126,5 +129,5 @@ Every blocker is named in one refusal.
 | `riskyMerge` | off | on: risky ones too, by day |
 | `nightRun` | off | until that time, risky ones too |
 | `approvalCarry` | on | off: every new head needs fresh reviews |
-| `localGate` | on | off: no local gate for config, workflow and risky PRs on the GitHub route |
+| `localGate` | on | off: no local gate for config and workflow PRs on the GitHub route |
 | `autoLook` | off | on: a screen matching its drawing merges without a Look OK |
