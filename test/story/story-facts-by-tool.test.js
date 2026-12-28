@@ -1,4 +1,4 @@
-// #313 part 3, facts by tools (docs/specs/self-maintaining-stories.md Flow 6, Spec values "Agent fact lines"; Test plan
+// #313 part 3, facts by tools (spec self-maintaining-stories Flow 6, Spec values "Agent fact lines"; Test plan
 // "Part 3, journey facts"): a fact comes from a tool or a hook, never typed by hand. `story fact` by hand is refused
 // naming the tool; the main conversation's `--force "<reason>"` writes it with `via: forced`, a subagent's is refused;
 // the agent-stop hook writes the agent facts from the fact lines ending the agent's report; check and retro list every
@@ -15,6 +15,24 @@ const { spawnSync } = require("node:child_process");
 const { CLI } = require("../helpers/story-mgmt");
 const { testsLine } = require("../helpers/tests-first-line");
 const { setup, hook, startAgent, stopAgent, log, guard } = require("../helpers/story-facts-setup");
+
+// #1192: every verb that asks who called it knows the main conversation's own call, though an agent ran a shell call just before
+test("the main conversation's own story call is not taken for an agent's that ran just before, whatever the verb", { timeout: 60000 }, (t) => {
+  const { storyText, logCall, callerAgent } = require("../../scripts/story/call-log");
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "calls é "));
+  t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* the next run's temp */ } });
+  const calls = ["put 1 into 2", "end 3 dropped --why no", "accept 6", "tick 2.3 abc1234", "untick 2 1", "step move 2.1 --to 4",
+    "step drop 2.2 --why no", "step add 2 task x", "hold 2 wait --ask", "resume 2", "look-shown 2", "retro close --report r", "orchestrate"];
+  const wrong = calls.filter((call) => {
+    logCall(dir, { agent: "builder", agentId: "a1" });
+    logCall(dir, { cmd: storyText("trickster story " + call) });
+    return callerAgent(dir, Date.now(), call.split(" ")) !== null;
+  });
+  assert.deepEqual(wrong, []);
+  logCall(dir, { agent: "builder", agentId: "a1", cmd: storyText("trickster story end 7 dropped --why no", { agent: true }) });
+  logCall(dir, { cmd: storyText("trickster story end 7 answered --why no") });
+  assert.equal(callerAgent(dir, Date.now(), ["end", "7", "dropped", "--why", "no"]), "builder", "the kind is matched by position");
+});
 
 test("a fact typed by hand is refused naming the tool, whatever its kind; nothing written", (t) => {
   const p = setup(t);
@@ -162,7 +180,7 @@ test("a verdict whose sha is not the branch HEAD writes no approved and a findin
 test("a hand-back keeps at most 8 fact lines on the agent's entry", (t) => {
   const p = setup(t);
   startAgent(p, "test-writer");
-  const message = `DONE: x\n${Array.from({ length: 10 }, (_, at) => `fact: built branch=feature/x commit=abc123${at}`).join("\n")}`;
+  const message = `DONE: x\nNot run: none\n${Array.from({ length: 10 }, (_, at) => `fact: built branch=feature/x commit=abc123${at}`).join("\n")}`;
   const done = hook(p, { hook_event_name: "PreToolUse", tool_name: "SubagentHandback", agent_id: "tw-1", agent_type: "trickster:test-writer", tool_input: { message } });
   assert.equal(done.status, 0, done.stderr);
   const entries = JSON.parse(fs.readFileSync(path.join(p.state, "agents-active.json"), "utf8"));

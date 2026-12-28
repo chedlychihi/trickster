@@ -1,5 +1,5 @@
-// #677 part 2b (docs/specs/gates-read-profile-parts.md, A6, A7; gates-read-profile.md G1, G2, the `check --light` row;
-// rows "Part 2b" of gates-read-profile-tests.md): on the GitHub route `check --light` runs the affected subset, and a
+// #677 part 2b:
+// on the GitHub route `check --light` runs the affected subset, and a
 // narrowed run is never a lane green. What ran is read from the lane tests' own log, never from a printed command.
 // Interface chosen by these tests: `affected.profile` of a checks.json entry is the profile's name.
 const test = require("node:test");

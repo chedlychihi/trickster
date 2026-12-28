@@ -1,4 +1,4 @@
-// #667 value 6 (docs/specs/tests-in-lane-folders.md): every tracked test file runs in exactly one lane, whether the lane
+// #667 value 6: every tracked test file runs in exactly one lane, whether the lane
 // names its tests in `command` or selects them with `testGlob`. This file itself sits in a lane's list.
 const test = require.main === module ? require("node:test") : () => {}; // #996: the mechanical step requires this file for `mechanical` only
 const assert = require("node:assert/strict");

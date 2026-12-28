@@ -26,7 +26,9 @@ function unchanged(root, config, base, sha, head, git) {
   try {
     const list = (from, to) => git(root, "diff", "--name-only", "--no-renames", "-z", from, to, "--").split("\0").filter(Boolean);
     const own = new Set([sha, head].flatMap((end) => list(git(root, "merge-base", baseOf(root, base, git), end).trim(), end)));
-    return !list(sha, head).some((file) => own.has(file) && isScreenChange([file], config));
+    // letter case ignored, as needsLook does
+    const lower = { ...config, ui: config.ui && { ...config.ui, files: config.ui.files?.map((one) => one.toLowerCase()) } };
+    return !list(sha, head).some((file) => own.has(file) && isScreenChange([file.toLowerCase()], lower));
   } catch { return false; }
 }
 
@@ -58,4 +60,4 @@ function refusal(root, { store, config, story, base, head, files }) {
   return `#${story.id}: design check not passed (${last ? "the newest ux-reviewer verdict on the built screen is CHANGES" : "no ux-reviewer check of the built screen as it is now"}): start the ux-reviewer; only the user's own "Skip design check #${story.id}" lifts it`;
 }
 
-module.exports = { on, screenAt, results, exempt, refusal };
+module.exports = { on, screenAt, unchanged, results, exempt, refusal };

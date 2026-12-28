@@ -1,4 +1,4 @@
-// #866 (docs/specs/merge-without-catch-up.md, Test plan 2, 5, 6): the merge gate on the github route accepts a PR that is
+// #866 (spec merge-without-catch-up, Test plan 2, 5, 6): the merge gate on the github route accepts a PR that is
 // behind its base when `merge.behindOk` is "clean" and the PR and main share no file, and refuses with today's text
 // otherwise. Fixtures: test/helpers/ci-hosted.js (fake gh, a bare remote, green required runs) and the dev merge's
 // router of test/merge/ci-route-merge.test.js. Rule tests: test/unit/behind-ok.test.js.
@@ -36,10 +36,10 @@ test("clean: the accepted line is printed once, names the PR files and the base 
   assert.equal(call[call.indexOf("--match-head-commit") + 1], p.sha, "no merge-in: the PR's own head merges");
 });
 
-test("clean: an overlapping path (a clean merge) is refused with today's text, nothing merges", { timeout: 240000 }, (t) => {
+test("clean: an overlapping path (a clean merge) is refused, the line says why, nothing merges", { timeout: 240000 }, (t) => {
   const p = hosted(t, { ...clean, ...shared });
   p.onBase("A/shared.txt", lines("line").replace("line 20\n", "line 20 by main\n"));
-  refused(p, p.merge(), BEHIND);
+  refused(p, p.merge(), /behind main: merge it in, CI runs again \(main also changes A\/shared\.txt\)/); // smoother-work.md value 9
 });
 
 // #756 value 4 (a spec miss of its Touches): off, a clean behind PR is no longer refused: the merge brings main in itself
@@ -125,7 +125,7 @@ require(${JSON.stringify(path.join(ROOT, "test", "helpers", "fake-gh.js"))});
   return p;
 }
 
-// #953 (docs/specs/one-check-per-merge.md): the Version commit carries the PR head's green, so neither merge waits again.
+// #953 (spec one-check-per-merge): the Version commit carries the PR head's green, so neither merge waits again.
 // With merge.behindOk off the old rule stays (test/ship/one-check-merge.test.js).
 test("dev channel: main bumped the version files: main is merged in first (case b), then the Version commit carries the green, the mark is left", { timeout: 240000 }, (t) => {
   const p = dev(t);

@@ -7,7 +7,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT } = require("./project");
+const { ROOT, tryGit } = require("./project");
 const { storyProject } = require("./story-mgmt");
 const { cli } = require("./switch");
 const { trustDir } = require("../../scripts/lib/main-checkout");
@@ -35,7 +35,14 @@ function settingsProject(t, config = {}) {
     if (/unknown command/i.test(done.stderr)) throw new Error(`trickster ${verb} is not built yet: ${done.stderr.trim()}`);
     return done;
   };
-  return { ...p, trust, file, probe,
+  const values = () => {
+    const done = run("settings", ["--json"]);
+    if (done.status !== 0) throw new Error(`settings --json: ${done.stderr}`);
+    return Object.fromEntries(JSON.parse(done.stdout).rows.map((row) => [row.key, row.value]));
+  };
+  return { ...p, trust, file, probe, values,
+    /** this clone's git setting `trickster.<name>`, "" when unset */
+    own: (name) => tryGit(p.main, "config", "--get", `trickster.${name}`).stdout.trim(),
     set: (args, env, cwd) => run("set", [].concat(args), env, cwd),
     settings: (args = [], env, cwd) => run("settings", args, env, cwd),
     saved: () => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : null),

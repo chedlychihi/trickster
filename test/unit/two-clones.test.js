@@ -95,7 +95,7 @@ test("a full fresh tick repairs an old missed merge under the lock, dated by mer
 });
 
 for (const [label, row] of Object.entries({ Inbox: { inbox: true }, held: { hold: { reason: "wait" } },
-  "theme main": { level: "main" }, "reopened on this PR": { reopenedPr: 90 },
+  "reopened on this PR": { reopenedPr: 90 },
   resolved: { resolution: { kind: "wont-do", by: "you", at: MERGED_AT } }, "linked on another branch": { link: { pr: 90, branch: "fix/other" } } })) {
   test(`old-merge recovery skips a story that is ${label}`, { timeout: 120000 }, (t) => {
     const p = missed(t, [row]);

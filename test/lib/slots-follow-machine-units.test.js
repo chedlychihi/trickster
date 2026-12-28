@@ -1,4 +1,4 @@
-// Story #714 part 1 (docs/specs/slots-follow-machine.md, "Rules part 1"): `machine(root)`'s verdict, count, shared
+// Story #714 part 1: `machine(root)`'s verdict, count, shared
 // sample and refusals, with injected `read` and a 0 ms wait; one test runs the real 2000 ms timer. Choices of these
 // tests (spec silent): see the header of test/helpers/slot-machine.js. Nothing here reads the machine's real load.
 const test = require("node:test");

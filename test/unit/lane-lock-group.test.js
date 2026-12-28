@@ -1,4 +1,4 @@
-// #1153 (docs/specs/two-ships-at-once-do-not-share-one-test-.md): lanes with one `lockGroup` share one lock, so a second
+// #1153: lanes with one `lockGroup` share one lock, so a second
 // ship waits. In-process runLane in two worktrees; the fake db lane holds until the test releases it, the others end at
 // once; HOME points to a temp folder so no test touches the real lock folder. Short lockWaitSeconds: no long waits.
 const test = require("node:test");

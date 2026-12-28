@@ -1,4 +1,4 @@
-// #611 Part 1 (docs/specs/one-proof-per-tree.md, Test plan, Part 1: J1-J4, R8, R10): the merge gate and the merge train carry
+// #611 Part 1 (spec one-proof-per-tree, Test plan, Part 1: J1-J4, R8, R10): the merge gate and the merge train carry
 // a reviewer's APPROVED over a clean merge of the base into the PR branch, and refuse it by the first failing rule.
 // The fixture is the merge train's (fake gh, a bare remote, real merge commits); the verdicts are the hook's facts written
 // directly, the PR branch merges origin/main by hand. The module is scripts/ship/approval-carry.js; nothing here reads it

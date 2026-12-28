@@ -1,4 +1,4 @@
-// The address of the check log (docs/specs/new-dashboard-data.md, Spec value 4 and Test plan "Rules", #947 job B): GET /api/checks/<id>/log/<n>?from=
+// The address of the check log (docs/features/screens.md and Test plan "Rules", #947 job B): GET /api/checks/<id>/log/<n>?from=
 // takes no path and no name from the address; a run id of the known form and a place inside that run's record only; at most 64 KB a read.
 // Hand-written records and logs under the checks folder; a decoy file outside it that no address may reach.
 const test = require("node:test");

@@ -1,4 +1,4 @@
-// Ready check (docs/specs/faster-changes.md values 3 and 4, story #987), journey ready-check: the spec-ready command lists
+// Ready check (#987), journey ready-check: the spec-ready command lists
 // everything that would stop a build at once (the `## Parts` sheet against `partItems`, a screen spec's confirmed Targets), the
 // owner fixes it in the same round; a spec agreed before passes; `specReady: warn` lets the failures through.
 // Story #1 is a Feature on feature/x, checked out in the project's worktree. Real CLI and hook.
@@ -6,55 +6,14 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { inbox, story } = require("../helpers/inbox-work");
-const { readySpec, critic, specText, start } = require("../helpers/spec-ready");
+const { BRANCH, PIC, scene, names, refused } = require("../helpers/ready-check");
+const { readySpec, start } = require("../helpers/spec-ready");
 
-const BRANCH = "feature/x";
-const PIC = "docs/specs/pictures/ready-1.png";
-const UI = { screenshotLane: { command: "node screens.js", url: "http://localhost:1" }, uxReviewer: false, files: ["src/**/*.html"] };
-const SCREEN = "- `src/cart.html`";
+// #1208: over 3 build items a spec names what goes or changes
+const NONE = "**Gone or changed**: none: these samples only add to the cart";
+const SCREEN = `- \`src/cart.html\`\n\n${NONE}`;
+const CODE = `- \`src/cart.js\`\n\n${NONE}`;
 const sheet = (...items) => ["| Part | One concern | Build items |", "|---|---|---|", ...items.map((count, at) => `| ${"ABCD"[at]} | Concern ${"ABCD"[at]} | ${count} |`)].join("\n");
-
-/** A project with story #1 and its critic's fact; p.spec(options) commits the spec (no Owner line unless `owner`) */
-function scene(t, knobs, ui = {}) {
-  const p = inbox(t, [story(1, { kind: "feature", link: { branch: BRANCH } })], { config: { ui: { ...UI, ...ui }, ...(knobs ? { work: { profiles: { normal: knobs } } } : {}) } });
-  fs.mkdirSync(path.join(p.main, path.dirname(PIC)), { recursive: true });
-  fs.writeFileSync(path.join(p.main, PIC), "picture é");
-  const hash = p.git("hash-object", PIC).trim().slice(0, 7);
-  p.git("add", "--", PIC);
-  p.git("commit", "-q", "-m", "picture");
-  p.git("-C", p.wt, "merge", "-q", "--ff-only", "main");
-  const draft = readySpec(p, 1, { branch: BRANCH, critique: false });
-  assert.equal(critic(p, draft, { findings: 1 }).status, 0);
-  /** `targets`: "confirmed" | "unconfirmed" | null; `parts`: see specText */
-  const FULL = `States: full ${PIC}; empty none: the cart is never empty; narrow none: one column anyway`;
-  p.spec = ({ targets = null, owner = null, parts, states = FULL, way = [], sections = "" } = {}) => {
-    let text = specText(1, { at: draft.sha.slice(0, 9), owner, parts });
-    if (targets) text = text.replace("Not included: a dashboard view", [`$&`, `Targets: ${PIC}@${hash}${targets === "confirmed" ? " (owner confirmed); on 17-12" : ""}`, states, ...way].filter(Boolean).join("\n"));
-    if (sections) text = text.replace("## Critique", `${sections}\n## Critique`);
-    return readySpec(p, 1, { branch: BRANCH, text });
-  };
-  p.ready = (...args) => { const done = p.cli(["spec-ready", "1", ...args]); return { status: done.status, text: `${done.stdout}${done.stderr}` }; };
-  p.file = path.join(p.wt, "docs", "specs", "ready-1.md");
-  p.head = () => p.git("-C", p.wt, "rev-parse", "HEAD").trim();
-  p.component = `Components: row ${PIC}@${hash}`;
-  /** a ux-reviewer's draft read of the pictures at the head */
-  p.read = () => p.record(1, "verdict", { role: "ux-reviewer", verdict: "APPROVED", sha: p.head() });
-  return p;
-}
-/** One line of the output holds every pattern: the wording is free, what it names is not */
-const names = (text, ...patterns) => assert.ok(text.split("\n").some((line) => patterns.every((one) => one.test(line))), `no line with ${patterns.join(" ")} in:\n${text}`);
-/** `--agreed` refused: no Owner line, no commit, no fact */
-function refused(p, ...patterns) {
-  const before = p.head();
-  const done = p.ready("--agreed");
-  assert.notEqual(done.status, 0, done.text);
-  names(done.text, ...patterns);
-  assert.equal(p.head(), before, "no commit");
-  assert.doesNotMatch(fs.readFileSync(p.file, "utf8"), /^Owner:/m);
-  assert.doesNotMatch(p.facts(), /"spec-agreed"/);
-  return done;
-}
 
 test("ready-check: every failure is listed at once and stops the yes; fixed in the same round, the spec is agreed", { timeout: 300000 }, (t) => {
   const p = scene(t);
@@ -96,6 +55,28 @@ test("ready-check: a spec agreed before passes without a sheet; a new one with n
   }
 });
 
+test("ready-check: only the first table of ## Parts is read, and a row that does not fit is named", { timeout: 300000 }, (t) => {
+  const p = scene(t);
+  p.spec({ parts: { Touches: CODE, Parts: `${sheet(2)}\n| Zeta | The other | two |` } });
+  refused(p, /## Parts/, /Zeta/);
+  p.spec({ parts: { Touches: CODE, Parts: `${sheet(2)}\n\nWho calls it:\n\n| File | Callers |\n|---|---|\n| a.js | b.js |` } });
+  const done = p.ready("--agreed");
+  assert.equal(done.status, 0, done.text);
+});
+
+test("ready-check: a Parts row outside the first table is named and stops, never dropped", { timeout: 300000 }, (t) => {
+  const p = scene(t);
+  for (const gap of ["\n\n", "\nand then:\n", "\n\n| Part | One concern | Build items |\n|---|---|---|\n"]) {
+    p.spec({ parts: { Touches: CODE, Parts: `${sheet(1)}${gap}| Zeta | The other | 30 |` } });
+    refused(p, /## Parts/, /Zeta/, /first table/);
+  }
+  // not a whole number, or a fourth cell: a digit in the last cell is enough
+  for (const row of ["| Zeta | x | 30 items |", "| Zeta | x | **30** |", "| Zeta | x | y | 30 |"]) {
+    p.spec({ parts: { Touches: CODE, Parts: `${sheet(1)}\n\n${row}` } });
+    refused(p, /## Parts/, /Zeta/, /first table/);
+  }
+});
+
 test("ready-check: specReady warn prints every failure and lets the yes through", { timeout: 300000 }, (t) => {
   const p = scene(t, { specReady: "warn" });
   p.spec({ parts: { Touches: SCREEN, Parts: sheet(5) } });
@@ -108,18 +89,18 @@ test("ready-check: specReady warn prints every failure and lets the yes through"
 
 test("ready-check: the clone's partItems is the limit", { timeout: 300000 }, (t) => {
   const p = scene(t, { partItems: 2 });
-  p.spec({ parts: { Parts: sheet(2, 3) } });
+  p.spec({ parts: { Touches: CODE, Parts: sheet(2, 3) } });
   refused(p, /\bB\b/, /\b3\b/, /\b2\b/);
 });
 
 test("ready-check: partItems 0 sets no limit", { timeout: 300000 }, (t) => {
   const p = scene(t, { partItems: 0 });
-  p.spec({ parts: { Parts: sheet(9) } });
+  p.spec({ parts: { Touches: CODE, Parts: sheet(9) } });
   const done = p.ready("--agreed");
   assert.equal(done.status, 0, done.text);
 });
 
-// #1181 (docs/specs/design-polish.md, Spec values 8 and 15, journey target-states)
+// #1181 (docs/features/screen-work.md, journey target-states)
 const CART = { Touches: SCREEN, Parts: sheet(4) };
 
 test("ready-check: a screen spec without a whole States line, or one naming a picture not in Targets, is a stop", { timeout: 300000 }, (t) => {
@@ -149,7 +130,7 @@ test("ready-check: Way: long asks for the screen brief, the content and Componen
     p.read();
     refused(p, missing);
   }
-  p.spec({ targets: "confirmed", parts: CART, sections: BRIEF + CONTENT, way: ["Way: long", p.component] });
+  p.spec({ targets: "confirmed", parts: CART, sections: `${BRIEF + CONTENT}\n## Layout note\nheader, list\n`, way: ["Way: long", p.component] });
   p.read();
   const done = p.ready("--agreed");
   assert.equal(done.status, 0, done.text);
@@ -166,6 +147,20 @@ test("ready-check: Way: short asks only for Components (none: with a reason pass
   assert.equal(done.status, 0, done.text);
 });
 
+// #1345 value 1 (docs/specs/trial-finds-2.md, journey spec-ready)
+test("ready-check: a spec missing several sections is told all of them at once; added, it is agreed", { timeout: 300000 }, (t) => {
+  const p = scene(t);
+  p.spec({ parts: { Touches: CODE, "Design probe": null, Rollout: null, Contract: null } });
+  const listed = p.ready();
+  assert.equal(listed.status, 1, listed.text);
+  for (const name of ["Design probe", "Rollout", "Contract"]) names(listed.text, /#1\)?: the spec is not ready: /, new RegExp(`section "## ${name}" is missing`));
+  refused(p, /## Contract/);
+
+  p.spec({ parts: { Touches: CODE } });
+  const agreed = p.ready("--agreed");
+  assert.equal(agreed.status, 0, agreed.text);
+});
+
 test("ready-check: no Way: line, or ui.uxReviewer off, asks for none of the way's parts", { timeout: 300000 }, (t) => {
   for (const [ui, way] of [[{ uxReviewer: true }, []], [{}, ["Way: long"]]]) {
     const p = scene(t, undefined, ui);
@@ -174,4 +169,41 @@ test("ready-check: no Way: line, or ui.uxReviewer off, asks for none of the way'
     const done = p.ready("--agreed");
     assert.equal(done.status, 0, done.text);
   }
+});
+
+// #1427 (spec big-story-in-parts, Size notice): a big estimate with under two part rows is told before the yes
+const sized = (lines) => ({ Touches: `${CODE}\n\n**Build items**: 3, about ${lines} code lines (estimate)`, Parts: sheet(3) });
+
+test("ready-check: an estimate over partLines with one part row warns, also with partItems 0, and never stops", { timeout: 120000 }, (t) => {
+  for (const knobs of [undefined, { partItems: 0 }]) {
+    const p = scene(t, knobs);
+    p.spec({ parts: sized(151) });
+    const done = p.ready("--agreed");
+    assert.equal(done.status, 0, done.text);
+    names(done.text, /^warning: /, /about 151 code lines, over 150: propose parts, one "## Parts" row per part/);
+  }
+});
+
+test("ready-check: 150 lines, two part rows, no estimate or one off the Build items line get no size notice", { timeout: 120000 }, (t) => {
+  const p = scene(t);
+  const offLine = { Touches: `${CODE}\n\nThe old module has about 900 code lines.\n\n**Build items**: 3`, Parts: sheet(3) };
+  for (const parts of [sized(150), { ...sized(151), Parts: sheet(2, 1) }, { Touches: CODE, Parts: sheet(3) }, offLine]) {
+    p.spec({ parts });
+    const done = p.ready("--agreed");
+    assert.equal(done.status, 0, done.text);
+    assert.doesNotMatch(done.text, /propose parts/);
+  }
+});
+
+test("ready-check: the clone's partLines is the limit, and 0 sets none", { timeout: 120000 }, (t) => {
+  const low = scene(t, { partLines: 40 });
+  low.spec({ parts: sized(41) });
+  const warned = low.ready("--agreed");
+  assert.equal(warned.status, 0, warned.text);
+  names(warned.text, /^warning: /, /about 41 code lines, over 40: propose parts/);
+  const off = scene(t, { partLines: 0 });
+  off.spec({ parts: sized(900) });
+  const done = off.ready("--agreed");
+  assert.equal(done.status, 0, done.text);
+  assert.doesNotMatch(done.text, /propose parts/);
 });

@@ -22,19 +22,20 @@ function unrunnable(root, all, changed) {
 const testFiles = (root, changed) => changed.filter((file) => file.endsWith(".test.js") && fs.existsSync(path.join(root, file)));
 
 /** Approval covers the original runner and flags; each substituted file must also pass the free-path rule. */
-function testLane(root, all, files, { trust, pass = [] }) {
+// untracked: `tests run` alone takes a file that is not in git yet (#1260)
+function testLane(root, all, files, { trust, pass = [], untracked = false }) {
   const runners = all.filter(takesFiles);
   const lane = runners.find((one) => refusal(trust, one.command, pass, root, one.testGlob) === null) || runners[0];
   if (!lane) throw new Error("Cannot run the job's test files: configure an approved `<runner> --test --test-timeout=N test/...` lane");
   const rows = git(root, "--literal-pathspecs", "ls-files", "--stage", "-z", "--", ...files).split("\0").filter(Boolean);
   const tracked = new Set(rows.map((row) => row.slice(row.indexOf("\t") + 1)));
   for (const file of files) {
-    const problem = rows.some((row) => row.startsWith("120000") && row.endsWith(`\t${file}`)) ? "link" : pathProblem(root, file, tracked);
+    const problem = rows.some((row) => row.startsWith("120000") && row.endsWith(`\t${file}`)) ? "link" : pathProblem(root, file, tracked, untracked);
     if (problem) throw new Error(`Job test file ${file}: ${problem}`);
   }
   const head = testParts(lane.command)?.head || lane.command;
   const command = [head, ...files].join(" ");
-  const why = refusal(trust, command, pass, root, lane.testGlob);
+  const why = refusal(trust, command, pass, root, lane.testGlob, untracked ? files : undefined);
   if (why !== null) throw new Error(`Lane ${lane.name}: unapproved ${why}`);
   const [executable, ...args] = runnerWords(head);
   return { ...lane, command, executable, args: [...args, ...files] };

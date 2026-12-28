@@ -1,4 +1,4 @@
-// #1002 (docs/specs/mechanical-check.md Part B, reviewer lows on the Part A step): the untracked-file fix line is safe to paste, a
+// #1002: the untracked-file fix line is safe to paste, a
 // project's own same-named test never crashes the step, a source test the branch deleted is red (not "not applicable"), and a source
 // function that never returns is a red naming the timeout. Sources are stubs (test/helpers/mechanical.js).
 const test = require("node:test");

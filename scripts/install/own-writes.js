@@ -8,6 +8,7 @@ const crypto = require("node:crypto");
 const { spawnSync } = require("node:child_process");
 const { readJson, writeJson } = require("../lib/artifacts");
 const { CONFIG_FILE } = require("../lib/config");
+const { onlyTrickster, SETTINGS } = require("./plugin-settings");
 
 const RECORDS = "own-writes.json";
 const quiet = { warn: () => {} };
@@ -16,11 +17,20 @@ const key = (top, file) => path.relative(top, file).split(path.sep).join("/");
 const bytes = (file) => (fs.existsSync(file) ? fs.readFileSync(file) : null);
 const stateOf = (main) => path.join(main, readJson(path.join(main, CONFIG_FILE), null, quiet)?.state?.dir ?? ".trickster");
 
+/** #1193: is the settings file's difference to HEAD (the staged text's too) only trickster's lines? Then it is nobody's
+ * work, with or without a record: the plugin's own update writes it before any record exists. */
+function trickstersSettings(main) {
+  const shown = (ref) => { const ran = spawnSync("git", ["show", `${ref}:${SETTINGS}`], { cwd: main, encoding: "utf8", windowsHide: true }); return ran.status === 0 ? ran.stdout : null; };
+  const head = shown("HEAD"), staged = shown("");
+  if (head === null || staged === null) return false;
+  try { return onlyTrickster(head, fs.readFileSync(path.join(main, SETTINGS), "utf8")) && onlyTrickster(head, staged); } catch { return false; }
+}
+
 /** The dirty `files` (names relative to `main`, as git prints them) that are the update's own writes */
 function ownFiles(main, files) {
   if (!files.length) return [];
   const records = readJson(path.join(stateOf(main), RECORDS), {}, quiet);
-  return files.filter((name) => { try { return records[name] === sha(fs.readFileSync(path.join(main, name))); } catch { return false; } });
+  return files.filter((name) => { try { return records[name] === sha(fs.readFileSync(path.join(main, name))) || (name === SETTINGS && trickstersSettings(main)); } catch { return false; } });
 }
 
 /** The dirty `files` that are not the update's own writes: the owner's work */
@@ -50,4 +60,4 @@ function record(state, top, files, before) {
   if (JSON.stringify(records) !== JSON.stringify(old)) writeJson(file, records);
 }
 
-module.exports = { ownFiles, foreign, snapshot, record };
+module.exports = { trickstersSettings, ownFiles, foreign, snapshot, record };

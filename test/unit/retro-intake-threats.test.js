@@ -64,7 +64,7 @@ test("hook(): a hook writing more than 1 MiB keeps its exit code 2 and all its o
 test("story retro close under TRICKSTER_AGENT is refused and closes nothing; the main conversation's close works", (t) => {
   const p = intake(t);
   p.problem(1, "correction", "rule:x");
-  const report = p.report();
+  const report = p.report(undefined, ["1.r1"]);
   const refused = asAgent(p, "retro", "close", "--report", report);
   assert.notEqual(refused.status, 0);
   assert.match(refused.stderr, /agent|main conversation/i);
@@ -134,6 +134,8 @@ test("the story window shows an entry's cause, evidence and subject escaped, nev
   const window = page.$('[data-story-window="1"]');
   window.querySelector('[data-tab="history"]').click();
   await page.until(() => words(window).includes(evil("CAUSE")), 6000, "the History tab");
+  window.querySelector(".story-say").click(); // the line opens to the whole text (#1186)
+  await page.until(() => words(window).includes(evil("SUBJECT")), 6000, "the opened line");
   assert.equal(window.querySelector("img"), null);
   for (const name of ["CAUSE", "SUBJECT", "EVIDENCE"]) assert.ok(words(window).includes(evil(name)), name);
 });

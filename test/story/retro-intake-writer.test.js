@@ -1,4 +1,4 @@
-// Retro intake (#395, docs/specs/retro-intake.md, tests plan 1-3, 14, 16-18): the `retro` log type, the one writer
+// Retro intake (#395, docs/features/how-trickster-learns.md, tests plan 1-3, 14, 16-18): the `retro` log type, the one writer
 // (`story retro log` and recordProblem), its repeat rule, the session's retro story, the kept keys, the clip. Every
 // test runs the story CLI in a throwaway project (folder with spaces and non-ASCII letters, fake gh, removal never throws).
 const test = require("node:test");
@@ -115,11 +115,11 @@ test("the same key on another story has its own entry; another subject on the sa
 
 test("after a retro closes an entry, the same key opens a new entry with count 1", (t) => {
   const p = intake(t);
-  p.problem(1, "red-check", "docs");
-  p.problem(1, "red-check", "docs");
-  p.ok("retro", "close", "--report", p.report());
+  p.problem(1, "correction", "docs");
+  p.problem(1, "correction", "docs");
+  p.ok("retro", "close", "--report", p.report(undefined, ["1.r1"]));
   assert.ok(p.entries()[0].closed, "closed by the retro");
-  p.problem(1, "red-check", "docs");
+  p.problem(1, "correction", "docs");
   const entries = p.entries();
   assert.equal(entries.length, 2);
   assert.deepEqual(entries.map((entry) => [entry.count, Boolean(entry.closed)]), [[2, true], [1, false]]);

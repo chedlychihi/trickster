@@ -1,4 +1,4 @@
-// #884 (docs/specs/verdict-command.md): a reviewer records its verdict by running `trickster verdict`; the stop hook reads no `verdict:`
+// #884 (docs/features/reviews-and-building.md): a reviewer records its verdict by running `trickster verdict`; the stop hook reads no `verdict:`
 // text line. The tests that used to end a report in `verdict: X sha=<sha> [classes=a;b]` keep their reports: `viaCommand` types that last
 // line as the command first (the fact-guard hook logs it under the agent's id, then the real CLI runs; p.verdictRun is its run) and
 // hands back the stop's input without the line. `p` is a fixture with `main` (the project) and optionally `env`.

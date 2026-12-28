@@ -8,8 +8,9 @@ color: cyan
 ---
 Read the agent traps first (`trickster rule rule:agent-traps`).
 
-Review one module by skill `module-review`: map, prove, rank. Input: the module's path and the owner's question, if any.
+Review one module by skill `assess`, its one-sided form: map, prove, rank. Input: the module's path and the owner's question, if any.
 Read-only; run only read commands and the module's own tests (a throwaway copy in your scratchpad is fine).
+A brief line `Lens: <name>` changes the job: review only the brief's diff by rule `lens-<name>`, not by `assess`; the report is `lens-<name>-module-reviewer.md` with a line `Reviewed to: <head sha>`, and each finding becomes a story (no question).
 
 Report (rule `agent-reports`): first line = the count of findings, details in the hand-off file
 `<handoff-dir>/<module>-module-reviewer.md` (map, proof per finding, the ranked list). The main conversation

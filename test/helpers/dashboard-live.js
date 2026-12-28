@@ -1,4 +1,4 @@
-// Helpers of the dashboard part 2 tests (docs/specs/dashboard.md, "Spec values", Part 2): a small project with
+// Helpers of the dashboard part 2 tests (docs/features/screens.md, Part 2): a small project with
 // stories, a failing page extension, a red check and a Codex job; a dashboard on port 0 stopped by the test; plain
 // requests; an event-stream reader; the outerHTML of a data-part element in a page.
 const assert = require("node:assert/strict");
@@ -31,7 +31,7 @@ function fixture(t, { extra = {}, bare = false } = {}) {
   add({ title: "Release notes", kind: "docs" });
   legacyMove(store, 4, "merge", { pr: 12, branch: "docs/a-4-notes" });
   const since = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
-  fs.writeFileSync(path.join(store.dir, "agents-active.json"), JSON.stringify([{ role: "builder", job: "#3 Search page", since: since(10) }]));
+  fs.writeFileSync(path.join(store.dir, "agents-active.json"), JSON.stringify([{ role: "builder", job: "#3 Search page", agentId: "a3", since: since(10) }]));
   fs.mkdirSync(path.join(store.dir, "checks"), { recursive: true });
   fs.writeFileSync(path.join(store.dir, "checks", "2000-new.json"), JSON.stringify({ at: since(5), lanes: [{ name: "unit", status: "green", seconds: 1 }, { name: "docs", status: "red", seconds: 3 }] }));
   fs.mkdirSync(path.join(store.dir, "codex"), { recursive: true });
@@ -40,14 +40,22 @@ function fixture(t, { extra = {}, bare = false } = {}) {
   fs.writeFileSync(path.join(where.main, "tools", "throws-page.js"), "module.exports = { render: () => { throw new Error('broken on render'); } };\n");
   return { ...where, store, dir: store.dir };
 }
-/** One track "Shop" and one batch hold every open story: a project with a plan and a batch has no upkeep gap, so the Needs-you list holds only what the test sets up */
+/** A stretch: `ids` first in the list, in this order, with the line under them (`line`: goal, name, at); joins nothing */
+function drawLine(store, ids, line) {
+  const result = store.change((list) => {
+    const rank = (one) => { const at = ids.indexOf(one.id); return at < 0 ? ids.length + 1 + (one.order || one.id) : at + 1; };
+    return { status: 200, lineMoved: true, list: { ...list, items: list.items.map((one) => (one.inbox ? one : { ...one, order: rank(one) })), line: { order: ids.length + 0.5, ...line } } };
+  });
+  assert.equal(result.status, 200, `fixture: the line: ${result.error}`);
+}
+/** One track "Shop" and the line under every open story: a project with a track and a plan has no upkeep gap, so the Needs-you list holds only what the test sets up */
 function placeAll(where) {
   where.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.details ? one : { ...one, details: "Why and what" })) } })); // described stories: no "no description" drift row
   const tracks = lib("story", "tracks.js");
   const ids = where.store.read().items.filter((one) => one.stage !== "done").map((one) => one.id);
   const done = tracks.write(where.store, (plan, list) => tracks.VERBS.add({ words: ["Shop", ...ids], direction: "go", now: Date.now() }, plan, list));
   assert.ok(!done.error && !done.stateError, `fixture: track Shop: ${done.error}`);
-  assert.equal(where.store.change((list) => ({ status: 200, list: { ...list, batch: { name: "Shop night", goal: "Ship it", ids, at: new Date().toISOString() } } })).status, 200, "fixture: the batch");
+  drawLine(where.store, ids, { name: "Shop night", goal: "Ship it", at: new Date().toISOString() });
 }
 const withExtensions = { codex: { enabled: true }, extensions: [{ kind: "page", name: "Throws", module: "tools/throws-page.js" }] };
 
@@ -141,4 +149,4 @@ function partOf(html, id) {
   return null;
 }
 
-module.exports = { lib, TOKEN, EVIL, sleep, fixture, placeAll, withExtensions, serve, ask, json, move, stream, partOf, until, clock, ROOT };
+module.exports = { drawLine, lib, TOKEN, EVIL, sleep, fixture, placeAll, withExtensions, serve, ask, json, move, stream, partOf, until, clock, ROOT };

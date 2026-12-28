@@ -1,4 +1,4 @@
-// #830 (docs/specs/reviewers-share-one-verdict-line-format-.md): one report grammar. The status words of rule
+// #830 (docs/features/reviews-and-building.md): one report grammar. The status words of rule
 // agent-reports are read by the run log, `story log` and the dashboard's run rows; no new word counts as a build's DONE.
 const test = require("node:test");
 const assert = require("node:assert/strict");

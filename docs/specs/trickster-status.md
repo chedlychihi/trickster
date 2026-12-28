@@ -5,28 +5,28 @@ The Status of [trickster.md](trickster.md), moved out so that doc stays under th
 
 ## Status
 
-Story branches (#408) part 1 built: setting, rule, brief opening through GitHub refs and name guard ([spec](story-branches.md)); remote refs (#389): `remoteBase(base)` names `refs/remotes/origin/<base>` for ship sync, merge-gate merges and
+Story branches (#408) part 1 built: setting, rule, brief opening through GitHub refs and name guard ([spec](../features/ship-and-merge.md)); remote refs (#389): `remoteBase(base)` names `refs/remotes/origin/<base>` for ship sync, merge-gate merges and
 audits, trains, dev releases and lane plans. `doctor` warns about tags named `<base>` or `origin/<base>`: "a tag shadows
-the base branch; delete or rename it". Spec: [remote-refs](remote-refs.md). Changelog fragments (#668): [spec](changelog-fragments.md). Picture steps (#670) built: `trickster shot --steps` and lane page steps ([spec](picture-steps.md)). Look OK in chat (#962) built: the `look-ok-chat` hook and `story look-shown` ([spec](look-ok-in-chat.md)). Picture diff (#780) built: `trickster shot --diff` ([spec](dashboard-plan-build.md)).
+the base branch; delete or rename it". Spec: [remote-refs](../features/ship-and-merge.md). Changelog fragments (#668): [spec](../features/ship-and-merge.md). Picture steps (#670) built: `trickster shot --steps` and lane page steps ([spec](../features/screen-work.md)). Look OK in chat (#962) built: the `look-ok-chat` hook and `story look-shown` ([spec](../features/screen-work.md)). Picture diff (#780) built: `trickster shot --diff` ([spec](../features/screens.md)).
 
 Dev pin (#220) built: `channel: "dev"` pins `"dev"` (config format 3, a migration step) and reads the clone's version
 from `<state>/pkg/current.json`; `trickster merge` updates the main checkout after the dev tag or says why not; `trickster
-update --latest` (session start, `/sync`); until `/reload-plugins` hooks run the newer copy and say so. Spec: [dev-pin](dev-pin.md).
+update --latest` (session start, `/sync`); until `/reload-plugins` hooks run the newer copy and say so. Spec: [dev-pin](../features/install-and-update.md).
 
 Planner (#87, #326) built: `story plan --path` prints the ranked path (ship blockers, in progress, unblocks, then track or gain order (#855; `leverage` only for a story without a gain), Next order, estimate; each spec's `Depends on`), lanes, parked, postponed, merged-not-moved and file or FORMAT Clashes; `card save` warns of overlaps;
-the sweep's Path question shows it (OK sets the batch); the dashboard head and Today show the Plan. Specs: [planner](planner.md), [spec-aware-planner](spec-aware-planner.md).
+the sweep's Path question shows it (OK sets the batch); the dashboard head and Today show the Plan. Specs: spec planner, spec spec-aware-planner.
 
 CPU cap (#86, #223) built: a capped check warns at its start, names the cap in a lane's timeout reason, runs Windows lane
 children on every CPU except 0-1, and doctor names the cap (`scripts/lib/cpu.js`, `test/cpu-cap.test.js`). Hook shell-traps (#295) prints a prompting command's prompt-free way. Switch must part E (#379) built: `doctor --audit` counts code smells on the `codeSmells` ratchet and reports docs hygiene, `check` ends with a Slowest line; spec [switch-part-e](switch-part-e.md).
 
 Work router part 1 (#300) built: card save routes each card tiny, normal or risky from its Files and Build
 (`scripts/story/route.js`, `prGate.router`); the tiny route replaced the light path (#76) in config format 5; the
-tests-first commit-order and merge gates remain unchanged. Spec: [work-router](work-router.md). Risky approval (#392)
+tests-first commit-order and merge gates remain unchanged. Spec: [work-router](../features/reviews-and-building.md). Risky approval (#392)
 built: a risky story's `approved` fact and auto-ship wait for the card and security reviewers' APPROVED on one sha
 (`scripts/hooks/agents-status.js` writes hook-only `verdict` facts on the full sha, `verdictAt` in `scripts/story/facts.js`); `ready` (`scripts/ship/merge.js`) needs the
-security APPROVED at a risky PR's head; auto-ship skips a busy or dirty worktree. Spec: [risky-approval](risky-approval.md). Orchestrator guardrails part 0 (#84) built: review-round cap and owner answer. Spec: [orchestrator-guardrails](orchestrator-guardrails.md).
+security APPROVED at a risky PR's head; auto-ship skips a busy or dirty worktree. Spec: [risky-approval](../features/ship-and-merge.md). Orchestrator guardrails part 0 (#84) built: review-round cap and owner answer. Spec: [orchestrator-guardrails](orchestrator-guardrails.md).
 
-Story status (#698 part 1a) built: `trickster story status [--json] [--no-file] [--since <ISO>]` (`scripts/story/status.js`, `status-print.js`, `cli-status.js`) prints the plan as one view and writes `status.md`. Spec: [status-and-tracks](status-and-tracks.md). Watch and learn (#329) built: `trickster story learn` packs the session's prompts (`scripts/lib/transcript.js`, `scripts/story/learn.js`), agent `prompt-reader` labels them, `--apply` (`learn-apply.js`) files repeated causes as Inbox ideas and one `learned` fact; `learn.*` keys; skills `session-end` step 6 and batch.md. Spec: [watch-and-learn](watch-and-learn.md). Session checkpoint (#249) built: the prompt hook warns once at `handoff.warnPercent` of the model's window (#384: `git config trickster.compactAt` first, no warning while autocompact is on), hook `checkpoint` (PreCompact) saves a state-only checkpoint into `session.json`, orchestrate and welcome (`compact`) give it back, the hand-off gains Milestones and Next lines. Spec: [session-checkpoint](session-checkpoint.md).
+Story status (#698 part 1a) built: `trickster story status [--json] [--no-file] [--since <ISO>]` (`scripts/story/status.js`, `status-print.js`, `cli-status.js`) prints the plan as one view and writes `status.md`. Spec: spec status-and-tracks. Watch and learn (#329) built: `trickster story learn` packs the session's prompts (`scripts/lib/transcript.js`, `scripts/story/learn.js`), agent `prompt-reader` labels them, `--apply` (`learn-apply.js`) files repeated causes as Inbox ideas and one `learned` fact; `learn.*` keys; skills `session-end` step 6 and batch.md. Spec: [how trickster learns](../features/how-trickster-learns.md). Session checkpoint (#249) built: the prompt hook warns once at `handoff.warnPercent` of the model's window (#384: `git config trickster.compactAt` first, no warning while autocompact is on), hook `checkpoint` (PreCompact) saves a state-only checkpoint into `session.json`, orchestrate and welcome (`compact`) give it back, the hand-off gains Milestones and Next lines. Spec: [session-checkpoint](session-checkpoint.md).
 
 Story management PR 1 (#22) built: model and verbs for main stories, milestones, Inbox exits, resolutions and log,
 with the Done when gate, facts and restore. PR 2 built: the format 2 migration (`scripts/story/migrate-steps.js`, run by
@@ -37,14 +37,14 @@ Migration keeps moved steps' details; Process warnings match only the watcher's 
 
 Ship and merge part 1 (#20) built: the local merge gate (lanes and `doctor --audit` on the PR head before every merge, docs-only
 included), unapproved lanes listed with their approve line (ship exit 5, check exit 1), `approve` saying what it saved, and
-the 800-line doc limit (`audit.longDocsExempt`); the importer contract moved to [importer-contract](importer-contract.md). Spec: [ship-merge](ship-merge.md).
+the 800-line doc limit (`audit.longDocsExempt`); the importer contract moved to [importer-contract](importer-contract.md). Spec: [ship and merge](../features/ship-and-merge.md).
 
 Plugin in the main checkout: `trickster doctor --setup` fails when the main checkout's `.claude/settings.json` lacks
 `trickster@trickster` (the desktop app loads a worktree session's plugins from there), naming `claude plugin install
 trickster@trickster --scope project` in the main checkout; `/trickster:update` says the same. Setup's approvals deny
-rule is `Edit(**/trickster/approvals.json)` only; a `REPAIRS` settings step (run by setup and update) removes the
-`Write(…)` rule earlier setups wrote. Setup/install part 1 (#19) adds hook `git-flags` for git arguments and approvals
-write targets; its settings repair removes the four text-matching rules in Bash and PowerShell. Guarded pushes,
+rule is `Edit(**/trickster/approvals.json)` only; setup and update only add settings rules and take no deny rule
+away (#1369). Setup/install part 1 (#19) adds hook `git-flags` for git arguments and approvals
+write targets. Guarded pushes,
 `core.hooksPath` rules and hook-skip prefix rules stay. Routine approvals and fact fixes run in chat. Part 2 adds
 `trickster update --from-chat <version>` (scripts/install/plugin-update.js), the PATH shim `trickster setup --shim |
 --remove-shim` (scripts/install/shim.js) and the lows of issues #59 and #31; real run open.
@@ -60,13 +60,13 @@ whose files differ from the tag. Trial 1 gaps fixed: the welcome names only play
 any command; `check` names each lane before it runs; ship says "PR checks: none yet"; the merge gate on a base
 without a config (the install PR) is refused cleanly, naming GitHub; a command's synchronous error prints one line,
 never a stack; a `test:<x>` lane covers `test/<x>/**`. Known limits: the `ask` rule covers `trickster approve` (also
-through node); `git-flags` refuses a guarded command reached through a runner (#391, [git-flags-nested](git-flags-nested.md)), not a script file run by name.
+through node); `git-flags` refuses a guarded command reached through a runner (#391, [git-flags-nested](../features/safety.md)), not a script file run by name.
 A hook added to the project's folder after setup is chained only after `doctor --git-hooks --chain` again;
 the kept deny rules still refuse reading `core.hooksPath`.
 
 Version 0.1.3 (faster ship, #56, and plugin main-checkout check, #61): lanes by area, a green `codex collect`
 certifies the commit, and changed-files planning; `trickster doctor --setup` checks the plugin is installed for the
-main checkout, and the approvals deny rule is Edit-only. Away (#22, docs/specs/attended-away.md) replaces Night: `modes.default` Night migrates to Normal (Away is never a default).
+main checkout, and the approvals deny rule is Edit-only. Away (#22, spec attended-away) replaces Night: `modes.default` Night migrates to Normal (Away is never a default).
 
 Version 0.1.1 fixes plugin installation: root marketplace, Bash/Windows CLI shims, and project settings merged on init/update with the installed version pin.
 
@@ -166,9 +166,9 @@ filters, card signals, Inbox exits, Answer and Stop, and Done apart by day. Runn
 store lock. Check records include pid, branch, SHA, PR, story and planned lanes; Stop requests flow through the
 cache into the runner's AbortSignal. `dashboard.wip` and `dashboard.stageHints` configure column hints.
 Open: supplied-test conflicts, full-suite and short-path checks, the browser comparison and Windows process-tree Stop.
-Dashboard part 4 (#75), built: the story panel (dashboard-part4.md) and its five POST routes plus the picture GET.
+Dashboard part 4 (#75), built: the story panel (../features/screens.md) and its five POST routes plus the picture GET.
 Open: a page extension's module is loaded without the per-clone approval (phase 5's).
-Dashboard components part 1 (#365, [dashboard-components](dashboard-components.md)), built: the dead builders (Today,
+Dashboard components part 1 (#365, [dashboard-components](../features/screens.md)), built: the dead builders (Today,
 the head pipeline, the lifecycle chips and step groups, the Running now list), the phone (640 px) and 900 px blocks, dead
 classes and overridden declarations removed; wide screens only. Test: `test/dashboard-ui-styles.test.js`.
 Dashboard components part 2 (#365), built: one palette source (`tokens.js` `rootCss()`, inlined by the shell; look.css

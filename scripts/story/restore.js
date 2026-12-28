@@ -1,16 +1,28 @@
 // `trickster doctor --restore` (spec "Created / changed", journey state 3): the story list rebuilt from the facts log
 // (each `added` fact a story, the later facts its stage) and the merged PRs on GitHub (a merged PR of this clone's
 // story with no fact left becomes a Done story; the other clone's become foreign stories). Never over a list that holds
-// stories. The clone's letter comes from <state>/clone.json, else --clone (the whole state folder deleted).
+// stories; a damaged list (no valid JSON) only when no copy of it reads (else `story restore`, cli-moves.js). The clone's letter comes from <state>/clone.json, else --clone (the whole state folder deleted).
 // Tests: test/lib/state.test.js.
+const fs = require("node:fs");
+const path = require("node:path");
+const { writeJson, withLock } = require("../lib/artifacts");
+const { readState } = require("../lib/state-read");
+const { newestCopy } = require("./copies");
 const { openStore } = require("./store");
 const { flagsOf } = require("./stages");
-const { emptyList, normalize } = require("./stories");
+const { FORMAT, emptyList, normalize } = require("./stories");
 const { parseRef, refIn, titleWithoutRef } = require("./clone");
 const Facts = require("./facts");
 const Archive = require("./archive");
+const OneList = require("./one-list");
 const { tick, closedPrs } = require("./watcher");
 const { iso } = require("./text");
+
+/** A copy older than the three things is converted as the update does it (#1192) */
+function converted(store, list) {
+  const Three = require("./three-things-migration");
+  return list.version < Three.VERSION ? Three.convert(list, Three.contextOf(store.dir, list, store.root)) : list;
+}
 
 /** A done story with a line in the archive is marked archived again; what the replay rebuilt beyond it stays on the row */
 function markArchived(store) {
@@ -26,11 +38,75 @@ function markArchived(store) {
   }) } }));
 }
 
+/** The list is there and is no valid JSON */
+function damaged(file) {
+  try { readState(file, null); return false; } catch (error) { if (error.cause instanceof SyntaxError) return true; throw error; }
+}
+
+/** Under the list's lock, still damaged: its bytes copied aside (never moved: a missing list reads as an empty one), build() renamed over it */
+function replaceDamaged(store, build) {
+  try {
+    return withLock(store.file, () => {
+      if (!damaged(store.file)) return { status: 409, error: `${store.file} reads again: nothing restored` };
+      const list = build();
+      fs.copyFileSync(store.file, path.join(store.dir, `stories.damaged-${new Date(store.now()).toISOString().replace(/[:.]/g, "-")}.json`), fs.constants.COPYFILE_EXCL);
+      writeJson(store.file, list, { flush: true });
+      return { status: 200, list };
+    });
+  } catch (error) {
+    if (/ is locked[: ]/.test(error.message)) return { status: 423, error: error.message };
+    throw error;
+  }
+}
+
+const ownRef = (ref, letter) => ref && (!ref.clone || ref.clone === letter);
+
+/** A story deleted or merged into another stays gone (its last removed / merged-into fact after its added one) */
+function goneIds(facts, letter) {
+  const gone = new Set();
+  for (const fact of facts) {
+    const ref = parseRef(fact.story);
+    if (!ownRef(ref, letter)) continue;
+    if (["removed", "merged-into"].includes(fact.kind)) gone.add(ref.id);
+    if (fact.kind === "added") gone.delete(ref.id);
+  }
+  return gone;
+}
+
+/** The stories the facts log knows as added that `list` lacks, pushed onto it */
+function addBack(list, facts, { letter, gone, now }) {
+  for (const fact of facts.filter((one) => one.kind === "added")) {
+    const ref = parseRef(fact.story);
+    if (!ownRef(ref, letter) || gone.has(ref.id) || list.items.some((item) => item.id === ref.id)) continue;
+    const at = fact.ts || iso(now);
+    const fields = Object.fromEntries(["milestone", "doneWhen", "ext"].filter((key) => fact.data[key] !== undefined).map((key) => [key, fact.data[key]]));
+    list.items.push({ id: ref.id, title: fact.data.title, details: fact.data.details || "", kind: fact.data.kind, ...fields, ...flagsOf(fact.data.stage, { at, by: fact.by }), by: fact.by, addedAt: at, updatedAt: at, touchedAt: at, steps: [] });
+  }
+}
+
+/** A damaged list replaced by a checked copy, plus the stories added after it (#1189); the caller reconciles */
+function restoreDamaged(store, copy) {
+  return replaceDamaged(store, () => {
+    const { facts } = Facts.readFacts(store.factsFile);
+    const letter = store.clone(), gone = goneIds(facts, letter);
+    const list = converted(store, normalize(copy, { kinds: store.kinds }));
+    list.items = list.items.filter((item) => !gone.has(item.id));
+    const added = { ...list, items: [...list.items] };
+    addBack(added, facts, { letter, gone, now: store.now() });
+    return OneList.settle(list, added).list; // this write skips the store: the added stories take their places here (#1191)
+  });
+}
+
 function restore(root, { clone, env = process.env, now = Date.now } = {}) {
+  if (env.TRICKSTER_AGENT) return { status: 403, error: "refused for a subagent: only the main conversation restores the list" };
   const store = openStore(root, { now });
-  const held = store.read().items.length;
+  const broken = damaged(store.file);
+  const copy = broken && newestCopy(store.dir, FORMAT);
+  if (copy) return { status: 409, error: `${store.file} is damaged and a copy of it reads: run trickster story restore ${copy}` };
+  const held = broken ? 0 : store.read().items.length;
   if (held) return { status: 409, error: `${store.file} already holds ${held} stories: nothing restored (move it aside first to rebuild it)` };
-  if (!store.clone()) {
+  // a damaged list of a clone that never had a letter (no fact names one) needs none
+  if (!store.clone() && (clone || !broken || Facts.readFacts(store.factsFile).facts.some((one) => parseRef(one.story)?.clone))) {
     if (!clone) return { status: 400, error: "This clone's letter is gone with its state: run doctor --restore --clone <letter> (the letter its PRs and branches carry)" };
     const set = store.setClone(clone);
     if (set.error) return set;
@@ -39,27 +115,17 @@ function restore(root, { clone, env = process.env, now = Date.now } = {}) {
   let prs;
   try { prs = closedPrs({ env, cwd: root }); } catch (error) { return { status: 502, error: `GitHub not read: ${error.message}` }; }
   const { facts } = Facts.readFacts(store.factsFile);
-  const own = (ref) => ref && (!ref.clone || ref.clone === letter);
-  // A story deleted or merged into another stays gone (its last removed / merged-into fact after its added one)
-  const gone = new Set();
-  for (const fact of facts) {
-    const ref = parseRef(fact.story);
-    if (!own(ref)) continue;
-    if (["removed", "merged-into"].includes(fact.kind)) gone.add(ref.id);
-    if (fact.kind === "added") gone.delete(ref.id);
+  const gone = goneIds(facts, letter);
+  if (broken) { // only now, with GitHub read: a failure above leaves the damaged list as it was
+    const emptied = replaceDamaged(store, () => ({ ...emptyList(), inboxRepaired: true }));
+    if (emptied.error) return emptied;
   }
   const result = store.change(() => {
     const list = { ...emptyList(), inboxRepaired: true }; // the replay applies the Inbox rule itself: no repair after it (#805)
-    for (const fact of facts.filter((one) => one.kind === "added")) {
-      const ref = parseRef(fact.story);
-      if (!own(ref) || gone.has(ref.id) || list.items.some((item) => item.id === ref.id)) continue;
-      const at = fact.ts || iso(now());
-      const fields = Object.fromEntries(["level", "milestone", "doneWhen", "parent", "ext"].filter((key) => fact.data[key] !== undefined).map((key) => [key, fact.data[key]]));
-      list.items.push({ id: ref.id, title: fact.data.title, details: fact.data.details || "", kind: fact.data.kind, ...fields, ...flagsOf(fact.data.stage, { at, by: fact.by }), by: fact.by, addedAt: at, updatedAt: at, touchedAt: at, steps: [] });
-    }
+    addBack(list, facts, { letter, gone, now: now() });
     for (const pr of (prs || []).filter((one) => one.state === "MERGED")) {
       const ref = refIn({ title: pr.title, branch: pr.headRefName });
-      if (!own(ref) || gone.has(ref.id) || list.items.some((item) => item.id === ref.id)) continue;
+      if (!ownRef(ref, letter) || gone.has(ref.id) || list.items.some((item) => item.id === ref.id)) continue;
       const at = pr.mergedAt || iso(now());
       list.items.push({ id: ref.id, title: titleWithoutRef(pr.title) || `#${ref.id}`, by: "claude", addedAt: at, updatedAt: at, doneAt: at, resolution: { kind: "done", pr: pr.number, by: "watcher", at, merged: true }, link: { pr: pr.number, branch: pr.headRefName || null }, steps: [] });
     }
@@ -69,6 +135,9 @@ function restore(root, { clone, env = process.env, now = Date.now } = {}) {
   });
   if (result.error) return result;
   store.reconcile();
+  // #1192: the replay of old facts gives stories, never main stories
+  const flat = store.change((list) => ({ status: 200, list: { ...list, items: list.items.map(({ parent, level, ...item }) => ({ ...item, level: "story" })) }, restoring: true }));
+  if (flat.error) return flat;
   const watched = tick(store, { env, cwd: root });
   if (watched.error) return watched;
   const marked = markArchived(store);
@@ -78,4 +147,4 @@ function restore(root, { clone, env = process.env, now = Date.now } = {}) {
   return { status: 200, stories: list.items.length, merged, foreign: list.foreign.length };
 }
 
-module.exports = { restore };
+module.exports = { restore, damaged, restoreDamaged, converted };

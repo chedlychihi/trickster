@@ -80,26 +80,27 @@ test("store: the list lives in the main checkout's state folder from any worktre
   assert.equal(JSON.parse(fs.readFileSync(fromWorktree.file, "utf8")).version, 99);
 });
 
-test("CLI: add, list, show, step, task, tick, note, done; stories.json in the main checkout", (t) => {
+test("CLI: add, list, show, step, task, tick, note, end; stories.json in the main checkout", (t) => {
   const p = project(t);
   const run = (...args) => { const done = story(p.wt, args); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
   run("clone", "a");
-  assert.match(run("add", "Fix the login", "--details", "It fails on Safari", "--step", "find it", "--done-when", "it works", "--tag", "auth"), /Added Fix the login \(#1\)/);
+  assert.match(run("add", "Fix the login", "--details", "It fails on Safari", "--step", "find it", "--done-when", "it works", "--branch", "feature/x"), /Added Fix the login \(#1\)/);
   run("add", "Write the README", "--needs", "which sections?");
   run("step", "add", "1", "task", "found it in the session code", "--serves", "1");
-  run("step-done", "1", "1");
+  const head = require("node:child_process").spawnSync("git", ["rev-parse", "HEAD"], { cwd: p.wt, encoding: "utf8", windowsHide: true }).stdout.trim();
+  run("tick", "1.1", head);
   run("step", "add", "1", "task", "add the regression test", "--serves", "1");
-  run("tick", "1", "3", "--by", "builder"); // task is an alias of step now: the to-do is step 3 (story management, spec "Steps")
+  run("tick", "1.3", head, "--by", "builder"); // task is an alias of step now: the to-do is step 3 (story management, spec "Steps")
   run("note", "1", "Keep the old cookie");
   const list = run("list");
   assert.match(list, /Needs you \(1\):[\s\S]*Write the README \(#2\).*needs you: which sections\?/);
-  assert.match(list, /Next \(1\):[\s\S]*\[Fix\] Fix the login \(#1\).*2\/3.*tag: auth/);
+  assert.match(list, /Next \(1\):[\s\S]*\[Fix\] Fix the login \(#1\).*2\/3/);
   const shown = run("show", "1");
-  assert.match(shown, /\[x\] 1\. find it/);
-  assert.match(shown, /^ +\[x\] 3\. add the regression test \(builder\)/m);
+  assert.match(shown, /History:[\s\S]*\[x\] 1\. find it/); // #689: ticked lines stand under History, open ones above
+  assert.match(shown, /History:[\s\S]*^ +\[x\] 3\. add the regression test \(builder\)/m);
   assert.match(shown, /your note: Keep the old cookie/);
-  run("step-done", "1", "2");
-  assert.match(run("done", "1"), /Done Fix the login \(#1\)/);
+  run("tick", "1.2", head);
+  run("end", "1", "answered", "--why", "works now");
   assert.match(run("list"), /Done \(1\):[\s\S]*#1/);
   assert.match(run("pr-name", "2"), /^docs\/a-2-write-the-readme\na-2: Write the README$/m);
   assert.ok(fs.existsSync(path.join(p.main, ".trickster", "stories.json")));
@@ -110,7 +111,7 @@ test("CLI: add, list, show, step, task, tick, note, done; stories.json in the ma
   assert.equal(story(p.wt, ["nope"]).status, 1);
 });
 
-test("CLI: a picture added from a file; the stage log printed; a merge of two stories", (t) => {
+test("CLI: a picture added from a file; the stage log printed; one story put into another", (t) => {
   const p = project(t);
   const run = (...args) => { const done = story(p.wt, args); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
   run("add", "First", "--done-when", "x");
@@ -120,8 +121,8 @@ test("CLI: a picture added from a file; the stage log printed; a merge of two st
   run("picture", "1", picture);
   assert.match(run("show", "1"), /pictures: .+\.png/);
   assert.match(run("log", "1"), /To do/); // no stage log since #438: the log shows the stages the facts took the story through
-  assert.match(run("merge", "2", "1"), /Merged Second \(#2\) into First \(#1\)/);
-  assert.doesNotMatch(run("list"), /\(#2\)/);
+  run("put", "2", "into", "1");
+  assert.match(run("show", "1"), /from Second \(#2\)/);
 });
 
 test("race: two processes adding a story at the same time both keep theirs, with unique ids", async (t) => {
@@ -196,8 +197,8 @@ test("estimates: the defaults by size and kind until 5 stories of a kind have th
   const { storyEstimate, plan, phaseSamples } = lib("estimates");
   const item = { id: 1, title: "Cart", kind: "fix", size: "S", stage: "todo" };
   const base = storyEstimate(item, { facts: [], now: NOW });
-  assert.deepEqual(base.phases.map((phase) => [phase.phase, phase.minutes]), [["tests", 5], ["build", 10], ["review", 5], ["fixes", 2], ["checks", 10], ["ship wait", 5], ["merge", 1]]);
-  assert.equal(base.total, 38);
+  assert.deepEqual(base.phases.map((phase) => [phase.phase, phase.minutes]), [["tests", 5], ["build", 10], ["review", 5], ["merge", 1]]);
+  assert.equal(base.total, 21);
   assert.equal(base.few, true);
   assert.equal(storyEstimate({ ...item, kind: "feature" }, { facts: [], now: NOW }).phases[1].minutes, 15, "a feature's build x1.5");
   const facts = [];
@@ -206,9 +207,12 @@ test("estimates: the defaults by size and kind until 5 stories of a kind have th
   assert.equal(phaseSamples(facts, { clone: "a" }).filter((one) => one.phase === "build").length, 5);
   const measured = storyEstimate(item, { facts, now: NOW, clone: "a", kindOf: kinds });
   assert.equal(measured.phases.find((phase) => phase.phase === "build").minutes, 40);
+  const merges = [];
+  for (let id = 2; id <= 6; id += 1) merges.push(...[["approved", 0], ["shipped", 29], ["merged", 30]].map(([kind, minute]) => ({ ts: new Date(at(minute)).toISOString(), story: `a-${id}`, kind, data: {} })));
+  assert.equal(storyEstimate(item, { facts: merges, now: NOW, clone: "a", kindOf: kinds }).phases.at(-1).minutes, 30, "merge counts from approved, not shipped");
   const planned = plan([item, { ...item, id: 7, title: "Big", size: "L", kind: "feature" }], 45, { facts: [], now: NOW });
   assert.deepEqual(planned.entries.map((entry) => entry.id), [1]);
-  assert.match(planned.text, /#1 Cart: tests 5, build 10, .+= 38 min \(38-38, n=0\) \(few runs\), ends \d\d:\d\d/);
+  assert.match(planned.text, /#1 Cart: tests 5, build 10, .+= 21 min \(21-21, n=0\) \(few runs\), ends \d\d:\d\d/);
   assert.match(planned.text, /Next time: #7/);
 });
 

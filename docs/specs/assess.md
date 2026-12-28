@@ -47,8 +47,10 @@ Open questions: none.
 
 ## Suggesting it (owner 09-12)
 The main conversation may suggest `assess`, never start it, at most once per story; "only the owner starts it" stays:
-they say yes. (1) During a spec Q&A, when there are two reasonable designs and the choice is costly to undo (shared
-structure, config format, safety gate), not on small or tiny work. (2) When the same class of finding or fix keeps
+they say yes,
+or, Away or at night, the recommended answer to that question; the picks wait for the owner. For a story's approach,
+the picks go into that story's spec before its yes; other picks stay ideas. (1) Replaced 27-12 (#1406, `../features/reviews-and-building.md` value 9): every story's first question round ends with the
+assess question, whatever the choice costs. (2) When the same class of finding or fix keeps
 coming back, so the design is in doubt. A large or churned module still gets the `module-review` suggestion.
 Edits: one line each in `skills/feature-build/SKILL.md` and `skills/orchestrate/notice.md` (at its line cap: fit it
 into an existing line).

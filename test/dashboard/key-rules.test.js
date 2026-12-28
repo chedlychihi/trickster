@@ -1,4 +1,4 @@
-// The dashboard's key, the unit rules (docs/specs/dashboard-key.md, Test plan "Rules"; story #900): no page, part, asset or event
+// The dashboard's key, the unit rules (docs/features/screens.md, Test plan "Rules"; story #900): no page, part, asset or event
 // holds the key; the ping's three forms; the guard's refusals for a subagent; a refusal that is not about the key keeps its text;
 // the help text names the new commands and no start token. Dashboards on port 0 closed by each test, hooks run as children.
 const test = require("node:test");

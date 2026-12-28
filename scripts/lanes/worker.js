@@ -6,6 +6,7 @@ const { exitWithParent } = require("../lib/parent-watch");
 const { killTree, treeGone, WAIT_MS, laneStart } = require("./tree-kill");
 
 let child;
+let memory; // the run's watch (run-watch.js, #1260)
 let stopping = false;
 let output = ""; // the live output (last 64 KB), also read by abandon()
 let timeout;
@@ -35,6 +36,9 @@ function removeTimes() {
   } catch (error) { try { process.stderr.write(`times folder left: ${error.message}\n`); } catch { timesFolder = undefined; /* the runner is gone: nothing more to report */ } }
 }
 
+/** The lane's tree, and what the watch saw of it whose parent is gone */
+const killRun = () => (memory ? memory.end(() => killTree(child?.pid)) : killTree(child?.pid));
+
 /** Waits for the killed tree and names the survivors on stderr */
 async function gone(pids) {
   const alive = await treeGone(pids);
@@ -47,11 +51,11 @@ function abandon() {
   clearTimeout(timeout);
   clearTimeout(tailTimer);
   let killed = false;
-  const kill = () => {
+  const kill = async () => {
     if (killed) return;
     killed = true;
     let pids = [];
-    try { pids = killTree(child?.pid); } catch (error) {
+    try { pids = await killRun(); } catch (error) {
       child?.kill("SIGKILL");
       process.stderr.write(`${error.message}\n`);
     }
@@ -67,6 +71,7 @@ function finish(code) {
   clearTimeout(tailTimer);
   clearTimeout(stopTimer);
   clearInterval(parentWatch.timer);
+  memory?.close();
   child?.stdin?.destroy(); child?.stdout?.destroy(); child?.stderr?.destroy(); child?.unref();
   process.exitCode = code;
   if (process.connected) process.disconnect();
@@ -77,7 +82,7 @@ process.on("SIGTERM", abandon);
 
 // {stop: true}: the runner's AbortSignal. The runner keeps the channel open (disconnect() would stop its close event).
 process.on("message", (message) => { if (message?.stop) abandon(); });
-process.once("message", ({ stop, command, executable: direct, args: argv, input, root, env, timeoutMinutes }) => {
+process.once("message", ({ stop, command, executable: direct, args: argv, input, root, env, timeoutMinutes, run }) => {
   if (stop) return;
   if (env?.TRICKSTER_FILE_TIMES) timesFolder = path.dirname(env.TRICKSTER_FILE_TIMES);
   // Lane commands are the user's approved text and must use the platform shell's quoting.
@@ -103,14 +108,22 @@ process.once("message", ({ stop, command, executable: direct, args: argv, input,
     const start = await laneStart(child.pid);
     if (start && process.connected && !stopping) try { process.send({ lanePid: child.pid, start }); } catch (error) { reportLost ??= error.message; /* the lane runs on, nothing is reaped */ }
   });
-  timeout = setTimeout(() => {
-    reason = "timeout";
-    try { reaped = gone(killTree(child.pid)); } catch (err) {
-      error = err.message;
-      child.kill("SIGKILL");
-      child.stdout.destroy(); child.stderr.destroy();
-    }
-  }, timeoutMinutes * 60000);
+  // a stopped run: red with this reason, never a status of its own (the merge gate stops only on red, #1260)
+  const end = (why) => {
+    if (reason || stopping) return;
+    reason = why;
+    clearTimeout(timeout);
+    reaped = (async () => {
+      try { await gone(await killRun()); } catch (err) {
+        error = err.message;
+        child.kill("SIGKILL");
+        child.stdout.destroy(); child.stderr.destroy();
+      }
+    })();
+  };
+  const say = (note) => { if (!stopping && process.connected) process.send({ note }); };
+  if (run) memory = require("./run-watch").watchRun(run, { pid: child.pid, root, minutes: timeoutMinutes, onMemory: () => end("memory"), say });
+  timeout = setTimeout(() => end("timeout"), timeoutMinutes * 60000);
   child.on("close", async (code, signal) => {
     if (stopping) return; // abandon() is killing the tree and exits once it is gone
     clearTimeout(timeout);
@@ -120,7 +133,8 @@ process.once("message", ({ stop, command, executable: direct, args: argv, input,
     // A lane that exits normally may leave background processes. POSIX: its process group goes too. Windows: the shell
     // is gone, so taskkill /T can no longer find its tree; leftovers live on (spec, Known gaps).
     if (!windows) try { process.kill(-child.pid, "SIGKILL"); } catch (err) { if (err.code !== "ESRCH") error ??= err.message; }
-    if (process.connected) process.send({ code, signal, output, reason, error }, () => finish(0));
+    const stopped = reason && memory ? memory.stopped(reason) : undefined;
+    if (process.connected) process.send({ code, signal, output, reason, error, stopped }, () => finish(0));
     else finish(1);
   });
 });

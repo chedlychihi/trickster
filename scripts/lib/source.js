@@ -1,6 +1,6 @@
 // A check's source version (the commit, the branch, a fingerprint of the files, dirty or not) and whether two checks
 // ran on the same source. Tracked and untracked files count; ignored files do not. Env files use tracked blob ids,
-// never their secret bytes. Contents are hashed, never recorded. Tests: test/merge/lane-reuse-guards.test.js.
+// never their secret bytes. Contents are hashed, never recorded. Tests: test/merge/lane-reuse-guards.test.js, line-endings.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -55,6 +55,21 @@ let held = null;
 /** holdSource(root) reads git now and keeps it for that root until holdSource(root, false) */
 function holdSource(root, on = true) { held = on ? { root, read: gitRead(root) } : null; }
 
+const changedIn = (status) => new Set(status.map((entry) => entry.slice(3)));
+/** A checkout may write a committed LF as CRLF: same source, so its LF bytes count (#1313). Only when git calls the
+ * file unchanged and those bytes are exactly the tracked blob; anything else keeps the bytes on disk. */
+function asCommitted(bytes, entry, changed) {
+  if (!entry || changed || !bytes.includes("\r\n")) return bytes;
+  const plain = Buffer.from(bytes.toString("latin1").replace(/\r\n/g, "\n"), "latin1");
+  const blob = crypto.createHash(entry.id.length === 64 ? "sha256" : "sha1").update(`blob ${plain.length}\0`).update(plain).digest("hex");
+  return blob === entry.id ? plain : bytes;
+}
+/** read(file): a file's bytes as sourceVersion counts them; one git read for many files */
+function sourceReader(root) {
+  const { tracked, status } = held?.root === root ? held.read : gitRead(root), changed = changedIn(status);
+  return (file) => asCommitted(fs.readFileSync(path.join(root, file)), tracked.get(file), changed.has(file));
+}
+
 /** relevant(file): repository paths to count; untracked env files are omitted, tracked env files use blob ids.
  * again (after a lane ran): a held read gets a new git status, so a file added since it was taken counts; a moved
  * HEAD takes a whole new read, since a committed file shows in no status. */
@@ -67,6 +82,7 @@ function sourceVersion(root, { relevant: wanted = () => true, blankVersion = fal
   }
   const { commit, branch, tracked, others, status } = kept ? kept.read : gitRead(root);
   const relevant = (file) => wanted(file) && (!isEnvFile(file) || tracked.has(file));
+  const changed = changedIn(status);
   const added = status.filter((entry) => /^(\?\?|A.|.A) /.test(entry)).map((entry) => entry.slice(3));
   const files = [...new Set([...tracked.keys(), ...others, ...added])].filter((file) => file && relevant(file)).sort();
   const hash = crypto.createHash("sha256");
@@ -82,7 +98,7 @@ function sourceVersion(root, { relevant: wanted = () => true, blankVersion = fal
       else if (stat.isSymbolicLink()) content = `link:${digest(fs.readlinkSync(absolute))}`;
       else if (stat.isDirectory()) content = "directory"; // Git lists an untracked nested repository as one folder.
       else {
-        const bytes = fs.readFileSync(absolute);
+        const bytes = asCommitted(fs.readFileSync(absolute), tracked.get(file), changed.has(file));
         content = `file:${digest(blankVersion && VERSION_FILES.includes(file) ? versionBytes(bytes) : bytes)}`;
       }
     }
@@ -94,4 +110,4 @@ function sourceVersion(root, { relevant: wanted = () => true, blankVersion = fal
 
 const sameSource = (left, right) => left.commit === right.commit && left.fingerprint === right.fingerprint;
 
-module.exports = { sourceVersion, holdSource, sameSource, VERSION_FILES };
+module.exports = { sourceVersion, sourceReader, holdSource, sameSource, VERSION_FILES };

@@ -1,4 +1,4 @@
-// Story #703 (docs/specs/red-evidence.md, Test plan 1-3): every red leaves its evidence. The reporter that keeps each failed
+// Story #703: every red leaves its evidence. The reporter that keeps each failed
 // test file's own output (scripts/lanes/file-fails.js), its reader `readFails`, and the writer `saveRedLanes` (scripts/lib/causes.js).
 // Choices of this test (the spec leaves them open), also listed in the hand-off:
 // - scripts/lanes/file-fails.js exports { readFails }; `timesSetup(env)` returns `failsFile` beside `file`;

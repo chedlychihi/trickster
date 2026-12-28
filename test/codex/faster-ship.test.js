@@ -54,8 +54,11 @@ test("this repo's config has lanes by area and a full fallback", () => {
   assert.match(byName.unit.command, /^node --test /, "unit names the files no other lane runs (#291 split)");
   for (const name of ["docs", "dashboard", "codex", "story"]) assert.notEqual(byName[name].command, "npm test", `${name} is narrower than the full suite`);
   const expect = { "skills/a/SKILL.md": "docs", "rules/r.md": "docs", "agents/a.md": "docs", "docs/specs/x.md": "docs", "README.md": "docs",
-    "scripts/dashboard/page.js": "dashboard", "scripts/codex/collect.js": "codex", "scripts/story/store.js": "story" };
+    "scripts/dashboard/page.js": "dashboard", "scripts/codex/collect.js": "codex", "scripts/story/handoffs.js": "story" };
   for (const [file, lane] of Object.entries(expect)) assert.deepEqual(pick(config, [file]), [lane], file);
+  // #1391: the ship and merge checks use these story files too
+  for (const name of ["links", "store", "stories", "sync"])
+    assert.deepEqual(pick(config, [`scripts/story/${name}.js`]), ["story", "ship", "merge"], name);
   assert.deepEqual(pick(config, ["scripts/lanes/check.js"]), ["unit"]);
 });
 

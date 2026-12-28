@@ -10,7 +10,7 @@ They live in `<trustDir>/switches.json`, never in the repo; the proof, the ask a
 the check profile command (an agent may only print). `localGate off` (default `on`) is still printed; the profile's effective
 proof chooses the merge reader. A config, workflow or risky edit still forces strict.
 An unreadable diff, the workflow check, the secret scan, the review gate and the dev version commit stay. Every reader prints
-`local gate: on|off`; `trickster doctor` warns after 24 h off the default. Spec: `docs/specs/local-gate-switch.md`.
+`local gate: on|off`; `trickster doctor` warns after 24 h off the default. Spec: `docs/features/safety.md`.
 
 ## Heavy-job slots
 
@@ -22,4 +22,4 @@ ship rank rearranges only that clone's places. A waiter whose session is already
 or unreadable wait rows are skipped, as is a row without a heartbeat for 60 s. A waiting check prints the same line as the other jobs:
 `waiting for a heavy-job slot: 2nd of 3, held by check #1092 for 12 min`.
 A Codex run holds no heavy slot, and its nested checks take none. At most one Codex run per project runs at a time;
-`codex collect` still takes a heavy slot because it runs the job's tests here. Spec: `docs/specs/heavy-slot-sharing.md`.
+`codex collect` still takes a heavy slot because it runs the job's tests here. Spec: `docs/checks.md`.

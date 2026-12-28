@@ -105,7 +105,7 @@ function risky(text, file, config = {}) {
 }
 
 for (const [name, cell, file] of [
-  ["a comma list in one span", "`trickster.config.json, docs/a.md`", "trickster.config.json"],
+  ["a comma list in one span", "`scripts/hooks/a.js, docs/a.md`", HOOK],
   ["a list without a space", "`docs/a.md,scripts/hooks/a.js`", HOOK],
   ["a semicolon list", "`scripts/hooks/a.js; docs/a.md`", HOOK],
   ["a bracketed, quoted path", '`["scripts/hooks/a.js"]`', HOOK],

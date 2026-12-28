@@ -1,4 +1,4 @@
-// #817 refinement round (docs/specs/refinement-round.md), Test plan 1-4 and 6: what the changed texts must say.
+// #817 refinement round (docs/features/reviews-and-building.md), Test plan 1-4 and 6: what the changed texts must say.
 // The line caps of builder.md and notice.md (ruling 3) stay with test/docs/phase4b-docs.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -20,8 +20,8 @@ test("feature-build step 3: the critic always runs first on the committed draft,
   all(specStep(), [/trickster:spec-reviewer/, /critic[^.]*always runs/i, /never part of the offer/i, /ux-reviewer/, /screen/i, /`Pass: builder`/, /`refinement`/, /one multi-select/, /tiny route[^.]*skips/i]);
 });
 
-test("feature-build step 3: work is big when the route is risky or the Build items line is over 3, and big work gets the offer first", { timeout: 10000 }, () => {
-  all(specStep(), [/big when the route is risky/i, /Build items[^.]*over 3/i, /offer comes first/i, /Recommended/]);
+test("feature-build step 3: work is big when the route is risky, and big work gets the offer first", { timeout: 10000 }, () => {
+  all(specStep(), [/big when the route is risky/i, /offer comes first/i, /Recommended/]);
 });
 
 test("spec-reviewer with `Pass: builder` reports what it would guess, build differently or split, in its own hand-off", { timeout: 10000 }, () => {
@@ -74,4 +74,31 @@ test("notice.md on a first look shows the picture, starts a fresh builder, then 
 test("notice.md sends the owner's first-look change to the fresh builder, never records look-ok or waits for an answer", { timeout: 10000 }, () => {
   all(noticeBuilt(), [/message/i, /test first/i, /fix brief/i, /no answer[^.;]*(goes on|go on|carries on|continues)/i,
     /(never|no)[^.;]{0,40}`?look-ok`?/i]);
+});
+
+// #1424 missing cases first (docs/features/reviews-and-building.md), Test plan 1-3: decisive words only, so a rewording stays free.
+test("spec-reviewer's builder read lists at most 5 missing cases under `## Cases` and checks committed tests", { timeout: 120000 }, () => {
+  all(flat(read("agents", "spec-reviewer.md")), [/## Cases \(/, /quot\w*[^.;]{0,30}words/i, /at most 5\b/i, /left out:/, /(tests committed|committed tests)/i]);
+});
+
+test("test-writer and builder take the saved report's cases, cover every Spec values row and report a `Cases:` line", { timeout: 120000 }, () => {
+  for (const agent of ["test-writer.md", "builder.md"]) {
+    const text = flat(read("agents", agent));
+    for (const pattern of [/-r\*-spec-reviewer\.md/, /## Cases/, /every (Spec values row|row[^.;]{0,30}Spec values)/i, /`Cases: </, /no file/]) {
+      assert.match(text, pattern, agent);
+    }
+  }
+});
+
+test("spec-reviewer, test-writer and builder name the same case shapes", { timeout: 120000 }, () => {
+  for (const agent of ["spec-reviewer.md", "test-writer.md", "builder.md"]) {
+    const text = flat(read("agents", agent));
+    for (const shape of [/input shape/i, /another (input shape or )?caller/i, /outliv/i, /real-sized/i, /two at once/i]) {
+      assert.match(text, shape, agent);
+    }
+  }
+});
+
+test("feature-build step 3: with tests already committed, the read's `## Cases` go to a test-writer first", { timeout: 120000 }, () => {
+  all(specStep(), [/## Cases/, /committed[^.]*trickster:test-writer/i, /no file/]);
 });

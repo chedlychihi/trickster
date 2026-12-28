@@ -80,7 +80,7 @@ async function findOurs({ record, lookup, main, key = null, wait = 1500, needPro
     const answer = await ping(at, at === record?.port ? wait : Math.min(wait, scaled(500)), key);
     if (!answer?.pid || answer.pid === process.pid || (!answer.proven && (needProof || !lookup.loose.has(at)))) return null;
     const proof = provenOurs(answer, { pid: answer.pid, port: at, main, same: samePath, owns: ownsPort });
-    return proof.ours ? { pid: answer.pid, port: at, url: `http://127.0.0.1:${at}`, stopWhy: proof.stopWhy, proven: answer.proven === true } : null;
+    return proof.ours ? { pid: answer.pid, port: at, url: `http://127.0.0.1:${at}`, sha: answer.sha, stopWhy: proof.stopWhy, proven: answer.proven === true } : null;
   });
 }
 
@@ -110,12 +110,15 @@ async function main(args, cwd = process.cwd()) {
     return found ? 0 : 1;
   }
   if (opts.link || opts.newKey) return require("./key-cli")[opts.link ? "link" : "newKey"]({ dir, found, print: opts.print, record: running });
+  // #1208: a start from the verified pinned copy takes over a dashboard still on another pin, never one on this pin
+  const mine = found?.sha && !opts.restart ? require("./self-update").runningSha(where.root) : null;
+  const takeOver = Boolean(mine && found.sha !== mine && !wm.awayHold(root, config, "restart") && !(await found.stopWhy()));
   if (found && opts.restart) {
     const why = await found.stopWhy();
     if (why) { process.stderr.write(`dashboard: the one answering on port ${found.port} is not stopped: ${why}\n`); return 1; }
   }
   if (found) {
-    if (!opts.restart) {
+    if (!opts.restart && !takeOver) {
       console.log(`trickster dashboard: already running at ${found.url} (pid ${found.pid})\n  --restart replaces it; --link opens it in your browser with the key`);
       return 0;
     }

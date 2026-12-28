@@ -1,4 +1,4 @@
-// Draft read gate (docs/specs/draft-way.md, value 7 and Test plan "Journey draft-read-gate", story #938): `trickster story spec-ready <id>
+// Draft read gate (docs/features/screen-work.md and Test plan "Journey draft-read-gate", story #938): `trickster story spec-ready <id>
 // --agreed|--unattended` refuses a screen story (a `Targets:` line) whose pictures no ux-reviewer read: the story's newest ux-reviewer
 // APPROVED verdict, or the spec's `Draft read: ux-reviewer <dd-mm> at <sha>` line, must name a commit whose blob of EVERY Targets picture
 // equals the blob at the story's branch head. The refusal names the picture and the run to start and writes nothing. Real command, a
@@ -50,8 +50,8 @@ function screen(t, { config = UI, targets = true, owner = null, component = fals
     return p.commit(`pictures ${word}`);
   };
   /** a `Draft read:` line after the Critic line, naming `commit` (full sha, cut to 9 unless `raw`) */
-  p.line = (commit, raw = false) => {
-    const named = raw ? commit : commit.slice(0, 9);
+  p.line = (commit, raw = false, improved = null) => {
+    const named = `${raw ? commit : commit.slice(0, 9)}${improved ? `, improved at ${improved.slice(0, 9)}` : ""}`;
     fs.writeFileSync(p.file, fs.readFileSync(p.file, "utf8").replace(/^(Critic: .*)$/m, `$1\nDraft read: ux-reviewer 14-12 at ${named}`));
     return p.commit("draft read line");
   };
@@ -167,7 +167,7 @@ test("draft-read-gate 5b: a Draft read line after the older verdict (a later com
   p.agreedOk();
 });
 
-// #1181 (docs/specs/design-polish.md, Spec value 15): the pictures of `Components:` are read too
+// #1181 (docs/features/screen-work.md): the pictures of `Components:` are read too
 test("draft-read-gate 6: a component picture changed after the draft read is refused, naming it; unchanged it is agreed", { timeout: 300000 }, (t) => {
   const p = board(t, { component: true });
   p.line(p.at());
@@ -176,4 +176,58 @@ test("draft-read-gate 6: a component picture changed after the draft read is ref
   assert.match(p.agreed(1, "--agreed").stderr, /a-part-row\.png/);
   p.component("one");
   p.agreedOk();
+});
+
+// #1187 (docs/features/screen-work.md): one critique, one improvement, no second read
+test("draft-read-gate 7: the improvement after the critique passes when the line names both; a later picture or no real critique commit is refused", { timeout: 300000 }, (t) => {
+  const p = board(t);
+  p.verdict(p.ready);
+  const improved = p.pictures("two");
+  p.line("0123456789abcdef0123456789abcdef01234567", true, improved);
+  p.refused();
+  assert.match(p.agreed(1, "--agreed").stderr, /improved at <sha>/, "the refusal names the form with an improvement");
+  p.line(p.ready, false, improved);
+  p.pictures("three");
+  p.refused();
+  p.pictures("two");
+  p.agreedOk();
+});
+
+// #1187: a correction the user asks for gets no new read; `improved at` names its commit
+test("draft-read-gate 7b: a picture changed after the read, with `improved at` naming that commit, passes", { timeout: 300000 }, (t) => {
+  const p = board(t);
+  p.verdict(p.ready);
+  p.line(p.ready);
+  const corrected = p.pictures("two");
+  p.refused();
+  p.line(p.ready, false, corrected);
+  p.agreedOk();
+});
+
+test("draft-read-gate 7c: with `improved at`, an `at` later than the verdict counts; one before the pictures or before the verdict is refused", { timeout: 300000 }, (t) => {
+  const p = board(t);
+  const before = p.git("-C", p.wt, "log", "--format=%H", "--diff-filter=A", "--", PIC).trim();
+  const none = p.git("-C", p.wt, "rev-parse", `${before}~1`).trim();
+  const later = p.pictures("two");
+  const improved = p.pictures("three");
+  p.line(none, false, improved);
+  p.refused();
+  p.verdict(p.ready);
+  p.line(later, false, improved);
+  p.agreedOk();
+});
+
+test("draft-read-gate 7d: an `at` older than the newest verdict does not count, even with `improved at`", { timeout: 300000 }, (t) => {
+  const p = board(t);
+  const second = p.pictures("two");
+  p.verdict(second);
+  p.line(p.ready, false, p.pictures("three"));
+  p.refused();
+});
+
+test("draft-read-gate 7e: a newest verdict the branch does not hold is refused with `improved at` too", { timeout: 300000 }, (t) => {
+  const p = board(t);
+  p.verdict("0123456789abcdef0123456789abcdef01234567");
+  p.line(p.ready, false, p.pictures("two"));
+  p.refused();
 });

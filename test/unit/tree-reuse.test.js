@@ -1,4 +1,4 @@
-// #438 Fix 5 (docs/specs/workflow-simplify-part2.md "Tree reuse"): a `check --light` whose head differs from a saved green
+// #438 Fix 5 (spec workflow-simplify-part2 "Tree reuse"): a `check --light` whose head differs from a saved green
 // but whose tree (`HEAD^{tree}`) equals it reuses that green, prints `reused (tree)` and writes an entry for the new head,
 // so a second check at that head reuses it by sha; one changed byte reuses nothing. The check is run as a person runs it,
 // in a real git project in a temp folder (spaces, non-ASCII letters), lanes A and B approved.

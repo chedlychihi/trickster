@@ -1,4 +1,4 @@
-// The design probe's shared fixture (docs/specs/design-probe.md, Test plan and Test-writer notes, story #675): a spec text
+// The design probe's shared fixture (docs/features/reviews-and-building.md, Test plan and Test-writer notes, story #675): a spec text
 // naming a story, committed on a branch of the temp project only (never in a checkout), and a complete job card for it.
 // `card save` of a feature story reads the spec from that branch (value 12(b)); the default spec is v3 with a valid
 // section, so old card-save tests call `withProbeSpec` to keep their feature card savable.
@@ -24,12 +24,12 @@ function specText(id, { mark = "spec", markAt = 1, section = null, bom = false, 
   return (bom ? "﻿" : "") + (crlf ? text.replace(/\n/g, "\r\n") : text);
 }
 
-// Spec template v4 (docs/specs/spec-use-cases.md, #896): the sections in order as [heading, body]; `parts` replaces a body (null: drops the section)
+// Spec template v4 (docs/features/reviews-and-building.md, #896): the sections in order as [heading, body]; `parts` replaces a body (null: drops the section)
 const CASES = ["- A developer wants a spec when starting a feature → Spec value 1", "- A teammate wants the same spec when working from another clone → Spec value 1", "- An owner wants a dashboard view when reviewing → Not included"].join("\n");
 const JOURNEYS = ["First and daily:", "- 1. Draft the spec 2. Answer round 1 → test: spec-flow", "Failure and recovery:", "- 1. The lint refuses 2. Fix the line → test: spec-flow",
   "Another person or machine: none: same as First and daily above", "Leaving and off: none: nothing is created at run time"].join("\n");
 function v4Parts(parts = {}) {
-  const body = { "Use cases": CASES, "User journeys": JOURNEYS, "Spec values": "1. A value.", Touches: "- `src/cart.js`", "Alternatives and non-goals": "- none", "Design probe": sectionOf().split("\n").slice(1).join("\n"),
+  const body = { "Use cases": CASES, "User journeys": JOURNEYS, "Spec values": "1. A value.", Touches: "- `src/cart.js`", "Alternatives and non-goals": "- none", "Design probe": [...sectionOf().split("\n").slice(1), "Loop: none: nothing here stays open"].join("\n"),
     Rollout: "None.", Contract: "None.", "Test plan": "Journey spec-flow (`test/unit/x.test.js`):\n  1. A step.", Status: "Draft.", ...parts };
   return ["Use cases", "User journeys", "Spec values", "Touches", "Alternatives and non-goals", "Design probe", "Rollout", "Contract", "Test plan", "Status"].filter((name) => body[name] !== null).map((name) => [name, body[name]]);
 }

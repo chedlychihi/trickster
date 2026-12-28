@@ -1,4 +1,4 @@
-// docs/specs/story-window-look.md, Threat model and value 6: the story names its spec by file name only (`docs.spec`), and the window reads
+// docs/features/screens.md, Threat model and value 6: the story names its spec by file name only (`docs.spec`), and the window reads
 // the text through /api/reports/spec/<name>?text. A hand-edited or sloppy fact must give no text of a file outside docs/specs/.
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -13,8 +13,8 @@ const CARD = (id, branch = "feature/x") => `Job card on story #${id}, branch ${b
 const SESSION = "session-1";
 
 /** `n` open stories of `kind` (#1, #2, …) */
-function world(t, { n = 1, kind = "docs" } = {}) {
-  const p = intake(t, { story: false });
+function world(t, { n = 1, kind = "docs", config: project } = {}) {
+  const p = intake(t, { story: false, config: project });
   for (let at = 1; at <= n; at += 1) p.ok("add", `Story ${at} é`, "--kind", kind);
   const config = path.join(p.dir, "claude é");
   p.env.CLAUDE_CONFIG_DIR = config;

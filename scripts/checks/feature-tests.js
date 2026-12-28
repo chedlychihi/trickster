@@ -1,5 +1,5 @@
 // Feature-tests gate: a branch changing code has its tests written first and changed too.
-const { needsTests, testsWrittenOf } = require("../story/cards");
+const { needsTests, labelled } = require("../story/cards");
 const { slash, under, matches, git, gitWith, names, couldNot } = require("./files");
 const { remoteBase } = require("../lib/branches");
 
@@ -43,14 +43,15 @@ function isDocsFile(file, config = {}) {
 
 /** The qualifying "Tests first:" commits (a test file added or changed before the first code commit) and the index of the first code commit (-1: none) */
 function testsFirst(commits, config) {
-  const firstCode = commits.findIndex((one) => !one.merge && one.files.some((file) => isCodeFile(file, config)));
-  const tests = commits.filter((one, at) => /^Tests first:/i.test(one.subject) && !one.merge
+  // a base sync counts with the code it holds of the branch's own: in both its diffs, as branchCommits reads `links`
+  const firstCode = commits.findIndex((one) => one.files.some((file) => (!one.merge || (one.own || []).includes(file)) && isCodeFile(file, config)));
+  const tests = commits.filter((one, at) => labelled(one.message ?? one.subject) && !one.merge
     && (one.added || one.files).some((file) => isTestSource(file, config)) && (firstCode < 0 || at < firstCode));
   return { tests, firstCode };
 }
 
 /** #1121: a "Tests first:" commit after a sibling part's code still counts for its own part when it changes test files only */
-const laterTests = (commits, hash, config = {}) => commits.some((one, at) => one.hash === hash && !one.merge && /^Tests first:/i.test(one.subject)
+const laterTests = (commits, hash, config = {}) => commits.some((one, at) => one.hash === hash && !one.merge && labelled(one.message ?? one.subject)
   && (() => { const code = testsFirst(commits, config).firstCode; return code >= 0 && at > code; })() // only after some code commit
   && one.files.length > 0 && one.files.every((file) => isTestFile(file, { runtime: config.runtime })) && one.files.some((file) => isTestSource(file, config)));
 
@@ -73,24 +74,18 @@ const exempt = (commits, config = {}, net) => {
 /** #973: a docs or chore story may grow code: where fixes are tested first, it counts as a fix */
 const codeLike = (story, config) => ["docs", "chore"].includes(story.kind) && (config.prGate?.testsFirst || []).includes("fix");
 /** Whether the branch's commits must be read to know if tests come first */
-const mayNeedTests = (story, config) => needsTests(story, config) || codeLike(story, config);
+const mayNeedTests = (story, config) => Boolean(story.repair) || needsTests(story, config) || codeLike(story, config);
 
-// Commits are the branch's own (first-parent), oldest first: { hash, subject, files, added?, merge? }. `added` lists
+// Commits are the branch's own (first-parent), oldest first: { hash, subject, message?, files, added?, merge? }. `added` lists
 // the added or modified files (default: files); a merge brings the base's work in, so it is never "first code".
-// factCommit is the hash resolved as a git commit by the caller.
-// `branch`: the branch shipped; a fact of another branch is no fact. `net`: the PR's whole diff file list.
-function checkFeatureTests({ story, config, commits, fact, factCommit, branch, net }) {
+// `net`: the PR's whole diff file list. Git order is the proof (#1467), by file names only: a lane pattern makes no file a test.
+function checkFeatureTests({ story, config, commits, net }) {
   // #973: a base sync counts only with the branch's own changes
   const code = codeLike(story, config) ? commits.flatMap((one) => (one.merge ? one.own || [] : one.files)).find((file) => isCodeFile(file, { runtime: config.runtime })) : undefined;
   if (!needsTests(story, config) && code === undefined) return [];
   if (exempt(commits, config, net)) return [];
-  if (branch && fact?.data?.branch !== branch) fact = factCommit = null;
   const problems = [];
-  if (!fact) problems.push("missing tests-written fact");
-  else if (!factCommit) problems.push("tests-written commit does not exist in git");
-  const { tests } = testsFirst(commits, config);
-  if (!tests.length) problems.push('branch needs a "Tests first:" commit adding or changing a test file before its first code commit');
-  if (factCommit && !tests.some((one) => one.hash === factCommit) && !laterTests(commits, factCommit, config)) problems.push("tests-written commit is not a qualifying Tests first: commit on this branch");
+  if (!testsFirst(commits, { runtime: config.runtime }).tests.length) problems.push('branch needs a commit with a "Tests first:" line adding or changing a test file before its first code commit');
   if (problems.length && code !== undefined && !needsTests(story, config)) problems.unshift(`a ${story.kind} story that holds code (${code}) counts as a fix: tests first`);
   return problems;
 }
@@ -112,7 +107,12 @@ function branchCommits(root, store, branch, { timeout } = {}) {
   const fork = git(root, "merge-base", base, branch).trim();
   const inBase = (hash) => { try { git(root, "merge-base", "--is-ancestor", hash, base); return true; } catch { return false; } };
   // The branch's own line: a base sync merge's second parent is the base's history, not this branch's work.
-  const lines = git(root, "rev-list", "--reverse", "--first-parent", "--parents", `${fork}..${branch}`, "--").trim().split(/\r?\n/).filter(Boolean);
+  const name = branch === "HEAD" ? git(root, "rev-parse", "--abbrev-ref", "HEAD").trim() : branch;
+  // #1273: what a saved shared commit reaches is the lower story's work (story/on-top.js), not this branch's own
+  // a lower story on the same branch hides nothing: its commits are this branch's own
+  const items = store.read?.().items || [], theirs = (entry) => entry.commit && items.find((one) => one.id === entry.id)?.link?.branch !== name;
+  const lower = items.filter((one) => one.link?.branch === name).flatMap((one) => (one.after || []).filter(theirs).map((entry) => `^${entry.commit}`));
+  const lines = git(root, "rev-list", "--reverse", "--first-parent", "--parents", "--ignore-missing", `${fork}..${branch}`, ...lower, "--").trim().split(/\r?\n/).filter(Boolean);
   return lines.map((line) => {
     const [hash, parent, ...others] = line.split(" ");
     const raw = names(git(root, "diff-tree", "--no-commit-id", "--raw", "--no-renames", "-r", "-z", parent, hash, "--"));
@@ -125,7 +125,8 @@ function branchCommits(root, store, branch, { timeout } = {}) {
     // only a base sync is exempt: a merged side branch's code counts (its diff against the first parent holds it)
     const own = [...new Set(others.flatMap((other) => names(git(root, "diff-tree", "--name-only", "--no-renames", "-r", "-z", other, hash, "--"))))];
     // a sync's first-parent diff holds the base's own changes: only links also in `own` are the branch's
-    return { hash, own, links: others.length && others.every(inBase) ? links.filter((file) => own.includes(file)) : links, subject: git(root, "show", "-s", "--format=%s", hash).trim(), merge: others.length > 0 && others.every(inBase),
+    const [subject, message] = git(root, "show", "-s", "--format=%s%x00%B", hash).split("\0");
+    return { hash, own, links: others.length && others.every(inBase) ? links.filter((file) => own.includes(file)) : links, subject: subject.trim(), message, merge: others.length > 0 && others.every(inBase),
       files: changes.map(([, file]) => file), added: changes.filter(([kind]) => /^[AM]/.test(kind)).map(([, file]) => file) };
   });
 }
@@ -139,16 +140,12 @@ function netFiles(root, store, branch) {
 /** Whether the branch is exempt from tests-first (test-only or docs-only); an unreadable diff throws, the caller refuses */
 const branchExempt = (root, store, branch) => exempt(branchCommits(root, store, branch), store.config, netFiles(root, store, branch));
 
-function inspectFeatureTests(root, store, story, { factBranch } = {}) {
+function inspectFeatureTests(root, store, story) {
   if (!mayNeedTests(story, store.config)) return [];
-  const named = factBranch || (story.link?.branch !== "HEAD" ? story.link?.branch : undefined);
-  const fact = testsWrittenOf(store, story.id, named);
-  let factCommit = null;
-  if (/^[a-f0-9]{4,40}$/i.test(fact?.data?.commit || "")) {
-    try { factCommit = git(root, "rev-parse", "--verify", `${fact.data.commit}^{commit}`).trim(); } catch { /* absent commits refuse below */ }
-  }
-  const ref = story.link?.branch || fact?.data?.branch || "HEAD";
-  return checkFeatureTests({ story, config: store.config, commits: branchCommits(root, store, ref), fact, factCommit, branch: named, net: netFiles(root, store, ref) });
+  const ref = story.link?.branch || "HEAD";
+  // #1288: the mark spares the tests only for work of after its red, merged at any time
+  if (story.repair && !["new", "none"].includes(require("../ship/main-red").repairOf(store, story, ref))) story = { ...story, repair: undefined };
+  return checkFeatureTests({ story, config: store.config, commits: branchCommits(root, store, ref), net: netFiles(root, store, ref) });
 }
 
 function run(root, store, id, { out = console.log, err = console.error } = {}) {

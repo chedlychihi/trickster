@@ -1,4 +1,4 @@
-// docs/specs/tracks-tidy.md Part B (#1159, of #1127): the Plan panel lists a track's open stories only; done stories are the bar `N of N done`,
+// spec tracks-tidy Part B (#1159, of #1127): the Plan panel lists a track's open stories only; done stories are the bar `N of N done`,
 // the plan data gets a separate `open` count (R5) and each track's right side shows `N open` (`nothing left` when none), target tracks-open-1.png.
 // A real server over a temp project (spaces, non-ASCII letters); the built file in a page without a browser.
 // DATA: /api/state plan.tracks[] and GET /api/plan tracks[] carry { id, name, done, all, open }; open = open rows plus later, never all - merged rows shown.
@@ -71,16 +71,23 @@ test("a track of only done stories shows the bar and nothing left, no rows and n
   assert.equal(page.$('[data-track="finished"] [data-track-more]'), null);
 });
 
-test("paging at 12 counts open stories: 4 merged and 15 open say Show 3 more, then all 15 and no button", { timeout: 120000 }, async (t) => {
+test("#1346 A: 4 merged and 15 open show 3 and the list foot says 12 more, then all 15 and Show less", { timeout: 120000 }, async (t) => {
   const s = project(t), page = await board(t, await serve(t, s.where.main));
   openPlan(page);
   await page.until(() => page.$('[data-track="long"] [data-track-toggle]'), 6000, "the track");
   assert.match(words(page.$('[data-track="long"] [data-track-toggle]')), /15 open/);
   page.$('[data-track="long"] [data-track-toggle]').click();
   await page.until(() => trackRows(page, "long").length, 6000, "the first stories");
-  assert.equal(trackRows(page, "long").length, 12);
-  assert.match(words(page.$('[data-track="long"] [data-track-more]')), /Show 3 more/);
-  page.$('[data-track="long"] [data-track-more]').click();
-  await page.until(() => !page.$('[data-track="long"] [data-track-more]'), 6000, "the last stories");
+  assert.equal(trackRows(page, "long").length, 3);
+  const foot = () => words(page.$('[data-track="long"] [data-list-foot]'));
+  assert.match(foot(), /^12 more$/);
+  page.$('[data-track="long"] [data-list-foot] button').click();
+  await page.until(() => /^Show less/.test(foot()), 6000, "all of them, then Show less");
   assert.deepEqual(trackRows(page, "long").map((el) => Number(el.getAttribute("data-track-story"))), s.long.slice(4), "only open stories, in order, none twice");
+});
+
+test("#1346 B: the plan sends all of a track's open stories in one answer", { timeout: 120000 }, async (t) => {
+  const s = project(t), dashboard = await serve(t, s.where.main);
+  assert.equal(byId(json(await ask(dashboard, "/api/plan")), "long").stories.length, 15);
+  assert.equal(json(await ask(dashboard, "/api/plan?track=long")).stories.length, 15);
 });

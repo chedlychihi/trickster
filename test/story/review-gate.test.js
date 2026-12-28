@@ -1,4 +1,4 @@
-// #420 Part 1, as #715 changed it (docs/specs/reviews-beside-check.md): a card-reviewer or security-reviewer start on a built story
+// #420 Part 1, as #715 changed it (docs/features/reviews-and-building.md): a card-reviewer or security-reviewer start on a built story
 // is no longer refused for a missing green (rows 1-5 below); the start still refuses the base, a protected branch, HEAD and a brief
 // branch other than the built fact's, records the full head, and gates no other role. The approval's green is in review-release*.test.js.
 // Hooks run through stdin as Claude Code runs them; greens come from the real Status writer or a real check.
@@ -75,6 +75,18 @@ test("a builder stop with no built fact: a brief branch other than its agent-sta
   assert.match(run.stderr, OTHER);
 });
 
+test("no built fact: the open pull request's branch counts before a later builder start on a helper branch (#1265)", T, (t) => {
+  const p = gating(t);
+  assert.equal(p.build({ fact: false }).status, 0);
+  const add = (kind, data) => require("../../scripts/story/facts").appendFact(path.join(p.state, "facts.jsonl"), { story: "1", kind, by: "hook", via: "tool", data });
+  add("pr", { pr: 1, branch: "feature/x" });
+  p.branch("feature/other");
+  add("agent-started", { role: "builder", branch: "feature/other" });
+  const run = p.start("card-reviewer", { branch: "feature/x" });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(p.start("card-reviewer", { branch: "feature/other" }).stderr, /brief names feature\/other, built fact says feature\/x/);
+});
+
 // ---------- base branch aliases (security review round 1, F1)
 
 for (const alias of ["refs/heads/main", "heads/main", "refs/heads/MAIN"]) {
@@ -90,7 +102,7 @@ for (const alias of ["refs/heads/main", "heads/main", "refs/heads/MAIN"]) {
     assert.equal(p.factsOf("approved").length, 0, "the base's tip never approves a story");
   });
 }
-// #715 rows 1-5 (docs/specs/reviews-beside-check.md): the start reads no check state at all
+// #715 rows 1-5 (docs/features/reviews-and-building.md): the start reads no check state at all
 test("#715 row 1: a card-reviewer starts on a built story with no checks.json; agent-started carries the full head", T, (t) => {
   const p = built(t);
   assert.equal(p.read(p.checks()), null); assert.equal(p.start("card-reviewer").status, 0);

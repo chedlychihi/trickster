@@ -1,4 +1,4 @@
-// Journey fast-hooks-throw step 4, the owner's words (#825, docs/specs/fast-hooks.md, value 6): each is recorded before
+// Journey fast-hooks-throw step 4, the owner's words (#825, docs/features/safety.md): each is recorded before
 // a hanging guided-collab starts, and its line arrives. A file of its own: each case waits for a deadline.
 const test = require("node:test");
 const assert = require("node:assert/strict");

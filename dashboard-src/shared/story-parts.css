@@ -1,16 +1,6 @@
-/* The section header, the pipeline bars and the holder chip: the story window's and the Plan's (#1096). */
+/* The section header: the story window's and the Plan's (#1096). */
 .story-h>svg{color:var(--muted)}
 .story-h-go{margin-left:auto}
-[data-pipeline]>i{height:5px;border-radius:3px;background:var(--line2)}
-[data-pipeline]>[data-state=done]{background:var(--green)}
-[data-pipeline]>[data-state=red]{background:var(--red)}
-[data-pipeline]>[data-tone=blue]{background:var(--blue)}
-[data-pipeline]>[data-tone=amber]{background:var(--amber)}
-[data-pipeline]>[data-tone=grey]{background:var(--muted)}
-.story-holder{text-align:center;font-size:12px;border-radius:6px;padding:2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--card);color:var(--muted)}
-.story-holder[data-tone=blue]{background:color-mix(in srgb,var(--blue) 18%,transparent);color:var(--text)}
-.story-holder[data-tone=amber]{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
-.story-holder[data-tone=green]{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green-ink)}
 .story-h b{font-weight:600}
 .story-h-icon{display:flex;color:var(--muted)}
 .story-h-icon[data-boxed]{width:26px;height:26px;align-items:center;justify-content:center;border-radius:8px}

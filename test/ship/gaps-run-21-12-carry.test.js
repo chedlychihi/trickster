@@ -1,4 +1,4 @@
-// #1142 Part C (docs/specs/workflow-gaps-run-21-12-hook-caller-iden.md, Spec values 5 and 6): approvals over a clean merge of main on a PR
+// #1142 Part C (workflow-gaps-run-21-12-hook-caller-iden spec, folded, Spec values 5 and 6): approvals over a clean merge of main on a PR
 // that edits the approval gate (here scripts/ship/approval-carry.js, a file the risky list flags). The fixture is the merge train's
 // (test/helpers/carry-merge.js); the merge is the real CLI. GUARD marks a test that passes today; the others are red today.
 // C1 reproduction (first test): the clean merge-in of a gate PR carries today already, so it is a guard and the red test is the new gate-file hash rule.

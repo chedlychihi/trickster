@@ -18,15 +18,22 @@ function applyFields(item, fields, config = {}) {
 }
 
 function doneWhenGate(item, previous, stage) {
-  if (previous.stage === "todo" && !["todo", "inbox", "done", "hold"].includes(stage) && (item.level !== "main" || item.leaf) && !item.doneWhen?.length) {
+  if (previous.stage === "todo" && !["todo", "inbox", "done", "hold"].includes(stage) && !item.doneWhen?.length) {
     return refused(400, `#${item.id} needs Done when before leaving To do: trickster story set ${item.id} --done-when "…"`);
   }
   return null;
 }
 
 function openSteps(item) {
-  const open = (item.steps || []).filter((step) => !step.done);
-  return open.length ? `#${item.id} has ${open.length} open steps (${open.map((step) => step.id).join(", ")}): resolve each with trickster story resolve ${item.id}.<step> <kind>` : null;
+  const { isOpenStep, isFolded } = require("./steps");
+  const open = (item.steps || []).filter(isOpenStep);
+  const command = (step) => {
+    const at = `${item.id}.${step.id}`;
+    if (step.type === "question") return `trickster story answer ${at} "<answer>"`;
+    if (isFolded(step)) return `trickster story step move ${at} --to <story>`;
+    return `trickster story tick ${at} <commit>, or trickster story step move|drop ${at}`;
+  };
+  return open.length ? `#${item.id} has ${open.length} open steps (${open.map((step) => step.id).join(", ")}): ${open.map(command).join("; ")}` : null;
 }
 
 /** A merge's open steps when each is a report (#276): they stay as resolved steps, their text joins the log; else the item as it is */
@@ -47,7 +54,7 @@ function logEntry(item, type, text, { by = "claude", now, fields = {}, cli = fal
 }
 
 /** A tool's report on the log: `report` with the agent's role and verdict when its text names them, else a `note` */
-const logReport = (item, text, options) => logEntry(item, reportFields(text) ? "report" : "note", text, { ...options, fields: reportFields(text) || {}, kind: "report" });
+const logReport = (item, text, options) => logEntry(item, reportFields(text) ? "report" : "note", text, { ...options, fields: { ...reportFields(text), plain: options?.plain }, kind: "report" });
 
 const resolution = (kind, fields, by, now) => ({ kind, ...Object.fromEntries(["to", "pr", "reason", "until"].filter((key) => fields[key] !== undefined).map((key) => [key, fields[key]])), by, at: iso(now) });
 const reports = (notes, by, at) => notes.flatMap((text) => String(text).match(/[\s\S]{1,2000}/g) || []).filter((text) => text.trim()).map((text) => reportEntry(text, by, at));
@@ -55,9 +62,9 @@ const event = (list, item, kind, data, { by = "you", now } = {}) => ({ status: 2
 const validDate = (date) => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
 
 function milestones(items) {
-  const names = [...new Set(items.filter((item) => item.level !== "main" && item.milestone).map((item) => item.milestone))];
+  const names = [...new Set(items.filter((item) => item.milestone).map((item) => item.milestone))];
   return names.map((name) => {
-    const all = items.filter((item) => item.level !== "main" && item.milestone === name);
+    const all = items.filter((item) => item.milestone === name);
     const done = all.filter((item) => item.stage === "done").length;
     return `${name}: ${done}/${all.length}${done === all.length ? " done" : ""}`;
   }).join("\n") || "No milestones";

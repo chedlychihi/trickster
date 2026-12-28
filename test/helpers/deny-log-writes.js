@@ -1,4 +1,4 @@
-// A --require preload for a folder that cannot be written (docs/specs/new-dashboard-data.md, #947 job B): every way to open or write a
+// A --require preload for a folder that cannot be written (docs/features/screens.md, #947 job B): every way to open or write a
 // file of the checks folder that ends in .log fails with EACCES, in the check, its runner and its worker; the record (.json) is not touched.
 const fs = require("node:fs");
 const denied = (file) => typeof file === "string" && /[\\/]checks[\\/][^\\/]+\.log$/.test(file);

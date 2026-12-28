@@ -1,4 +1,4 @@
-// Story #315 (docs/specs/lane-approval-test-files.md): an approved `node --test --test-timeout=N` lane may add or remove
+// Story #315: an approved `node --test --test-timeout=N` lane may add or remove
 // tracked test file paths without a new approval; any other change still asks the owner.
 const test = require("node:test");
 const assert = require("node:assert/strict");

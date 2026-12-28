@@ -30,6 +30,8 @@ for (const kind of ["sh", "cmd"]) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster shims é "));
     t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* temp left */ } });
     for (const part of ["bin", "package.json"]) copyTree(path.join(ROOT, part), path.join(dir, part));
+    fs.mkdirSync(path.join(dir, "scripts", "lib"), { recursive: true }); // #1212: the help text lives there
+    fs.copyFileSync(path.join(ROOT, "scripts", "lib", "usage.js"), path.join(dir, "scripts", "lib", "usage.js"));
     const shim = path.join(dir, "bin", kind === "cmd" ? "trickster.cmd" : "trickster");
     assert.ok(fs.existsSync(shim), shim);
     if (kind === "sh") {

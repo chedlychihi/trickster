@@ -1,4 +1,4 @@
-// Shared by the lane approval in chat tests (#972, docs/specs/lane-approval-chat.md): a project with two unapproved lanes (A, B),
+// Shared by the lane approval in chat tests (#972): a project with two unapproved lanes (A, B),
 // `trickster lanes --unapproved` as the main conversation runs it, the real hook run as Claude Code runs it (one UserPromptSubmit
 // event on stdin; `shift` moves the hook's clock by a preload), and what the clone's trust folder holds. The verb and the hook
 // are the feature: while they are missing every call fails here with its own words (never a missing import in a test).

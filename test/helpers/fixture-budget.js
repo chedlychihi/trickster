@@ -1,4 +1,4 @@
-// The ratchet of story #711 (docs/specs/fixture-once-per-file.md, value 7): how many places a test file of the merge and
+// The ratchet of story #711: how many places a test file of the merge and
 // ship lanes may build a full git fixture. Each build costs 8 to 25 git starts; a file builds once with
 // projectTemplate (test/helpers/project.js) and copies it per test. BUDGET only shrinks: a conversion lowers its entry
 // (test/unit/fixture-budget.test.js fails on a file over its entry, a file without one that builds, and a stale entry).

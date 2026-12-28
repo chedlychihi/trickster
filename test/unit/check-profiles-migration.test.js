@@ -1,4 +1,4 @@
-// #641 part b1 (docs/specs/check-profiles.md, value 12 and "Migration"): one MIGRATIONS step `to: 9` writes the profile keys
+// #641 part b1: one MIGRATIONS step `to: 9` writes the profile keys
 // with the value 4 defaults and names, in plain words, what got looser and the key that restores it. Pure functions; no process.
 const test = require("node:test");
 const assert = require("node:assert/strict");

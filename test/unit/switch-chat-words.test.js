@@ -1,4 +1,4 @@
-// The words of the switch chat (#998, docs/specs/switches-from-chat.md value 1 and Behaviour 1, Test plan "a hooks words test"): the whole
+// The words of the switch chat (#998, docs/features/safety.md and Behaviour 1, Test plan "a hooks words test"): the whole
 // message, trimmed, any case, without one final "." or "!", is `auto merge on|off`, `night run until HH:MM|off` or `switch <name> <value>|clear`
 // (24 h only); any longer message is an ordinary one and stays silent. The matcher has no export the spec names, so each message goes
 // through the real hook against a project and the state is read back.
@@ -42,5 +42,16 @@ test("the time is 24 h only: pm, a bad hour or minute and a bare hour set nothin
   const p = chatProject(t);
   for (const text of ["night run until 9pm", "night run until 12pm", "night run until 9:00 pm", "night run until 24:00", "night run until 12:60", "night run until 12", "night run until 7:5", "night run until noon", "switch autoMerge on please"]) {
     assert.deepEqual(after(p, text).state || {}, {}, JSON.stringify(text));
+  }
+});
+
+test("set and work lines are whole messages too: any case of the verb, a longer one silent", { timeout: 120000 }, (t) => {
+  const p = chatProject(t);
+  // builderCheck goes last: with "all" set in normal, `work turbo` (new) would loosen it
+  for (const text of ["set work.builders 3", "  Set work.stories 9.  ", "set modes.usageCap 90", "work turbo", "Trickster Work Normal.", "trickster set work.builderCheck all!"]) {
+    assert.match(p.say(text).context, /Done by the hook: run nothing\./, JSON.stringify(text));
+  }
+  for (const text of ["set work.builders", "set work.builders 1 2", "please work turbo", "work turbo now", "set work.builders 1, thanks", "unset work.builders", "work --away 18:00", "profile strict", "set --reset"]) {
+    assert.equal(p.say(text).context, "", JSON.stringify(text));
   }
 });

@@ -1,4 +1,4 @@
-// #1172 values 10 and 11 (docs/specs/workflow-gaps-run-22-12.md, Test plan): a file declared with a line suffix ships; a
+// #1172 values 10 and 11 (workflow-gaps-run-22-12 spec, folded, Test plan): a file declared with a line suffix ships; a
 // `Targets: none` line holds no reviewer back for a picture check. Real ship and hooks, fake gh.
 const test = require("node:test");
 const assert = require("node:assert/strict");

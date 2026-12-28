@@ -1,10 +1,10 @@
 // The three projects of the tiles journey (test/dashboard/plan-panel-tiles.test.js, #1096): things that wait, one story for each drift gap,
-// and a batch with stories that joined and finished.
+// and a stretch with stories that joined and finished.
 const fs = require("node:fs");
 const path = require("node:path");
 const { patch, ago, legacyMove, board, serve, keyed, openPage } = require("./new-board-sample");
 const { placeAll } = require("./dashboard-live");
-const { bare, make, finish, openBatch, planFile, writePlan, openPlan, track, DAY } = require("./plan-panel-sample");
+const { bare, make, finish, openStretch, planFile, writePlan, openPlan, track, DAY } = require("./plan-panel-sample");
 
 /** Adds a story to a stored track (made when missing) */
 function intoTrack(where, id, story) {
@@ -50,22 +50,20 @@ function driftSample(t, { twice = false } = {}) {
 
 const NAME = (word, n) => `${word} ${String(n).padStart(2, "0")}`;
 const at = (minutes) => ago(minutes * 60000);
-/** 13 stories that joined and are still in (one of them twice), one that left again; 13 finished since the start (12 with a PR),
+/** 13 finished stories that joined (one of them twice), one that left again; 13 finished since the start (12 with a PR),
  *  one finished before it, one dropped and one moved */
 function batchSample(t) {
   const where = bare(t);
   const first = make(where, "In from the start");
   const changes = [], joined = [];
-  const change = (type, id, why, minutes) => changes.push({ type, id, why, at: at(minutes) });
+  const change = (id, why, minutes) => changes.push({ id, why, at: at(minutes) });
   for (let n = 1; n <= 13; n += 1) {
     const id = make(where, `${NAME("Detour", n)}, in full`, { short: NAME("Detour", n) });
     joined.push(id);
-    change("joined", id, `why ${NAME("number", n)}`, 1000 - n * 10);
+    change(id, `why ${NAME("number", n)}`, 1000 - n * 10);
   }
-  change("joined", joined[1], "the second reason", 1); // Detour 02 again: now the newest
-  const gone = make(where, "Left again", { short: "Left again" });
-  change("joined", gone, "came", 500);
-  change("removed", gone, "went", 400);
+  change(joined[1], "the second reason", 1); // Detour 02 again: now the newest
+  make(where, "Left again", { short: "Left again" }); // below the line: no detour
   for (let n = 1; n <= 13; n += 1) {
     const id = make(where, `${NAME("Finished", n)}, in full`, { short: NAME("Finished", n) });
     finish(where, id, { at: at(300 - n * 10), ...(n === 13 ? {} : { pr: 600 + n }) });
@@ -73,18 +71,31 @@ function batchSample(t) {
   for (const [title, how, when] of [["Dropped story", { kind: "wont-do" }, at(5)], ["Moved story", { kind: "moved" }, at(5)], ["Old finish", { pr: 599 }, at(5000)]]) {
     finish(where, make(where, title, { short: title }), { ...how, at: when });
   }
-  openBatch(where, [first, ...joined], { changes });
+  openStretch(where, [first, ...joined], { joined: changes });
+  for (const id of joined) finish(where, id, { at: at(30) }); // only a finished one is a detour (#965)
   return { where };
 }
 
-const tile = (page, name) => page.$(`[data-tile="${name}"]`);
+/** `done` finished stories and `detours` that joined and finished, all since the line was set */
+function shortSample(t, { done, detours }) {
+  const where = bare(t);
+  patch(where, 2, { needs: null });
+  const first = make(where, "In from the start");
+  const joined = Array.from({ length: detours }, (_, n) => make(where, NAME("Detour", n)));
+  const rest = Array.from({ length: done }, (_, n) => make(where, NAME("Finished", n)));
+  openStretch(where, [first, ...joined], { joined: joined.map((id) => ({ id, why: "urgent", at: at(60) })) });
+  for (const id of [...joined, ...rest]) finish(where, id, { at: at(30) });
+  return { where };
+}
+
+const tile = (page, name) => page.$(`[data-list="${name}"]`);
 /** The open Plan with its Needs you tile */
 async function panel(t, where, options) {
   const dashboard = await serve(t, where.main);
   const page = options ? await openPage(t, dashboard, "/new", { storage: keyed(), ...options }) : await board(t, dashboard);
   await page.until(() => page.$('[data-strip="plan"] summary'), 6000, "a Plan row that opens");
   openPlan(page);
-  await page.until(() => tile(page, "needs"), 6000, 'the tile [data-tile="needs"] in the open Plan');
+  await page.until(() => tile(page, "needs"), 6000, 'the list [data-list="needs"] in the open Plan');
   return { dashboard, page };
 }
-module.exports = { intoTrack, waitingSample, driftSample, batchSample, panel, LONG_ASK, NAME };
+module.exports = { intoTrack, waitingSample, driftSample, batchSample, shortSample, panel, LONG_ASK, NAME };

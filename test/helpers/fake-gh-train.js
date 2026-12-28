@@ -1,4 +1,4 @@
-// The fake gh's part for the GitHub merge train (docs/specs/github-merge-train-tests.md, "The fake gh gains"). Only the
+// The fake gh's part for the GitHub merge train (spec github-merge-train-tests, "The fake gh gains"). Only the
 // train's journeys switch it on, each by an env hook, so every other test sees the fake gh as before.
 //   FAKE_GH_CI=1: a PR without a row in FAKE_GH_FILE.checks gets the two required checks derived from the files its head
 //     holds: A/ci-red (fail), A/ci-winred (Windows alone fails), A/ci-cancel (cancel), A/ci-pending (pending forever), A/ci-none (no checks), A/ci-otherflow

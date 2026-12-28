@@ -1,4 +1,4 @@
-// #843, docs/specs/dashboard-base.md value 1 ("Journey fast-state", lines 1 and 2): the server reads its state once.
+// #843, docs/features/screens.md ("Journey fast-state", lines 1 and 2): the server reads its state once.
 // Work is counted (reads of clone.json, parses of the facts and of the check files, PowerShell starts), never seconds.
 // An unchanged result must equal a fresh read, and "does it still run" is asked anew on every read.
 const test = require("node:test");

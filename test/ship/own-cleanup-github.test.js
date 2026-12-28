@@ -1,4 +1,4 @@
-// #877 part 1 (docs/specs/own-cleanup.md, values 2, 3 and 9; card Build 3): the cleanup after a merge on the GitHub route
+// #877 part 1 (spec own-cleanup, values 2, 3 and 9; card Build 3): the cleanup after a merge on the GitHub route
 // (scripts/ship/ci-merge.js, the route this repository uses), after the version commit the merge puts on the PR's
 // branch (the local branch and its folder are then one commit behind the PR's last commit), and after `merge --train`.
 // Fixture: test/helpers/own-cleanup.js (`github`, `dev`, `prs`, `ghTrain`); temp repositories only, a fake gh, a bare remote.
@@ -48,15 +48,14 @@ test("github route, dev channel: the Version commit leaves the local branch one 
   gone(p);
 });
 
-test("github route, dev channel: a teammate's commit under the Version commit keeps the folder and both branches", { timeout: 120000 }, (t) => {
+test("github route, dev channel: a teammate's commit under the Version commit leaves a local tip in the base, which goes", { timeout: 120000 }, (t) => {
   const p = cleaning(t, { github: true, dev: true, template: tpls });
-  p.teammate(1); // another commit on the branch, pushed before the merge: the PR's last commit is not ours
+  p.teammate(1); // another commit on the branch, pushed before the merge: the local branch does not have it
   const run = p.run("merge", ["1"]);
   assert.equal(run.status, 0, p.say(run));
   assert.equal(read(p.file)[0].state, "MERGED");
-  stays(p);
-  assert.match(run.stdout, /^Kept #1: [^\n]*worktree[^\n]*branch/m);
-  assert.doesNotMatch(run.stdout, /^Cleaned up #1:/m);
+  assert.equal(lines(run).at(-1), "Cleaned up #1: worktree, branch, GitHub branch", p.say(run));
+  gone(p);
 });
 
 test("github route, dev channel: a push after the merge keeps the folder and both branches", { timeout: 120000 }, (t) => {
@@ -79,12 +78,11 @@ test("github route: a refused merge removes nothing and prints no cleanup line",
   quiet(p, run);
 });
 
-test("github route: a merge that failed after GitHub took it (exit 1) removes nothing", { timeout: 120000 }, (t) => {
+test("github route: an error answer after GitHub took the merge is read again (#1484): the cleanup follows", { timeout: 120000 }, (t) => {
   const p = cleaning(t, { github: true, template: tpls });
   const run = p.run("merge", ["1"], { env: { ...p.env, FAKE_GH_MERGE_FAIL_AFTER: "1" } });
-  assert.notEqual(run.status, 0, p.say(run));
-  stays(p);
-  quiet(p, run);
+  assert.equal(run.status, 0, p.say(run));
+  assert.match(run.stdout, /^Cleaned up #1:/m);
 });
 
 test("github route: the cleanup makes two more GitHub calls and at most 9 more git starts than the knob off, which starts no git for a worktree or a branch", { timeout: 120000 }, (t) => {

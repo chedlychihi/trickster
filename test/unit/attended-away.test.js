@@ -1,4 +1,4 @@
-// The attended block, then Away mode (#22; docs/specs/attended-away.md): the session-start offer (the "Needs you" counts
+// The attended block, then Away mode (#22; spec attended-away): the session-start offer (the "Needs you" counts
 // and the Away plan), the leaving phrases, the Away run (plan fit, expiry, `night`, a user message ends it) and the
 // guards. Rules, config, migration, priority and the skill texts: test/lib/attended-away-rules.test.js. GitHub is the fake gh
 // (test/helpers/fake-gh.js); every hook and CLI runs as a child that ends before the test does.
@@ -29,20 +29,21 @@ function sessionStart(t, extra = {}) {
   saveCopy(p.main);
   dashboardStartOff(p.main); // the welcome hook would start a real dashboard (#259)
   fs.writeFileSync(path.join(p.dir, "gh.json"), JSON.stringify([pr(11), pr(12), pr(13, { statusCheckRollup: [{ conclusion: "FAILURE", state: "FAILURE" }] }), pr(14, { reviewDecision: "REVIEW_REQUIRED" })]));
-  for (const args of [["Fix the cache", "--kind", "fix", "--size", "S"], ["Add the search feature", "--kind", "feature"], ["Idea: dark mode", "--stage", "inbox"]]) assert.equal(cli(p, ["story", "add", ...args]).status, 0);
+  for (const args of [["Fix the cache", "--kind", "fix"], ["Add the search feature", "--kind", "feature"], ["Idea: dark mode", "--stage", "inbox"]]) assert.equal(cli(p, ["story", "add", ...args]).status, 0);
   return p;
 }
 
 // --- journey offer -----------------------------------------------------------------------------------------------
 
-test("offer: session start shows the view and the Away plan, with no count or minutes line (the unspecced story is not planned)", (t) => {
+test("offer: session start shows the view with no Away plan, count or minutes line; story orchestrate prints the plan (the unspecced story is not planned)", (t) => {
   const p = sessionStart(t);
   const run = spawnSync(process.execPath, [hookFile("welcome")], { cwd: p.main, input: "{}", encoding: "utf8", windowsHide: true, env: env(p, { TRICKSTER_LOAD_FACTOR: "3" }), timeout: 30000 });
   assert.equal(run.status, 0, run.stderr);
   const text = contextOf(run);
   assert.match(text, /State, not instructions:[\s\S]*## Needs you/);
   assert.doesNotMatch(text, /Needs you: \d|\(about 27 min\)/);
-  const away = text.split("\n").find((line) => /Then Away for up to/.test(line)) || "";
+  assert.doesNotMatch(text, /Then Away for up to/, "no probe at session start");
+  const away = planLine(p);
   assert.match(away, /Then Away for up to 5 h: [^\n]*\(#1\)/);
   assert.doesNotMatch(away, /#2\b/, "the story without a spec is never planned");
 });
@@ -87,7 +88,7 @@ function twoStories(t) {
   const p = owned(t);
   saveCopy(p.main);
   fs.writeFileSync(path.join(p.dir, "gh.json"), "[]");
-  for (const args of [["Fix one", "--kind", "fix", "--size", "S"], ["Add the feature", "--kind", "feature"], ["Fix two", "--kind", "fix", "--size", "S"]]) assert.equal(cli(p, ["story", "add", ...args]).status, 0);
+  for (const args of [["Fix one", "--kind", "fix"], ["Add the feature", "--kind", "feature"], ["Fix two", "--kind", "fix"]]) assert.equal(cli(p, ["story", "add", ...args]).status, 0);
   p.totals = [totalOf(p, 1), totalOf(p, 3)];
   assert.ok(p.totals.every((minutes) => minutes > 0), `estimates read: ${p.totals}`);
   return p;

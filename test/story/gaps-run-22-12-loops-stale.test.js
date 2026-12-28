@@ -1,5 +1,5 @@
 // Workflow gaps run 22-12, loops that close by themselves, the specs and the reopened story
-// (docs/specs/workflow-gaps-run-22-12.md, values 19, 20 and 22, story #1172). The agents: test/story/gaps-run-22-12-loops.test.js.
+// (workflow-gaps-run-22-12 spec, folded, values 19, 20 and 22, story #1172). The agents: test/story/gaps-run-22-12-loops.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

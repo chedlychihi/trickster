@@ -37,9 +37,9 @@ test("1. the hook logs a `profile` choice typed by the main conversation with it
   assert.ok(logged(p, "profile quick"), JSON.stringify(calls(p)));
 });
 
-test("1. the other owner verbs stay logged with their words (work, story set, sweep apply, fact --force, traps flush)", { timeout: 120000 }, (t) => {
+test("1. the other owner verbs stay logged with their words (work, story set, sweep apply, fact --force)", { timeout: 120000 }, (t) => {
   const p = mine(t);
-  const words = ["work --away 5", "story set 1 --title x", "story sweep apply plan.json", "story fact 1 built --force repair", "traps flush"];
+  const words = ["work --away 5", "story set 1 --title x", "story sweep apply plan.json", "story fact 1 built --force repair"];
   for (const one of words) assert.equal(guard(p, `trickster ${one}`).status, 0, one);
   for (const one of words) assert.ok(logged(p, one), `${one} in ${JSON.stringify(calls(p).map((call) => call.cmd))}`);
 });
@@ -71,19 +71,9 @@ test("1. an agent's call older than 30 s does not refuse the owner's profile cho
   assert.match(run.stdout, /profile: quick/);
 });
 
-test("1. `story sweep apply` by the main conversation applies while an agent's call is in the window", { timeout: 120000 }, (t) => {
-  const p = mine(t);
-  const file = path.join(p.dir, "sweep apply é.json");
-  fs.writeFileSync(file, JSON.stringify({ sweepAt: new Date().toISOString(), goal: "Clean board é", items: [] }));
-  loggedCmd(p, "builder", IN_WINDOW, null);
-  assert.equal(guard(p, `trickster story sweep apply "${file}"`).status, 0);
-  const run = inside(p, ["story", "sweep", "apply", file]);
-  assert.equal(run.status, 0, said(run));
-});
-
 test("2. an owner verb holding a variable is refused with the literal-value line, whoever types it", { timeout: 120000 }, (t) => {
   const p = mine(t);
-  for (const command of ["trickster profile $p", "trickster switch autoMerge $env:V", "trickster work --away $n", "trickster story sweep apply $file", "trickster traps flush $x"]) {
+  for (const command of ["trickster profile $p", "trickster switch autoMerge $env:V", "trickster work --away $n", "trickster story sweep apply $file"]) {
     const run = guard(p, command);
     assert.equal(run.status, 2, `${command}: ${said(run)}`);
     assert.match(run.stderr, /run it with the literal value/, command);

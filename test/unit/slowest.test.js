@@ -17,7 +17,7 @@ test("a file over 20 s ends the check with the 5 slowest files, relative paths, 
   put(p.wt, "A.js", timesLane({ "a.test.js": 41000, "test/b.test.js": 25400, "c.test.js": 3000, "d.test.js": 2000, "e.test.js": 1200, "f.test.js": 400 }));
   const run = check(p, ["--lane", "A"]);
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  const last = run.stdout.trim().split(/\r?\n/).at(-1);
+  const last = run.stdout.trim().split(/\r?\n/).at(-2); // #1246: the result line comes after it
   assert.equal(last, "Slowest: a.test.js 41 s, test/b.test.js 25 s, c.test.js 3 s, d.test.js 2 s, e.test.js 1 s");
 });
 

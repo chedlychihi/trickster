@@ -1,4 +1,4 @@
-// `trickster story look-shown <id>` (#962, docs/specs/look-ok-in-chat.md value 5, Test plan "story-look-shown"): the one writer of
+// `trickster story look-shown <id>` (#962, docs/features/screen-work.md, Test plan "story-look-shown"): the one writer of
 // "the pictures were shown": one look-asked fact (never a look-shown kind) with data.shownAt, the story's picture labels and
 // the head of the checkout it runs in; labels bounded to 20 of 80 characters; an empty list for a story with no pictures;
 // a re-ask keeps the stage look and shows once; a subagent is refused. Choice the spec leaves open: the labels are read from
@@ -9,7 +9,7 @@ const { spawnSync } = require("node:child_process");
 const { storyProject, CLI } = require("../helpers/story-mgmt");
 const fs = require("node:fs");
 const path = require("node:path");
-const { ROOT } = require("../helpers/project");
+const { ROOT, gitIn } = require("../helpers/project");
 
 const PR_HEAD = "d".repeat(40); // never the head of any checkout of the fixture: the ask must name the PR's
 
@@ -85,11 +85,27 @@ test("run from the main checkout (not the PR's worktree) the ask still names the
   assert.equal(p.asks()[0].data.head, PR_HEAD);
 });
 
-test("a story with no PR, or one whose head cannot be read: refused in a plain sentence, no ask recorded", { timeout: 60000 }, (t) => {
+// #1328 (docs/features/screen-work.md): the pictures may be shown before the PR
+test("a story with no PR: the ask names the branch's head and the needs line names the branch", { timeout: 120000 }, (t) => {
+  const p = project(t, ["before /"], { pr: false });
+  const done = p.runIn(p.main, "look-shown", "1");
+  assert.equal(done.status, 0, done.stderr);
+  const [{ data }] = p.asks();
+  assert.equal(data.head, gitIn(p.wt, "rev-parse", "refs/heads/feature/x").trim());
+  assert.equal(data.pr, null);
+  assert.match(p.item(1).needs, /your look: branch feature\/x, then a "Look OK" step/);
+});
+
+test("no PR and no branch, or GitHub not readable (which is not \"no PR\"): refused, no ask recorded", { timeout: 120000 }, (t) => {
   const none = project(t, ["before /"], { pr: false });
-  const done = none.run("look-shown", "1");
-  assert.equal(done.status, 1, done.stdout); assert.match(done.stderr, /no open PR/i); assert.doesNotMatch(done.stderr, /unknown command/);
-  assert.deepEqual(none.asks(), []);
+  none.ok("add", "No branch é");
+  const bare = none.run("look-shown", "2");
+  assert.equal(bare.status, 1, bare.stdout); assert.match(bare.stderr, /branch/i); assert.deepEqual(none.asks(), []);
+  const offline = spawnSync(process.execPath, [CLI, "story", "look-shown", "1"], { cwd: none.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...none.env, FAKE_GH_DOWN: "1" } });
+  assert.equal(offline.status, 1, offline.stdout); assert.doesNotMatch(offline.stderr, /no open PR/i); assert.deepEqual(none.asks(), []);
+});
+
+test("a PR head that cannot be read: refused in a plain sentence, no ask recorded", { timeout: 60000 }, (t) => {
   const down = project(t, ["before /"]);
   fs.writeFileSync(down.env.FAKE_GH_FILE, JSON.stringify([{ number: 1, state: "OPEN", headRefName: "feature/x", headRefOid: "not a sha", baseRefName: "main" }])); // GitHub answers no usable head
   const bad = spawnSync(process.execPath, [CLI, "story", "look-shown", "1"], { cwd: down.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...down.env } });

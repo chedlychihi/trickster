@@ -55,7 +55,9 @@ function behindOk(ctx, { base, head }, { read = lastGreen } = {}) {
     if (seen.size >= STREAK) {
       // a green run clears a PR only when its merge commit is an ancestor of the run's head (no time comparison; no sha or no run: not cleared)
       const green = read(ctx, base);
-      const cleared = (sha) => { try { return Boolean(green?.headSha) && /^[0-9a-f]{7,64}$/i.test(sha) && /^[0-9a-f]{7,64}$/i.test(green.headSha) && git(root, "merge-base", "--is-ancestor", sha, green.headSha) !== null; } catch { return false; } };
+      // one git call for all of them (#1487): one per PR grew with every behind merge until it ate the time limit; a call that fails throws: "not read"
+      const held = new Set(/^[0-9a-f]{40,64}$/i.test(green?.headSha || "") ? git(root, "rev-list", green.headSha).split("\n") : []);
+      const cleared = (sha) => held.has(sha.toLowerCase());
       if ([...seen.values()].filter((sha) => !cleared(sha)).length >= STREAK) return { ok: false, why: `${STREAK} behind merges in a row and no green run on ${base} since: wait for one` };
     }
     return { ok: true, files: mine.length, since, versionTouched: theirs.some((file) => VERSION_FILES.includes(file)) }; // dev: main's own Version bump clashes with ours

@@ -25,7 +25,7 @@ export function Idea({ state, store }) {
         <h2>New idea</h2><textarea ref={field} data-field="text" aria-label="Your idea" placeholder="What should be better?" />
         {error && <p class="err" data-reason role="alert">{error}</p>}
         {off && <p class="why" data-why>{keyOf() ? "Changes wait until the connection is back" : LOOK}</p>}
-        <div class="idea-foot"><span class="sub">It appears in To do</span><button type="button" class="btn" onClick={() => setOpen(false)} disabled={busy}>Cancel</button><button type="submit" class="btn" data-kind="primary" data-submit disabled={off || busy} onClick={submit}>Add <kbd>Ctrl Enter</kbd></button></div>
+        <div class="idea-foot"><span class="sub">It appears under Idea</span><button type="button" class="btn" onClick={() => setOpen(false)} disabled={busy}>Cancel</button><button type="submit" class="btn" data-kind="primary" data-submit disabled={off || busy} onClick={submit}>Add <kbd>Ctrl Enter</kbd></button></div>
       </form>
     </Window>}
   </>;

@@ -1,14 +1,15 @@
 ---
 name: ux-research
 description: Use when the ux-reviewer reports BLOCKED for a screen kind with no section in rule ux-references.
+user-invocable: false
 ---
 
 # UX research
 
 Runs in the main conversation (it needs the question tool), for one screen kind with no section in
-`trickster rule rule:ux-references`:
+`trickster rule rule:ux-references`, or whose newest line is older than `referenceMaxAgeDays`:
 
-1. Find 2-3 comparable products that show this kind of screen well; name each with its link and one line on what it does
+1. Find 3 to 5 comparable products that show this kind of screen well; name each with its link and one line on what it does
    well. Read `referencesRejected` in the config first (skill `references`) and never suggest a rejected name; never
    invent a product or a link. Fewer real candidates: say so.
 2. One question-tool round: the owner picks which products to take and rejects the rest with a reason (skill `references`

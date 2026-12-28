@@ -60,12 +60,13 @@ async function press(send, sessionId, step) {
   await send("Input.dispatchKeyEvent", { type: "keyUp", ...base, modifiers, text: undefined }, sessionId);
 }
 
-/** Runs `steps` in order through send(method, params, sessionId); rejects "step <n> (<kind> <value>): <problem>" at the first failure */
-async function runSteps(send, sessionId, steps) {
+/** Runs `steps` in order through send(method, params, sessionId); rejects "step <n> (<kind> <value>): <problem>" at the first failure; `beforeClick(selector)` runs before each click */
+async function runSteps(send, sessionId, steps, beforeClick) {
   for (const [index, step] of steps.entries()) {
     if (step.waitMs !== undefined) { await pause(step.waitMs); continue; }
     const kind = step.click !== undefined ? "click" : "key";
     const fail = (problem) => { throw new Error(`step ${index + 1} (${kind} ${JSON.stringify(step[kind])}): ${problem}`); };
+    if (kind === "click") await beforeClick?.(step.click);
     if (kind === "click") await click(send, sessionId, step.click, fail); else await press(send, sessionId, step);
     await pause(SETTLE_MS);
   }

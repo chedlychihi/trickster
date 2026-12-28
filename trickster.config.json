@@ -1,5 +1,5 @@
 {
-  "version": 20,
+  "version": 25,
   "channel": "dev",
   "project": {
     "name": "trickster main",
@@ -83,10 +83,15 @@
       "command": "node --test --test-timeout=900000",
       "files": [
         "scripts/ship/**",
+        "scripts/story/spec-ready.js",
         "scripts/install/ci-workflow.js",
         "scripts/install/ci-workflow-legacy.js",
         "scripts/install/trickster-ci.template.yml",
         "scripts/lib/config-ci.js",
+        "scripts/story/links.js",
+        "scripts/story/store.js",
+        "scripts/story/stories.js",
+        "scripts/story/sync.js",
         "test/helpers/**",
         "test/ship/**"
       ],
@@ -94,15 +99,19 @@
     },
     {
       "name": "merge",
-      "parts": 5,
       "timeoutMinutes": 60,
       "command": "node --test --test-timeout=1200000",
       "files": [
         "scripts/ship/**",
+        "scripts/story/spec-ready.js",
         "scripts/install/ci-workflow.js",
         "scripts/install/ci-workflow-legacy.js",
         "scripts/install/trickster-ci.template.yml",
         "scripts/lib/config-ci.js",
+        "scripts/story/links.js",
+        "scripts/story/store.js",
+        "scripts/story/stories.js",
+        "scripts/story/sync.js",
         "test/helpers/**",
         "test/merge/**"
       ],
@@ -110,8 +119,7 @@
     },
     {
       "name": "install",
-      "parts": 2,
-      "timeoutMinutes": 30,
+      "timeoutMinutes": 45,
       "command": "node --test --test-timeout=900000",
       "files": [
         "scripts/install/**",
@@ -135,7 +143,6 @@
     },
     {
       "name": "unit",
-      "parts": 4,
       "timeoutMinutes": 40,
       "command": "node --test --test-timeout=900000",
       "files": [
@@ -151,6 +158,10 @@
     "syncScope": "none"
   },
   "prGate": {
+    "hotfixPaths": [
+      "docs/**",
+      "dashboard-src/**/*.css"
+    ],
     "requiredChecks": [
       "check (ubuntu-latest)"
     ],
@@ -241,7 +252,6 @@
       "scripts/dashboard/rows.js",
       "scripts/dashboard/tokens.js",
       "scripts/dashboard/html.js",
-      "scripts/dashboard/markdown.js",
       "scripts/dashboard/documents.js",
       "scripts/dashboard/reports.js",
       "scripts/dashboard/stages.js",

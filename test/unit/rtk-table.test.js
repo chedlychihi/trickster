@@ -1,4 +1,4 @@
-// #908 (docs/specs/only-rtk.md, Spec values 1 to 3, Build rule h; Test plan "Rules"): the table of fixed outside programs, the default list and
+// #908 (docs/features/install-and-update.md, Build rule h; Test plan "Rules"): the table of fixed outside programs, the default list and
 // setup's end question. The table is the builder's `TABLE` in scripts/install/rtk.js: { version, edition, systems: { "<platform>-<arch>": { file, sha256 } } }
 // with one row for each of win32-x64, darwin-x64, darwin-arm64, linux-x64, linux-arm64. The rest of the interface: test/helpers/rtk-setup.js.
 const test = require("node:test");

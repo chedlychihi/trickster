@@ -1,0 +1,4 @@
+- The new Board: Needs you, Checks, Agents, Plan and Reports each keep their own height and scroll inside; then the stage columns, with a stage line above them and ideas before To do.
+- A card shows what moves: who works on it, its check, why it is on hold, steps, parts, track and place in the plan. Plan and cards say the same.
+- Space on a card opens Quick look: its pictures, steps and last event, without leaving the board.
+- A story line opens its story everywhere; a quiet agent and a red check stand out.

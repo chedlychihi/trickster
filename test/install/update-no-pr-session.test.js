@@ -1,4 +1,4 @@
-// Updates without a chore PR (docs/specs/update-no-chore-pr.md, Test plan 12-16): session start (`update --latest`) on the
+// Updates without a chore PR (docs/features/install-and-update.md, Test plan 12-16): session start (`update --latest`) on the
 // stable channel, and the hooks' floor. The source is a temp repository of bare tags, `claude` the fake script
 // (TRICKSTER_CLAUDE): no network, no real claude. Interfaces the tests fix: `update --latest` hands `--auto` to the new
 // plugin's update; a refused take prints `needs the owner`; an unreachable source prints `Update skipped:` and exits 0.
@@ -22,7 +22,7 @@ function onThree(t, to = "0.1.4") {
 
 test("session start on stable takes the newest tag of the same major and hands --auto to the new plugin's update", slow, (t) => {
   const { p, claude } = onThree(t);
-  const ran = cli(ROOT, p.main, ["update", "--latest", "--source", tagRepo(t, ["v0.1.3", "v0.1.4", "v0.1.5-dev.1", "v1.0.0"])], claude.env);
+  const ran = cli(ROOT, p.main, ["update", "--latest", "--source", tagRepo(t, ["v0.1.3", "v0.1.4", "v0.1.5-dev.1"])], claude.env);
   assert.equal(ran.status, 0, ran.stdout + ran.stderr);
   assert.equal(claude.updates().length, 1, "the new plugin's update ran once");
   assert.ok(claude.updates()[0].args.includes("--auto"), JSON.stringify(claude.updates()[0].args));
@@ -36,10 +36,10 @@ test("session start on stable registers no version ref and writes no settings (-
   assert.equal(fs.existsSync(path.join(p.main, ".claude", "settings.json")), false, "the settings are the owner's update");
 });
 
-test("session start on stable never takes a new major: one line asks the owner, nothing runs", slow, (t) => {
+test("session start on stable never takes a new major, nor a version below it (the plugin follows a branch, #1193): one line asks the owner, nothing runs", slow, (t) => {
   const { p, claude } = onThree(t);
   const before = bytes(p.config);
-  const ran = cli(ROOT, p.main, ["update", "--latest", "--source", tagRepo(t, ["v0.1.3", "v1.0.0"])], claude.env);
+  const ran = cli(ROOT, p.main, ["update", "--latest", "--source", tagRepo(t, ["v0.1.3", "v0.1.4", "v1.0.0"])], claude.env);
   assert.equal(ran.status, 0, ran.stdout + ran.stderr);
   assert.match(ran.stdout, /needs the owner: trickster 1\.0\.0 is a new major/);
   assert.deepEqual(claude.calls(), []);

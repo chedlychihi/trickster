@@ -33,7 +33,7 @@ function githubGreen(root, store, id, sha, base, timeout) {
     if (String(view.headRefOid).toLowerCase() !== sha) return none(`PR #${number} head ${String(view.headRefOid).slice(0, 9)} is not ${sha.slice(0, 9)}`);
     const { result, why } = require("../ship/ci-merge").decideChecks({ root }, base, repo, { number, headRefOid: view.headRefOid }, { timeout });
     return result.error ? unread(why) : why ? none(why) : green();
-  } catch (error) { return error.held ? none(error.message) : unread(error.message); }
+  } catch (error) { const why = require("../lib/error-line")(error); return error.held ? none(why) : unread(why); }
 }
 
 /**
@@ -44,13 +44,15 @@ function greenAt(root, store, id, sha, { timeout = gate.budget() } = {}) {
   let base = null;
   try { base = baseGate(root, store.config.branches.base, { fetch: false, timeout }); } catch { base = null; } // an unreadable base: the local route
   if (base?.config.prGate.ci === "github") return githubGreen(root, store, id, sha, base, timeout);
-  try { return Object.hasOwn(gate.greensOf({ root, store }), sha) ? green() : none(`no green check at ${sha.slice(0, 9)} in checks.json`); } catch (error) { return unread(error.message); }
+  try { return Object.hasOwn(gate.greensOf({ root, store }), sha) ? green() : none(`no green check at ${sha.slice(0, 9)} in checks.json`); } catch (error) { return unread(require("../lib/error-line")(error)); }
 }
 
 /** Whether the verdicts at `sha` are all there (a role in `carry`, #611: carried by the merge gate), the story is open and no round-cap question is */
 function open(item, list, refs, sha, carry, readers) {
-  const roles = require("../checks/short-path").askedOf(readers).map((role) => `${role}-reviewer`);
-  return Boolean(item) && item.stage !== "done" && !RC.openOf(item) && roles.every((role) => carry?.roles?.[role.split("-")[0]] || Facts.verdictAt(list, refs, role, sha) === "APPROVED");
+  const asked = require("../checks/short-path").askedOf(readers);
+  const roles = [...new Set([...asked, ...(carry?.code ? ["card"] : [])])].map((role) => `${role}-reviewer`); // #1265 value 1
+  const yes = (role, at) => Boolean(at) && Facts.verdictAt(list, refs, role, at) === "APPROVED"; // a carried role: its source counts in `list` too
+  return Boolean(item) && item.stage !== "done" && !RC.openOf(item) && roles.every((role) => yes(role, carry?.roles?.[role.split("-")[0]]) || yes(role, sha));
 }
 
 /** A non-forced `approved` fact already stands for `sha` (a forced one never counts) */
@@ -68,7 +70,8 @@ function settle(ctx, id, sha, by, opts = {}) {
   sha = String(sha).toLowerCase();
   try {
     const AC = require("../ship/approval-carry"), story = store.read().items.find((one) => one.id === id);
-    const carry = by === "merge" ? opts.carry : AC.atHead(ctx, store, story, sha); // verify git; a hook/check supplied carry is ignored
+    const found = by === "merge" ? opts.carry : AC.atHead(ctx, store, story, sha); // verify git; a hook/check supplied carry is ignored
+    const carry = found?.lines.length ? found : null; // #1265: a result that keeps no role is none
     const refs = [String(id), refOf(id, store.clone())];
     const facts = () => gate.facts({ store }, id);
     let readers = null;
@@ -76,9 +79,16 @@ function settle(ctx, id, sha, by, opts = {}) {
       const Short = require("../checks/short-path");
       readers = Short.readersOf(Short.pathOf(root, store, sha), story);
     }
-    const ready = (item) => open(item, facts(), refs, sha, carry, readers) && !AC.openChanges(facts(), refs, root, sha, { config: store.config }).length;
+    // #1198: every `stop` agent the base asks for at this sha has to have approved too
+    const Own = require("../lib/own-gates"), base = Own.baseConfig(root, store.config, { timeout: gate.budget() });
+    // unread base in a project with a `stop` agent: nothing is approved (without one the local route decides, #715 row 21)
+    if (!base && Own.stopNames(store.config).length) return { skipped: true };
+    const own = FULL.test(sha) && story ? Own.asked(root, base, store.config.branches.base, sha).filter(Own.stops) : [];
+    const { sinceBuilt } = require("../story/steps-ship"); // #1427: with a part open, a yes from before its build counts for nothing
+    const ready = (item) => open(item, sinceBuilt(item, facts()), refs, sha, carry, readers) && !AC.lookCalled(facts(), refs, root) && !AC.openChanges(facts(), refs, root, sha, { config: base || undefined }).length
+      && own.every((entry) => Own.standing(root, base, sinceBuilt(item, facts()), refs, entry, sha));
     if (!FULL.test(sha) || !ready(story)) return { skipped: true };
-    if (stands(facts(), sha)) return { stands: true };
+    if (stands(sinceBuilt(story, facts()), sha)) return { stands: true };
     const timeout = opts.timeout || gate.budget(); // codeAt and greenAt share it
     let held = null;
     if (!opts.green && (gate.triggered(facts()) || gate.codeAt({ root, store }, sha, timeout))) { // built (value 8); else no check is asked
@@ -90,7 +100,7 @@ function settle(ctx, id, sha, by, opts = {}) {
     let wrote = false;
     const done = store.change((list) => {
       const item = list.items.find((one) => one.id === id);
-      if (!ready(item) || stands(facts(), sha)) return { status: 200 };
+      if (!ready(item) || stands(sinceBuilt(item, facts()), sha)) return { status: 200 };
       const fact = held ? [] : [{ story: String(id), kind: "approved", by, ts: new Date(ctx.now).toISOString(), data: { sha, ...(carry ? { carried: carry.fact } : {}), ...(opts.agentId ? { agentId: opts.agentId } : {}) } }];
       wrote = !held;
       if (!shown) return { status: 200, list, facts: fact };
@@ -100,8 +110,8 @@ function settle(ctx, id, sha, by, opts = {}) {
     if (done.error) throw new Error(done.error); // nothing was written then (a refused change appends no fact)
     return wrote ? { written: true } : held ? { held } : { skipped: true };
   } catch (error) {
-    process.stderr.write(`trickster: approval of #${id} not settled at ${sha.slice(0, 9)}: ${clip(error.message, 200)}\n`);
-    return { error: error.message };
+    process.stderr.write(`trickster: approval of #${id} not settled at ${sha.slice(0, 9)}: ${require("../lib/error-line")(error)}\n`);
+    return { error: require("../lib/error-line")(error) };
   }
 }
 

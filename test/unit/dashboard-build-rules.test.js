@@ -1,4 +1,4 @@
-// The build rules of docs/specs/new-dashboard.md, Spec value 1 (story #405, part 2; adapted from the trial of #929): a build and its
+// The build rules of docs/features/screens.md (story #405, part 2; adapted from the trial of #929): a build and its
 // outside packages are for developing trickster only, in dashboard-src/ with its own package.json and lock file at exact versions. The root
 // stays without a dependency; the package check reads this second file and no other; the two built files are pinned to LF, equal what the
 // sources build, load nothing from outside, and an install has all it needs without dashboard-src/. Pure reads and small temp projects; a

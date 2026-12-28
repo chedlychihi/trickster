@@ -1,4 +1,4 @@
-// Shared by test/*/local-gate-switch*.test.js and test/*/local-gate-switch*.test.js (#749 part 1, docs/specs/local-gate-switch.md):
+// Shared by test/*/local-gate-switch*.test.js and test/*/local-gate-switch*.test.js (#749 part 1, docs/features/safety.md):
 // a throwaway story project and `trickster switch`, run as a child process from its worktree. The owner's proof is Claude
 // Code's Allow prompt (settings rules), so no test here proves anything: the command just runs (as test/helpers/profile.js).
 // Choices of these tests (the spec leaves them): <trustDir>/switches.json = { <name>: { value: "on"|"off"|<number>, at: <ISO>, by } };
@@ -56,4 +56,19 @@ function ghEnv(dir) {
 /** #978: the autoMerge switch on in the project's clone (the old git key is no longer read) */
 const autoMergeOn = (p) => seedState(trustDir(p.main), { autoMerge: entry("on") });
 
-module.exports = { switchProject, seedState, entry, OFF, HOUR, cli, ghEnv, autoMergeOn };
+/** nightRun on, its end two hours from now */
+const nightEntry = () => { const end = new Date(Date.now() + 2 * HOUR); return entry(`${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`); };
+/** #1407: trickster's own started merges ([{ id, pr, head }]) that ended refused because they are the owner's (merge-state.json and each log) */
+function ownerRefusals(state, rows) {
+  const starts = Object.fromEntries(rows.map(({ id, pr, head, from, risky }) => [id, { head, pid: 0, pr, used: true, owner: true, ...(from && { from }), ...(risky && { held: "risky" }) }]));
+  fs.writeFileSync(path.join(state, "merge-state.json"), JSON.stringify({ since: new Date().toISOString(), starts }));
+  for (const { id, pr } of rows) fs.writeFileSync(path.join(state, `auto-merge-${id}.log`), `trickster: PR #${pr} changes trickster.config.json: --auto never merges a config or workflow change\n`);
+}
+
+/** #1412: each story's ship ran green (runs.jsonl), one of the two things trickster needs before it merges by itself */
+function shipsGreen(state, ids) {
+  fs.mkdirSync(state, { recursive: true });
+  fs.appendFileSync(path.join(state, "runs.jsonl"), ids.map((id) => `${JSON.stringify({ kind: "ship", story: String(id), status: "green", at: new Date().toISOString() })}\n`).join(""));
+}
+
+module.exports = { shipsGreen, nightEntry, ownerRefusals, switchProject, seedState, entry, OFF, HOUR, cli, ghEnv, autoMergeOn };

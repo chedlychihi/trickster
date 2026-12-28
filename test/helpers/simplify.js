@@ -1,4 +1,4 @@
-// Shared by the #438 workflow-simplification tests (docs/specs/workflow-simplify.md, workflow-simplify-part2.md): the
+// Shared by the #438 workflow-simplification tests (spec workflow-simplify, spec workflow-simplify-part2): the
 // story CLI in a temp project (spaces, non-ASCII letters), a list seeded in the new model, facts written through the
 // store, and `<state>/view.json`. Choices of these tests (the specs name the file, not its shape): view.json is
 //   { at: <iso>, prs: { "<n>": { state: "OPEN"|"MERGED"|"CLOSED", branch } }, branches: { "<branch>": { head, ahead } } }
@@ -10,7 +10,7 @@ const { ROOT } = require("./project");
 const { storyProject, CLI } = require("./story-mgmt");
 const { openStore } = require("../../scripts/story/store");
 
-const AT = "2026-11-20T10:00:00.000Z";
+const AT = new Date().toISOString(); // today: an older open story has points due (#689)
 /** A story as the new model stores it: no `stage`, no `stageLog`; a step is { id, type, text, serves?, done, at, addedAt } */
 const story = (id, fields = {}) => ({ id, title: `Story ${id} é`, details: "", kind: "feature", level: "story", needs: null, agent: null, link: null, steps: [], nextStep: 1,
   order: id, by: "you", addedAt: AT, updatedAt: AT, touchedAt: AT, doneAt: null, doneWhen: ["it works"], log: [], ...fields });
@@ -82,7 +82,7 @@ function migrating(t, items, { facts = [], prs = [], extra = {} } = {}) {
   return p;
 }
 
-/** The plan's change list of one type (docs/specs/plan-three-features.md): batch.changes = [{ type: "joined"|"removed", id, why, at }] */
+/** The plan's change list of one type (spec plan-three-features): batch.changes = [{ type: "joined"|"removed", id, why, at }] */
 const changesOf = (batch, type) => (batch?.changes || []).filter((one) => one.type === type);
 
 module.exports = { simplify, migrating, story, main, changesOf, AT, ROOT, CLI };

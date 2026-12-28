@@ -1,0 +1,1 @@
+- The shell guards now judge what a command really runs: a substitution in an open heredoc or a PowerShell text, a line after a comment or a misread heredoc end, and for subagents a command behind `rtk`, `timeout`, `exec`, `sudo`, `npx` and the like, or `rimraf`.

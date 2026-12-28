@@ -17,7 +17,7 @@ const named = (value) => (String(value || "").trim().toLowerCase() === "night" ?
 const resolveMode = ({ configured = "", config }) => named(configured) || cap(config.work.default);
 
 const git = (root, ...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim();
-/** One question's settings, never shared with the next question. NUL ends a record; only its first newline divides key/value. */
+/** A fresh settings reader, refreshable after a write. NUL ends a record; only its first newline divides key/value. */
 function settingsOf(root) {
   let values;
   const refresh = () => {
@@ -31,6 +31,21 @@ function settingsOf(root) {
   };
   refresh();
   return { read: (key) => values.get(key.toLowerCase()) || "", present: (key) => values.has(key.toLowerCase()), refresh };
+}
+
+const settingsKept = new Map();
+/** This clone's settings while its common git config keeps its stamp; 60 s also catches global settings. */
+function keptSettings(root) {
+  const fs = require("node:fs"), path = require("node:path");
+  let common;
+  try { common = path.resolve(require("./main-checkout").gitCommonDir(root).trim()); } catch { return settingsOf(root); }
+  let key;
+  try { const one = fs.statSync(path.join(common, "config")); key = `${one.size}:${one.mtimeMs}`; } catch { key = "-"; }
+  const at = Date.now(), old = settingsKept.get(common);
+  if (old?.key === key && at - old.at < 60000) return old.settings;
+  const settings = settingsOf(root); // keep the stamp taken before the read: a concurrent write must invalidate it
+  settingsKept.set(common, { key, at, settings });
+  return settings;
 }
 const read = (root, key) => settingsOf(root).read(key);
 const unset = (root, key, settings) => {
@@ -69,9 +84,9 @@ function profileName(root, config, settings = settingsOf(root)) {
   return pick(settings.read("trickster.work")) || pick(settings.read("trickster.mode")) || config.work.default;
 }
 /** The profile's knobs: { name, builders, heavy, priority, stories } */
-const profileOf = (root, config) => { const name = profileName(root, config); return { name, ...config.work.profiles[name] }; };
+const profileOf = (root, config, settings) => { const name = profileName(root, config, settings); return { name, runTokens: "off", ...config.work.profiles[name] }; };
 
-/** Where the builder checks: clone, profile, then pc. An unread base never enables GitHub. */
+/** Where the builder checks: clone, profile, else this PC (#1260: asked, never assumed). An unread base never enables GitHub. */
 function checksSetting({ profile, clone, ci }) {
   const set = clone || profile || "pc", from = clone ? "clone" : profile ? "profile" : "default";
   return { value: set === "github" && ci !== "github" ? "pc" : set, set, from,
@@ -82,7 +97,7 @@ function checksOf(root, config, { ci, settings = settingsOf(root) } = {}) {
   const profile = work?.builderCheckOnSet?.includes(name) || !work?.builderCheckOnSet ? work?.profiles?.[name]?.builderCheckOn : undefined;
   if (ci === undefined) { try { ci = require("./config-base").loadBaseConfig(root).prGate.ci; } catch { ci = null; } }
   const clone = work?.builderCheckOnClone?.includes(name) ? profile : settings.read("trickster.builderCheckOn"); // loadConfig alone applies the layer
-  return { ...checksSetting({ profile, clone, ci }), name };
+  return { ...checksSetting({ profile, clone, ci }), name, ci };
 }
 function setChecks(root, value, { args = ["work", "--checks", value] } = {}) {
   if (!["pc", "github", "default"].includes(value)) throw new Error("--checks: choose github, pc or default");
@@ -191,6 +206,20 @@ function setProfile(root, name) {
   setKey(root, "trickster.work", name);
 }
 
+/** The owner's chat message (#1417), at most 3 s for the settings lock; only scripts/hooks/switch-chat.js may call it */
+function setProfileFromChat(root, name) {
+  require("./chat-hook").fromChat("chooses a profile");
+  const file = `${require("./main-checkout").trustDir(root)}/switches.json`;
+  require("./artifacts").withLock(file, () => setProfile(root, name), { timeoutMs: 3000 });
+}
+
+/** The clone's own profile goes, the project's counts again (#1211); away and night stay. Throws when git cannot write */
+function clearProfile(root) {
+  const settings = settingsOf(root);
+  if (settings.present("trickster.work")) git(root, "config", "--local", "--unset", "trickster.work");
+  if (["light", "normal", "turbo"].includes(settings.read("trickster.mode").toLowerCase())) git(root, "config", "--local", "--unset", "trickster.mode");
+}
+
 /** Away on, until `until` (a Date) or open-ended (24 h ceiling); the profile of an old trickster.mode value is kept in trickster.work first.
  * awayStarted and awayUntil are written before the mode: a crash between the writes reads as no away */
 function startAway(root, { until } = {}) {
@@ -215,4 +244,4 @@ function isOwner({ config, user = "" }) {
 /** The playbook's owner file on the owner's clone, else null */
 const ownerPlaybook = ({ config, user }) => (isOwner({ config, user }) ? config.playbook.owner : null);
 
-module.exports = { checksSetting, checksOf, setChecks, settingsOf, PROFILES, profileName, profileOf, setProfile, startAway, statusCommand, awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };
+module.exports = { checksSetting, checksOf, setChecks, settingsOf, keptSettings, PROFILES, profileName, profileOf, setProfile, setProfileFromChat, clearProfile, startAway, statusCommand, awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };

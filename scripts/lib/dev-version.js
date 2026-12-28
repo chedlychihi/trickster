@@ -35,15 +35,20 @@ function newestFor(channel, pin, tags) {
   return newest && compareVersions(newest, pin) > 0 ? newest : null;
 }
 
-/** The update policy (docs/specs/update-no-chore-pr.md, value 1): { auto, ask } for a clone on `current`.
- * stable: auto is the newest release of the same major above current, ask the newest release of a higher major;
- * dev: auto is the newest dev tag above current. A dev tag is never offered to stable. */
-function pickUpdate(channel, current, tags) {
-  const newer = versions(tags).filter((one) => compareVersions(one, current) > 0).sort(compareVersions);
-  if (channel === "dev") return { auto: newer.filter((one) => !isRelease(one)).at(-1) ?? null, ask: null };
-  const releases = newer.filter(isRelease), major = parse(current)[0];
-  const higher = releases.filter((one) => parse(one)[0] > major).at(-1);
-  return { auto: releases.filter((one) => parse(one)[0] === major).at(-1) ?? null, ask: higher ? { version: higher, why: "major" } : null };
+const majorOf = (version) => parse(version)?.[0];
+
+/** The newest version of a higher major than `version`'s (stable looks at releases only), or null */
+function higherMajor(channel, version, tags) {
+  return versions(tags).filter((one) => (channel === "dev" || isRelease(one)) && majorOf(one) > majorOf(version)).sort(compareVersions).at(-1) ?? null;
 }
 
-module.exports = { compareVersions, nextDevVersion, newestFor, isRelease, pickUpdate };
+/** The update policy (docs/specs/update-no-chore-pr.md, value 1; never-stuck.md, value 7): { auto, ask } for a clone on
+ * `current`. ask is the newest version of a higher major; auto the newest of the same major above current (stable:
+ * releases; dev: dev tags). A dev tag is never offered to stable. */
+function pickUpdate(channel, current, tags) {
+  const newer = versions(tags).filter((one) => compareVersions(one, current) > 0 && majorOf(one) === majorOf(current)).sort(compareVersions);
+  const higher = higherMajor(channel, current, tags);
+  return { auto: newer.filter((one) => isRelease(one) === (channel !== "dev")).at(-1) ?? null, ask: higher ? { version: higher, why: "major" } : null };
+}
+
+module.exports = { majorOf, higherMajor, compareVersions, nextDevVersion, newestFor, isRelease, pickUpdate };

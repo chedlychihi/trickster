@@ -66,12 +66,6 @@ test("import 3: actual merge gate finds the imported PR and its existing status"
   ok(p.import());
   ok(p.run(["merge", "19"], p.main, env));
   assert.equal(read(gh)[0].state, "MERGED");
-  const facts = path.join(p.state, "facts.jsonl");
-  fs.writeFileSync(facts, p.data.facts.filter((f) => f.kind !== "tests-written").map(JSON.stringify).join("\n") + "\n");
-  const prs = read(gh); prs[0].state = "OPEN"; put(gh, prs);
-  const refused = p.run(["merge", "19"], p.main, env);
-  assert.notEqual(refused.status, 0);
-  assert.match(refused.stderr, /#7 has no tests-written/);
   assert.ok(fs.readFileSync(`${gh}.calls`, "utf8").trim().split("\n").map(JSON.parse).every((args) => ["pr", "api"].includes(args[0])));
 });
 

@@ -5,7 +5,7 @@ import { useEffect, useState } from "preact/hooks";
 const FILTER_IDS = ["needs", "failed", "risky", "codex"];
 const read = () => {
   const params = new URLSearchParams(location.search), f = params.get("f") || "";
-  return { q: params.get("q") || "", f: FILTER_IDS.includes(f) ? f : "", g: params.get("g") === "big" ? "big" : "none" };
+  return { q: params.get("q") || "", f: FILTER_IDS.includes(f) ? f : "" };
 };
 
 export function useRoute() {
@@ -15,7 +15,6 @@ export function useRoute() {
     const next = { ...route, ...change }, params = new URLSearchParams(location.search);
     if (next.q) params.set("q", next.q); else params.delete("q");
     if (next.f) params.set("f", next.f); else params.delete("f");
-    if (next.g === "big") params.set("g", "big"); else params.delete("g");
     const text = params.toString();
     history.replaceState(null, "", `${location.pathname}${text ? `?${text}` : ""}${location.hash}`);
     set(next);

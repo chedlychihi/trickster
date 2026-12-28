@@ -97,7 +97,7 @@ test("baseline + doctor --audit: problems named and exit 1; --update-baseline re
   assert.match(grown.stdout, /docs\/rules\/a\.md: 1900 bytes over its baseline 100/);
 });
 
-// ---------- the doc line limit (docs/specs/ship-merge.md, Spec values "Doc line limit")
+// ---------- the doc line limit
 
 const docLines = (count, end = "\n") => `${Array.from({ length: count }, (_, at) => `line ${at}`).join(end)}${end}`;
 const tracked = (p, files) => { for (const [name, text] of Object.entries(files)) writeFile(p.main, name, text); p.git("add", "-A"); p.git("commit", "-qm", "docs"); };

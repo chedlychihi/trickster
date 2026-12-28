@@ -1,4 +1,4 @@
-// #675 design probe (docs/specs/design-probe.md), Test plan 2: `trickster story card save` refuses a card of a feature
+// #675 design probe (docs/features/reviews-and-building.md), Test plan 2: `trickster story card save` refuses a card of a feature
 // story whose spec (found by specSources on the story's branch, never in a checkout) has no valid `## Design probe`
 // (value 12(b)). Temp repos with spaces and non-ASCII letters, HOME and GIT_CONFIG_GLOBAL in the temp dir, no network.
 const test = require("node:test");
@@ -39,7 +39,7 @@ const refusedAs = (p, id, done, line) => {
   assert.equal(p.cardJson(id), false, "a refused card writes no file");
   assert.ok(!p.item(id).route, "a refused card writes no route");
 };
-const V4 = (v4 = {}) => ({ v4 }); // a valid spec v4 (docs/specs/spec-use-cases.md): a spec new on a branch needs it
+const V4 = (v4 = {}) => ({ v4 }); // a valid spec v4 (docs/features/reviews-and-building.md): a spec new on a branch needs it
 
 test("card save: a feature card whose branch spec lacks the section is refused with the message, nothing written", T, (t) => {
   const p = setup(t);
@@ -91,7 +91,7 @@ test("card save: a spec of another story whose heading says builds on #<id> does
   commitSpec(p, id, { file: "other.md", text: specText(other, { mark: "spec v3", section: sectionOf(), heading: `Other: a change (story #${other}, builds on #${id})` }) });
   const done = p.save(id);
   assert.equal(done.status, 1, done.stdout);
-  assert.match(done.stderr, new RegExp(`card refused: [^\\n]*\\(#${id}\\): no spec found`));
+  assert.match(done.stderr, /docs\/specs\/other\.md only mentions [^\n]*: list it in the heading/); // #1273 value 1
 });
 
 test("card save: a spec of another story that builds on this one is not read when this story's own spec is valid", T, (t) => {

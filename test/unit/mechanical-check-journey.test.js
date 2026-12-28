@@ -1,4 +1,4 @@
-// #996 (docs/specs/mechanical-check.md, Test plan: journeys step-alone, fix-line, untracked-tests, not-applicable, and the rule
+// #996: journeys step-alone, fix-line, untracked-tests, not-applicable, and the rule
 // "only the touched checks run"): `trickster check --mechanical` runs the four source tests' functions over the files the branch
 // changed and names the exact fix line of a red. The four source tests are stubs (test/helpers/mechanical.js); the real
 // functions are tested in test/unit/mechanical-check.test.js.

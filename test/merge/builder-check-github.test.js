@@ -1,4 +1,4 @@
-// #956 (docs/specs/builder-check-on-github.md, Test plan, journey builder-check-github): a builder's end check on GitHub through the
+// #956: a builder's end check on GitHub through the
 // real commands, a real git remote and a fake gh run by node (test/helpers/fake-gh-draft.js on top of fake-gh.js). The contract these
 // tests assume is the header of test/unit/check-github.test.js. Choices of these tests (the spec leaves them open):
 //   - the wait's times are TRICKSTER_CHECK_GITHUB_TIMES, JSON in seconds { wait, start, poll }: the wait for the checks (spec: 540),
@@ -89,7 +89,7 @@ test("a red run: each failed job, the failing tests' names, at most 40 clean log
   assert.match(red.out, /check \(ubuntu-latest\)/);
   assert.match(red.out, /the cart refuses a negative price/);
   assert.match(red.out, /the total rounds up/);
-  assert.ok(red.out.includes(link), "the run's address");
+  assert.ok(red.out.includes(link) && /^Check RED: check \(ubuntu-latest\)\r?$/m.test(red.out), `the run's address, and the last line names the red job (#1246): ${red.out}`);
   assert.doesNotMatch(red.out, /[\u001b\u202e]/, "no hidden characters");
   const shown = red.out.match(/noise line \d+/g) || [];
   assert.ok(shown.length >= 1 && shown.length <= 40, `log lines shown: ${shown.length}`);
@@ -222,4 +222,39 @@ test("a draft: merge refuses it, back on the PC the check runs here and the draf
   assert.equal(prs(p)[0].isDraft, false);
   assert.doesNotMatch(prs(p)[0].title, /\(draft\)/);
   assert.equal(openStore(p.main).read().items.find((one) => one.id === 1).link?.pr, 1, "the PR fact is written by ship");
+});
+
+test("#1208: a green --part check on GitHub stores its part, so it never counts as the whole story's", { timeout: 240000 }, (t) => {
+  const p = onGithub(t);
+  const set = (...args) => { const done = p.run("story", args); assert.equal(done.status, 0, p.say(done)); };
+  set("set", "1", "--done-when", "both parts");
+  for (const part of ["A", "B"]) set("step", "add", "1", "task", `Part ${part}: x`, "--serves", "1");
+  const green = p.check([...ARGS, "--part", "A"]);
+  assert.equal(green.status, 0, green.out);
+  assert.equal(rows(p).at(-1).part, "A");
+});
+
+test("a ship without a green GitHub check keeps its draft, and merge refuses it through its gates, not as never shipped", { timeout: 120000 }, (t) => {
+  const p = onGithub(t);
+  p.checks(both("pending"));
+  const shipped = p.run("ship", [...p.args, "--story", "1"]);
+  assert.equal(shipped.status, 0, p.say(shipped));
+  assert.equal(prs(p)[0].isDraft, true);
+  assert.match(p.say(shipped), /draft until its check is green/);
+  const merge = p.run("merge", ["1", "--no-wait"]);
+  assert.notEqual(merge.status, 0, p.say(merge));
+  assert.doesNotMatch(p.say(merge), /is a draft: ship it first/);
+  assert.equal(calls(p, "pr", "ready").length, 0);
+});
+
+test("a token in a failing test's name is stored scrubbed", { timeout: 240000 }, (t) => {
+  const p = onGithub(t);
+  const token = "ghp_" + "a1B2".repeat(9);
+  p.checks([run(NAMES[0], "fail", { link: "https://github.com/acme/shop/actions/runs/7/job/9" }), run(NAMES[1])]);
+  put(p.dir, "github.json.log", `✖ failing tests:\ntest at a.test.js:1:1\nnot ok 3 - refuses ${token}\nnot ok 4 - keeps this name\n`);
+  const red = p.check();
+  assert.ok(red.status === 1 && /^Check RED: a\.test\.js\r?$/m.test(red.out), red.out);
+  assert.match(JSON.stringify(rows(p).at(-1).red), /keeps this name/);
+  assert.ok(!red.out.includes(token), "no token shown");
+  assert.ok(!fs.readFileSync(path.join(p.state, "runs.jsonl"), "utf8").includes(token), "no token in the run log");
 });

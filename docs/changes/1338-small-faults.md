@@ -1,0 +1,5 @@
+- Fixed: the job instructions for a very small (tiny route) story now say how many lines may change.
+- Fixed: reviewing a job card in the old form now names the missing part and how to save the card again.
+- Fixed: a builder's "no picture:" reason now counts when it starts a line or a sentence, also in a list or in bold.
+- Fixed: a story note typed without quotes is refused and shows the quoted form, instead of saving only the first word.
+- Fixed: the help text now lists `first-push`.

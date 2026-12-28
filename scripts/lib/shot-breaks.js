@@ -1,6 +1,9 @@
 // #1181 (docs/specs/design-polish.md, Spec value 2): `trickster shot --breaks`. The page measures (`collect`, run in the browser),
 // a plain function judges (`judge`). A record is one thing the page found: { kind, path, text, w, h, intended? } plus the kind's facts.
+// The alignment finds (#1322) are in shot-align.js.
 // Page text is data only: cleaned and cut to 40 characters. Tests: test/unit/shot-breaks.test.js.
+
+const { alignLines } = require("./shot-align");
 
 const clean = (text, max) => [...String(text ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim()].slice(0, max).join("");
 
@@ -17,18 +20,38 @@ const RULES = {
   },
 };
 
+/** #1187: elements of one `data-part` and state whose type size, weight, corner or inner space differ, themselves or a direct
+ * child → one note a part and state, never a break. shortcut: children are paired by place, up to the shorter count */
+function changedParts(records) {
+  const groups = new Map();
+  for (const record of records) {
+    if (record.kind !== "part" || record.intended || record.w <= 2 || record.h <= 2) continue;
+    const key = JSON.stringify([record.part, record.state]);
+    groups.set(key, [...(groups.get(key) || []), record]);
+  }
+  const same = (one, other) => ["size", "weight", "corner", "space"].every((name) => one?.[name] === other?.[name]);
+  const differs = (one, other) => !same(one.look, other.look) || one.kids.some((kid, at) => at < other.kids.length && !same(kid, other.kids[at]));
+  return [...groups.values()].flatMap(([first, ...rest]) => {
+    const odd = rest.find((one) => differs(first, one));
+    return odd ? [`note: changed part "${clean(first.part, 40)}"${first.state ? ` (${clean(first.state, 40)})` : ""}: ${clean(odd.path, 160)} differs from ${clean(first.path, 160)}`] : [];
+  });
+}
+
 /** The printed lines: one a find, then `breaks: <n>`. `known`: the lines of the Before picture, which come out as old: */
 function judge(records, { known = [] } = {}) {
   const before = new Set(known.map((line) => line.trim().replace(/^old: /, "break: ")));
   const lines = new Set();
   for (const record of records) {
-    let level = RULES[record.kind]?.(record);
-    if (!level || record.w <= 2 || record.h <= 2) continue;
+    const font = record.kind === "font"; // a font has no box and no path
+    let level = font ? "break" : RULES[record.kind]?.(record);
+    if (!level || (!font && (record.w <= 2 || record.h <= 2))) continue;
     if (record.intended) level = "note";
-    let line = `${level}: ${record.kind} ${clean(record.path, 160)} "${clean(record.text, 40)}"`;
+    let line = font ? `${level}: font not loaded "${clean(record.text, 40)}"` : `${level}: ${record.kind} ${clean(record.path, 160)} "${clean(record.text, 40)}"`;
     if (record.intended) line += ` (intended: ${clean(record.intended, 80)})`;
     lines.add(before.has(line) ? line.replace(/^\w+: /, "old: ") : line);
   }
+  const align = alignLines(records, clean); // sign size wins over changed part
+  for (const line of [...align.lines, ...changedParts(records.filter((r) => !align.roles.has([r.part, r.state].filter(Boolean).join(" "))))]) lines.add(before.has(line) ? line.replace(/^\w+: /, "old: ") : line);
   return [...lines, `breaks: ${[...lines].filter((line) => line.startsWith("break: ")).length}`];
 }
 
@@ -74,10 +97,13 @@ function collect() {
     }
     return null;
   };
+  const lookOf = (css) => ({ size: css.fontSize, weight: css.fontWeight, corner: css.borderRadius, space: css.padding });
   for (const el of document.body ? document.body.querySelectorAll("*") : []) {
     const css = getComputedStyle(el), box = el.getBoundingClientRect();
     if (css.visibility === "hidden" || !box.width || !box.height || el.checkVisibility?.() === false) continue; // a closed <details> still measures
     const label = el.textContent;
+    const named = el.getAttribute("data-part")?.trim(); // first word the part, the rest its state
+    if (named) { const [part, ...state] = named.split(/\s+/); add("part", el, label, { part, state: state.join(" "), look: lookOf(css), kids: [...el.children].map((kid) => lookOf(getComputedStyle(kid))) }); }
     const scroller = (scrolls(css.overflowY) && el.scrollHeight > el.clientHeight + 1) || (scrolls(css.overflowX) && el.scrollWidth > el.clientWidth + 1);
     const barY = el.offsetWidth - el.clientWidth - parseFloat(css.borderLeftWidth) - parseFloat(css.borderRightWidth);
     const barX = el.offsetHeight - el.clientHeight - parseFloat(css.borderTopWidth) - parseFloat(css.borderBottomWidth);
@@ -126,6 +152,7 @@ function collect() {
       }
     }
   }
+  for (const face of document.fonts) if (face.status === "error") records.push({ kind: "font", text: face.family.replace(/^["']|["']$/g, "") });
   return records;
 }
 

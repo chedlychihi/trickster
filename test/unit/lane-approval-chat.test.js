@@ -1,4 +1,4 @@
-// Journey lane approval in chat (#972, docs/specs/lane-approval-chat.md, Test plan): `trickster lanes --unapproved` shows every
+// Journey lane approval in chat (#972): `trickster lanes --unapproved` shows every
 // unapproved lane command and saves what it showed; the owner's whole message `approve lanes` or `approved` makes the real hook
 // record exactly that saved list; nothing else does. Real payloads against throwaway projects (spaces and non-ASCII letters in
 // the path). Choices the spec leaves open: the list file's shape is never read (a test edits its text only); the hook's clock is

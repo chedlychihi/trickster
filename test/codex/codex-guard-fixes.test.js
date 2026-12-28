@@ -1,4 +1,4 @@
-// #1184 (docs/specs/guard-fixes-an-agent-cannot-delete-or-re.md, values 7, 8, 12): codex collect refuses on a failed read. In the
+// #1184 (docs/features/safety.md): codex collect refuses on a failed read. In the
 // codex lane: the CPU fake it needs is reached by that lane already. Codex, git faults and the machine's load are faked.
 const test = require("node:test");
 const assert = require("node:assert/strict");

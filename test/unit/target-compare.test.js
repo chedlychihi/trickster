@@ -1,4 +1,4 @@
-// Target compare (docs/specs/target-compare.md, story #24): the config keys ui.reference and ui.files with the httpUrl
+// Target compare (docs/features/screen-work.md, story #24): the config keys ui.reference and ui.files with the httpUrl
 // rule, isScreenChange and readTargets (scripts/lib/ui-targets.js), and shoot.js's measure mode with a fake.
 const test = require("node:test");
 const assert = require("node:assert/strict");

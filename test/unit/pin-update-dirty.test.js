@@ -1,4 +1,4 @@
-// #880 (docs/specs/pin-update-dirty.md): the post-merge update skips a dirty main checkout, names the dirty files and
+// #880 (docs/features/install-and-update.md): the post-merge update skips a dirty main checkout, names the dirty files and
 // the command to rerun, and saves a cause record. afterMerge is called directly on a temp git repo (no claude, no gh).
 const test = require("node:test");
 const assert = require("node:assert/strict");

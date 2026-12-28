@@ -1,4 +1,4 @@
-// #973 (docs/specs/short-route.md, value 1): one rule reads the diff and names the path. Interface chosen by these tests:
+// #973 (docs/features/reviews-and-building.md, value 1): one rule reads the diff and names the path. Interface chosen by these tests:
 // scripts/checks/short-path.js exports pathOf(root, store, branch) → { path: "short"|"normal"|"risky", why }.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -229,7 +229,7 @@ test("short: the shapes of the seven merged text PRs", T, (t) => {
   }
 });
 
-// #973 (docs/specs/short-route.md value 2): the limit of the short path, one knob per profile, off at night
+// #973 (docs/features/reviews-and-building.md value 2): the limit of the short path, one knob per profile, off at night
 test("config: shortLines is 150 by day and 0 at night, takes whole numbers from 0, and refuses others by key", { timeout: 120000 }, () => {
   const { validateConfig, withDefaults } = require("../../scripts/lib/config");
   const { profiles } = withDefaults(valid()).work;
@@ -239,4 +239,16 @@ test("config: shortLines is 150 by day and 0 at night, takes whole numbers from 
     const found = validateConfig(valid({ work: { profiles: { normal: { shortLines: bad } } } }));
     assert.ok(found.some((line) => line.startsWith("work.profiles.normal.shortLines: ") && !/unknown key/.test(line)), `${bad}: ${found}`);
   }
+});
+
+test("isShort: a branch whose net diff already runs costs no walk over its commits", T, (t) => {
+  const p = scene(t);
+  for (let at = 1; at <= 6; at += 1) p.commit({ "src/a.js": lines(at) }, `step ${at}`);
+  const trace = path.join(p.dir, "trace.json");
+  process.env.GIT_TRACE2_EVENT = trace.replace(/\\/g, "/");
+  let short;
+  try { short = require("../../scripts/checks/short-path").isShort(p.main, openStore(p.main), "feature/x"); } finally { delete process.env.GIT_TRACE2_EVENT; }
+  assert.equal(short, false);
+  const started = fs.readFileSync(trace, "utf8").split("\n").filter((line) => line.includes('"event":"start"')).length;
+  assert.ok(started <= 8, `${started} git calls`);
 });

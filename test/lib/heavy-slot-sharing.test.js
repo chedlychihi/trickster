@@ -1,4 +1,4 @@
-// Journey heavy-slot-sharing (docs/specs/heavy-slot-sharing.md, #1107): a running Codex job holds no heavy slot and a
+// Journey heavy-slot-sharing (#1107): a running Codex job holds no heavy slot and a
 // project runs one at a time; a Light session (a clone with all its worktrees) limits only itself; one queue across
 // clones whose wait line gives place, length, holder and minutes. Fake codex, fake machine readings, private lock folders.
 const test = require("node:test");

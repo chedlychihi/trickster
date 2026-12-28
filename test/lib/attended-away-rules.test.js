@@ -1,4 +1,4 @@
-// The rules of the attended block and Away mode (#22; docs/specs/attended-away.md): the "Needs you" counts and minutes,
+// The rules of the attended block and Away mode (#22; docs/features/night-and-away.md): the "Needs you" counts and minutes,
 // the config keys and the `night` -> `away` migration, two sessions sharing the mode, the spawn priority of lanes, and
 // the skill texts. The journeys and guards: test/unit/attended-away.test.js. Every child ends before its test does.
 const test = require("node:test");
@@ -191,7 +191,7 @@ test("skills: orchestrate offers the block at session start and when the user le
   const skill = text("skills", "orchestrate", "SKILL.md");
   assert.match(skill, /Do the block now \/ later \/ skip/);
   assert.match(skill, /Night run until [^/"]+\/\s+Away for 1 h \/ 3 h \/ 5 h(?!\s+\/)/); // #934 value 5: both in one question
-  const order = [/merges/i, /morning/i, /triage/i, /re-spec|spec/i];
+  const order = [/merges/i, /`later` log entries/i, /sweep/i, /re-spec|spec/i];
   let at = -1;
   for (const word of order) {
     const found = skill.slice(at + 1).search(word);
@@ -199,6 +199,7 @@ test("skills: orchestrate offers the block at session start and when the user le
     at += found + 1;
   }
   assert.match(skill, /Needs you:/);
+  assert.match(skill.replace(/\s+/g, " "), /\(a\) and \(b\) by skill `questions`/); // #1213: one way to ask
 });
 
 test("skills: modes.md describes Away (the former Night) with the rules of the run", () => {
@@ -232,7 +233,7 @@ test("skills: session-end offers Away as its last step", () => {
   assert.match(skill, /Do the block now \/ later \/ skip|Away for/);
 });
 
-// --- #449 usage pacing (docs/specs/one-away-mode.md value 16) -------------------------------------------------------
+// --- #449 usage pacing (docs/features/night-and-away.md value 16) -------------------------------------------------------
 
 test("config: modes.usageCap defaults to 85, takes 50-100 whole percents, and refuses 49, 101 and 85.5 by its key", () => {
   const { withDefaults } = lib("config");
@@ -246,14 +247,14 @@ test("config: modes.usageCap defaults to 85, takes 50-100 whole percents, and re
   }
 });
 
-test("skills: notice.md and modes.md name the night cap, the day estimate and the weekly stop, the jobs they hold back, both hand-off lines, the no-tool case", () => { // #1003
+test("skills: notice.md and modes.md name one limit and the day estimate, the jobs it holds back, its one hand-off line, the no-tool case", () => { // #1003, #1417
   const [notice, modes] = ["notice.md", "modes.md"].map((file) => text("skills", "orchestrate", file));
-  for (const skill of [notice, modes]) for (const name of [/modes\.usageCap/, /night cap/i, /day estimate/i, /weekly stop/i]) assert.match(skill, name);
+  for (const skill of [notice, modes]) for (const name of [/modes\.usageCap/, /day estimate/i, /weekly stop/i]) assert.match(skill, name);
   const both = `${notice}\n${modes}`;
-  assert.doesNotMatch(both, /paused at <n>% weekly usage/, "the old hand-off line");
+  assert.doesNotMatch(both, /paused at <n>% weekly usage|night cap/i, "the old names");
   for (const part of [/story orchestrate --limits/, /trickster:builder/, /trickster:test-writer/, /Codex/, /\bLight\b/, /running (agents|work) finish/i]) assert.match(notice, part);
-  for (const part of [/paused: night cap N% reached/, /paused: weekly stop N% reached/, /day estimate[^\n]*never stops/i]) assert.match(both, part);
-  assert.match(both, /12\.5\D+25\D+37\.5\D+50\D+62\.5\D+75\D+87\.5\D+100/, "the worked table of the day estimate");
+  assert.deepEqual([...new Set(both.match(/paused: [^"\n]*/g))], ["paused: weekly stop N% reached"]);
+  for (const part of [/day estimate[^\n]*never stops/i, /12\.5\D+25\D+37\.5\D+50\D+62\.5\D+75\D+87\.5\D+100/ /* its worked table */]) assert.match(both, part);
   assert.match(notice, /no usage tool[^.]*(says so once|once)/i, "the no-tool case: said once, then goes on");
   assert.match(modes, /every mode/i, "the cap is not an Away-only rule");
 });

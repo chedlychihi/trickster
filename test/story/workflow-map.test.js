@@ -1,4 +1,4 @@
-// #874 (docs/specs/workflow-map.md, Test plan "Journey workflow-map", rows 1-5): `trickster next` over temp projects (spaces,
+// #874 (spec workflow-map, Test plan "Journey workflow-map", rows 1-5): `trickster next` over temp projects (spaces,
 // non-ASCII letters); gh is a stub that leaves a marker, so a test fails when `next` starts it. Rules: test/unit/workflow-map.test.js.
 //
 // THE INTERFACE THESE TESTS ASSUME (the builder is bound to it; everything else is the builder's choice)
@@ -37,7 +37,6 @@ const { simplify, story } = require("../helpers/simplify");
 const { openStore } = require("../../scripts/story/store");
 const { refOf } = require("../../scripts/story/clone");
 const W = require("../helpers/workflow-map");
-const h = require("../helpers/new-api-story");
 
 const HOSTILE = ["A", String.fromCharCode(27), "[1m", String.fromCharCode(0x202e), "B<img src=x onerror=1>C", String.fromCharCode(0x2028), "D"].join("");
 const BAD = new RegExp(`[${String.fromCharCode(27, 0x202e, 0x2028)}<>]`);
@@ -49,18 +48,19 @@ function project(t, items, config = {}, extra = {}) {
   const stub = path.join(p.dir, "gh stub.js");
   fs.writeFileSync(stub, `require("node:fs").writeFileSync(${JSON.stringify(p.gh)}, process.argv.slice(2).join(" ")); process.exit(1);\n`);
   p.env.TRICKSTER_GH = stub;
-  p.seed(items, { batch: { name: "N é", goal: "g", ids: items.map((one) => one.id), at: new Date().toISOString() }, ...extra }); // a goal lists every story's state, in flight or not
+  p.seed(items, extra);
   p.view({});
-  // one typed step a story: its row carries the story's state with no track (#981)
-  const steps = items.map((one, at) => ({ n: at + 1, text: `Step of #${one.id}`, story: one.id, pr: null, state: "", done: false }));
-  fs.writeFileSync(path.join(p.state, "plan.json"), JSON.stringify({ version: 1, tracks: [], needs: [], goal: { batch: "N é", steps } }));
+  // one track over every story: its rows carry each story's state, in flight or not (#981, #1191)
+  const tracks = [{ id: "all", name: "All", direction: "", stories: items.map((one) => one.id), retiredAt: null }];
+  fs.writeFileSync(path.join(p.state, "plan.json"), JSON.stringify({ version: 1, tracks, needs: [] }));
   t.after(() => assert.equal(fs.existsSync(p.gh), false, "trickster next started gh"));
   return p;
 }
-/** the status state of a story: { id, state: { id, text } }, from the goal's steps (every story of the batch) */
+/** the status state of a story: { id, state: { id, text } }, from the steps or the track's rows */
 function rowOf(p, id) {
   const model = JSON.parse(p.ok("status", "--json"));
-  const step = model.goal.steps.find((one) => String(one.story) === String(id));
+  const rows = [...model.goal.steps, ...model.tracks.flatMap((track) => [...track.rows, ...track.later].map((row) => ({ story: row.id, state: row.state })))];
+  const step = rows.find((one) => String(one.story) === String(id));
   assert.ok(step, `status has no row for #${id}`);
   return { id: step.story, title: `Story ${id} é`, state: step.state };
 }
@@ -111,17 +111,14 @@ test("1b. the tiny route skips the test-writer; a risky card asks the owner at a
   assert.match(read(p, 5, "look").one.lines.find((line) => line.startsWith("Yours:")), /look|picture|screen/i, "the screen route: the owner looks");
 });
 
-test("2. a held story, an open question, a second fix round and a ref with the clone's letter each get their line", { timeout: 180000 }, (t) => {
-  const p = project(t, [story(1, { hold: { reason: "owner away" } }), story(2, { needs: "Which colour?" }), story(3), story(4)]);
-  p.record(3, "fixes"); p.record(4, "fixes"); p.record(4, "fixes");
+test("2. a held story, an open question and a ref with the clone's letter each get their line", { timeout: 180000 }, (t) => {
+  const p = project(t, [story(1, { hold: { reason: "owner away" } }), story(2, { needs: "Which colour?" })]);
   const held = read(p, 1, "parked").one;
   assert.match(held.lines[0], /parked: owner away/);
   assert.notEqual(held.lines.find((line) => line.startsWith("Yours:")), "Yours: nothing", "a hold waits for the owner");
   const asked = W.stories(p, "#2")[0];
   assert.match(asked.lines.find((line) => line.startsWith("Yours:")), /answer|question/i, "an open question is the owner's");
   assert.doesNotMatch(asked.lines.join("\n"), /Which colour/, "the question's words are not copied");
-  assert.doesNotMatch(read(p, 3, "building").one.lines.join("\n"), /round 2/);
-  assert.match(read(p, 4, "building").one.lines.join("\n"), /fix round 2/i, "the second round says so");
   const ref = refOf(2, openStore(p.main).clone());
   assert.equal(W.nextOk(p, ref), W.nextOk(p, `#${ref}`), "the clone's letter, with or without #");
   assert.equal(W.nextOk(p, ref), W.nextOk(p, "#2"));
@@ -183,10 +180,10 @@ test("5. an extension stage with its own line, one without, an overridden rule a
   assert.deepEqual(lines, ["#7 (T): odd", 'no workflow entry for state "no-such-state": trickster story show 7']);
 });
 
-test("6. status, the command and the story panel say the same next step; no line but the first holds a title; hostile titles are clean", { timeout: 180000 }, async (t) => {
-  const where = h.storySample(t);
-  const dashboard = await h.serve(t, where.main);
-  const one = W.stories(where, `#${h.PANEL}`)[0];
+test("6. status and the command say the same next step; no line but the first holds a title; hostile titles are clean", { timeout: 180000 }, (t) => {
+  const where = project(t, [story(1, { title: "Panel story" })]);
+  where.record(1, "built"); // in flight: status says the next step under its row
+  const one = W.stories(where, "#1")[0];
   const out = require("node:child_process").spawnSync(process.execPath, [W.CLI, "story", "status", "--no-file"], { cwd: where.main, encoding: "utf8", windowsHide: true, timeout: 90000 }).stdout;
   const rows = out.split("\n"), at = rows.findIndex((line) => line.includes("Panel story (#"));
   assert.ok(at >= 0, "the story is in the status text");

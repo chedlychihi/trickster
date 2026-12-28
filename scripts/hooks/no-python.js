@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Hook PreToolUse (Bash / PowerShell): refuse the python / python3 / py forms that stay running or hide a script in the
 // command: a REPL (no module and no script, `-i`, `-m code|pdb|asyncio`), a program from stdin, a heredoc and `-c`.
-// A module, a script file and a version question pass (#761; skill windows-shell). Only python run as a command counts,
+// A module, a script file and a version question pass (#761; rule agent-traps). Only python run as a command counts,
 // not text of a grep, an echo, a path or a commit message: the words come from shell-traps' parser.
 // Exit 2 = command blocked, the reason on stderr is given to the agent.
 const fs = require("node:fs");
@@ -43,7 +43,7 @@ function runsPython(command, { powershell = false } = {}) {
 
 const MESSAGE = [
   "Blocked: this python form stays running or hides its script (a REPL, stdin, a heredoc, `-c`, `-m code|pdb|asyncio`).",
-  "Run a module (`python -m pytest`) or a script file (`python x.py`); for a one-liner use `node -e \"…\"` (skill windows-shell).",
+  "Run a module (`python -m pytest`) or a script file (`python x.py`); for a one-liner use `node -e \"…\"` (rule agent-traps).",
 ].join("\n");
 
 /** The gate shell-gates runs: { code, message } for a parsed input */

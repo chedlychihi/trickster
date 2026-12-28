@@ -1,4 +1,4 @@
-// #892 (docs/specs/ux-round.md, Spec values 10 and 11, Test plan "Journey story-screens"): a screen story holds its pictures in order
+// #892 (docs/features/screen-work.md, Test plan "Journey story-screens"): a screen story holds its pictures in order
 // (Before, each agreed drawing, After), each stored with its time; the dashboard names them from one function; a builder's `built`
 // is refused without the After pictures a screen change needs. The hand-back is the PreToolUse event of SubagentHandback through the
 // real agents-status hook, in story #1 on feature/x (test/helpers/review-gate.js), as test/unit/builder-end-check-hook.test.js does.
@@ -49,7 +49,7 @@ test("the story CLI stores each picture with its time, in the order they came", 
 
 // --- the built gate (Spec value 11) ----------------------------------------------------------------------------------------
 
-const report = (p) => `DONE: built é\nProcesses left: none\nfact: built branch=feature/x commit=${p.head()}`;
+const report = (p) => `DONE: built é\nNot run: none\nProcesses left: none\nfact: built branch=feature/x commit=${p.head()}`;
 const handBack = (p, message) => p.hook({ hook_event_name: "PreToolUse", tool_name: "SubagentHandback", agent_type: "trickster:builder", agent_id: "builder-hb", tool_input: { message } });
 /** the story as a builder hands it back: a screen file committed (`screen: false`: a text file), the tests-written fact, the green end check at the head */
 function built(p, { screen = true, testsAt = Date.now() - MINUTE } = {}) {

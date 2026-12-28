@@ -1,4 +1,4 @@
-// #1181 (docs/specs/design-polish.md, Spec value 5, journey polish-gate): a story that changes a screen file does not reach
+// #1181 (docs/features/screen-work.md, journey polish-gate): a story that changes a screen file does not reach
 // the reviewers or `trickster merge` without a ux-reviewer's result verdict; the user's own "Skip design check #<id>" lifts it.
 // Real merge (fake gh, bare remote) and real hooks. The stories here have no Targets line, no built fact (#1160, #1020).
 // Choices of these tests: the refusal names the ux-reviewer or the design check; verdict facts are recorded straight into the store.
@@ -18,7 +18,8 @@ const ASKS = /ux-reviewer|design check/i;
 
 /** story #1 with an open PR #1 that changes web/page.html; p.verdict(value, sha) records a ux-reviewer's verdict */
 function shop(t, ui = {}, before) {
-  const p = lookProject(t, { lookStep: false, uxReviewer: true, ...ui }, before, { template: tpls });
+  // #1307: review none, so only the design gate speaks here
+  const p = lookProject(t, { lookStep: false, uxReviewer: true, ...ui }, before, { template: tpls, config: { prGate: { profiles: { standard: { review: "none" } } } } });
   p.verdict = (value, sha = p.head(), mark = { lenses: 4 }) => { // lenses: the mark of a check of the built screen
     const wait = Date.now() + 15; while (Date.now() < wait); // fact times differ by a tick
     p.store.record({ story: "1", kind: "verdict", by: "hook", data: { role: "ux-reviewer", verdict: value, sha, ...mark } });

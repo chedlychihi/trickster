@@ -1,0 +1,1 @@
+Settings that nothing reads go out (#1255): `triage`, `planOrder`, `prepareMinutes`, `planSize` and `weeklyCap` of a work profile are gone. Config format 25 takes them out of a project's settings file and out of this computer's own settings at the next update; typed later, each is refused like any unknown setting.

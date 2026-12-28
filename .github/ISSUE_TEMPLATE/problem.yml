@@ -1,0 +1,20 @@
+name: Problem
+description: Something went wrong with trickster
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: Everyone can read this. Take out names, paths and secrets.
+  - type: textarea
+    attributes:
+      label: What did you want to do?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What happened? Paste the message.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What does `trickster doctor` print?

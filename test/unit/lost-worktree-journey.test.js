@@ -1,4 +1,4 @@
-// #919 (docs/specs/own-cleanup.md, value 6; journey lost-worktree): a worktree inside the project loses its `.git` file, a commit there is refused,
+// #919 (spec own-cleanup, value 6; journey lost-worktree): a worktree inside the project loses its `.git` file, a commit there is refused,
 // one command repairs it and the work is still there. The rule itself (every spelling, every word): test/unit/lost-worktree.test.js, which also lists the
 // interface of scripts/hooks/lost-worktree.js and of the gate's refusal. More interface chosen by these tests:
 //   - `trickster worktree repair <folder>` (scripts/story/worktrees.js, called from bin/trickster.js's "worktree"): only for a folder git lists as a
@@ -124,8 +124,9 @@ test("a guarded git word in a lost worktree is refused by the hook itself, which
 test("a command without a guarded git word looks at no file of the project and starts no program, in a lost worktree too", { timeout: 120000 }, (t) => {
   const p = copy(t), folder = lostWithWork(p);
   assert.ok(hookRun(p, "git commit -m x", folder).reads.length > 0, "the probe works: a guarded word does look");
+  assert.equal(hookRun(p, "npm test", folder).run.status, 0, "a whole run passes without GitHub checks (#1208 value 7 reads to know it)");
   const seen = [];
-  for (const command of ["ls -la", "git status", "git log --oneline -3", "git diff", "npm test", "echo commit"]) {
+  for (const command of ["ls -la", "git status", "git log --oneline -3", "git diff", "npm run lint", "echo commit"]) {
     const one = hookRun(p, command, folder);
     seen.push({ command, status: one.run.status, reads: one.reads, starts: one.starts });
   }

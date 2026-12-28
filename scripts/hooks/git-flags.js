@@ -7,8 +7,9 @@
 const START = performance.now(); // #391: the check's time budget counts from here, the first statement
 const fs = require("node:fs");
 const { parse } = require("./shell-traps");
-const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget, coreConfig, LAUNCHER, detourKey, detourConfig } = require("./git-flags-parse");
-const { ENCODED, nesting } = require("./git-flags-nest");
+const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, trustFile, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget, coreConfig, LAUNCHER, detourKey, detourConfig, mainOnly, MAIN_ONLY } = require("./git-flags-parse");
+const { ENCODED, nesting, said } = require("./git-flags-nest");
+const { withCleaned, pastAssignment } = require("./shell-runs");
 const { REF_WRITE, ghRefWrite, storyPush } = require("./story-refs");
 clock.start = START;
 
@@ -31,10 +32,10 @@ const DETOUR = "git config detour";
 const detours = (text) => detourKey(String(text || "").split("=")[0]);
 const output = (arg) => arg.split("=")[0] === OUTPUT;
 function setup(name, args) {
-  if (LAUNCHER.test(name)) return args[0] === "setup";
+  if (LAUNCHER.test(name)) return mainOnly(args);
   if (!["node", "npx", "npm", "pnpm", "yarn", "bunx"].includes(name)) return false;
   const words = args.filter((arg) => arg !== "--"); // `npm exec trickster -- setup`; node's option values are skipped too
-  return words.some((arg, at) => /trickster/i.test(arg) && words[at + 1] === "setup");
+  return words.map((arg, at) => /trickster/i.test(arg) && mainOnly(words.slice(at + 1))).find(Boolean);
 }
 /** git's subcommand, past its global options and their values */
 function gitSub(args) {
@@ -145,6 +146,8 @@ function refusal(command, inherited = new Set(), agent = false, powershell = fal
         at = inner;
         continue;
       }
+      const written = words[at], assigned = pastAssignment(words, at); // #1200: `$o = git …`
+      if (assigned !== at || words[at] !== written) { at = assigned; continue; }
       if (!(PREFIXES.has(words[at].toLowerCase()) || RUNNERS.has(program(words[at])) || /^(?:\$env:)?[A-Za-z_]\w*=/.test(words[at]))) break;
       const runner = program(words[at]), values = RUNNERS.get(runner);
       if (values) {
@@ -160,7 +163,7 @@ function refusal(command, inherited = new Set(), agent = false, powershell = fal
     if (name === "export" || name === "set") {
       for (const arg of args) { const key = configEnv(arg); if (key) environment.add(key.toUpperCase()); }
     }
-    if (agent && setup(name, args)) return SETUP;
+    if (agent && setup(name, args)) return setup(name, args);
     if (name === "gh" && agent && ghRefWrite(args)) return REF_WRITE;
     if (name === "gh" && ghMerge(args)) return GH_MERGE;
     if (name === "git") {
@@ -186,21 +189,21 @@ const MESSAGES = {
   [ENCODED]: "git-flags: -EncodedCommand can't be checked; run the command as plain text",
   [UNCLEAR]: "git-flags: a wrapper option that is abbreviated or clustered can't be checked and may hide a flag that skips git hooks; write it in full",
   [ESCAPED]: "Blocked: a git subcommand or commit/push/merge flag written with an escape (\\ or `) cannot be checked and may hide one that skips git hooks: write it plainly.",
-  [SETUP]: "Blocked: a subagent never runs trickster setup (it widens the allow list), and its trickster subcommand is a plain word as written: ask the owner to run setup.",
+  ...MAIN_ONLY,
   [STASH]: "Blocked: git stash is shared by every worktree: commit WIP on your own branch instead.",
   [OUTPUT]: "Blocked: git --output writes a file at any path: let the command print to the terminal instead.",
   [GH_MERGE]: "Blocked: gh's own PR merge skips the merge gate: use `trickster merge <pr>` (or `trickster merge --train`).",
 };
 function message(reason) {
   if (reason.failed) return `git-flags: the check failed (${reason.failed}); split the command`;
-  if (reason.word) return `git-flags: ${reason.word} reached through ${reason.runner} can't be checked; run it as a plain command: ${reason.plain || reason.word} …. If it is only text, write it with the Write or Edit tool, not through the shell.`;
+  if (reason.word) return said(reason);
   return MESSAGES[reason] || `Blocked: ${reason} skips git hooks or writes a trust file. Use the normal git hooks and Claude Code's Allow prompt.`;
 }
 
 /** A saved rule never includes the nested command, a target path, or a parser exception's text. */
 function savedRule(reason) {
   if (reason.failed) return "git-flags check failed; split the command";
-  if (reason.word) return "a guarded command reached through a runner cannot be checked; run it as a plain command";
+  if (reason.word) return reason.word.endsWith(".json") ? "trickster's own approvals.json and profile.json change only through their own command or by the user; another file of that name: the Write or Edit tool; reading: the Read tool" :"a guarded command reached through a runner cannot be checked; run it as a plain command";
   if (MESSAGES[reason]) return MESSAGES[reason];
   return ["--no-verify", "-n", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT"].includes(reason)
     ? `${reason} skips git hooks; use the normal git hooks` : "trust-file writes require Claude Code's Allow prompt";
@@ -208,9 +211,9 @@ function savedRule(reason) {
 
 /** The first refusal of the line's readings: the nesting rule first, then the plain checks on the line and on each
  *  substitution body; over the budget or a failing check refuses (crash halfway after reading: the spec's Failure modes) */
-function check(readings, agent) {
+function check(typed, agent) {
   try {
-    const bodies = [];
+    const readings = withCleaned(typed.map(([line, ps]) => [require("./shell-data").dataless(line, ps), ps])), bodies = []; // data is judged before comments can disappear
     for (const [command, powershell] of readings) {
       const found = nesting(command, powershell);
       if (found.refusal) return found.refusal;
@@ -222,7 +225,7 @@ function check(readings, agent) {
     }
     return null;
   } catch (error) {
-    return error.message === TOO_COMPLEX || error instanceof RangeError ? TOO_COMPLEX : { failed: error.message }; // a stack overflow: too deep
+    return error.message === TOO_COMPLEX || error instanceof RangeError ? TOO_COMPLEX : { failed: require("../lib/error-line")(error) }; // a stack overflow: too deep
   }
 }
 

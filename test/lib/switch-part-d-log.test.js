@@ -48,7 +48,7 @@ test("an unknown first word is outcome ended; a forged role is sanitised", (t) =
   assert.deepEqual(rows.map((row) => row.role), ["unknown", "unknown"]);
 });
 
-test("a missing, linked, foreign or huge transcript gives tokens null, still a row, and never fails the hook", (t) => {
+test("a missing, linked or foreign transcript gives tokens null, still a row, and never fails the hook", (t) => {
   const s = setup(t, null);
   // outside the projects folder, in the test's own temp folder (spaces, non-ASCII)
   const away = fs.mkdtempSync(path.join(os.tmpdir(), "outside é "));
@@ -61,14 +61,18 @@ test("a missing, linked, foreign or huge transcript gives tokens null, still a r
   // a file link only where this machine lets the test make one (Windows needs Developer Mode)
   try { fs.symlinkSync(outside, s.file); files.push(s.file); } catch (error) { if (error.code !== "EPERM") throw error; }
   fs.writeFileSync(path.join(s.config, "projects", "p", "note.txt"), usage("m1", 1, 1));
-  const big = path.join(s.config, "projects", "p", "big.jsonl");
-  fs.writeFileSync(big, `${usage("m1", 1, 1)}\n`);
-  fs.truncateSync(big, 51 * 1024 * 1024);
-  files.push(big, "\\\\host\\share\\x.jsonl", 7);
+  files.push("\\\\host\\share\\x.jsonl", 7);
   for (const file of files) assert.equal(stop(s, { agent_transcript_path: file, agent_id: `i${String(file).length}` }).status, 0);
   const rows = rowsOf(s.p);
   assert.equal(rows.length, files.length);
   assert.ok(rows.every((row) => row.tokens === null), "no readable transcript: null tokens");
+});
+
+// #1247 (docs/specs/lowest-cost.md, value 1): the host's helper writes no row
+test("a helper with no role, tokens or time writes no row", { timeout: 120000 }, (t) => {
+  const s = setup(t, null);
+  assert.equal(stop(s, { agent_type: "", agent_id: "h1", agent_transcript_path: path.join(s.config, "none.jsonl") }).status, 0);
+  assert.equal(rowsOf(s.p).length, 0);
 });
 
 test("a 40 MB line is dropped and the other lines still count", (t) => {
@@ -99,4 +103,29 @@ test("one garbage line in runs.jsonl keeps the other rows; parallel stops each w
   assert.equal(rowsOf(s.p).length, 8);
   assert.equal(fs.readdirSync(stateOf(s.p)).filter((name) => /runs\.jsonl\..*(corrupt|bad|aside)/i.test(name)).length, 0, "the log is never set aside for one bad line");
   assert.match(fs.readFileSync(path.join(stateOf(s.p), "runs.jsonl"), "utf8"), /"kind":"check"/);
+});
+
+test("part C: a stop keeps the report's first line, at most 200 characters, and it is checked on read", { timeout: 120000 }, (t) => {
+  const s = setup(t, [usage("m1", 1, 1)]);
+  stop(s, { last_assistant_message: `DONE: ${"x".repeat(300)}\nsecond line` });
+  const [row] = rowsOf(s.p);
+  assert.equal(typeof row.line, "string", "the row keeps `line`");
+  assert.ok(row.line.startsWith("DONE: xxx") && row.line.length <= 200 && !row.line.includes("second"), row.line);
+  const forged = (line, agentId) => JSON.stringify({ ...row, agentId, line });
+  fs.writeFileSync(path.join(stateOf(s.p), "runs.jsonl"), `${forged("y".repeat(5000), "long")}\n${forged({ a: 1 }, "object")}\n`);
+  const read = require(path.join(ROOT, "scripts", "lib", "agent-runs")).readAgentRuns(stateOf(s.p));
+  assert.ok(read.every((one) => one.line === undefined || (typeof one.line === "string" && one.line.length <= 200)), "a long or foreign value never comes out as written");
+});
+
+// #1246 (docs/specs/smoother-work.md, value 2)
+test("the host's helper run (role unknown, no tokens, no time) is not read as an agent run, and takes no place under the limit", { timeout: 120000 }, (t) => {
+  const state = fs.mkdtempSync(path.join(os.tmpdir(), "runs é "));
+  t.after(() => { try { fs.rmSync(state, { recursive: true, force: true, maxRetries: 5 }); } catch { /* left in temp */ } });
+  const tokens = { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 };
+  const row = (agentId, extra) => ({ kind: "agent", role: "unknown", agentId, at: new Date().toISOString(), tokens: null, seconds: null, ...extra });
+  const rows = [row("real", { role: "builder" }), row("with-tokens", { tokens }), row("with-time", { seconds: 5 }), row("helper", {})];
+  fs.writeFileSync(path.join(state, "runs.jsonl"), rows.map((one) => `${JSON.stringify(one)}\n`).join(""));
+  const { readAgentRuns } = require(path.join(ROOT, "scripts", "lib", "agent-runs"));
+  assert.deepEqual(readAgentRuns(state).map((one) => one.agentId), ["with-time", "with-tokens", "real"]);
+  assert.deepEqual(readAgentRuns(state, Date.now(), 1).map((one) => one.agentId), ["with-time"]);
 });

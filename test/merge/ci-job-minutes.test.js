@@ -1,5 +1,5 @@
-// The CI job time limit is a setting (docs/specs/ci-job-minutes.md, #751), per system since #699
-// (docs/specs/windows-run-result.md, values 1 to 3): config, the generated workflow and the merge gate.
+// The CI job time limit is a setting (#751), per system since #699
+// config, the generated workflow and the merge gate.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -34,6 +34,13 @@ test("config: ci.minutes refuses a bad number and an unknown system, naming the 
     for (const bad of [4, 121, 1.5, "30"]) assert.match(errorsOf(minutes({ [system]: bad })), new RegExp(`prGate\\.profiles\\.standard\\.ci\\.minutes\\.${system}`), `${system} ${bad}`);
   }
   assert.match(errorsOf(minutes({ macos: 30 })), /prGate\.profiles\.standard\.ci\.minutes\.macos/);
+});
+
+test("config: every profile's ci.partMinutes stands beside ci.minutes and takes whole minutes from 0", { timeout: 20000 }, () => {
+  for (const name of ["quick", "standard", "strict"]) {
+    for (const partMinutes of [0, 1, 3, 10]) assert.equal(errorsOf({ profiles: { [name]: { ci: { partMinutes, minutes: { linux: 30 } } } } }), "", `${name} ${partMinutes}`);
+  }
+  for (const partMinutes of [-1, 1.5, "3"]) assert.match(errorsOf({ profiles: { standard: { ci: { partMinutes } } } }), /prGate\.profiles\.standard\.ci\.partMinutes/, String(partMinutes));
 });
 
 /** setup on a github-route project holding `extra` in prGate (and `file` as its workflow before): the workflow after */

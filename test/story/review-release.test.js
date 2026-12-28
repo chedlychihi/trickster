@@ -1,4 +1,4 @@
-// #715 (docs/specs/reviews-beside-check.md, Test plan rows 6-21 and the rules): the local route. A reviewer's APPROVED counts
+// #715 (docs/features/reviews-and-building.md, Test plan rows 6-21 and the rules): the local route. A reviewer's APPROVED counts
 // only when `trickster check` is green at its full sha; before that it is a held verdict fact, released by a later green.
 // Hooks run through stdin as Claude Code runs them; greens come from the real Status writer or a real `check --light`.
 const test = require("node:test");

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// PreToolUse Write|Edit: a researcher may write only a direct docs/references/<slug>.md file.
+// PreToolUse Write|Edit: a researcher may write only a direct docs/references/<slug>.md file, in any worktree of the repository (#1187).
 const fs = require("node:fs");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
 
 /** Real paths for existing components, preserving the suffix of a file not created yet. */
 function realFuture(file) {
@@ -34,12 +35,19 @@ function referencePath(root, file, cwd = root) {
   } catch { return null; } // unreadable paths cannot be vouched for
 }
 
+/** The project's folder and every worktree of its repository; only the project when git cannot say */
+function rootsOf(root) {
+  const listed = spawnSync("git", ["-c", "core.quotepath=off", "worktree", "list", "--porcelain"], { cwd: root, encoding: "utf8", windowsHide: true, timeout: 20000 }).stdout || "";
+  return [root, ...[...listed.matchAll(/^worktree (.+?)\r?$/gm)].map((one) => one[1])];
+}
+
 function main(raw) {
   let input;
   try { input = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; }
   if (input.agent_type !== "trickster:researcher") return 0;
   const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
-  if (referencePath(root, input.tool_input?.file_path, input.cwd || process.cwd())) return 0;
+  const allowed = (one) => referencePath(one, input.tool_input?.file_path, input.cwd || process.cwd());
+  if (allowed(root) || rootsOf(root).some(allowed)) return 0;
   process.stderr.write(`Blocked: trickster:researcher writes one file only in docs/references/<name>.md; refused ${JSON.stringify(input.tool_input?.file_path)}\n`);
   try { require("../lib/causes").hookCause(input, "references-write", "trickster:researcher writes one file only in docs/references/<name>.md"); } catch { process.stderr.write("cause: could not save the cause record\n"); }
   return 2;

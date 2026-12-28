@@ -35,11 +35,11 @@ A new value goes into this table first, never inline.
 | Piece | Value |
 | --- | --- |
 | Spacing | a 4 px grid: 4 · 8 · 12 · 16 · 24 · 32 · 48 |
-| Type | 12 · 13.5 · 15 · 18 · 26 · 34; weights 400 · 600 · 800; tabular numbers for counts |
-| Font | one sans (the system's font offline), code in a monospace |
+| Type | 12 · 13.5 · 15 · 18 · 26 · 34; weights 400 · 600 · 800, or the font's nearest; tabular numbers for counts |
+| Font | the project's `## Type`; none yet: the computer's own sans, code in a monospace |
 | Radius | 6 (tags) · 10 (buttons, rows) · 16 (cards, hero) |
 | Depth | borders, not shadows; a shadow only under a floating thing (a menu, a dialog) |
-| Colour | one accent; green good, red failed, amber running or warning, grey calm; colour never alone (an icon or a word with it); a light theme when the project has one |
+| Colour | one accent; green good, red failed, amber running or warning, grey calm; colour never alone (an icon or a word with it); a light theme when the project has one; new colours: rule `colour-system` |
 | Button | height 38, padding 9 × 16, radius 10; small: padding 6 × 12, radius 8; the main one filled |
 | Card | padding 24, border 1, radius 16; a title (18), a count or a link on the right |
 | Pill | a status word on a soft colour, radius 999, a dot or a line icon before it |
@@ -62,10 +62,10 @@ purple-pink gradients as decoration; timid default palettes or the browser's def
 
 The definition of done. Every page, and every list on it, shows **empty**, **loading**, **error**, **very long
 text**, **many items** and **0 / 1 / many** (the words follow the count). Each is screenshotted with real data and
-compared with its brief and mockup before anyone sees it.
+compared with its brief and section sheets before anyone sees it.
 
 **Accessibility**: contrast WCAG AA; a visible focus ring; every action by keyboard; colour never alone; targets at
-least 32 px. **Motion**: about 200 ms in, 140 ms out, no bounce; none with `prefers-reduced-motion`.
+least 32 px. **Motion**: the project's set (rule `motion-system`). No set yet: what already moves stays, a new part that must move takes the quiet times; none with `prefers-reduced-motion`.
 
 ## Screenshots
 
@@ -75,9 +75,9 @@ shown by its own preview on a free port, never a second copy of a running tool. 
 
 ## A redesign
 
-1. A short brief (direction and references, above) and a mockup picture first, in the chat.
+1. A short brief (direction and references, above), then three rough looks in the chat, the pick, then its sections (`ux-draw.md`).
 2. The owner's OK.
-3. Build it page by page; each page screenshotted (desktop first, then phone), compared with its mockup, fixed where
+3. Build it page by page; each page screenshotted (desktop first, then phone), compared with its section sheets and layout note, fixed where
    it differs.
 4. Two review passes before the owner looks: a **design review** (the focal point: what the eye lands on first;
    hierarchy, type, colour, surfaces, states, motion), then the **clean-up pass** (the banned list over the diff:

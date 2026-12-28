@@ -56,7 +56,7 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   const card = Cards.readCard(store.dir, item.id);
   const lacks = card && card.for !== "builder" ? Cards.check(card.text, store.config, { for: card.for }).missing : null;
   if (!lacks || lacks.length) throw new Error(`A complete Codex or either job card is required${lacks ? `: save it again (missing ${lacks.join(", ")})` : ""}`);
-  const gate = require("../story/round-cap").startRefusal(item) || Cards.gateRefusal(store, item, { for: "codex" }) || Cards.batchRefusal(store, item);
+  const gate = require("../story/round-cap").startRefusal(item) || Cards.batchRefusal(store, item) || require("../story/points").pointsRefusal(store, item) || Cards.gateRefusal(store, item, { for: "codex" });
   if (gate) throw new Error(gate);
   const never = require("./kinds").refusal(item.id, card.text, store.config, root);
   if (never) throw new Error(never);
@@ -98,7 +98,8 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
     }
     const report = path.join(store.dir, "codex", `${item.id}-report.md`);
     // the clone's own git setup, as made here: the Changes view and collect refuse a job that changed it
-    job = { id: item.id, branch, base, worktree, report, gitPrint: gitPrint(worktree), runnerPid: process.pid, runnerStart: await starts.ownStart(), state: "running", startedAt: new Date().toISOString() };
+    const building = require("../story/steps-ship").openPartStep(item);
+    job = { id: item.id, branch, base, worktree, report, ...(building ? { part: require("../story/spec-parts").partLetter(building) } : {}), gitPrint: gitPrint(worktree), tests: require("./excused").cardTests(card.text), runnerPid: process.pid, runnerStart: await starts.ownStart(), state: "running", startedAt: new Date().toISOString() };
     saveJob(store, job); record(store, job, "codex-started");
   } finally { lock(); }
   // This live runner marker lets its agent's checks skip admission; it consumes no heavy-job slot.
@@ -106,18 +107,24 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   writeJson(marker, { pid: process.pid, job: "codex-run", story: item.id, start: job.runnerStart });
   let result;
   try {
+    const area = require("../docs/pages").areaLines(job.worktree, Cards.filesOf(card.text)).join("\n");
     result = await require("../lanes/runner").attempt(job.worktree, { executable: launch.executable,
-      args: [...launch.prefix, ...codexArgs(job.worktree, job.report)], input: `${card.text.replace(/^[ \t]*\|[ \t]*Work in[ \t]*\|.*\n?/gim, "")}\n\n${rules}\n`, timeoutMinutes, // no `Work in` row: Codex works in its own clone
+      args: [...launch.prefix, ...codexArgs(job.worktree, job.report)], input: `${card.text.replace(/^[ \t]*\|[ \t]*Work in[ \t]*\|.*\n?/gim, "")}\n\n${area}\n${rules}\n`, timeoutMinutes, // no `Work in` row: Codex works in its own clone
       lowerPriority: require("../lib/workflow-mode").profileOf(root, store.config).priority === "low" },
-    { ...require("../lanes/environment").scrubEnvironment(env), TRICKSTER_HEAVY_HELD: String(process.pid), TRICKSTER_AGENT: "codex" });
+    { ...require("../lanes/environment").scrubEnvironment(env), TRICKSTER_HEAVY_HELD: String(process.pid), TRICKSTER_AGENT: "codex" }, undefined, undefined, 1, null, { root: source, agent: true }); // the job counts as one run (#1260)
   } finally { fs.rmSync(marker, { force: true }); }
   let reason = result.reason || result.error || (result.code !== 0 ? `exit ${result.code}` : !fs.existsSync(job.report) ? "no report" : null);
   // A red or timed-out attempt may leave processes (test servers) that lock the clone; a failed sweep never turns it green
   if (reason) try { require("./sweep").sweep(job.worktree); } catch (error) { reason += ` (sweep failed: ${error.message})`; }
   const done = { ...job, state: reason ? "red" : "done", reason, finishedAt: new Date().toISOString() };
   require("../lib/artifacts").writeText(path.join(store.dir, "codex", `${item.id}.log`), result.output);
+  const lastTokens = [...result.output.matchAll(/tokens used\s*\r?\n\s*([\d,]+)/g)].at(-1)?.[1];
+  const total = lastTokens === undefined ? null : Number(lastTokens.replace(/,/g, ""));
+  require("../lib/cost").safely(() => require("../lib/runs").appendRun({ root, state: store.dir, config: store.config, branch: job.branch }, "codex", {
+    started: Date.parse(job.startedAt), status: reason ? "red" : "green",
+    extra: { story: item.id, job: job.startedAt, tokens: Number.isSafeInteger(total) && total >= 0 ? { total } : null } }));
   // Needs reads this instead of cloning the job (#1175); a diff that is refused or fails saves no answer
-  if (!reason) try { done.changed = changeSet(done).length > 0; } catch (error) { done.changeError = error.message; } // Needs then reads the job itself
+  if (!reason) try { const set = changeSet(done); done.changed = set.length > 0; done.files = { names: set.slice(0, 3).map((one) => one.path), total: set.length }; } catch (error) { done.changeError = error.message; } // Needs then reads the job itself
   saveJob(store, done); record(store, done, reason ? "codex-red" : "codex-done", { reason, report: job.report });
   return done;
 }
@@ -133,14 +140,15 @@ async function runs({ runnerPid: pid, runnerStart }) {
 /** A red or collected job, or a running one whose runner died, may be replaced; live running and done jobs may not */
 const replaceable = async (job) => job.state === "red" || job.state === "collected" || (job.state === "running" && !(await runs(job)));
 
-/** The replaced job kept for review: its clone, report, log and record renamed with one suffix */
+/** The replaced job kept for review: its clone, report, log and record renamed with one suffix. Returns where the clone and report are now, when they exist */
 function setAside(store, job) {
   const suffix = `replaced-${new Date().toISOString().replace(/[:.]/g, "-")}`;
-  const move = (from, to) => { if (from && fs.existsSync(from)) fs.renameSync(from, to); };
-  move(job.worktree, `${job.worktree}-${suffix}`);
-  move(job.report, job.report.replace(/\.md$/, `-${suffix}.md`));
+  const move = (from, to) => { if (!from || !fs.existsSync(from)) return undefined; fs.renameSync(from, to); return to; };
+  const worktree = move(job.worktree, `${job.worktree}-${suffix}`);
+  const report = move(job.report, job.report?.replace(/\.md$/, `-${suffix}.md`));
   move(path.join(store.dir, "codex", `${job.id}.log`), path.join(store.dir, "codex", `${job.id}-${suffix}.log`));
   move(jobFile(store, job.id), path.join(store.dir, "codex", `${job.id}-${suffix}.json`));
+  return { worktree, report };
 }
 
 module.exports = { context, jobFile, readJob, saveJob, record, run, outside, setAside };

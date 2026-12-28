@@ -1,4 +1,4 @@
-// Stale specs (docs/specs/stale-specs.md, story #894): the journey stale-warn (value 7), the rules of value 2 (what counts as a
+// Stale specs (docs/features/reviews-and-building.md, story #894): the journey stale-warn (value 7), the rules of value 2 (what counts as a
 // change in the area) and the texts around (value 5's sentence in #857's spec, the rule and plan texts). The rules run through
 // the story CLI in a temp project. The journeys: test/story/stale-specs.test.js.
 const test = require("node:test");
@@ -24,10 +24,10 @@ test("stale-warn: warn prints the stale line and the card save and brief go on",
   assert.equal(p.cli(["card", "brief", "1"]).status, 0);
 });
 
-test("stale-warn: staleSpecs is warn for light and block for the others; an unknown value is refused by the config check", { timeout: 120000 }, () => {
+test("stale-warn: staleSpecs is block for every profile, light too (#1189); an unknown value is refused by the config check", { timeout: 120000 }, () => {
   const { withDefaults, validateConfig } = require("../../scripts/lib/config");
   const { profiles } = withDefaults(raw()).work;
-  assert.deepEqual(["light", "normal", "turbo", "night"].map((name) => profiles[name].staleSpecs), ["warn", "block", "block", "block"]);
+  assert.deepEqual(["light", "normal", "turbo", "night"].map((name) => profiles[name].staleSpecs), ["block", "block", "block", "block"]);
   assert.deepEqual(validateConfig(raw({ profiles: { normal: { staleSpecs: "warn" } } })), []);
   assert.ok(validateConfig(raw({ profiles: { normal: { staleSpecs: "sometimes" } } })).some((line) => line.startsWith("work.profiles.normal.staleSpecs: ")));
 });
@@ -77,18 +77,19 @@ test("rules: a story with a tests-written fact is not asked", { timeout: 120000 
   assert.doesNotMatch(p.cli(["plan", "--path"]).stdout, /Stale:/);
 });
 
-test("rules: changed Spec values ask for the critic again, not only the owner", { timeout: 120000 }, (t) => {
+test("rules: changed Spec values of a risky story ask for the critic again, not only the owner", { timeout: 120000 }, (t) => {
   const p = scene(t);
+  const changed = require("../../scripts/story/store").openStore(p.main).change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => ({ ...one, route: { path: "risky", by: "owner", why: "test" } })) } }));
+  assert.equal(changed.error, undefined);
   p.again({ values: `${VALUES}\n3. A third value.`, hash: hash8(VALUES) });
   const done = ready(p);
   assert.match(done.text, /Spec values/);
   assert.match(done.text, /critic/i);
 });
 
-test("texts: #857's value 14 loses 'No new critic is needed'; the rule and the plan text name the stale spec round", { timeout: 60000 }, () => {
-  assert.doesNotMatch(read("docs", "specs", "spec-ready.md"), /No new critic is needed/);
+test("texts: the rule and the plan text name the stale spec round", { timeout: 60000 }, () => {
   const rule = read("rules", "feature-spec.md");
   assert.match(rule, /stale/i);
   assert.match(rule, /--still-right/);
-  assert.match(read("skills", "orchestrate", "plan.md"), /Stale:/);
+  assert.match(read("skills", "orchestrate", "plan.md"), /Specs the base has moved under: compare them in one go/);
 });

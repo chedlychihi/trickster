@@ -1,4 +1,4 @@
-// Journey new-story-window, docs/specs/new-dashboard-story-window.md: the start prompt to copy, a Codex job in each of its states
+// Journey new-story-window, docs/features/screens.md: the start prompt to copy, a Codex job in each of its states
 // with its changes, and the agent runs. A real job clone, never the real codex. The other steps are in new-story-window.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -104,25 +104,25 @@ test("the Board's Needs you row of a finished job shows the same command and war
   assert.doesNotMatch(text, /--yes/);
 });
 
-test("agent runs: one row for each agent, a resumed one with its latest numbers, unknown tokens as a dash", { timeout: 120000 }, async (t) => {
-  const { where, dashboard } = await served(t);
+test("agent runs: one row for each agent, a resumed one summed, with runTokens on its written words", { timeout: 120000 }, async (t) => {
+  const { where } = sample(t, { extra: require("../helpers/story-time").TOKENS });
+  const dashboard = await serve(t, where.main);
   runRow(where, "builder", "b1", { ago: 3600000, seconds: 60, tokens: { input: 1000, output: 100, cacheRead: 9, cacheWrite: 0 } });
   runRow(where, "builder", "b1", { ago: 60000, seconds: 900, tokens: { input: 200000, output: 19000, cacheRead: 5000000, cacheWrite: 12000 }, outcome: "CHANGES" });
   runRow(where, "card-reviewer", "c1", { outcome: "BLOCKED" });
   const page = await windowOf(t, dashboard, 1);
-  await H.tab(page, "runs");
-  await shown(page, "[data-runs]");
-  const builders = part(page, "[data-runs]").querySelectorAll('[data-run="builder"]');
+  await H.tab(page, "history");
+  (await shown(page, "[data-day-runs], [data-run]", "the agent runs")).click();
+  await shown(page, "[data-run]");
+  const builders = H.win(page).querySelectorAll('[data-run="builder"]');
   assert.equal(builders.length, 1);
   assert.equal(builders[0].getAttribute("data-outcome"), "changes");
-  assert.equal(words(builders[0].querySelector("[data-run-read]")), "212k", "input plus cache write, no cache read");
-  assert.equal(words(builders[0].querySelector("[data-run-written]")), "19k");
+  assert.match(words(builders[0]), /16 min · wrote 19k tokens/);
   const reviewer = part(page, '[data-run="card-reviewer"]');
   assert.equal(reviewer.getAttribute("data-outcome"), "blocked");
-  assert.equal(words(reviewer.querySelector("[data-run-read]")), "–");
-  assert.equal(words(reviewer.querySelector("[data-run-written]")), "–");
+  assert.doesNotMatch(words(reviewer), /token/i, "not measured: no token words");
   const none = await windowOf(t, dashboard, 6);
-  await H.tab(none, "runs");
-  assert.match(words(await shown(none, "[data-empty]")), /No runs yet/);
-  assert.equal(part(none, "[data-runs]"), null, "no rows: no section");
+  await H.tab(none, "history");
+  await shown(none, "[data-empty], [data-win-history]");
+  assert.equal(part(none, "[data-run]"), null, "no rows: no run line");
 });
