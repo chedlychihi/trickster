@@ -10,7 +10,7 @@
 //              [data-card-steps], [data-card-place]; the card is or holds an <a href="/story/<id>">) | [data-rail] with data-stages="spec tests" and an aria-label
 //   tools      input[data-search] (the address holds q), [data-search-results] > [data-result="<id>"], [data-filter="needs|failed|risky"] (the address holds f)
 //              a round-cap row's four answers: [data-control="round-cap"][data-answer="more|accept|split|drop"]
-//   done       [data-section="done"], its hooks at the top of test/helpers/done-sample.js (done-section.md, #1194); the browser keeps
+//   done       [data-section="done"], its hooks at the top of test/helpers/done-sample.js (docs/features/screens.md, #1194); the browser keeps
 //              when the owner last looked (per project)
 //   dialog     [data-dialog] with [data-confirm] and [data-cancel] (a question before a stop)
 //   loading    [data-skeleton] > [data-skeleton-strip] (its name), [data-skeleton-column]

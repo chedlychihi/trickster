@@ -1,6 +1,6 @@
 // Spec ready (docs/features/reviews-and-building.md, story #857), the Rules line, value 8: in Light mode no agent starts, so `trickster check
-// --light` prints the spec-ready answer once, as a warning (the light profile's default is warn), next to its tests-written
-// record. The doors' own warn mode: test/story/spec-ready-journeys.test.js.
+// --light` prints the spec-ready answer once, as a warning (the light profile's default is warn), with no tests-written
+// record (#1467). The doors' own warn mode: test/story/spec-ready-journeys.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { shipping } = require("../helpers/ship");

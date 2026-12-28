@@ -48,7 +48,7 @@ test("session-end: open work as steps, the sweep for the Inbox, notes to the log
   const text = read("skills", "session-end", "SKILL.md");
   assert.match(text, /story step/);
   assert.match(text, /story log/);
-  assert.match(text, /\bsweep\b/i, "board-sweep.md (#283): the stale Inbox is the sweep's");
+  assert.match(text, /\bsweep\b/i, "docs/features/planning.md (#283): the stale Inbox is the sweep's");
   assert.match(text, /Inbox/);
 });
 

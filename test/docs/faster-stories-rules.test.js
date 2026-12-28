@@ -1,5 +1,5 @@
 // #420 Part 1 text, changed by #438 (docs/features/planning.md
-// Fix 3, workflow-simplify-part2.md Fix 5 and 6): the builder runs `trickster check --light --story <id>` itself and reports
+// Fix 3, docs/features/reviews-and-building.md Fix 5 and 6): the builder runs `trickster check --light --story <id>` itself and reports
 // `check: GREEN <sha9>` (the orchestrator's qa-runner hop is gone), a red goes back as a fix round, the card-reviewer no
 // longer runs the lanes itself, both reviewer files stop (BLOCKED) when the branch head differs from the brief's `Head:`,
 // a finding that is not must-fix is an Inbox idea (14 days, `story idea --from`), and the normal route is the small one.

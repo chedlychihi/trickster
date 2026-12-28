@@ -36,7 +36,7 @@ Still in the product; the removal story takes them out and deletes this list.
 | Started by | your "night run until HH:MM" | `work --away <hours\|HH:MM\|open>` | `work night` |
 | What it is | the `nightRun` switch; your profile stays | a mode on top of your profile | a set of numbers a night run does not read |
 | Ends | at its time, or "night run off" | at its time, or a whole message "back", "stop away", "normal mode" | with Away, or `work normal` |
-| Risky auto merge | yes, with `autoMerge` on | never | as Away |
+| Risky auto merge | yes, with `autoMerge` on | never | as your day settings; never while Away is on |
 
 - A night's stages are question round, preparation, build (`modes.md` "Night run").
 - What waits for you unattended, and what is only proposed: `modes.md` "Unattended".

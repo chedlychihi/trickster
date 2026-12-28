@@ -102,7 +102,7 @@ Leaving and off: none: no new state, setting or switch
 | Command |
 |---|
 | `node m.js C:/x/trickster C:/y` |
-| `node edit.js docs/trickster/../features/install-and-update.md docs/x.md` |
+| `node edit.js docs/trickster/setup-flow.md docs/x.md` |
 | `cat > n.md <<'EOF'` / `trickster setup` |
 | `cat >> n.md <<'EOF'` / ``start trickster with `trickster dashboard` `` |
 | `cat > t.test.js <<'EOF'` naming `approvals.json` |

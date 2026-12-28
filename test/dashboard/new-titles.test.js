@@ -7,7 +7,7 @@
 // THE HOOKS the tests read (the builder gives the page these `data-` names; the existing ones stay):
 //   Board card   [data-card="<id>"] [data-card-title] (no second line: #965)
 //   needs row    [data-need="<id>"] [data-title]               (new)
-//   Done row     [data-section="done"] [data-line="<id>"] a: the whole title, the style cuts it (done-section.md, #1194)
+//   Done row     [data-section="done"] [data-line="<id>"] a: the whole title, the style cuts it (docs/features/screens.md, #1194)
 //   idea line    [data-idea="<id>"] [data-title]             (a line in the Idea column, #965)
 //   story window [data-story-window="<id>"] [data-title]       (new: the heading shows the short title; the window's old `data-win-title`
 //                test in new-story-window.test.js ("the full title, not the card's short one") is rewritten by the builder, the full title
@@ -81,7 +81,7 @@ test("a list with no short titles still reads cleanly, including repeated long d
   for (const card of home.$$("[data-card]")) {
     const row = where.store.read().items.find((one) => one.id === Number(card.getAttribute("data-card")));
     const title = card.querySelector("[data-card-title]");
-    assert.equal(words(title), row.title); // a card holds it whole, the style cuts it (board-cards.md, "Title")
+    assert.equal(words(title), row.title); // a card holds it whole, the style cuts it (docs/features/screens.md, "Title")
     assert.equal(title.getAttribute("title"), row.title);
   }
 });

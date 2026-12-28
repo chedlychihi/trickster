@@ -146,9 +146,9 @@ You declined skipping heredoc text three times:
 
 | Date | Where |
 |---|---|
-| 01-12 | `../features/safety.md:195` (heredoc bodies never stripped) |
+| 01-12 | `../features/safety.md` (heredoc bodies never stripped) |
 | 12-12 | `../features/safety.md`, "Decision (owner, 12-12)" |
-| 23-12 | `../features/safety.md:115,169` (recommended answer, unattended) |
+| 23-12 | `../features/safety.md` (recommended answer, unattended) |
 
 The critic's replay of 325 refusals (its prototype, about ±10):
 

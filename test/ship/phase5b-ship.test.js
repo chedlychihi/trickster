@@ -130,7 +130,7 @@ test("base conflict exits 3 with files; red check exits 4 without a push or PR",
   const red = q.run("ship", q.args);
   assert.equal(red.status, 4, red.stderr); assert.equal(q.calls().length, 0);
   assert.equal(gitIn(q.dir, "--git-dir", q.remote, "branch", "--list", "feature/x").trim(), "");
-  // #342 (board-redesign.md, In flight band): a red ship's record ends with sync done and push, PR skipped (none pending)
+  // #342 (docs/features/screens.md, In flight band): a red ship's record ends with sync done and push, PR skipped (none pending)
   const records = fs.readdirSync(path.join(q.state, "checks")).filter((name) => name.endsWith(".json")).map((name) => JSON.parse(fs.readFileSync(path.join(q.state, "checks", name), "utf8")));
   const ships = records.filter((one) => one.kind === "ship");
   assert.equal(ships.length, 1, "the red ship's check record");

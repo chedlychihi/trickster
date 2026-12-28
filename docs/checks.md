@@ -61,7 +61,7 @@ Still in the product; the removal story takes them out and deletes this list.
 - On the local route each green lane on a clean checkout is saved in this clone. Check, ship and the merge gate reuse
   it while the lane entry, its files, the manifests, the config, `.github/**`, `env.pass`, Node major and platform match.
   A red lane voids the saved greens with its key. A version-only edit keeps them. Audit and lint are never reused.
-- Never reused: with `--all`, `--lane` or a dirty tree. A lane forced by an uncovered file runs, unless the tree is the
+- Never reused: with `--all --no-post`, `--lane` or a dirty tree. A lane forced by an uncovered file runs, unless the tree is the
   same but for version strings. Lanes without files, the local check and screenshots need the same tree.
 - Only a fully green check on a clean, committed head certifies it and posts `prGate.status` (default `local checks`).
   A run narrowed to some test files never does. GitHub runs save and reuse nothing.
@@ -143,4 +143,4 @@ A risky file or route, or an unread diff or base, forces `strict`. Definitions a
 
 - A release is a commit on `stable`, not a tag on the base branch. The GitHub run on both systems checks that commit
   before `stable` and tag `v<version>` move to it. Projects change version only through `trickster update`.
-- `check --all` runs every lane with no cached result (`releaseRunsAll`); the workflow also runs it nightly.
+- `check --all` runs every lane; only with `--no-post` or `releaseRunsAll` does it take no cached result. The workflow also runs it nightly.
