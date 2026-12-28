@@ -96,7 +96,7 @@ Leaving and off: none: there is nothing to turn off, only a line
 
 **Lanes**: dashboard, story, unit, docs
 **Build items**: 2
-**In flight**: #1483 declares `scripts/`, #1411 `dashboard-src/`; #1078 shares no file.
+**In flight**: #1483 changes the ship and merge scripts, #1411 the board page; #1078 shares no file.
 
 ## Alternatives and non-goals
 
