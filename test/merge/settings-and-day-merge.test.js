@@ -130,7 +130,7 @@ function merges(t) {
   return p;
 }
 
-test("value 7: a pull request with an ordinary settings change may merge by itself, not in Away or a train, and is read again at a new head", T, (t) => {
+test("value 7: a pull request with an ordinary settings change may merge by itself, not in Away, and is read again at a new head", T, (t) => {
   const p = merges(t);
   const head = p.settings((c) => c.lanes[1].files.push("A/new.test.js"));
   p.away(true);
@@ -145,8 +145,6 @@ test("value 7: merge --auto takes it end to end without a security review", T, (
   const p = merges(t);
   const head = p.settings((c) => c.lanes[1].files.push("A/new.test.js"));
   p.verdict(1, "card-reviewer", "APPROVED", head);
-  p.train(["--auto"]);
-  assert.equal(p.states()[1], "OPEN", "a merge train still leaves it out");
   p.asked("1 --auto");
   const run = p.run("merge", ["1", "--auto"]);
   assert.equal(run.status, 0, say(run));

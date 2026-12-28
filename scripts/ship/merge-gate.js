@@ -27,7 +27,7 @@ const { gateWithoutLanes } = require("../lanes/no-lanes");
 const { sourceVersion, VERSION_FILES } = require("../lib/source");
 const warn = (line) => console.log(`Merge gate: warning: ${line}`);
 const { failing } = require("../lib/failing-tests");
-// A red the gate found on the commit (a lane, or the audit): a train splits on it; any other error stops the train
+// A red the gate found on the commit (a lane, or the audit): redGate records it
 const redError = (text, lane, tests) => Object.assign(new Error(text), { red: { lane, tests } });
 /** Removes the private refs of merges whose process is gone */
 function clearStaleRefs(root) {
@@ -78,8 +78,8 @@ function tempMerge(root, base, sha) {
   }
   return git(root, "commit-tree", tree, "-p", sha, "-p", remoteBase(base), "-m", `trickster merge gate: ${base} into ${sha.slice(0, 7)}`);
 }
-/** #375: what runs on the merge `commit` of PR heads (`parts`: { from, lanes, files }, one per PR of a train group): per PR,
- *  the lanes of the files the rest of `commit` changed (the base, the group's other PRs), every lane of the PR when that
+/** #375: what runs on the merge `commit` of PR heads (`parts`: { from, lanes, files }): per head,
+ *  the lanes of the files the rest of `commit` changed (the base), every lane of the PR when that
  *  rest changed a PR file, and the PR lanes not green on `from`; readers of moved texts cannot reuse older greens. */
 function behindPlan(root, config, certified, commit, parts, readers) {
   const gated = [], why = new Map(), reused = new Map(), readerChanges = new Map(), readLines = new Set();
@@ -142,7 +142,7 @@ async function auditChanged(ctx, gate, { dir, base, files }) {
 
 /** Runs the gate for `pr` (number, headRefOid, baseRefName) against the base's `gate.config`; throws where it stops the merge.
  *  `local`: headRefOid is an unpushed commit of this clone (the dev channel's version commit), gated before its push */
-async function runGate(ctx, gate, pr, { local = false, reuseFrom, proof = gate.proof } = {}) {
+async function runGate(ctx, gate, pr, { local = false, proof = gate.proof } = {}) {
   const full = require("./proof").byProfile(gate, proof);
   const { root, trust } = ctx, sha = pr.headRefOid.toLowerCase(), base = pr.baseRefName || gate.config.branches.base;
   const ref = `${REFS}/${process.pid}`, short = sha.slice(0, 7);
@@ -154,11 +154,9 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom, proof = gate.p
       const got = git(root, "rev-parse", ref).toLowerCase();
       if (got !== sha) throw new Error(`PR #${pr.number} head moved to ${got} during the merge; run trickster merge ${pr.number} again`);
     }
-    // #375: a PR behind the base runs on a temp merge with it (the train's tip already is one).
-    const merged = !reuseFrom && !local && tempMerge(root, base, sha);
-    // reuseFrom: the PR head (one PR) or every PR head of a train group, whose tip `sha` merges them onto the base
-    const heads = [].concat(reuseFrom || []).map((one) => one.toLowerCase());
-    const froms = merged ? [sha] : heads.length > 1 ? heads : heads, commit = merged || sha;
+    // #375: a PR behind the base runs on a temp merge with it.
+    const merged = !local && tempMerge(root, base, sha);
+    const froms = merged ? [sha] : [], commit = merged || sha;
     const own = gateWithoutLanes(root, gate.config, commit); // #1193: a base without a lane
     const config = own?.config ?? gate.config, pass = config.env.pass, every = full || Boolean(own);
     return await withBase(ctx, base, async (dir) => {
@@ -202,7 +200,7 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom, proof = gate.p
       if (behind) for (const lane of lanes.filter((one) => !one.files?.length && !found.has(one.name)))
         behind.why.set(lane.name, "no green check on the same tree");
       if (behind) {
-        if (froms.some((one) => isBehind(root, base, one))) console.log(`Merge gate: ${shorts} ${froms.length > 1 ? "are" : "is"} behind ${base}: lanes run on the merge with ${base}`);
+        if (froms.some((one) => isBehind(root, base, one))) console.log(`Merge gate: ${shorts} is behind ${base}: lanes run on the merge with ${base}`);
         for (const lane of lanes.filter((one) => behind.why.has(one.name))) console.log(`${lane.name}: ${behind.why.get(lane.name)}`);
         const kept = lanes.filter((one) => !behind.why.has(one.name)).map((one) => one.name); // #399: ship's green lanes, same content in the tip
         if (kept.length) console.log(`Merge gate: reused green ${kept.join(", ")} of ${shorts}`);

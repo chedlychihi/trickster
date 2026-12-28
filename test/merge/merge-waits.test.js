@@ -26,7 +26,7 @@ function refused(p, id, run) {
 }
 const merges = (p, id, run) => { assert.equal(run.status, 0, say(run)); assert.equal(p.states()[id], "MERGED", say(run)); };
 
-test("journey merge-waits: an open line stops a single merge, the train and auto-merge at night with the three commands, and after each command it merges", { timeout: 300000 }, (t) => {
+test("journey merge-waits: an open line stops a single merge and auto-merge at night with the three commands, and after each command it merges", { timeout: 300000 }, (t) => {
   const p = train(t, [{}, {}, {}], { template: tpls });
   for (const id of [1, 2, 3]) withLine(p, id, `Build the part ${id} é`);
   ok(p, "track", "add", "Shop", "--direction", "go é");
@@ -42,8 +42,7 @@ test("journey merge-waits: an open line stops a single merge, the train and auto
   }
   const auto = () => { p.asked("2 --auto"); return p.run("merge", ["2", "--auto"]); };
   refused(p, 2, auto());
-  const trained = p.train();
-  for (const id of [1, 2, 3]) refused(p, id, trained);
+  refused(p, 3, p.run("merge", ["3"]));
 
   ok(p, "tick", "1.1", p.heads[0]);
   merges(p, 1, p.run("merge", ["1"]));
@@ -51,7 +50,7 @@ test("journey merge-waits: an open line stops a single merge, the train and auto
   assert.match(ok(p, "track", "list"), /Build the part 2 é/, "the line waits in the track's still to do");
   merges(p, 2, auto());
   ok(p, "step", "drop", "3.1", "--why", "not wanted é");
-  merges(p, 3, p.train());
+  merges(p, 3, p.run("merge", ["3"]));
 });
 
 test("journey merge-waits: a tick needs a commit of the story's branch, a line reworded at a new yes is open again and a removed one ends as spec changed", { timeout: 300000 }, (t) => {
@@ -123,11 +122,10 @@ test("journey merge-waits: a question or a report among the steps does not stop 
   merges(p, 1, p.run("merge", ["1"]));
 });
 
-test("journey merge-waits: a PR of only specs ends nothing, so open lines do not hold it, alone or in the train", { timeout: 300000 }, (t) => {
+test("journey merge-waits: a PR of only specs ends nothing, so open lines do not hold it", { timeout: 300000 }, (t) => {
   const p = train(t, [1, 2, 3].map((n) => ({ files: { [`docs/specs/part-${n}.md`]: `# Part ${n}\n` } })), { template: tpls });
   for (const id of [1, 2, 3]) withLine(p, id, `Build the part ${id} é`);
   merges(p, 1, p.run("merge", ["1"]));
-  const trained = p.train();
-  for (const id of [2, 3]) merges(p, id, trained);
+  for (const id of [2, 3]) merges(p, id, p.run("merge", [String(id)]));
   assert.equal(item(p, 1).steps.filter((step) => !step.done).length, 1, "the line stays open");
 });

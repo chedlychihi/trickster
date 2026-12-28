@@ -23,7 +23,7 @@ const { requiring, keyed, strictAdds } = require("../lib/config-ci"); const CS =
 const { needsLook, wordsRefusal } = require("../lib/ui-targets"); const AM = require("./away-merge"); // #813
 const Refusal = require("./review-refusal");
 
-const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,isDraft,labels";
+const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,mergeStateStatus,isDraft,labels";
 
 /** A story's names in its facts: its id and its clone-scoped ref */
 const refsOf = (store, story) => [String(story.id), refOf(story.id, store.clone())];
@@ -52,10 +52,10 @@ function testsFirstAtHead(ctx, gate, store, story, pr) {
   if (problems.length) throw new Error(`#${story.id}: ${problems.join("; ")}`);
 }
 
-/** Every check before the gate (the train's ready rule too); one refusal collects the known blockers. */
+/** Every check before the gate; one refusal collects the known blockers. */
 function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallback = false, show = false, wait = false } = {}) {
   require("./opens-green").openHead(ctx, pr);
-  if (/^trickster-train\//i.test(String(pr.headRefName))) throw new Error(`PR #${pr.number} is a merge train's own PR (${clean(pr.headRefName)}): the train merges it, never merge it by hand`);
+  if (/^trickster-train\//i.test(String(pr.headRefName))) throw new Error(`PR #${pr.number} is a merge train's own PR (${clean(pr.headRefName)}): nobody reviewed it as one PR, never merge it`);
   const { story, store } = linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName });
   // the profile is worked out here once (#677 P5): the base's definitions over the PR's own diff
   let files = null, unread = null;
@@ -83,9 +83,9 @@ function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallb
   const unattended = mine && require("../story/round-cap").unattendedSince(ctx.root, ctx.config) !== null;
   const capped = mine && (plain ? unattended : !unattended && require("../story/facts").verdictAt(list, refs, "card-reviewer", head) !== "APPROVED");
   if (capped) problems.push(`PR #${pr.number}: #${story.id}'s round cap was answered by the orchestrator: while unattended merge it with trickster merge ${pr.number} --auto; by day it is the owner's`);
-  if (problems.some(Boolean)) problems.push(Refusal.reds(checks, requiring(gate, added).config.prGate.requiredChecks, repo, gate.config.prGate.ci === "github" && repo)); // a red check alone keeps its own reader: the merge's wait, the train's tip
+  if (problems.some(Boolean)) problems.push(Refusal.reds(checks, requiring(gate, added).config.prGate.requiredChecks, repo, gate.config.prGate.ci === "github" && repo)); // a red check alone keeps its own reader: the merge's wait
   Refusal.refuse(problems, added, capped || Boolean(look?.refusal)); // before settling an approval or starting the existing CI wait
-  // the train merges only on an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held
+  // an unattended merge needs an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held
   // APPROVED at this head counts now); a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0); #702: `stands` counts the head only
   const standing = () => Boolean(story) && stands(readFacts(store.factsFile).facts.filter((one) => refsOf(store, story).includes(String(one.story))), String(pr.headRefOid).toLowerCase());
   if (approved && story && !standing()) settleAtHead(ctx, store, story, pr, carry);
@@ -114,11 +114,10 @@ function redGate(ctx, story, pr, error) {
 }
 
 async function main(args, cwd = process.cwd(), cause) {
-  if (args[0] === "--train") return require("./train").main(args.slice(1), cwd);
   const typed = ["merge", ...args];
   const wait = !args.includes("--no-wait"), auto = args.includes("--auto");
   args = args.filter((one) => one !== "--no-wait" && one !== "--auto");
-  if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr> [--no-wait] [--auto] | merge --train [--auto] [--max <n>]: name the PR number");
+  if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr> [--no-wait] [--auto]: name the PR number");
   const ctx = context(cwd); ctx.auto = auto;
   ctx.caller = cause.fromQueue ? process.env.TRICKSTER_AGENT || null : AM.agent(ctx, typed); require("./own-start").begin(ctx, args[0], auto, cause); // #934 R7; a queued run is judged as who queued it; #1289
   if (auto) require("./auto-merge").enabled(ctx); // #978: the owner's switch, before any repository work
@@ -136,16 +135,16 @@ async function main(args, cwd = process.cwd(), cause) {
   try {
     let pr = ghJson(["pr", "view", args[0], "--repo", repo, "--json", PR_FIELDS], { cwd: ctx.root });
     Object.assign(cause, { pr: pr.number, head: pr.headRefOid }); require("./own-start").seen(ctx, pr);
-    if (cause.fromQueue && pr.state === "MERGED") { console.log(`queued merge ${pr.number}: already merged`); return 0; } // the train that held the lock had it
+    if (cause.fromQueue && pr.state === "MERGED") { console.log(`queued merge ${pr.number}: already merged`); return 0; }
     require("./opens-green").openHead(ctx, pr);
     const trusted = trustedBranches(ctx.root), base = pr.baseRefName || trusted.base, into = [...new Set([trusted.base, trusted.live])];
     if (!into.includes(base)) throw new Error(`PR #${pr.number} goes into ${clean(base)}: merge takes a PR into ${into.join(" or ")} only (branches.base and branches.live of origin's config); retarget it to ${trusted.base} on GitHub`);
     // The base's config and template, never the checkout's: the PR's branch could weaken its own gate.
     let gate = baseGate(ctx.root, base);
-    const away = AM.guard(ctx, gate, "single", pr); // away: work.awayMerge of the base, autoMerge, the main conversation, no config or workflow change; away's time up holds
+    const away = AM.guard(ctx, gate, pr); // away: autoMerge, the main conversation, no config or workflow change; away's time up holds
     if (pr.isDraft) pr = require("./opens-green").open({ ...ctx, config: gate.config }, repo, pr); // #1282: a reader of a green run opens it, whatever a later gate says
     const github = gate.config.prGate.ci === "github";
-    if (github && !publishes(ctx.root, gate.config, base)) cause.head = (pr = await require("./bring-in").bringIn(ctx, gate, repo, pr, PR_FIELDS, () => { // #756: behind, cleanly, our own branch: the gates at the old head, then merged in and pushed
+    if (github) cause.head = (pr = await require("./bring-in").bringIn(ctx, gate, repo, pr, PR_FIELDS, () => { // #756: behind, cleanly, our own branch: the gates at the old head, then merged in and pushed
       const at = CS.atMerge(ctx.root, repo, gate, base), got = ready(ctx, at, repo, pr, { wait, approved: away || auto });
       if (auto) require("./auto-merge").mayMerge(ctx, at, pr, got); // #1256 S3: a PR that waits for the owner is pushed nothing
     })).headRefOid;
@@ -222,7 +221,7 @@ async function main(args, cwd = process.cwd(), cause) {
 
 /** gh pr merge with a merge commit, pinned to `head` (GitHub refuses a head that moved), the PR's body as the message */
 function mergePr(ctx, repo, pr, head, linked) {
-  Refusal.stillClear(linked?.store, linked?.story, linked?.changed, linked?.standing); // #1151, #1192: a low or a line may have arrived during the wait; the train asks in stillMay
+  Refusal.stillClear(linked?.store, linked?.story, linked?.changed, linked?.standing); // #1151, #1192: a low or a line may have arrived during the wait
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-merge-"));
   try {
     const body = path.join(dir, "body.md");
@@ -244,4 +243,4 @@ function released(ctx, repo, pr, version) {
   }
 }
 
-module.exports = { main: (args, cwd = process.cwd(), from = {}) => require("../lib/causes").withCause(cwd, { command: "merge", ...from }, (cause) => require("./merge-queue").around(args, cwd, cause, main, (more, session, own) => module.exports.main(more, cwd, { fromQueue: true, session, own }))), ready, mergeLock, mergePr, released, hasFact, codexVerdicts, PR_FIELDS };
+module.exports = { main: (args, cwd = process.cwd(), from = {}) => require("../lib/causes").withCause(cwd, { command: "merge", ...from }, (cause) => require("./merge-queue").around(args, cwd, cause, main, (more, session, own) => module.exports.main(more, cwd, { fromQueue: true, session, own }))), ready, mergePr, released, hasFact };

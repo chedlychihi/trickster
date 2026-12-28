@@ -4,7 +4,7 @@
 // test/story/workflow-map.test.js. Every list is read from the code or the folders, never copied here:
 //  state words: the `id: "..."` literals of scripts/story/status-state.js (it exports only the in-flight and done lists);
 //  modes: MODES of scripts/lib/config.js; work profiles: config-work NAMES; proofs: ship/proof MODES;
-//  merge routes (no list in the code): the values of prGate.ci (config-ci SCHEMA) plus "train" (scripts/ship/train.js exists);
+//  merge routes (no list in the code): the values of prGate.ci (config-ci SCHEMA) ;
 //  skills and agents: the folders skills/ and agents/.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -53,7 +53,7 @@ test("code to map: every state word, mode, work profile, proof, merge route, ski
   const words = stateWords();
   const { IN_FLIGHT_IDS, DONE_IDS } = require("../../scripts/story/status-state");
   assert.ok(IN_FLIGHT_IDS.concat(DONE_IDS).every((id) => words.includes(id)) && words.length >= 19, "the state words were read");
-  const routes = [...require("../../scripts/lib/config-ci").SCHEMA.ci.values, ...(fs.existsSync(path.join(ROOT, "scripts", "ship", "train.js")) ? ["train"] : [])];
+  const routes = require("../../scripts/lib/config-ci").SCHEMA.ci.values;
   const wanted = [["step", words], ["mode", require("../../scripts/lib/config").MODES.map((mode) => mode.toLowerCase())], ["profile", require("../../scripts/lib/config-work").NAMES],
     ["proof", require("../../scripts/ship/proof").MODES], ["route", routes]];
   assert.deepEqual(wanted.flatMap(([kind, ids]) => ids.filter((id) => !has(kind, id)).map((id) => `${kind}:${id}`)), []);

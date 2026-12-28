@@ -32,7 +32,7 @@ function parse(args) {
 function knobValues({ proof, parallel }) {
   const set = {};
   if (proof !== undefined) {
-    if (!require("../ship/proof").MODES.includes(proof)) throw new Error(`--proof ${JSON.stringify(proof)}: choose ci, local or train`);
+    if (!require("../ship/proof").MODES.includes(proof)) throw new Error(`--proof ${JSON.stringify(proof)}: choose ci or local`);
     set.proof = proof;
   }
   if (parallel !== undefined) {

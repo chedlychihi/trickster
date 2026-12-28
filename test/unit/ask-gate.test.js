@@ -72,7 +72,7 @@ test("ask: switch sentences name the value and what undoes it", { timeout: 12000
   assert.equal(asked(p.main, "trickster switch autoMerge off"), 'Stop trickster adding work to the main version without asking? Work already added stays. Undo: type "auto merge on".');
   assert.equal(asked(p.main, "trickster switch autoMerge --clear"), 'Stop trickster adding work to the main version without asking? Work already added stays. Undo: type "auto merge on".');
   assert.equal(asked(p.main, "trickster switch riskyMerge on"), 'Set "add risky work without asking" to on? It only does this while auto merge is on. Checks still run. Undo: type "switch riskyMerge off".');
-  const words = { localGate: "check risky changes on this PC first", approvalCarry: "keep a review after a clean update", behindOk: "add work that is slightly behind", dashboardStart: "start the dashboard with a session" };
+  const words = { localGate: "check risky changes on this PC first", approvalCarry: "keep a review after a clean update", dashboardStart: "start the dashboard with a session" };
   for (const [name, text] of Object.entries(words)) assert.equal(asked(p.main, `trickster switch ${name} off`), `Set "${text}" to off? Your files stay. Undo: type "switch ${name} on".`);
   assert.equal(asked(p.main, "trickster switch nightRun off"), "Turn off the night run? Risky work waits for you again.", "no night set: nothing to go back to");
   nightOn(p.main);
@@ -167,7 +167,7 @@ test("ask: setup and the other verbs say what they write and how to undo it", { 
 test("ask: ship and merge without the ship question are untouched, also in a night run", { timeout: 120000 }, (t) => {
   const p = repo(t);
   nightOn(p.main);
-  const commands = ["trickster ship", "trickster merge 5 --auto", "git add -A && trickster ship", "trickster merge --train"];
+  const commands = ["trickster ship", "trickster merge 5 --auto", "git add -A && trickster ship"];
   for (const command of commands) silent(p.main, command);
   shipAsk(p.main, { text: "{ not json" });
   for (const command of commands) silent(p.main, command);
@@ -183,7 +183,6 @@ test("ask: with the ship question ship and merge ask, run alone, and wait in a n
     assert.equal(asked(p.main, "trickster ship", { tool }), 'Send this work to GitHub for review? The main version stays. Undo: tell Claude "close the pull request".');
     assert.equal(asked(p.main, "trickster merge 5 --auto", { tool }), 'Add pull request 5 to the project\'s main version? Undo: tell Claude "revert it".');
   }
-  assert.equal(asked(p.main, "trickster merge --train"), 'Add every ready pull request to the project\'s main version? Undo: tell Claude "revert it".');
   refused(p.main, "git add -A && trickster ship", /Run it alone: trickster ship/);
   nightOn(p.main);
   refused(p.main, "trickster ship", /Not run: put it in the morning report/);

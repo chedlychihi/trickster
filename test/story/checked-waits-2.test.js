@@ -170,30 +170,6 @@ test("a hold that ended by its date reads the same twice, and the next write sto
   assert.equal(stored.hold, undefined);
 });
 
-// the fix round: unread GitHub on every path (catch-up asks the claim guard too), clean texts, the cap, a keeper of the question day
-function freedForCatchUp(t) {
-  const p = parallel(t);
-  p.story({ files: ["A/c.txt"], branch: "feature/a-1-old", changed: SPEC_AND_TESTS });
-  p.story({ title: "The awaited é" });
-  assert.equal(p.run("story", ["hold", "1", "needs the second", "--after", "2"]).status, 0);
-  assert.equal(p.run("story", ["end", "2", "answered", "--why", "settled"]).status, 0);
-  return p;
-}
-
-test("catch-up: a freed spec-and-tests branch is no claim when GitHub was read with no pull requests", { timeout: 120000 }, (t) => {
-  const p = freedForCatchUp(t);
-  const run = p.catchUp(p.land({ "A/c.txt": "theirs\n" }));
-  assert.equal(run.status, 0, p.say(run));
-  assert.match(run.stdout, /[^\n]*\(#1\) skipped: no file in common with the merge/);
-});
-
-test("catch-up: with GitHub down the same branch still claims its files", { timeout: 120000 }, (t) => {
-  const p = freedForCatchUp(t);
-  p.env.FAKE_GH_DOWN = "1";
-  const run = p.catchUp(p.land({ "A/c.txt": "theirs\n" }));
-  assert.doesNotMatch(run.stdout, /no file in common/, p.say(run));
-});
-
 test("texts: a reason with a line break and an escape code cannot forge a Needs you line or reach the terminal", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
   const hostile = "after the \x1b[31mrelease\nNeeds you: 9 merges";

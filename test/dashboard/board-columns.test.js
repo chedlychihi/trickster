@@ -2,6 +2,7 @@
 // an idea is a line [data-idea="<id>"]; the stage line is nav[aria-label="Stages"] with one button a stage, named by aria-label.
 const { openPage } = require("../helpers/new-page");
 const test = require("node:test");
+const fs = require("node:fs"), path = require("node:path");
 const assert = require("node:assert/strict");
 const { world, github, pr, ago, words, stateOf, open, need, point, cards, lib } = require("../helpers/board-sections-sample");
 
@@ -172,7 +173,7 @@ test("part 7: Merge says it waits for you only without open steps; queued it say
   await page.untilAdvancing(() => !head(page, "merge").includes("Waits for you"), 40, "an open step");
   assert.match(head(page, "merge"), /Nobody on it/);
   w.patch(id, { steps: [] });
-  w.check("train", { kind: "train", prs: [41], pid: process.pid, at: ago(0), lanes: [{ name: "train", status: "running", seconds: 0 }] });
+  fs.mkdirSync(path.join(w.main, ".git", "trickster"), { recursive: true }); fs.writeFileSync(path.join(w.main, ".git", "trickster", "merge"), JSON.stringify({ pid: process.pid, prs: "#41", startedAt: ago(0) })); // a running merge
   await page.untilAdvancing(() => head(page, "merge").includes("Merge is queued"), 40, "queued");
   assert.doesNotMatch(head(page, "merge"), /Waits for you/);
 });

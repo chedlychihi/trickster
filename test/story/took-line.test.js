@@ -117,21 +117,6 @@ test("merged with runTokens on: the line shows the tokens too", { timeout: 12000
   assert.match(line, /(?<!\d)(111|222|333)(?!\d)/);
 });
 
-test("merged by a train: a line for each story, none for one older than the kept rows", { timeout: 120000 }, (t) => {
-  const { p, say } = shipping(t, 3);
-  const old = new Date(Date.now() - 40 * 24 * 60 * C.MIN).toISOString();
-  const list = path.join(p.state, "stories.json");
-  const stories = JSON.parse(fs.readFileSync(list, "utf8"));
-  stories.items.find((one) => one.id === 2).addedAt = old;
-  fs.writeFileSync(list, JSON.stringify(stories));
-  const facts = path.join(p.state, "facts.jsonl");
-  fs.writeFileSync(facts, fs.readFileSync(facts, "utf8").split("\n").filter(Boolean).map(JSON.parse)
-    .map((fact) => `${JSON.stringify(fact.kind === "added" && /(^|-)2$/.test(String(fact.story)) ? { ...fact, ts: old } : fact)}\n`).join(""));
-  const run = p.train();
-  assert.equal(run.status, 0, say(run));
-  assert.equal(run.stdout.split("\n").filter((one) => MERGED.test(one)).length, 2, say(run));
-});
-
 test("an unattended merge queues the line once for the story's session", { timeout: 120000 }, (t) => {
   const { seedState, entry, HOUR } = require("../helpers/switch");
   const { trustDir } = require("../../scripts/lib/main-checkout");

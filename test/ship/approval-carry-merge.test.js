@@ -55,20 +55,6 @@ test("J3: main changes a file the PR also changes (a clean merge): no carry, the
   assert.deepEqual(p.carried(), []);
 });
 
-test("J4: the merge train carries the card approval for a member whose branch merged main and is behind main again", { timeout: 300000 }, (t) => {
-  const p = carrying(t, {});
-  p.advance("B/base.txt", "base moved\n");
-  const head = p.mergeIn();
-  p.advance("B/base2.txt", "base moved again\n");
-  const run = p.train();
-  assert.equal(run.status, 0, say(run));
-  assert.match(say(run), CARRIED);
-  assert.ok(!say(run).includes("not ready"), say(run));
-  assert.equal(p.states()[1], "MERGED");
-  assert.equal(p.carried()[0].data.carried.from, p.heads[0]);
-  assert.notEqual(p.carried()[0].data.sha, p.heads[0]);
-});
-
 test("R8: with the switch approvalCarry off the merge says so, carries nothing and refuses as today", { timeout: 300000 }, (t) => {
   const p = carrying(t, { risky: [1] });
   put(p.trust, "switches.json", JSON.stringify({ approvalCarry: { value: "off", at: new Date().toISOString(), by: "owner" } }));

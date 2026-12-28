@@ -37,3 +37,14 @@ module.exports = function runs({ file, args, option }) {
   process.stdout.write(JSON.stringify(answer));
   return true;
 };
+
+// FAKE_GH_CI=1: a PR without a row in FAKE_GH_FILE.checks gets the two required checks, green; a run's id is its PR's number
+const NAMES = ["check (ubuntu-latest)", "check (windows-latest)"];
+module.exports.derivedChecks = (c, pr) => NAMES.map((name) => ({ name, bucket: "pass", workflow: "trickster-ci", event: "pull_request", link: `https://github.com/${c.option("--repo") || "acme/shop"}/actions/runs/${pr.number}/job/1` }));
+/** `gh run view <id> --json headSha`: the head of PR <id>, or a wrong sha when the head holds A/ci-badsha */
+module.exports.headView = (c) => {
+  const pr = c.load(c.file, []).find((one) => String(one.number) === c.args[2]);
+  if (!pr) { process.stderr.write("fake gh: no such run\n"); process.exitCode = 1; return; }
+  const files = (c.inRemote("ls-tree", "-r", "--name-only", c.headOf(pr)) || "").split("\n");
+  process.stdout.write(JSON.stringify({ headSha: files.includes("A/ci-badsha") ? "0".repeat(40) : c.headOf(pr) }));
+};

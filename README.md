@@ -97,7 +97,7 @@ Your project keeps its `trickster.config.json`, what the setup pull request show
 - `story` (list, add, set, show, card, plan, check, fact, watch, undo, …): the stories, their facts and job cards.
 - `check` (`--light`, `--all`, `--lane <name>`), `approve <lane>`: the local gates and lane approvals.
 - `profile [<name> | --clear] [--story <id>]`: inspect or choose `quick`, `standard`, `strict`; every call asks Claude Code's Allow prompt, printing too ([Checks](docs/checks.md#choosing-a-check-profile)).
-- `ship`, `merge <pr>` (`--train`): sync, check, push and open a PR; the local merge gate.
+- `ship`, `merge <pr>`: sync, check, push and open a PR; the local merge gate.
 - `dashboard` (`--port`, `--restart`, `--ensure`), `runs`, `changes`, `shot <url> <out.png> [--breaks]` (`shot --diff <built.png> <target.png>`):
   the local dashboard, run history, merged work, screenshots and their differences.
 - `codex run|collect <story>`, `references`, `rule`, `tools`, `import --from <adapter>`: optional Codex jobs,

@@ -38,10 +38,8 @@ test("every tracked test file is in exactly one lane's expanded set", { timeout:
 // and no test is lost or doubled. The counts are the top-level `test(` calls of the files before the split.
 const SPLIT = [
   { source: "test/unit/lane-reuse.test.js", parts: ["test/unit/lane-reuse-2.test.js", "test/unit/lane-reuse-3.test.js"], count: 12 },
-  { source: "test/merge/merge-train-split.test.js", parts: ["test/merge/merge-train-split-2.test.js"], count: 12 },
-  { source: "test/merge/merge-train-journey.test.js", parts: ["test/merge/merge-train-journey-2.test.js"], count: 6 },
   { source: "test/unit/lanes.test.js", parts: ["test/unit/lanes-2.test.js"], count: 17 },
-  { source: "test/merge/version-only-checks.test.js", parts: ["test/merge/version-only-checks-2.test.js"], count: 12 },
+  { source: "test/merge/version-only-checks.test.js", parts: ["test/merge/version-only-checks-2.test.js"], count: 10 },
 ];
 const names = (file) => [...fs.readFileSync(path.join(ROOT, file), "utf8").matchAll(/^ {0,2}test\((["`])(.*?)\1\s*,/gm)].map((hit) => hit[2]);
 

@@ -17,14 +17,14 @@ test("overrides: a clone's --proof beats the table, a story's beats the clone's,
   p.ok("add", "Fix login");
   const id = String(p.id("Fix login"));
   assert.equal(proofLine(p.run([])), "local profile");
-  assert.equal(proofLine(p.run(["--proof", "train"])), "train override");
-  assert.equal(p.saved().knobs.proof, "train");
+  assert.equal(proofLine(p.run(["--proof", "local"])), "local override");
+  assert.equal(p.saved().knobs.proof, "local");
   assert.equal(proofLine(p.run(["--proof", "ci", "--story", id])), "ci override");
   assert.equal(p.saved().stories[id].knobs.proof, "ci");
   assert.equal(proofLine(p.run(["--story", id])), "ci override", "the story's own");
-  assert.equal(proofLine(p.run([])), "train override", "the clone's, unchanged");
+  assert.equal(proofLine(p.run([])), "local override", "the clone's, unchanged");
   assert.equal(p.run(["--clear", "--proof", "--story", id]).status, 0);
-  assert.equal(proofLine(p.run(["--story", id])), "train override", "back to the clone's");
+  assert.equal(proofLine(p.run(["--story", id])), "local override", "back to the clone's");
   assert.equal(p.run(["--clear", "--proof"]).status, 0);
   assert.equal(proofLine(p.run([])), "local profile");
 });
@@ -42,11 +42,11 @@ test("overrides: --ci-parallel on or off is kept the same way and --clear --ci-p
 
 test("a later name keeps the overrides and says so; --clear alone removes the name and the overrides", { timeout: 180000 }, (t) => {
   const p = profileProject(t, GATE);
-  assert.equal(p.run(["--proof", "train"]).status, 0);
+  assert.equal(p.run(["--proof", "local"]).status, 0);
   const named = p.run(["quick"]);
   assert.equal(named.status, 0, named.stderr);
   assert.equal(p.saved().clone, "quick");
-  assert.equal(p.saved().knobs.proof, "train");
+  assert.equal(p.saved().knobs.proof, "local");
   assert.match(named.stdout, /override[^\n]*(kept|keeps|stay)|(kept|keeps|keeping|stay)[^\n]*override/i);
   assert.equal(p.run(["--clear"]).status, 0);
   assert.equal(p.saved().clone, undefined);
@@ -55,11 +55,11 @@ test("a later name keeps the overrides and says so; --clear alone removes the na
 
 test("--proof alone, with no name, works and writes the profile-set fact with the knobs; the same choice again writes none", { timeout: 180000 }, (t) => {
   const p = profileProject(t, GATE);
-  const done = p.run(["--proof", "train"]);
+  const done = p.run(["--proof", "local"]);
   assert.equal(done.status, 0, done.stderr);
   assert.equal(p.setFacts().length, 1);
-  assert.equal(p.setFacts()[0].data.knobs.proof, "train");
-  assert.equal(p.run(["--proof", "train"]).status, 0);
+  assert.equal(p.setFacts()[0].data.knobs.proof, "local");
+  assert.equal(p.run(["--proof", "local"]).status, 0);
   assert.equal(p.setFacts().length, 1, "no change, no fact");
 });
 
@@ -67,21 +67,21 @@ test("a story's overrides end with its merged fact", { timeout: 180000 }, (t) =>
   const p = profileProject(t, GATE);
   p.ok("add", "Fix login");
   const id = String(p.id("Fix login"));
-  assert.equal(p.run(["--proof", "train", "--story", id]).status, 0);
-  assert.equal(proofLine(p.run(["--story", id])), "train override");
+  assert.equal(p.run(["--proof", "local", "--story", id]).status, 0);
+  assert.equal(proofLine(p.run(["--story", id])), "local override");
   fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story: id, kind: "merged", by: "watcher", data: { pr: 1 } })}\n`);
   assert.equal(proofLine(p.run(["--story", id])), "local profile");
 });
 
 test("an unknown mode or option value is refused; a hand-edited unknown value counts as unset and is reported", { timeout: 180000 }, (t) => {
   const p = profileProject(t, GATE);
-  assert.equal(p.run(["--proof", "train"]).status, 0, "a known mode first");
+  assert.equal(p.run(["--proof", "local"]).status, 0, "a known mode first");
   for (const args of [["--proof", "banana"], ["--ci-parallel", "maybe"]]) {
     const done = p.run(args);
     assert.notEqual(done.status, 0, args.join(" "));
     assert.match(done.stderr, /proof|ci-parallel/);
   }
-  assert.equal(p.saved().knobs.proof, "train", "a refusal leaves the saved choice");
+  assert.equal(p.saved().knobs.proof, "local", "a refusal leaves the saved choice");
   fs.writeFileSync(p.file, JSON.stringify({ ...p.saved(), knobs: { proof: "banana" } }));
   const read = p.run([]);
   assert.equal(proofLine(read), "local profile");
@@ -91,15 +91,15 @@ test("an unknown mode or option value is refused; a hand-edited unknown value co
 test("an agent's --proof and --ci-parallel are refused for any value, before anything is saved; the owner's are kept", { timeout: 180000 }, (t) => {
   const p = profileProject(t, GATE);
   const agent = { TRICKSTER_AGENT: "builder" };
-  for (const args of [["--proof", "local"], ["--proof", "ci"], ["--proof", "train"], ["--proof", "banana"], ["--ci-parallel", "on"], ["--ci-parallel", "off"], ["strict", "--proof", "ci"]]) {
+  for (const args of [["--proof", "local"], ["--proof", "ci"], ["--proof", "banana"], ["--ci-parallel", "on"], ["--ci-parallel", "off"], ["strict", "--proof", "ci"]]) {
     const done = p.run(args, agent);
     assert.notEqual(done.status, 0, args.join(" "));
     assert.match(done.stderr, /agent/i, args.join(" "));
   }
   assert.equal(p.saved(), null, "nothing saved");
   assert.deepEqual(p.setFacts(), []);
-  assert.equal(p.run(["--proof", "train"]).status, 0, "the owner's");
-  assert.equal(p.saved().knobs.proof, "train");
+  assert.equal(p.run(["--proof", "local"]).status, 0, "the owner's");
+  assert.equal(p.saved().knobs.proof, "local");
 });
 
 // --- forced strict raises proof only (value 4, D3, O6): the line a gate prints is built from profileAt ------------------

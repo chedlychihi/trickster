@@ -13,7 +13,7 @@ const configOf = (root) => { const C = require("./config"); return (root && C.lo
 const shownValue = (value) => (value === undefined || value === null || value === "" || (Array.isArray(value) && !value.length) ? null
   : typeof value === "object" ? JSON.stringify(value) : String(value));
 
-const SWITCH_WORDS = { localGate: "check risky changes on this PC first", approvalCarry: "keep a review after a clean update", behindOk: "add work that is slightly behind", dashboardStart: "start the dashboard with a session" };
+const SWITCH_WORDS = { localGate: "check risky changes on this PC first", approvalCarry: "keep a review after a clean update", dashboardStart: "start the dashboard with a session" };
 /** `<name> <to>`; before: the value the hook reads now */
 const SWITCH = {
   nightRun: (to, before, root) => (to === "off"
@@ -175,9 +175,8 @@ const ROWS = {
   audit: (args) => (args.includes("--stories") ? `Add the proposed tasks to trickster's to-do list? Your code stays.${undo("remove those tasks")}` : null),
   ship: () => `Send this work to GitHub for review? The main version stays.${undo("close the pull request")}`,
   merge: (args) => {
-    const pr = args.find((one) => /^\d+$/.test(one)), max = args.includes("--max") && args[args.indexOf("--max") + 1];
-    const what = args.includes("--train") ? (max ? `up to ${max} ready pull requests` : "every ready pull request") : pr ? `pull request ${pr}` : null;
-    return what ? `Add ${what} to the project's main version?${undo("revert it")}` : null;
+    const pr = args.find((one) => /^\d+$/.test(one));
+    return pr ? `Add pull request ${pr} to the project's main version?${undo("revert it")}` : null;
   },
 };
 

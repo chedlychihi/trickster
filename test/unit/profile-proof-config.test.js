@@ -26,8 +26,8 @@ test("defaults: a stored parallel or proof keeps the other keys of that profile"
   assert.deepEqual(shape(standard), { proof: "ci", local: "affected", parallel: true, runs: ["linux", "windows"], required: ["linux"] }, "another profile keeps the defaults");
 });
 
-test("check: proof ci, local and train and a boolean parallel are accepted; an unknown proof or a non-boolean parallel is refused naming the key", { timeout: 30000 }, () => {
-  for (const proof of ["ci", "local", "train"]) assert.equal(errorsOf({ quick: { proof } }), "", proof);
+test("check: proof ci, local and a boolean parallel are accepted; an unknown proof or a non-boolean parallel is refused naming the key", { timeout: 30000 }, () => {
+  for (const proof of ["ci", "local"]) assert.equal(errorsOf({ quick: { proof } }), "", proof);
   assert.equal(errorsOf({ standard: { ci: { parallel: false } } }), "");
   assert.match(errorsOf({ quick: { proof: "sometimes" } }), /prGate\.profiles\.quick\.proof/);
   assert.match(errorsOf({ standard: { ci: { parallel: "yes" } } }), /prGate\.profiles\.standard\.ci\.parallel/);
@@ -42,9 +42,9 @@ test("check: parallel true is refused with a custom localCheck, and with a scree
   assert.equal(validateConfig(config(OFF, {}, shots)).join("\n"), "");
 });
 
-test("check: with proof local or train a profile may run no CI and no local lane (the proof is a full run); with proof ci it may not", { timeout: 30000 }, () => {
+test("check: with proof local a profile may run no CI and no local lane (the proof is a full run); with proof ci it may not", { timeout: 30000 }, () => {
   const none = (proof) => ({ quick: { proof, local: "none", ci: { runs: [], required: [] } } });
-  for (const proof of ["local", "train"]) assert.equal(errorsOf(none(proof)), "", proof);
+  assert.equal(errorsOf(none("local")), "");
   assert.match(errorsOf(none("ci")), /no real test run/);
 });
 
@@ -54,10 +54,9 @@ test("check: prGate.ciParallel is gone from the defaults and a stored one is ref
   assert.match(refused, /prGate\.profiles\.(<name>|\w+)\.ci\.parallel/);
 });
 
-test("check: github with no generated name in requiredChecks is refused while any profile proves by ci, and accepted when every profile is local or train", { timeout: 30000 }, () => {
+test("check: github with no generated name in requiredChecks is refused while any profile proves by ci, and accepted when every profile is local", { timeout: 30000 }, () => {
   const gate = { ci: "github", requiredChecks: ["lint"] };
   assert.equal(errorsOf(ALL("local"), gate), "");
-  assert.equal(errorsOf(ALL("train"), gate), "");
   assert.match(errorsOf({ ...ALL("local"), quick: { proof: "ci" } }, gate), /requiredChecks/);
   assert.match(errorsOf({}, gate), /requiredChecks/);
 });
@@ -65,20 +64,20 @@ test("check: github with no generated name in requiredChecks is refused while an
 const github = (requiredChecks, profiles) => ({ prGate: { ci: "github", requiredChecks, profiles } });
 
 test("route: with prGate.ci local the effective proof is local whatever the profile says, and it prints why", { timeout: 180000 }, (t) => {
-  const p = profileProject(t, { prGate: { profiles: { standard: { proof: "train" } } } });
+  const p = profileProject(t, { prGate: { profiles: { standard: { proof: "local" } } } });
   assert.match(p.run([]).stdout, /^proof: local \(route local\)$/m);
 });
 
 test("route: on the GitHub route with no requiredChecks the profile's own proof applies and is printed with its source", { timeout: 180000 }, (t) => {
-  const p = profileProject(t, github([], ALL("train")));
-  assert.match(p.run([]).stdout, /^proof: train \(profile\)$/m);
+  const p = profileProject(t, github([], ALL("local")));
+  assert.match(p.run([]).stdout, /^proof: local \(profile\)$/m);
 });
 
-test("requiredChecks naming the generated check keeps a local or train profile on ci and prints the mismatch, for the profile and for --proof", { timeout: 180000 }, (t) => {
+test("requiredChecks naming the generated check keeps a local profile on ci and prints the mismatch, for the profile and for --proof", { timeout: 180000 }, (t) => {
   const mismatch = /^proof: ci \(requiredChecks names check \(ubuntu-latest\)\)$/m;
   const p = profileProject(t, github([UBUNTU], { standard: { proof: "local" } }));
   assert.match(p.run([]).stdout, mismatch);
-  const set = p.run(["--proof", "train"]);
+  const set = p.run(["--proof", "local"]);
   assert.equal(set.status, 0, set.stderr);
   assert.match(set.stdout, mismatch);
 });

@@ -20,11 +20,6 @@ const SWITCHES = [{
   line: (value) => `approval carry: ${value}`,
   looser: "an approval no longer carries over a clean merge of the base, so every new head needs fresh reviews", stricter: true,
 }, {
-  name: "behindOk", type: "onoff", default: "on", owner: true,
-  reader: ["scripts/ship/ci-merge.js"],
-  line: (value) => `behind ok: ${value}`,
-  looser: "a PR behind its base is no longer merged when the merge is clean and shares no file: the base is merged into it first, CI runs again", stricter: true,
-}, {
   name: "dashboardStart", type: "onoff", default: "on", owner: true, awayOk: true, // no safety check (#1417)
   reader: ["scripts/hooks/setup-check.js"], silent: "a session start says nothing when it is off; trickster doctor prints the switch",
   line: (value) => `dashboard start: ${value}`,

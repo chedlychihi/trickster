@@ -1,5 +1,5 @@
 // Journey board-cards (docs/features/board.md; #965). Part 8. Hooks: board-sections-sample.js.
-const test = require("node:test");
+const test = require("node:test"), fs = require("node:fs"), path = require("node:path");
 const assert = require("node:assert/strict");
 const { world, github, pr, ago, lib, words, open, need, section, press, point, live, pictured, stripOf, EVIL } = require("../helpers/board-sections-sample");
 const { legacyMove } = require("../helpers/stage-moves");
@@ -30,7 +30,7 @@ test("part 8: in Merge, only a passed check says passed: waits for your merge, o
   const make = (number) => { const id = w.add(`pr ${number}`); w.move(id, "merge", { branch: `feature/${number}`, pr: number }); return id; };
   const passed = make(71), queued = make(72), unread = make(73), running = make(74);
   github(t, w, [pr(71, "feature/71", [["unit", "SUCCESS"]]), pr(72, "feature/72", [["unit", "SUCCESS"]]), pr(74, "feature/74", [["unit", ""]])]);
-  w.check("train", { kind: "train", prs: [72], pid: process.pid, at: ago(0), lanes: [{ name: "train", status: "running", seconds: 0 }] });
+  fs.mkdirSync(path.join(w.main, ".git", "trickster"), { recursive: true }); fs.writeFileSync(path.join(w.main, ".git", "trickster", "merge"), JSON.stringify({ pid: process.pid, prs: "#72", startedAt: ago(0) })); // a running merge
   const page = await open(t, await w.server());
   await page.untilAdvancing(() => words(card(page, passed)).includes("Passed, waits for your merge"), 40, "the passed card"); // GitHub's answer may come after the first read; the page reads on its own clock
   assert.match(words(card(page, queued)), /Passed, merge is queued/);

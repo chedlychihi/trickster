@@ -54,7 +54,7 @@ When the owner asks "what now": `trickster next`, one line for each story in fli
 ## Slots, modes, merging
 
 Slots per mode: `notice.md`; the modes (Light, Normal, Turbo, Away): `modes.md`. Merging, improvements and the
-line reached: `batch.md`. After each merge: `trickster story catch-up --merged <sha>`, then re-ship and a delta review (`notice.md`, step 3).
+line reached: `batch.md`. After each merge: `notice.md`, step 3.
 
 ## The playbook loop
 
