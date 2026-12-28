@@ -48,8 +48,7 @@ function prStory(root, config, pr) {
   let { store, story } = linkedStory(root, config, { number, title: pr.title, branch: pr.headRefName, cross });
   if (!story) {
     const head = pr.headRefName;
-    let here = false;
-    try { here = !cross && Boolean(git(root, "rev-parse", "--verify", "--quiet", `refs/heads/${head}^{commit}`)); } catch { /* not here */ }
+    const here = !cross && git(root, "for-each-ref", "--format=%(refname)", `refs/heads/${head}`).trim() === `refs/heads/${head}`;
     // the PR's title and author are data: only characters no shell reads, never read for a kind or a story number
     const title = clip(`PR #${number} by ${pr.author?.login || "?"}: ${pr.title || head}`.replace(/[^\p{L}\p{N} .,:_#/-]+/gu, " ").replace(/\s+/g, " "), MAX_TITLE);
     const made = store.change((list) => {
