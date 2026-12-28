@@ -48,15 +48,14 @@ test("github route, dev channel: the Version commit leaves the local branch one 
   gone(p);
 });
 
-test("github route, dev channel: a teammate's commit under the Version commit keeps the folder and both branches", { timeout: 120000 }, (t) => {
+test("github route, dev channel: a teammate's commit under the Version commit leaves a local tip in the base, which goes", { timeout: 120000 }, (t) => {
   const p = cleaning(t, { github: true, dev: true, template: tpls });
-  p.teammate(1); // another commit on the branch, pushed before the merge: the PR's last commit is not ours
+  p.teammate(1); // another commit on the branch, pushed before the merge: the local branch does not have it
   const run = p.run("merge", ["1"]);
   assert.equal(run.status, 0, p.say(run));
   assert.equal(read(p.file)[0].state, "MERGED");
-  stays(p);
-  assert.match(run.stdout, /^Kept #1: [^\n]*worktree[^\n]*branch/m);
-  assert.doesNotMatch(run.stdout, /^Cleaned up #1:/m);
+  assert.equal(lines(run).at(-1), "Cleaned up #1: worktree, branch, GitHub branch", p.say(run));
+  gone(p);
 });
 
 test("github route, dev channel: a push after the merge keeps the folder and both branches", { timeout: 120000 }, (t) => {

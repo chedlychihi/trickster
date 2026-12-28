@@ -1,7 +1,7 @@
 // `trickster cleanup [--dry-run]`, run by hand and when the line is reached (values 4 and 5 of docs/specs/own-cleanup.md): value 2's cleanup for
 // every story of this clone whose branch or folder still stands (the rule is worktree-rule.js, the removals worktree-do.js), loose
 // worktrees, saved versions, broken update backups and the archive step (daily.js), listed agents, old runs. One line per kind `<kind>: <n> removed, <n> kept`, then at most 5 `  kept <what>: <reason>`
-// and `  +<n> more`. What cannot be read removes nothing of its kind. The first sweep in a clone only prints the list.
+// and `  +<n> more`; a sweep that removes nothing also names each folder and branch: `  would remove <what>`. What cannot be read removes nothing of its kind. The first sweep in a clone only prints the list.
 // Tests: test/ship/own-cleanup-sweep*.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -70,6 +70,7 @@ function stories(ctx, report, { dry, remote, listed }) {
       const done = carryOut(ctx, verdict, { remote, dry });
       if (done.moved.length) (report.worktrees.notes ||= []).push(...done.moved);
       for (const what of done.went) report[OF[what]].removed += 1;
+      if (dry) (report.worktrees.would ||= []).push(...done.went.map((what) => (what === "worktree" ? held.path : names[what])));
       if (verdict.merged && !(present.worktree && !done.went.includes("worktree"))) merged.add(story.id); // a listed agent's entry goes at once only when no folder of its story stands
       for (const [what, why] of done.kept) report[OF[what]].kept.push([names[what], why]);
       finishKept(ctx, record, verdict, done, { remote, dry });
@@ -92,6 +93,7 @@ function loose(ctx, tree, all, out, { dry }) {
       if (gone.moved.length || gone.ignored) (out.notes ||= []).push(`removed ${name}${went(gone.ignored)}${gone.moved.map((line) => `; ${line}`).join("")}`);
     }
     out.removed += 1;
+    if (dry) (out.would ||= []).push(tree.path);
   } catch (error) {
     out.kept.push([name, `not removed: ${first(error)}`]);
     if (error.moved?.length) (out.notes ||= []).push(`kept ${name}; ${error.moved.join("; ")}`);
@@ -103,6 +105,7 @@ function lines(report) {
   const kinds = KINDS.filter((kind) => report[kind]);
   const out = kinds.map((kind) => `${kind}: ${report[kind].removed} removed, ${report[kind].kept.length} kept`);
   const kept = kinds.flatMap((kind) => report[kind].kept).map((one, at) => ({ one, at })).sort((a, b) => ROUTINE.test(a.one[1]) - ROUTINE.test(b.one[1]) || a.at - b.at);
+  out.push(...kinds.flatMap((kind) => report[kind].would || []).map((name) => `  would remove ${name}`));
   out.push(...kept.slice(0, 5).map(({ one }) => `  kept ${one[0]}: ${one[1]}`));
   if (kept.length > 5) out.push(`  +${kept.length - 5} more`);
   out.push(...kinds.flatMap((kind) => report[kind].notes || []).map((note) => `  ${note}`));
