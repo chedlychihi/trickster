@@ -7,7 +7,7 @@ import { Group } from "../../shared/List.jsx";
 import { waitRows } from "../../shared/Skeleton.jsx";
 import { Foot } from "../../shared/Foot.jsx";
 import { heightOf, watch } from "../../shared/measured.js";
-import { give, mark } from "../../shared/wheel.js";
+import { mark } from "../../shared/wheel.js";
 import { Splitter, halfUnit } from "../Splitter.jsx";
 import { useHeight, useSize } from "../sizes.js";
 import { StoryLine } from "../../shared/StoryLine.jsx";
@@ -130,7 +130,7 @@ export function Done({ meta, clock, seen, onLook, reports }) {
   };
   const onward = (box, say, read) => () => {
     const side=boxes.indexOf(box), el=scrollerOf(box.current);
-    if(!tall[side]) { give(el); read(); done.fresh(); } else el.scrollTop=0;
+    if(!tall[side]) { read(); done.fresh(); } else el.scrollTop=0;
     const grown=box.current; // only this click moves the height; a measured one is set at once
     grown.setAttribute("data-grow",""); setTimeout(()=>grown.removeAttribute("data-grow"),400);
     setTall(was=>was.map((on,at)=>at===side ? !on : on));

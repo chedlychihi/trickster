@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "./Icon.jsx";
 import { useOpen } from "./Opener.jsx";
 import { heightOf, under, watch } from "./measured.js";
-import { give, mark } from "./wheel.js";
+import { mark } from "./wheel.js";
 import { waitRows } from "./Skeleton.jsx";
 
 const ROW = 51; // until something is drawn
@@ -47,7 +47,7 @@ export function CutList({ count, rows = 5, total = count, more, failed, grow, al
     if (total > count && hidden <= 1) more?.();
   };
   const click = () => {
-    if (!long) { give(box.current); setLong(true); if (count < Math.max(small, tall)) more?.(); }
+    if (!long) { setLong(true); if (count < Math.max(small, tall)) more?.(); }
     else { if (box.current) box.current.scrollTop = 0; setAt({ top: false, seen: null }); setLong(false); }
   };
   return <div ref={sized ? undefined : ref} class="cut-list">

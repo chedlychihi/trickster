@@ -5,7 +5,7 @@ Part of `dashboard-look.md`; paths are under `dashboard-src/`.
 | Element | Looks like | Use for | Code |
 | --- | --- | --- | --- |
 | Section list | name in capitals, count, a line; rows of 51 px; empty: one word on the head line | Needs you, Drift, Done, Detours, Now, Next, Tracks, both halves of Agents and reports; only what is inside a row differs | `shared/List.jsx` |
-| List foot | "n more" makes the list taller once, "Show less" makes it small again; beside it "19 more, scroll"; only the wheel scrolls, after a click into the list | every cut list | `shared/Foot.jsx` |
+| List foot | "n more" makes the list taller once, "Show less" makes it small again; beside it "19 more, scroll"; the wheel scrolls the list under the pointer | every cut list | `shared/Foot.jsx` |
 | Opener | sign `right`, 14 px, turns 90 degrees; the height glides both ways, in every browser | everything that folds | `shared/Opener.jsx` |
 | Row grid | sign, who or what, story, time in fixed columns | Agents and reports | `shared/GridRow.jsx` |
 | Eye | icon only, on hover and focus, before the copy sign | opens the quick view beside the title | `shared/RightClick.jsx` |

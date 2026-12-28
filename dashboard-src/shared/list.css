@@ -7,12 +7,8 @@
 .op-body{min-width:0}
 .scroll{position:relative;overflow-y:auto;scrollbar-gutter:stable}
 .scroll[data-under]{box-shadow:inset 0 10px 8px -8px var(--bg)}
-/* the wheel (shared/wheel.js): at rest the page scrolls over a box that holds more, and a painted bar says so; the box that has the wheel
-   gets the real one. The colour in the picture is --faint's, copied: a variable does not work inside a picture. */
+/* a box that holds more (shared/wheel.js): it scrolls under the pointer, with the one scrollbar of base.css */
 [data-wheel]{scrollbar-gutter:stable}
-[data-wheel][data-wheel]:not([data-wheel-own]){overflow-y:hidden;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' rx='3' fill='%235c616b'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right var(--bar-at,0%);background-size:6px var(--bar-size,50%);background-origin:border-box}
-[data-wheel-own]::-webkit-scrollbar-thumb{background:var(--muted)}
-@supports not selector(::-webkit-scrollbar){[data-wheel-own]{scrollbar-color:var(--muted) transparent}}
 [data-wheel]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 [data-wheel]:focus-visible:not([data-wheel-ring]){outline:none}
 /* the fade and the mask stay inside the ring */

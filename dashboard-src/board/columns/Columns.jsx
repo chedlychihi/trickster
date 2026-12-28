@@ -7,7 +7,7 @@ import { AGES } from "../data.js";
 import { useMoves, useValue } from "../../shared/motion.js";
 import { Foot } from "../../shared/Foot.jsx";
 import { useOpen } from "../../shared/Opener.jsx";
-import { give, useWheel } from "../../shared/wheel.js";
+import { useWheel } from "../../shared/wheel.js";
 import { Card } from "./Card.jsx";
 import { IdeaLine } from "./Ideas.jsx";
 import { movesOf, SAID, StageLine, wordOf } from "./StageLine.jsx";
@@ -113,7 +113,7 @@ function Column({ column, now, held, line }) {
   const [count, scrolled] = seen.split(":").map(Number);
   const inView = seen ? Math.min(count, shown) : shown;
   const on = () => {
-    if(!long) {give(list.current);setLong(true);setDrawn(listed.length);} else {setLong(false);setDrawn(STEP);if(list.current) list.current.scrollTop=0;}
+    if(!long) {setLong(true);setDrawn(listed.length);} else {setLong(false);setDrawn(STEP);if(list.current) list.current.scrollTop=0;}
     measure();
   };
   const draw = (row) => (AGES.has(groupOf(row)) ? <IdeaLine key={row.id} row={row} age={groupOf(row)} now={now} />

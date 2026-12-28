@@ -69,6 +69,7 @@ test("D1: the fade's mark stays while more lies below and goes at the end of the
   await when(page, () => needs().hasAttribute("data-more-below"), "data-more-below at rest");
   tap(page, flip(row(6))); // without opening a row in view
   await when(page, () => needs().hasAttribute("data-more-below"), "data-more-below after a click");
+  fire(page, needs(), "wheel"); // the person scrolls, so the clicked row is no longer held in its place
   needs().scrollTop = needs().scrollHeight - needs().clientHeight;
   fire(page, needs(), "scroll");
   await when(page, () => !needs().hasAttribute("data-more-below"), "the mark to go at the end");

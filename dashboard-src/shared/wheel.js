@@ -1,34 +1,21 @@
-// Who has the wheel on the board, and the marks a box of rows carries (docs/specs/one-list-behaviour-parts.md, D1 and D2): the page scrolls;
-// a list scrolls by itself only after a click or a Tab into it, one box at a time. The mark decides, never the focus.
+// The marks a box of rows carries (docs/specs/board-tiles.md, "The rules"): a list scrolls under the pointer at once, the browser's own
+// way; here only the fade, the Tab stop, the focus ring and the whole rows of a box with a largest height.
 import { useLayoutEffect } from "preact/hooks";
 import { watch } from "./measured.js";
 
-const OWN = "data-wheel-own";
-const OVER = '[data-look],[data-dialog],[role="menu"],[role="separator"]';
 const flag = (box, name, on) => { if (box.hasAttribute(name) !== on) box.toggleAttribute(name, on); };
 
-/** `data-wheel`: holds more than it shows. `data-more-below`: rows are below. And the two numbers of the painted bar of a resting box */
+/** `data-wheel`: holds more than it shows. `data-more-below`: rows are below */
 export function mark(box) {
   if (!box) return;
   if (!box.scrollTop && box.hasAttribute("data-more-below")) box.removeAttribute("data-more-below"); // measured without the fade: its own strip must not count as more below
-  const more = box.scrollHeight - box.clientHeight, holds = more > 1, had = box.hasAttribute("data-wheel"), top = box.scrollTop || 0;
+  const more = box.scrollHeight - box.clientHeight, holds = more > 1, top = box.scrollTop || 0;
   flag(box, "data-wheel", holds);
   flag(box, "data-more-below", holds && more - top > 1);
   // a sticky fade stops at the content's edge: the padding it has to cross to reach the box's edge
   if (holds && more - top > 1) box.style.setProperty("--under", getComputedStyle(box).paddingBottom || "0px");
-  if (!holds) flag(box, OWN, false);
   if (holds && !box.hasAttribute("tabindex")) { box.setAttribute("tabindex", "0"); box.setAttribute("data-wheel-tab", ""); }
   else if (!holds && box.hasAttribute("data-wheel-tab")) { box.removeAttribute("tabindex"); box.removeAttribute("data-wheel-tab"); }
-  if (holds && !box.hasAttribute(OWN)) {
-    box.style.setProperty("--bar-size", `${100 * box.clientHeight / box.scrollHeight}%`);
-    box.style.setProperty("--bar-at", `${Math.min(100, 100 * top / more)}%`);
-  } else if (had) { box.style.removeProperty("--bar-size"); box.style.removeProperty("--bar-at"); }
-}
-
-/** The wheel goes to `box`, or back to the page; a box that shows all it holds takes none */
-export function give(box) {
-  for (const one of document.querySelectorAll(`[${OWN}]`)) if (one !== box) { one.removeAttribute(OWN); mark(one); }
-  if (box?.hasAttribute("data-wheel")) { flag(box, OWN, true); mark(box); }
 }
 
 /** A box with a largest height ends after its last whole row that fits; a row taller than the box leaves it at its largest */
@@ -61,32 +48,22 @@ export function useWheel(ref, rows, then) {
   });
 }
 
-// while something lies over the page, its clicks and Esc are its own (a menu that is closed, or a look that is leaving, does not lie there)
-const live = (sel) => [...document.querySelectorAll(sel)].some((one) => !one.closest("[hidden],[inert]"));
-const over = () => live('[data-look],[data-dialog],[role="menu"],[data-dragging]');
 const boxOf = (el) => el?.closest?.("[data-wheel]") || null;
 const on = (type, run) => globalThis.document?.addEventListener(type, run, true);
 let tab = false;
 // the focus ring is for a list reached by Tab: a click followed by an arrow key or Esc would draw it too
 const unring = (not) => { for (const one of document.querySelectorAll("[data-wheel-ring]")) if (one !== not) one.removeAttribute("data-wheel-ring"); };
-on("pointerdown", (event) => {
-  tab = false;
-  unring();
-  if (!event.target.closest?.(OVER) && !live("[data-dialog]")) give(boxOf(event.target));
-});
+on("pointerdown", () => { tab = false; unring(); });
 on("keydown", (event) => {
   tab = event.key === "Tab";
   if (event.key === "Escape") unring();
-  if (event.key === "Escape" && !over()) give(null);
 });
 on("keyup", () => { tab = false; });
 on("focusin", (event) => {
+  if (!tab) return;
   const box = boxOf(event.target);
-  if (tab) { unring(box); if (box) flag(box, "data-wheel-ring", true); }
-  if (tab && !over()) give(box);
+  unring(box);
+  if (box) flag(box, "data-wheel-ring", true);
 });
-on("focusout", (event) => {
-  if (tab) unring(boxOf(event.relatedTarget));
-  if (tab && !event.relatedTarget && !over()) give(null);
-});
+on("focusout", (event) => { if (tab) unring(boxOf(event.relatedTarget)); });
 on("scroll", (event) => { if (event.target.hasAttribute?.("data-wheel")) mark(event.target); });
