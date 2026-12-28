@@ -1,4 +1,4 @@
-// #438 Fix 9d, Codex part (docs/specs/workflow-simplify-part3.md, "Fix 9d: tool gaps", Test plan 9d): `codex collect <story> --partial`
+// #438 Fix 9d, Codex part (spec workflow-simplify-part3, "Fix 9d: tool gaps", Test plan 9d): `codex collect <story> --partial`
 // applies a done or red job as one `wip: #<id> Codex run <n>` commit without the final tests (so it takes no heavy slot);
 // `codex discard <story>` closes a job applying nothing, its clone and report set aside; a live runner refuses both; the
 // tests-first check walks the whole branch. Only the fake Codex runs (test/helpers/codex.js). Choices of these tests (not
@@ -117,6 +117,33 @@ for (const state of ["red", "done"]) {
     assert.ok(fs.readdirSync(dir).some((name) => /^1-report-replaced-.*\.md$/.test(name)), "its report kept aside");
     const aside = fs.readdirSync(path.dirname(job.worktree)).find((name) => name.startsWith(path.basename(job.worktree)) && name.includes("-replaced-"));
     assert.equal(gitIn(path.join(path.dirname(job.worktree), aside), "rev-parse", "HEAD").trim(), job.base, "nothing was applied");
+  });
+}
+
+// #1283: the printed paths are where things are now
+test("discard prints where the job clone and report are now", { timeout: 120000 }, (t) => {
+  const p = ran(t), { worktree } = jobOf(p);
+  const run = p.run(["discard", "1", "--yes"], 30000);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  const moved = (dir, start) => path.join(dir, fs.readdirSync(dir).find((name) => name.startsWith(start)));
+  const clone = moved(path.dirname(worktree), `${path.basename(worktree)}-replaced-`);
+  assert.ok(fs.existsSync(path.join(clone, "value.js")));
+  assert.ok(run.stdout.includes(clone), `names the clone ${clone}: ${run.stdout}`);
+  assert.ok(run.stdout.includes(moved(path.join(p.store.dir, "codex"), "1-report-replaced-")), `names the report: ${run.stdout}`);
+});
+
+// what is gone is not named
+for (const gone of ["report", "clone"]) {
+  test(`discard of a red job whose ${gone} is gone prints only what exists`, { timeout: 120000 }, (t) => {
+    const p = ran(t, "timeout");
+    const { worktree, report } = jobOf(p);
+    fs.rmSync(gone === "report" ? report : worktree, { recursive: true, force: true });
+    const done = p.run(["discard", "1", "--yes"], 30000);
+    assert.equal(done.status, 0, done.stderr);
+    const [dir, start] = gone === "report" ? [path.dirname(worktree), `${path.basename(worktree)}-replaced-`] : [path.dirname(report), "1-report-replaced-"];
+    const kept = path.join(dir, fs.readdirSync(dir).find((name) => name.startsWith(start)));
+    assert.ok(done.stdout.includes(kept), `names ${kept}: ${done.stdout}`);
+    assert.ok(!done.stdout.includes(gone === "report" ? "1-report" : path.basename(worktree)), `names no ${gone}: ${done.stdout}`);
   });
 }
 

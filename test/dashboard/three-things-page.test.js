@@ -1,4 +1,4 @@
-// docs/specs/story-three-things-data.md, "The page" (#1192): no page file changes, the server answers each old control.
+// spec story-three-things-data, "The page" (#1192): no page file changes, the server answers each old control.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");

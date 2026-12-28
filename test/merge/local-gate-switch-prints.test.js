@@ -1,4 +1,4 @@
-// #749 part 1 (docs/specs/local-gate-switch.md, value 10; Test plan row 17): every command that reads the switch prints its one
+// #749 part 1 (docs/features/safety.md; Test plan row 17): every command that reads the switch prints its one
 // line, `local gate: on` or `local gate: off`, exactly once (ship, merge, check, story status, doctor; `switch` itself is in
 // local-gate-switch-command.test.js); merge adds the skipped line only when off took effect. Fake gh, temp folders with spaces.
 const test = require("node:test");

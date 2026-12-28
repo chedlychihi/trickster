@@ -1,4 +1,4 @@
-// #438 Fix 9b (docs/specs/workflow-simplify-part3.md, "Fix 9b: design fix after a repeat class", Test plan 9b): a reviewer names the
+// #438 Fix 9b (spec workflow-simplify-part3, "Fix 9b: design fix after a repeat class", Test plan 9b): a reviewer names the
 // class of each finding on its verdict line; a class seen in an earlier round of the story needs a `Design fix:` line naming
 // a file or a function, else the report is refused; the classes are compared lowercased and trimmed; a repeat that is high
 // stays CHANGES; low repeats under Known limits with a design fix are APPROVED. Reviewers report through the real

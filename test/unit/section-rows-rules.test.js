@@ -1,4 +1,4 @@
-// #1258 rules (docs/specs/section-by-kind.md, Test plan "Rules"; Spec values 1, 2, 7). The names these tests pin:
+// #1258 rules (docs/features/screens.md, Test plan "Rules"; Spec values 1, 2, 7). The names these tests pin:
 //   hooks/band/work.mjs   refsOf(startText, description) -> ["#1256", "PR 634"]; storyOf(refs, titles, prs) -> "1256" | null
 //   hooks/band/usual.mjs  usualMin(runsMs) -> whole minutes | null; remember(usual, name, ms, now) -> the next `usual`
 //   rows.mjs rowsOf(entries, now, usual), draw.mjs render view.usual, chips.mjs chip({ ..., progress: 0..1 })

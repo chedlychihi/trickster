@@ -1,4 +1,4 @@
-// Draft way (docs/specs/draft-way.md, Test plan "Journey draft-way-texts", story #938): the drawing of a screen is agent work, so these
+// Draft way (docs/features/screen-work.md, Test plan "Journey draft-way-texts", story #938): the drawing of a screen is agent work, so these
 // tests hold what a missing word or a wrong order can break. Each check is a stable word or label, never a whole sentence. Read-only
 // tests of this checkout's files. The old line "Commit nothing; the picture list stays uncommitted" must be gone (Contract: the pictures
 // are committed before a read); the old tests that held it stay as they are.

@@ -1,4 +1,4 @@
-// Shared by the punch-list tests (docs/specs/triage-pass.md values 9 to 11, story #917, part 2 of #713): the triage pass
+// Shared by the punch-list tests (spec triage-pass values 9 to 11, story #917, part 2 of #713): the triage pass
 // project of test/helpers/triage-pass.js (reused whole: pile, answer, check, apply, undo) plus punch lists with notes and
 // specs whose `## Touches` names files. The shapes below are the choices of these tests (the spec fixes the commands, not
 // the files); change them here, in one place:

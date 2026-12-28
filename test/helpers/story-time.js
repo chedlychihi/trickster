@@ -1,4 +1,4 @@
-// Rows, facts and the window's "Time it took" block for docs/specs/cost-on-screen.md (#1312).
+// Rows, facts and the window's "Time it took" block for docs/features/screens.md (#1312).
 //   Names the spec leaves open, pinned here: GET /api/state/story/<id> gives time { seconds (start to merge, or since the start),
 //   agentSeconds, steps: [{ step, seconds }] in value 3's order }; in the window [data-time] is the block (its head the label and the
 //   sentence, opened by its aria-expanded part), [data-time-step="<Step>"] one row a step.
@@ -23,7 +23,7 @@ function codex(where, { id = 1, seconds, from, cost = true, total = 5000 }) {
   if (cost) append(where, { kind: "codex", story: id, job: startedAt, at: finishedAt, seconds, tokens: { total } });
 }
 const working = (where, ...agents) => fs.writeFileSync(path.join(where.dir, "agents-active.json"),
-  JSON.stringify(agents.map(({ role = "builder", story = 3, from, id }) => ({ role, job: `#${story} x`, since: H.ago(from * 60000), ...(id ? { agentId: id } : {}) }))));
+  JSON.stringify(agents.map(({ role = "builder", story = 3, from, id }) => ({ role, job: `#${story} x`, since: H.ago(from * 60000), agentId: id || `${role}-${story}` }))));
 const merged = (where, ago, story = 4) => H.fact(where, story, "merged", { ago: ago * 60000 });
 
 /** The sample served; open(id) is that story's window on a fresh page */

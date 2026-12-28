@@ -1,4 +1,4 @@
-// docs/specs/story-three-things.md, values 3 and 7, journey put-into (#1192): a wish put into another story is never
+// spec story-three-things, values 3 and 7, journey put-into (#1192): a wish put into another story is never
 // lost. The real CLI and hook in throwaway projects.
 const test = require("node:test");
 const assert = require("node:assert/strict");

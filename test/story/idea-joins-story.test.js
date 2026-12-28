@@ -1,4 +1,4 @@
-// An owner's idea that joins a story (docs/specs/idea-joins-story.md, story #946, the third trigger of #894), journey idea-joins-story:
+// An owner's idea that joins a story (spec idea-joins-story, story #946, the third trigger of #894), journey idea-joins-story:
 // `story log --kind decision --idea` marks it, the command names the next step, and a spec with fewer answers than ideas is stale at
 // every door. Real CLI and hook in a temp project (spaces, non-ASCII letters), on #894's fixture. Checks stable words and numbers.
 const test = require("node:test");

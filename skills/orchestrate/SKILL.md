@@ -16,8 +16,8 @@ Silent steps first, said only when one needs you: skill `sync` (this clone on th
 say the mode only when it is not Normal), and `trickster dashboard --ensure` (none running starts one, even in Away; Away keeps a
 running one at any SHA; say its one address or reason line). Then `trickster story orchestrate`: it prints the view of `trickster story status`
 (the saved hand-off under Notes); tell it in at most 12 lines, with no plan line of your own. Ask **one** question (question tool, at most 3 options):
-"Continue the plan, move the line, or look at the Inbox?", then go on the answer (`list.md`, the sweep; `plan.md`). Issue intake and the noted
-rules wait until the line is reached (`batch.md`); a new idea goes to the Inbox at once.
+"Continue the plan, move the line, or look at the Inbox?", then go on the answer (`list.md`, the sweep; `plan.md`). Issue intake, learn and lessons
+run at a night's end (`batch.md`, "night's end"); a new idea goes to the Inbox at once.
 **An idea or wish is discussed first** (`idea.md`): recording it is not agreeing.
 
 ## The state is the story list

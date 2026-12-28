@@ -27,7 +27,7 @@ branch and PR (the others with `story put <x> into <host>`, their steps with `st
 Never keep related stories as separate jobs.
 A story grown by merging 3+ stories or over ~3 h is built in ordered parts: one part in flight, each green and
 reviewed before the next, the part the owner sees most first; the order is proposed and confirmed when the merge
-happens and written on the story; one branch and one PR for all parts (steps `Part <letter>:`), part PRs only with the owner's yes.
+happens and written on the story; one branch and one draft PR per story (steps `Part <letter>:`), never a part PR or a part merge; each part gets its tests first, its own card, CI and review on that branch; the one merge is the whole story. The PR body grows by one part each time.
 
 **Flow order** (day and night; specs, builds and ships): first the story that speeds up the next ones (enabler first), then
 shortest job first: ready before not ready, small before big (build items). A big story starts beside the small ones
@@ -44,7 +44,7 @@ In this order:
 - Waiting: every line with a printed reason, "#id (short name): <reason>". Never silent. Two that
   share a file are settled out loud: order the pair (`story set <id> --after <other>`) or accept that the later one rebases on the earlier.
 - Specs the base has moved under: compare them in one go (`spec-ready <id> --changes`), one round for those affected. Away: an affected story is skipped and named.
-- Start check, for the specs the base has moved under: the main conversation reads only the next three against what merged since, before starting each; still right is silent, a decision that no longer fits gets one question with the reason. Record each with `trickster story log <id> --kind note "Start check: still right | changed, <why> | already done | dropped, <why>"` (one outcome).
+- Start check, each story right before its build: the main conversation checks first what can go or which general rule covers it, then what merged since; ask before a cut changes an agreed point. Still right is silent; a decision that no longer fits gets one question with the reason; record each with `trickster story log <id> --kind note "Start check: still right | changed, <why> | already done | dropped, <why>"` (one outcome).
 
 No question of its own: the plan is the sweep's Path question (`list.md`, "The sweep"), in the same round as the
 ideas and ends. Change: the user's words, the plan again, the Path question again.

@@ -9,7 +9,7 @@ const STARTS = {
   "docs-checker": "due", "prompt-reader": "due", retro: "due",
   "module-reviewer": "request", researcher: "request",
   builder: "some", "spec-writer": "some", "ci-fixer": "some", "explore-cheap": "some", "pr-shipper": "some", "qa-runner": "some",
-  "screens-checker": "some", "security-reviewer": "some", "test-writer": "some", tracker: "some", "ux-reviewer": "some",
+  "screens-checker": "some", "security-reviewer": "some", "test-writer": "some", "ux-reviewer": "some",
 };
 
 // #1190 (docs/specs/short-menu.md value 3): how each skill outside the / menu starts, by the same four words. `from` is
@@ -24,11 +24,12 @@ const SKILL_STARTS = {
   "ci-failure": some("agents/ci-fixer.md"), codex: some("skills/orchestrate/job-card.md"), references: some("skills/feature-build/SKILL.md"),
   regroup: some("skills/orchestrate/list.md"), "ux-research": some("skills/feature-build/SKILL.md"),
   retro: due, "docs-check": due,
-  assess: request, "test-audit": request, checkup: request, where: request, extend: request, "project-cleanup": request,
+  assess: request, "test-audit": request, checkup: request, where: request, extend: request, "project-cleanup": request, audit: request,
 };
 
 module.exports = { STARTS, SKILL_STARTS, OTHERS: [
   skill("assess", "judges one part from both sides on the owner's word"),
+  skill("audit", "finds what is left over, one table, only ticked rows change, on request"),
   skill("ci-failure", "reads a red PR check before anything is re-run"),
   skill("recap", "tells the user what is new and what it does for them"),
   skill("docs-check", "keeps CLAUDE.md, the docs and the skills current after merges"),
@@ -61,6 +62,5 @@ module.exports = { STARTS, SKILL_STARTS, OTHERS: [
   agent("screens-checker", "takes the screen pictures of a screen story"),
   agent("security-reviewer", "an extra reviewer of a risky route, inside the review and approval steps"),
   agent("spec-writer", "writes or changes a spec, inside the spec steps"),
-  agent("tracker", "reads where the stories stand"),
   agent("ux-reviewer", "checks a screen story's pictures"),
 ] };

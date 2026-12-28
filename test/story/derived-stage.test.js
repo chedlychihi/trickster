@@ -1,4 +1,4 @@
-// #438 Fix 7 (docs/specs/workflow-simplify-part2.md "Fix 7: a smaller state model"): a story's stage is derived by
+// #438 Fix 7 (spec workflow-simplify-part2 "Fix 7: a smaller state model"): a story's stage is derived by
 // `stageOf(item, view)`, never stored: flags first (inbox, hold), then done (a resolution, a local `merged` fact, or the PR
 // merged in the view), merge (PR open), doing (a branch ahead of the base, no PR), else todo; `needs` groups as today; a
 // stale view shows its age; an unreadable view shows `?` and writes nothing. Driven through the story CLI in a temp
@@ -28,7 +28,7 @@ test("a story with no branch and no PR is To do", T, (t) => {
 
 test("a branch ahead of the base with no PR is doing", T, (t) => {
   const p = simplify(t);
-  p.seed([story(1, { link: { pr: null, branch: "feature/a" } })]);
+  p.seed([story(1, { agent: "builder", link: { pr: null, branch: "feature/a" } })]); // with no agent and no work fact it is only prepared (#1415)
   p.view(fresh({ branches: branch("feature/a", 2) }));
   assert.match(shown(p, 1), /^Doing$/i);
 });

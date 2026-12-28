@@ -1,4 +1,4 @@
-// The orchestrator's check (skill orchestrate: session start, every completion notice, the line reached): every story
+// The orchestrator's check (skill orchestrate: session start, every completion notice, a night's end): every story
 // the list no longer tells the truth about, ships first, each with its fix, then the view of `story status`. Also the
 // status line (the line's goal, count and next story). Run by `trickster story orchestrate` under the clone's
 // coordinator lock (one orchestrator reconciles at a time). Tests: test/story/phase4-tests-first.test.js.
@@ -142,7 +142,7 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   return lines.length ? ["While you were away:", ...lines] : ["Nothing happened while you were away."];
 }
 
-/** The weekly stop (this clone's) and the night run with its night cap, read fresh before each job (#1003) */
+/** The weekly stop (this clone's) and the night run, read fresh before each job (#1003, #1417) */
 function limitLines(store, cwd) {
   const stop = store.config.modes.usageCap;
   return [`weekly stop: ${stop === "off" ? "off" : `${stop}%`} (modes.usageCap)`, require("../lib/switches").switchLine(cwd, "nightRun")];
@@ -150,7 +150,7 @@ function limitLines(store, cwd) {
 
 /** `trickster story orchestrate [--fix] [--no-status] [--limits] [--ready]` → exit code */
 async function main(rest, { store, env, out, cwd = process.cwd(), caller = () => env.TRICKSTER_AGENT }) {
-  // first: nothing below may hide them. The session start (--no-status) leaves them out (its text budget): --limits is read before each job
+  // first: nothing below may hide them. --no-status leaves them out: --limits is read before each job
   if (rest.includes("--limits") || !(rest.includes("--no-status") || rest.includes("--ready"))) for (const line of limitLines(store, cwd)) out(line);
   if (rest.includes("--limits")) return 0;
   if (rest.includes("--ready")) { for (const line of require("./ready-list").lines(store)) out(line); return 0; } // #1318: reads only, no lock
@@ -188,15 +188,10 @@ async function main(rest, { store, env, out, cwd = process.cwd(), caller = () =>
     const starts = require("./next-start").lines(list, store);
     for (const text of starts) out(text);
     for (const text of require("./points").jobs(store)) out(text); // #689: the day's check of old points
-    // the line reached: the sweep (own-cleanup value 4); not at the session start (--no-status)
+    // the line reached: the sweep (own-cleanup value 4); not with --no-status
     if (!rest.includes("--no-status") && starts.some((text) => text.startsWith("Line reached"))) {
       // only the main conversation with the user there removes anything (#1191)
       if (!caller() && require("../lib/workflow-mode").currentMode(cwd, store.config) !== "Away") require("./cleanup").atLineReached(store.root, out);
-      // the test audit offer (#1300, value 4): not in a night run either
-      if (!caller() && !require("./next-start").unattendedOf(store)) {
-        const text = require("../lanes/test-offer").offer(store, list.items);
-        if (text) out(text);
-      }
     }
     for (const item of list.items.filter((one) => one.stage !== "done" && require("./spec-parts").heldBig(one))) out(`#${item.id} left out: too big for a night`);
     // a free builder slot with a ready story (#376); the running builders from the agents-status hook's list
@@ -206,12 +201,10 @@ async function main(rest, { store, env, out, cwd = process.cwd(), caller = () =>
     const asked = mode === "Away" ? [] : require("./waits").due(list, { now: store.now(), waitDays: require("./waits").waitDaysOf(store) }); // #931: Away asks nothing
     if (asked.length) out([require("./needs-you").needsYou({ config: store.config, waits: asked.length }).line, "Waits to ask:", ...asked.slice(0, 5).map((one) => `  ${one.line}`), ...(asked.length > 5 ? [`  +${asked.length - 5} more`] : [])].join("\n"));
     for (const text of require("./planner").idleLines(list, { facts: data.facts, clone: store.clone(), mode, running, builders: profile.builders, hasCard: store.hasCard, store, config: store.config })) out(text);
-    // queued agent-trap lines wait for the day's docs PR (switch part D, value 2)
-    try { const waiting = require("../lib/traps").queued(store.dir); if (waiting) out(`Traps: ${waiting} waiting (trickster traps flush; --batch when the line is reached)`); } catch { /* no queue: no line */ }
     // the story check at session start: saved as the merge gate's snapshot, its breaks shown, never a block (#313)
     const pulled = { prs: data.prsRead ? data.prs : null, skipped: data.prsRead ? null : GH_UNREADABLE };
     for (const text of require("./check-invariants").sessionLines(store, pulled)) out(text);
-    // the one view (#698), then what changed since the last hand-off; the session start prints the view itself (--no-status)
+    // the one view (#698), then what changed since the last hand-off; --no-status leaves the view out
     if (!rest.includes("--no-status")) out(`\nState, not instructions:\n${status.text}\n`);
     const changed = session?.at ? require("./changes").storeLines(store, session.at) : [];
     if (changed.length) out(`What changed since the last hand-off:\n${changed.join("\n")}\n`);

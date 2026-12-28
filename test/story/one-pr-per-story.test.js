@@ -1,4 +1,4 @@
-// One branch and one PR per main story (docs/specs/one-pr-per-story.md, story #1164), journey one-pr-per-story, Part A and the size line of Part B:
+// One branch and one PR per main story (spec one-pr-per-story, story #1164), journey one-pr-per-story, Part A and the size line of Part B:
 // the agreeing run (`story spec-ready 1 --agreed|--unattended`) on a `## Parts` table with 2+ rows adds one task step per row
 // (`Part <letter>: <concern>`, --serves 1) instead of child stories (R1), within the 10 open steps (R2); `--split` is the owner's yes to the old
 // path, gone with #1192: --split is refused; a size line only suggests part PRs (R4). Fixture: test/helpers/parts-board.js.
@@ -84,18 +84,18 @@ test("one-pr-per-story: the cap counts open steps only: 7 open and 3 rows make 1
   assert.equal(p.steps().filter((step) => /^Part [ABC]:/.test(step.text)).length, 3);
 });
 
-test("one-pr-per-story: over 8 build items, spec-ready prints the suggestion to split into part PRs and still passes", { timeout: 300000 }, (t) => {
-  const p = board(t, [["A", "Reopen", 3], ["B", "Children made", 3], ["C", "Parent stage", 3]], [], "agreed");
+test("one-pr-per-story: over 8 build items in one row, spec-ready suggests a split into parts and still passes", { timeout: 300000 }, (t) => {
+  const p = board(t, [["A", "Reopen", 9]], [], "agreed");
   const done = p.cli(["spec-ready", "1"]);
   assert.equal(done.status, 0, say(done));
-  assert.match(done.stdout, /suggest: split into part PRs \(9 build items, over 8\)/);
+  assert.match(done.stdout, /suggest: split into parts \(9 build items, over 8\)/);
 });
 
-test("one-pr-per-story: the agreeing run on 9 items prints the suggestion too, adds steps and never a split", { timeout: 300000 }, (t) => {
+test("one-pr-per-story: 9 items in 3 rows are split already: the agreeing run adds steps and suggests nothing", { timeout: 300000 }, (t) => {
   const p = board(t, [["A", "Reopen", 3], ["B", "Children made", 3], ["C", "Parent stage", 3]]);
   const done = p.agreed("--agreed");
   assert.equal(done.status, 0, say(done));
-  assert.match(done.stdout, /suggest: split into part PRs \(9 build items, over 8\)/);
+  assert.doesNotMatch(say(done), /suggest: split/);
   assert.equal(p.steps().length, 3);
   assert.equal(p.items().length, 1);
 });
@@ -112,15 +112,15 @@ test("one-pr-per-story: a `Split: suggested, <why>` line suggests the split with
   const p = board(t, THREE, [], "agreed", { body: `Split: suggested, part B is ${WHY}` });
   const done = p.cli(["spec-ready", "1"]);
   assert.equal(done.status, 0, say(done));
-  assert.match(done.stdout, /suggest: split into part PRs/);
+  assert.match(done.stdout, /suggest: split into parts \(/);
   assert.ok(done.stdout.includes(WHY), done.stdout);
 });
 
 test("one-pr-per-story: --unattended takes no split: steps are added, the suggestion goes in the report", { timeout: 300000 }, (t) => {
-  const p = board(t, [["A", "Reopen", 3], ["B", "Children made", 3], ["C", "Parent stage", 3]]);
+  const p = board(t, THREE, [], null, { body: `Split: suggested, part B is ${WHY}` });
   const done = p.agreed("--unattended");
   assert.equal(done.status, 0, say(done));
-  assert.match(done.stdout, /suggest: split into part PRs/);
+  assert.match(done.stdout, /suggest: split into parts \(/);
   assert.equal(p.steps().length, 3);
   assert.equal(p.items().length, 1, "no child");
 });

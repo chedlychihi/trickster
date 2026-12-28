@@ -1,4 +1,4 @@
-// The merge train's pure rules (#291, docs/specs/merge-train.md, Test plan 2, 9 and 10): which ready PRs a train takes,
+// The merge train's pure rules (#291, spec merge-train, Test plan 2, 9 and 10): which ready PRs a train takes,
 // when the orchestrator starts one, how a red train splits, the config keys, and this repo's lane split.
 // Interfaces the tests fix (the spec leaves the names), in the train's own module scripts/ship/train.js:
 //   pick(prs, { max, order }) -> the PR numbers of the next train; prs [{ number, story, createdAt, risk }], order: story ids in the list's order
@@ -136,7 +136,7 @@ test("doctor has no lane note when a testGlob lane selects every test file", (t)
   assert.doesNotMatch(globProject(t, "test/**/*.test.js"), /no lane names/);
 });
 
-// ---------- #702 (docs/specs/github-merge-train-tests.md, rows 28-29): `approved` stands at the head; the red throw carries its check
+// ---------- #702 (spec github-merge-train-tests, rows 28-29): `approved` stands at the head; the red throw carries its check
 
 const SLOW = { timeout: 300000 };
 const reviewSettle = () => require(path.join(ROOT, "scripts", "hooks", "review-settle.js"));

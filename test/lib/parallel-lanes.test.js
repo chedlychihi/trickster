@@ -1,4 +1,4 @@
-// #706 (docs/specs/parallel-lanes.md): the setting, the number rule, and what a side-by-side lane is started with.
+// #706: the setting, the number rule, and what a side-by-side lane is started with.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

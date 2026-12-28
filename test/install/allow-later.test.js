@@ -1,4 +1,4 @@
-// Journey allow later (#383, docs/specs/allow-later.md): `trickster setup --allow` with no version writes every rule of
+// Journey allow later (#383, docs/features/safety.md): `trickster setup --allow` with no version writes every rule of
 // trickster's allow list not yet in .claude/settings.json permissions.allow, never removing an ask or deny rule;
 // `trickster doctor` names the missing rules once as a hint and writes nothing; every setup asks the owner before a
 // `trickster setup`; a linked .claude folder is never written through. Temp projects with a private HOME (helper).

@@ -162,7 +162,7 @@ Config keys, their defaults and the migration (the behaviour per part: the parts
 `cli.js`), `scripts/lib/config.js`, new `scripts/lib/config-guardrails.js`, `scripts/lib/migrations.js`; agents
 `security-reviewer`, `card-reviewer`, `builder`; new rules `lens-windows-process`, `lens-performance`; skills
 `orchestrate` (`SKILL.md`, `notice.md`, `job-card.md`, `modes.md`), `codex`, `feature-build`;
-`trickster.config.json` (lanes); `docs/specs/work-router.md` (Part 3: built by #84),
+`trickster.config.json` (lanes); `docs/features/reviews-and-building.md` (Part 3: built by #84),
 `docs/specs/trickster.md` Status, `README.md`. Every file under 260 lines.
 
 ## First real run

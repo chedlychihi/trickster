@@ -1,4 +1,4 @@
-// Journey window-words (docs/specs/story-window-checks-words.md, "Tests" 3 and 4; value 17, #1186). Part G. Hooks:
+// Journey window-words (docs/features/screens.md 3 and 4; value 17, #1186). Part G. Hooks:
 // test/helpers/story-window-checks.js. The line an agent writes for the user is in test/story/story-fact-lines.test.js.
 const H = require("../helpers/story-window-checks");
 const test = require("node:test");

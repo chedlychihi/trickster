@@ -1,4 +1,4 @@
-// #1121 (docs/specs/workflow-gaps-2012.md, rules R1-R5, journey workflow-gaps): five gaps met on 20-12, one test per rule, the failure
+// #1121 (docs/features/how-trickster-learns.md, rules R1-R5, journey workflow-gaps): five gaps met on 20-12, one test per rule, the failure
 // paths beside it. Temp projects with spaces and non-ASCII letters (the shared fixtures), real hooks and CLIs, fake gh and a fake codex
 // run by node; every child ends before its call returns. Choices of these tests (the spec leaves them open), for the builder to take or
 // to settle with the spec's author:
@@ -121,18 +121,6 @@ test("R3: story refact of the main story records the part's evidence line once i
   assert.equal(done.status, 0, say(done));
   assert.deepEqual(p.factsOf("tests-written", 3).map((one) => [one.via, one.data.commit]), [["refact", shas[2]]]);
 });
-test("R3: the merge gate counts that commit for its story, and not a code commit", { timeout: 300000 }, (t) => {
-  const { branchCommits, checkFeatureTests } = require("../../scripts/checks/feature-tests");
-  const check = (p, sha) => {
-    const store = require("../../scripts/story/store").openStore(p.main);
-    return checkFeatureTests({ story: { id: 3, kind: "feature" }, config: store.config, commits: branchCommits(p.main, store, "feature/s"),
-      fact: { data: { branch: "feature/s", commit: sha } }, factCommit: sha, branch: "feature/s" });
-  };
-  const good = parts(t);
-  assert.deepEqual(check(good, good.shas[2]), []);
-  const bad = parts(t, [["src/sneak.js", "Tests first: part 12 (failing)"]]);
-  assert.notDeepEqual(check(bad, bad.shas[2]), []);
-});
 
 // ---------- R4: a verdict call that arrives ----------
 const log = (p, row) => fs.appendFileSync(path.join(p.state, "hook-calls.jsonl"), `${JSON.stringify({ cwd: p.main, cmd: null, ...row })}\n`);
@@ -199,9 +187,11 @@ test("R5: collect fast-forwards the story's branch in the checkout that holds it
 });
 test("R5: a story branch that moved on after the job started refuses with both heads, the job clone kept", { timeout: 300000 }, (t) => {
   const p = collected(t);
-  put(p.mine, "moved é.txt", "the story moved on\n"); gitIn(p.mine, "add", "-A"); gitIn(p.mine, "commit", "-qm", "story moves");
+  put(p.mine, "value.js", "module.exports = 7;\n"); gitIn(p.mine, "add", "-A"); gitIn(p.mine, "commit", "-qm", "story moves"); // a file the job changes too (#1283)
   const { story, job } = p.heads();
-  refused(p, p.run(["collect", "1", "--yes"], 240000), story, job);
+  const run = p.run(["collect", "1", "--yes"], 240000);
+  refused(p, run, story, job);
+  assert.match(run.stderr, /both changed: value\.js/);
   assert.equal(gitIn(p.mine, "rev-parse", "HEAD").trim(), story, "never force-moved");
 });
 test("R5: a dirty story checkout refuses with both heads and changes nothing", { timeout: 300000 }, (t) => {

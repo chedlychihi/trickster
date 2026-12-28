@@ -1,4 +1,4 @@
-// #973 part A (docs/specs/faster-changes.md, value 2): a version-only commit on a green parent plans no lane, only on the base
+// #973 part A: a version-only commit on a green parent plans no lane, only on the base
 // the parent's own plan job recorded in its `base <ref> <sha>` step. Real `check --plan`, a real merge commit, a fake gh.
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -1,4 +1,4 @@
-// Fixture of the own-temp tests (#920, docs/specs/own-cleanup.md values 7 and 8): a private base folder (spaces, non-ASCII) with the
+// Fixture of the own-temp tests (#920, spec own-cleanup values 7 and 8): a private base folder (spaces, non-ASCII) with the
 // test's own temp root and a stand-in "system temp"; runs of test/helpers/own-temp-run.js; a spawned bin/trickster.js kept out of
 // the real home by `--require test/helpers/own-temp-root.js` (the child takes the root through useRoot, in-process). Nothing here
 // writes below the owner's real ~/.trickster.

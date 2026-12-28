@@ -1,4 +1,4 @@
-// #259 (docs/specs/dashboard-session-start.md, Spec values 1 to 5; Test plan "session-starts-dashboard" in Away,
+// #259 (docs/features/screens.md to 5; Test plan "session-starts-dashboard" in Away,
 // "session-start-fails", "session-starts-one", "session-start-off"): the setup runner also runs the pinned
 // `trickster dashboard --ensure`, after its setup check, and a failed start shows one line at the next prompt.
 // Interfaces the spec leaves to these tests (scripts/hooks/setup-check.js, scripts/hooks/setup-runner.js):

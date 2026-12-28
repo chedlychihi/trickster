@@ -1,4 +1,4 @@
-// The shared wait queue's guards (docs/specs/heavy-slot-sharing.md, #1107): the admission lock asks no process start,
+// The shared wait queue's guards (#1107): the admission lock asks no process start,
 // and a wait row without a recent heartbeat holds nothing. Private lock folders, fake machine readings.
 const test = require("node:test");
 const assert = require("node:assert/strict");

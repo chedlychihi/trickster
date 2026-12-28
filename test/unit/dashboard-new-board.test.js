@@ -1,4 +1,4 @@
-// Rules of the new Board (docs/specs/new-dashboard.md, part 3 #939: values 11, 12 and "no old text as HTML" of the Test plan's Rules): every
+// Rules of the new Board (docs/features/screens.md #939: values 11, 12 and "no old text as HTML" of the Test plan's Rules): every
 // control of the table has a result; the loading look has the Board's form (section rows, stage line, columns); text from
 // a story never becomes an element. The page is the built file in a page without a browser (test/helpers/new-page.js); the hooks are listed in
 // test/helpers/new-board-sample.js. The controls of the Board that stand in dashboard-src/shared/controls.json are named here: a new control
@@ -101,7 +101,7 @@ test("text from a story, an agent or an answer never becomes an element anywhere
   const { where } = sample(t);
   patch(where, 1, { short: EVIL, details: `${EVIL} is the first sentence.` });
   patch(where, 3, { title: EVIL });
-  fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify([{ role: "builder", job: `#3 ${EVIL}`, since: ago(10 * 60000) }]));
+  fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify([{ role: "builder", job: `#3 ${EVIL}`, agentId: "a3", since: ago(10 * 60000) }]));
   patch(where, 4, { title: EVIL, doneAt: ago(60000) });
   const page = await board(t, await serve(t, where.main));
   for (const strip of ["plan", "checks", "agents"]) page.$(`[data-strip="${strip}"] summary`).click();

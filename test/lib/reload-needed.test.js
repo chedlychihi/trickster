@@ -1,4 +1,4 @@
-// #337 (docs/specs/reload-when-needed.md): optional files, unreadable copies and fresh reads of hand edits.
+// #337 (docs/features/install-and-update.md): optional files, unreadable copies and fresh reads of hand edits.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

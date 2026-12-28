@@ -101,7 +101,6 @@ function action(store, parts, body, now, opts = {}) {
   if (kind === "checks" && verb === "stop") result = stop(store, rawId, now);
   else if (/^[1-9]\d*$/.test(rawId) && kind === "stories" && verb === "answer") result = answer(store, Number(rawId), body, now, opts);
   else if (/^[1-9]\d*$/.test(rawId) && kind === "story" && verb === "look") result = look(store, Number(rawId), body, now);
-  else if (/^[1-9]\d*$/.test(rawId) && kind === "story" && verb === "first-use") result = store.record({ story: rawId, kind: "first-use", by: "you", data: { value: "done" } }); // Mark used
   else return null;
   if (result.error) return { status: result.status, body: { error: result.error, ...(result.code ? { code: result.code } : {}) } };
   const keys = kind === "stories" ? ["status", "id", "updatedAt"] : ["status", "gone"];

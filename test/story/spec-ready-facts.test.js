@@ -1,4 +1,4 @@
-// Spec ready (docs/specs/spec-ready.md, story #857), the journeys ready-lost-critic, ready-changed-values and ready-other-clone
+// Spec ready (docs/features/reviews-and-building.md, story #857), the journeys ready-lost-critic, ready-changed-values and ready-other-clone
 // and the Rules line of the Test plan (values 1, 2, 3, 5, 11, 12, 14, 15): which critic stops write the `critiqued` fact, what a
 // changed "## Spec values" does, the section standing in for the fact in another clone, and who needs no spec.
 const test = require("node:test");
@@ -10,6 +10,7 @@ const { readySpec, critic, stop, doors, kinds, written, cardFile, elsewhere, has
 function withStory(t, kind = "fix", config = {}) {
   const p = storyProject(t, config);
   p.ok("add", "Cart é", "--kind", kind);
+  p.ok("log", "1", "--kind", "decision", "--first-round", "--source", "their words é", "what they want é"); // #1406: a critic starts after the first round
   p.card = cardFile(p);
   return p;
 }
@@ -51,6 +52,7 @@ test("ready-changed-values: after the Owner line a changed Spec value refuses ev
   const shown = new RegExp(line.source.replace("#1", "Cart é \\(#1\\)"));
   for (const [name, ask] of Object.entries(doors(p, p.card))) { const answer = ask(); assert.equal(answer.blocked, true, name); assert.match(answer.text, name.startsWith("card ") ? shown : line, name); }
   assert.match(said(p), shown);
+  assert.doesNotMatch(said(p), /ask the critic/, "a normal spec gets no new critic read");
   readySpec(p, 1, { at: first.at, values: changed });
   assert.doesNotMatch(said(p), /not ready/, "the new hash passes, no new critic needed");
   readySpec(p, 1, { at: first.at, values: changed, parts: { Touches: "- `src/other.js`", Status: "Changed after the yes." } });

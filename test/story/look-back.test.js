@@ -1,4 +1,4 @@
-// The look back (docs/specs/same-parts.md, value 7, story #1187, journey look-back): `trickster story orchestrate` asks once,
+// The look back (docs/features/screen-work.md, story #1187, journey look-back): `trickster story orchestrate` asks once,
 // in one line, about each page built the long way and in use for 7 days, and writes the fact `look-back` on each story.
 // Real CLI on a temp project; gh is the fake node script. A page is named by its story's title.
 const test = require("node:test");

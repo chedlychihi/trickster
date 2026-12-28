@@ -1,4 +1,4 @@
-// Helpers of the dashboard part 2 tests (docs/specs/dashboard.md, "Spec values", Part 2): a small project with
+// Helpers of the dashboard part 2 tests (docs/features/screens.md, Part 2): a small project with
 // stories, a failing page extension, a red check and a Codex job; a dashboard on port 0 stopped by the test; plain
 // requests; an event-stream reader; the outerHTML of a data-part element in a page.
 const assert = require("node:assert/strict");
@@ -31,7 +31,7 @@ function fixture(t, { extra = {}, bare = false } = {}) {
   add({ title: "Release notes", kind: "docs" });
   legacyMove(store, 4, "merge", { pr: 12, branch: "docs/a-4-notes" });
   const since = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
-  fs.writeFileSync(path.join(store.dir, "agents-active.json"), JSON.stringify([{ role: "builder", job: "#3 Search page", since: since(10) }]));
+  fs.writeFileSync(path.join(store.dir, "agents-active.json"), JSON.stringify([{ role: "builder", job: "#3 Search page", agentId: "a3", since: since(10) }]));
   fs.mkdirSync(path.join(store.dir, "checks"), { recursive: true });
   fs.writeFileSync(path.join(store.dir, "checks", "2000-new.json"), JSON.stringify({ at: since(5), lanes: [{ name: "unit", status: "green", seconds: 1 }, { name: "docs", status: "red", seconds: 3 }] }));
   fs.mkdirSync(path.join(store.dir, "codex"), { recursive: true });

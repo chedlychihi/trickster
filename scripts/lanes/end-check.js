@@ -57,6 +57,7 @@ function leaveOut(ctx, opts, plan, unapproved) {
   if (!unapproved.length || !isEndCheck(opts) || ctx.config.prGate.ci !== "github") return [];
   const names = unapproved.map((lane) => lane.name);
   plan.lanes = plan.lanes.filter((lane) => !names.includes(lane.name));
+  for (const name of names) delete plan.readers?.[name]; // else its readers bring it back
   console.log(`not run (unapproved in this clone): ${names.join(", ")}; CI runs them`);
   return names;
 }
@@ -115,7 +116,7 @@ async function profileCheck(ctx, opts, value) {
   try {
     const base = opts.base || ctx.config.branches.base;
     const files = changedFiles(ctx.root, base);
-    if (!(await staticGreen(ctx, opts)) || !require("../checks/cheap-gates").cheapGates(ctx, files, { ...opts, base, endCheck: isEndCheck(opts) })) return 1;
+    if (!(await staticGreen(ctx, opts)) || !require("../checks/cheap-gates").cheapGates(ctx, files, { ...opts, base })) return 1;
     if (value === "none") console.log("builderCheck none: no tests run; built needs only the commit at the branch head");
     else {
       const { testFiles, testLane } = require("./test-files");

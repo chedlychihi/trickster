@@ -1,4 +1,4 @@
-// Spec ready (docs/specs/spec-ready.md, story #857), the journeys ready-fix, ready-feature, ready-refused and ready-warn: a
+// Spec ready (docs/features/reviews-and-building.md, story #857), the journeys ready-fix, ready-feature, ready-refused and ready-warn: a
 // story's test-writer, builder, card save and card brief wait for a critiqued, answered, agreed spec (values 1, 6, 7, 8); the Codex
 // door is test/codex/spec-ready-codex.test.js. Real CLI and hook in a temp project with spaces and non-ASCII letters.
 const test = require("node:test");
@@ -10,6 +10,7 @@ const { readySpec, critic, doors, kinds, written, cardFile, start } = require(".
 function withStory(t, kind = "fix", config = {}) {
   const p = storyProject(t, config);
   p.ok("add", "Cart é", "--kind", kind);
+  p.ok("log", "1", "--kind", "decision", "--first-round", "--source", "their words é", "what they want é"); // #1406: a critic starts after the first round
   p.card = cardFile(p);
   return p;
 }

@@ -1,4 +1,4 @@
-// The dashboard's key, the CLI against a dashboard that is not proven (docs/specs/dashboard-key.md, Spec values 3, 7 and 8; story #900,
+// The dashboard's key, the CLI against a dashboard that is not proven (docs/features/screens.md; story #900,
 // fix round 1): `--link` and `--new-key` send the key only to a port that proved it holds it; an older dashboard that answers the
 // plain ping in full, a late one and a missing key file change nothing and exit 1. Servers on port 0, every child stopped by its test.
 const test = require("node:test");

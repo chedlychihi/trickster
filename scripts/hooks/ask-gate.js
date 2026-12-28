@@ -84,13 +84,22 @@ function kindOf({ args: [verb, ...args], node }, { root, tool }) {
   return verb === "approve" && args.includes("--all") ? "all" : "change";
 }
 
-/** In a night run or Away: the refusal; else null */
+/** Is this a line the chat hook would apply (#1417)? Unreadable: no */
+function typed1417(root, args) {
+  try {
+    const Typed = require("../settings/typed");
+    return !(args[0] === "set" && Typed.silent(args[1] || "")) && Typed.judge(root, args) === "pass";
+  } catch { return false; }
+}
+
+/** In a night run or Away: { text: the refusal, night }; else null */
 function held(root) {
   if (!root) return null;
   const WM = require("../lib/workflow-mode"), C = require("../lib/config");
-  const word = require("../lib/switches").nightOn(root) ? "night run off"
+  const night = require("../lib/switches").nightOn(root);
+  const word = night ? "night run off"
     : WM.currentMode(root, C.loadConfig(root) || C.withDefaults({})) === "Away" ? "back" : null;
-  return word && `Not run: put it in the morning report and go on with other work; do not try again. If the user is here, they type "${word}", then ask again.`;
+  return word && { night, text: `Not run: put it in the morning report and go on with other work; do not try again. If the user is here, they type "${word}", then ask again.` };
 }
 
 const refuse = (text) => ({ code: 2, message: `${text}\n` });
@@ -113,7 +122,7 @@ function gate(input) {
     const powershell = tool === "PowerShell", typed = powershell && /^['"]/.test(call.typed) ? `& ${call.typed}` : call.typed; // a quoted program needs its & there
     if (!alone(line, found, powershell)) return refuse(found.folder ? `Go to ${found.folder} first, as its own command. Then run alone: ${typed}` : `Run it alone: ${typed}`);
     const wait = !WAY_OUT.has(call.args.join(" ")) && held(root);
-    if (wait) return refuse(wait);
+    if (wait) return refuse(wait.night && typed1417(root, call.args) ? `${wait.text}\nA setting: the user sends that line alone in chat.` : wait.text);
     let description;
     try { description = require("../lib/asks").sentence(verb, call.args.slice(1), { root, cwd }); } catch (error) {
       if (error.refuse) return refuse(error.message);

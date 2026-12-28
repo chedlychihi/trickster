@@ -1,4 +1,4 @@
-// #329 Watch and learn, the shared pieces (docs/specs/watch-and-learn.md): notTheUser's new home, the `learn` config
+// #329 Watch and learn, the shared pieces (docs/features/how-trickster-learns.md): notTheUser's new home, the `learn` config
 // keys, the `learned` fact kind, locating the transcript, and the path guided-collab records.
 const test = require("node:test");
 const assert = require("node:assert/strict");

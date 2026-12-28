@@ -1,5 +1,5 @@
 // Spec ready (story #857): a spec counts as ready only after a critic read it, every finding has an
-// answer and the owner agreed; every spec of the story passes, except a side spec (#1189). `readRefusal` holds a big or risky
+// answer and the owner agreed; every spec of the story passes, except a side spec (#1189). `readRefusal` holds a risky
 // start until the spec was read as its builder (`critiqued` with pass=builder). `specReady` answers for every door (card save, card brief, the start of a test-writer, a builder
 // and a Codex job, called once from cards.js gateRefusal); `notReady` is the bare answer (the command `story spec-ready`, the
 // Light check); `findSpecs` is the spec finder the Design probe's card refusal shares. Reads git, never writes.
@@ -88,13 +88,23 @@ const factsOf = (store, item) => {
   return { facts, worked: facts.some((one) => ["tests-written", "built"].includes(one.kind) && refs.includes(String(one.story))) };
 };
 
+/** The risky route, or no route stored yet (no card accepted) and the spec says it: a Threat model line or a risky path in Touches */
+function riskySpec(store, route, text) {
+  if (route) return route === "risky";
+  return /^\s*(?:[-*]\s*)?Threat model:/m.test(text)
+    || require("./route").riskyHit(require("./stale-specs").touchesFiles(text), store.config, store.root, { settings: true }) !== null;
+}
+
+/** Does this story need a spec? Not on the tiny route, not for a kind without tests, not the story ship made for a small fix (#1467) */
+const needsSpec = (store, item, route = item.route?.path) => item.by !== "ship" && route !== "tiny" && Cards.needsTests(item, store.config);
+
 /**
  * The first missing step as a line (null: ready) → { line } | { spec } where spec = { key, ref, text, fact, critique } is the spec that passed.
  * `owner: false`: the Owner line and its hash are not asked (the command that writes it); `exempt: false`: no route, kind or work exemption.
  * `sheet: false`: no ready check. `warnings`: its lines that do not stop (#987).
  */
 function assess(store, item, { route = item.route?.path, git, owner = true, exempt = true, stale = true, sheet = true, sources, strict = false, grandfather = true, readOnly = false } = {}) {
-  if (exempt && (route === "tiny" || !Cards.needsTests(item, store.config))) return { line: null };
+  if (exempt && !needsSpec(store, item, route)) return { line: null };
   const { facts, worked: begun } = factsOf(store, item), worked = exempt && begun;
   const { found, specs } = sources || findSpecs(store, item, git);
   const not = (what) => ({ line: `#${item.id}: the spec is not ready: ${what}` });
@@ -120,7 +130,7 @@ function assess(store, item, { route = item.route?.path, git, owner = true, exem
     if (!critic) [problem, reason] = [`no critique (start trickster:spec-reviewer on ${key})`, "no-critic"];
     else if (count > (critique?.lines ?? 0)) problem = `${count - (critique?.lines ?? 0)} of ${count} findings have no line in "## Critique" (one per finding: "- 1: <finding> → Spec value <n>" or "- 1: <finding> → declined: <why>" or "- 1: <finding> → owner: <answer>")`;
     else if (owner && !critique?.owner) [problem, reason] = ['no "Owner: agreed" line (run the Q&A round)', "no-owner"];
-    else if (owner && critique.owner.hash !== valuesHash(one.text)) [problem, reason] = ['"## Spec values" changed since the owner agreed (ask once, before and after, then write the new Owner line); ask the critic to read the change first; check the four head lines too', "values-changed"];
+    else if (owner && critique.owner.hash !== valuesHash(one.text)) [problem, reason] = [`"## Spec values" changed since the owner agreed (ask once, before and after, then write the new Owner line); ${riskySpec(store, route, one.text) ? "ask the critic to read the change first; " : ""}check the four head lines too`, "values-changed"];
     // an agreed spec is not asked again, so one agreed before the ready check passes (#987)
     const ready = sheet && !agreedOf(one) ? Ready.check(store, { text: one.text, parts: sectionOf(one.text, "Parts"), touches: sectionOf(one.text, "Touches") ?? "", branch: one.ref.replace(/^(refs\/(heads|remotes)\/)?(origin\/)?/, ""), ref: one.ref, file: one.key }) : { stops: [], warns: [] };
     warnings.push(...[...ready.warns, ...(soft ? ready.stops : [])].map((what) => `#${item.id}: ${what}`));
@@ -144,20 +154,18 @@ const notReady = (store, item, options) => assess(store, item, options).line ?? 
 
 const valuesOf = (text) => (sectionOf(text, "Spec values") ?? "").split(/^(?=\d+\. )/m).map((one) => one.replace(/\s+/g, " ").trim()).filter((one) => /^\d/.test(one));
 const REREAD = 3; // values added or changed since the builder's read make it too old
-const BIG = 3; // over this many build items, the spec is read as its builder first
 
 /**
- * #1189 value 5: the line that holds a big or risky start until the spec was read as its builder, or null. `refinement: never`
+ * #1189 value 5: the line that holds a risky start until the spec was read as its builder, or null. `refinement: never`
  * only warns. Work with a tests-written or built fact goes on; an error never locks a story out.
  */
 function readRefusal(store, item, { route = item.route?.path, git } = {}) {
   try {
-    if (route === "tiny" || !Cards.needsTests(item, store.config)) return null;
+    if ((route && route !== "risky") || !needsSpec(store, item, route)) return null;
     const { facts, worked } = factsOf(store, item);
     if (worked) return null;
     const unread = readSpecs(store, findSpecs(store, item, git).specs).find((one) => {
-      const items = (Ready.partsOf(sectionOf(one.text, "Parts")) || []).reduce((sum, row) => sum + row.items, 0);
-      if (route !== "risky" && items <= BIG) return false;
+      if (!riskySpec(store, route, one.text)) return false;
       const fact = facts.findLast((each) => each.kind === "critiqued" && each.data?.spec === one.key && each.data.pass === "builder");
       const then = fact && runGit(store.root, ["show", `${fact.data.commit}:${one.key}`]);
       if (then?.status !== 0) return true;
@@ -176,22 +184,46 @@ function readRefusal(store, item, { route = item.route?.path, git } = {}) {
 }
 
 /**
- * #1289 part B: why unattended work does not start a risky story, or null. A night run starts it when every spec of it has the
+ * #1289 part B: why unattended work does not start a risky story, or null. A night run or the ready list starts it when every spec has the
  * owner's own yes (`Owner: agreed`, never the list's mark); by day nothing is held unless `always` (the ready list). Work with a
  * tests-written or built fact goes on; anything unread is held.
  */
 function riskyHeld(store, item, { route = item.route?.path, always = false } = {}) {
-  if (route !== "risky") return null;
+  if (route !== "risky" || (item.repair && require("../ship/main-red").activeRepair(item))) return null; // #1288: a repair has no spec to say yes to
   const away = require("../lib/workflow-mode").currentMode(store.root, store.config) === "Away";
   const night = require("../lib/switches").nightOn(store.root);
   if (!always && !away && !night) return null;
   try {
     if (factsOf(store, item).worked) return null;
-    if (away || !night) return "risky route";
+    if (away) return "risky route";
     const specs = readSpecs(store, findSpecs(store, item).specs);
     if (specs.length && specs.every((one) => critiqueOf(one.text)?.owner?.by === "agreed")) return null;
   } catch (error) { process.stderr.write(`warning: #${item.id}: the spec's Owner line was not read (${String(error.message).split("\n")[0].slice(0, 160)})\n`); }
   return "risky: its spec needs your yes";
+}
+
+/**
+ * #1406 (docs/specs/first-round.md): the line that holds a spec draft, at night (`night`: any unattended time) a build too, until
+ * the owner's first round is on the story, or null. An error lets the start pass.
+ */
+function firstRound(store, item, { night }) {
+  if ((item.log || []).some((entry) => entry.type === "decision" && entry.firstRound)) return null;
+  if (item.repair && require("../ship/main-red").activeRepair(item)) return null; // #1288: main's red run says what to restore
+  try {
+    const { facts, worked } = factsOf(store, item);
+    if (worked) return null;
+    const specs = readSpecs(store, findSpecs(store, item).specs);
+    const every = (holds) => specs.length > 0 && specs.every(holds);
+    if (every((one) => critiqueOf(one.text)?.owner?.by === "agreed")) return null;
+    const refs = [String(item.id), refOf(item.id, store.clone())];
+    const read = () => facts.some((one) => ["critiqued", "spec-agreed"].includes(one.kind) && refs.includes(String(one.story)));
+    // the day list alone: another clone has no facts, so the critic's section counts
+    if (!night && (!needsSpec(store, item) || read() || every((one) => critiqueOf(one.text)))) return null;
+  } catch (error) {
+    process.stderr.write(`warning: #${item.id}: the first round check failed (${String(error.message).split("\n")[0].slice(0, 160)}); work goes on: run trickster doctor\n`);
+    return null;
+  }
+  return `#${item.id}: no first round: ask 1-3 questions (goal, what you get, what stays out), then: trickster story log ${item.id} --kind decision --first-round --source "<their words; a repair: docs/specs/<x>.md value <n>: <text>>" "<what>"`;
 }
 
 /** The clone's active profile knob: `block` (default) or `warn` */
@@ -214,4 +246,4 @@ function specReady(store, item, { route, git } = {}) {
   return line ?? null;
 }
 
-module.exports = { findSpecs, sectionOf, valuesHash, critiqueOf, critiqueProblem, SIDE, assess, notReady, specReady, readRefusal, riskyHeld, modeOf, SPEC_FILE };
+module.exports = { needsSpec, findSpecs, sectionOf, valuesHash, critiqueOf, critiqueProblem, SIDE, assess, notReady, specReady, riskySpec, readRefusal, riskyHeld, firstRound, modeOf, SPEC_FILE };

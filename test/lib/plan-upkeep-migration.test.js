@@ -1,4 +1,4 @@
-// #1005 part A (docs/specs/plan-upkeep.md, Spec values 3 and 4, Rollout): the config format 18 step places the open stories that
+// #1005 part A (spec plan-upkeep, Spec values 3 and 4, Rollout): the config format 18 step places the open stories that
 // have no track (a part into its parent's track, the rest into General, the overflow of the 60-story and 9-track limits left
 // unfiled, never dropped); a second run changes no byte; `tracks.<id>.paths` and `.words` are valid config. A temp project
 // (spaces, non-ASCII letters) and the step run in-process on its state folder.

@@ -1,4 +1,4 @@
-// #1197 rules of the section (docs/specs/menu-section.md, Test plan "Rules"; Contract): the menu-section program (part B) and the
+// #1197 rules of the section (docs/features/screens.md, Test plan "Rules"; Contract): the menu-section program (part B) and the
 // switch hook's one new whole-message pattern (part C). The order of the rows stands in test/unit/agents-band-rules.test.js; the
 // widths and words in hooks/band/section-*.test.tsx.
 const test = require("node:test");
@@ -40,7 +40,7 @@ test("menu-section answers the state of the clone in the contract's shape and ne
   assert.ok(!text.includes(key), "the answer holds the dashboard key");
 });
 
-// #1258 (docs/specs/section-by-kind.md, Spec value 5 and Contract): how many are open, and which story a pull request is
+// #1258 (docs/features/screens.md and Contract): how many are open, and which story a pull request is
 const merged = (fields) => (list) => ({ status: 200, list: { ...list, ...fields(list) } });
 const set = (store, id, fields) => assert.equal(store.change(merged((list) => ({ items: list.items.map((one) => (one.id === id ? { ...one, ...fields } : one)) }))).status, 200);
 const storyProjectOf = (t, count) => {
@@ -49,7 +49,7 @@ const storyProjectOf = (t, count) => {
   return { ...p, store: require("../../scripts/story/store").openStore(p.main) };
 };
 
-test("questions counts needs, looks, a story's proposals once, plan notes, due holds, and merges only with auto merge off", T, (t) => {
+test("questions counts needs, looks, a story's proposals once, plan notes, due holds, and owner merges", T, (t) => {
   const p = storyProjectOf(t, 6);
   const { legacyMove } = require("../helpers/stage-moves");
   const { appendFact, stamp, readFacts } = require("../../scripts/story/facts");
@@ -59,7 +59,9 @@ test("questions counts needs, looks, a story's proposals once, plan notes, due h
   set(p.store, 2, { log: ["Split it", "Drop it"].map((text) => ({ at: new Date().toISOString(), by: "claude", type: "proposal", kind: "later", exit: "accept", text })) });
   legacyMove(p.store, 3, "look", { branch: "feature/a-3-look", pr: 13 });
   legacyMove(p.store, 4, "merge", { branch: "feature/a-4-merge", pr: 14 });
+  fact(4, "verdict", { role: "reviewer", verdict: "APPROVED", sha: "a".repeat(40) });
   fact(4, "approved", { sha: "a".repeat(40), pr: 14 });
+  require("../helpers/switch").shipsGreen(p.store.dir, [4]);
   set(p.store, 5, { hold: { reason: "waits for an answer", at: "2026-01-01", ask: "2026-01-08", days: 7 } });
   fact(6, "red", { sha: "b".repeat(40) });
   assert.equal(p.store.change(merged(() => ({ needs: [{ n: 1, text: "Pick a name", story: null, by: "claude", at: new Date().toISOString() }] }))).status, 200);
@@ -72,6 +74,14 @@ test("questions counts needs, looks, a story's proposals once, plan notes, due h
   seedState(trustDir(p.main), { autoMerge: entry("on") });
   const on = ask(p.main, { do: "state" }).out;
   assert.deepEqual([on.autoMerge, on.questions], [true, 5]);
+  set(p.store, 4, { route: { path: "risky", by: "owner" } });
+  assert.equal(ask(p.main, { do: "state" }).out.questions, 6, "risky merging is off");
+  const { nightEntry, ownerRefusals } = require("../helpers/switch");
+  seedState(trustDir(p.main), { autoMerge: entry("on"), nightRun: nightEntry() });
+  assert.equal(ask(p.main, { do: "state" }).out.questions, 5, "a night allows the risky merge");
+  gitIn(p.main, "branch", "feature/a-4-merge");
+  ownerRefusals(p.store.dir, [{ id: 4, pr: 14, head: gitIn(p.main, "rev-parse", "feature/a-4-merge").trim() }]);
+  assert.equal(ask(p.main, { do: "state" }).out.questions, 6, "the owner's refusal still waits during a night");
 });
 
 test("questions is 0 on an empty list and null on one that cannot be read, and the rest of the answer stays", T, (t) => {
@@ -105,7 +115,7 @@ test("the switch words end a night with the session only as that whole message",
   }
 });
 
-// #1206 (docs/specs/section-small-buttons.md): the chip that is a button's only card
+// #1206 (docs/features/screens.md): the chip that is a button's only card
 async function chipsModule() {
   const found = await import(require("node:url").pathToFileURL(path.join(ROOT, "hooks", "band", "chips.mjs")).href);
   assert.equal(typeof found.chip, "function", "hooks/band/chips.mjs exports no chip: the small chips are not built");

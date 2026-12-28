@@ -1,4 +1,4 @@
-// `story picture --label` / `--replace` (docs/specs/screen-targets-values.md, Test plan "Story CLI"; part 1a; security
+// `story picture --label` / `--replace` (docs/features/screen-work.md, Test plan "Story CLI"; part 1a; security
 // T9, T10, T12 and the part 1a attack list G1-G3, G5): a label, its character rule, the replace delete scope.
 const test = require("node:test");
 const assert = require("node:assert/strict");

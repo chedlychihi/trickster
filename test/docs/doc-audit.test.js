@@ -1,4 +1,4 @@
-// #1298 part C (docs/specs/right-home-data.md, Test plan, journey audit): the documentation audit's listing, its ways in and
+// #1298 part C (docs/features/how-trickster-learns.md, Test plan, journey audit): the documentation audit's listing, its ways in and
 // its safety lines. Stable words only, never a whole sentence. The clean-up's own steps: docs/playbook-homes.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -31,7 +31,8 @@ test("the listing command of audit.md finds rule files and docs, not specs, chan
 
 test("trickster audit reaches audit.md: by config and branch in the setup skill, and from the clean-up rule", T, () => {
   const way = /`trickster audit` asked.{0,250}/.exec(flat(read("skills", "setup", "SKILL.md")))?.[0] ?? "";
-  for (const name of ["trickster.config.json", "chore/trickster-takeover", "takeover.md", "audit.md"]) assert.ok(way.includes(name), `${name} in: ${way}`);
+  for (const name of ["trickster.config.json", "chore/trickster-takeover", "takeover.md", "skill `audit`"]) assert.ok(way.includes(name), `${name} in: ${way}`);
+  assert.match(flat(read("skills", "audit", "SKILL.md")), /setup\/audit\.md/);
   assert.match(read("rules", "playbook-homes.md"), /setup[\/ ]audit|audit\.md/);
 });
 

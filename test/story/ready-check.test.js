@@ -1,4 +1,4 @@
-// Ready check (docs/specs/faster-changes.md values 3 and 4, story #987), journey ready-check: the spec-ready command lists
+// Ready check (#987), journey ready-check: the spec-ready command lists
 // everything that would stop a build at once (the `## Parts` sheet against `partItems`, a screen spec's confirmed Targets), the
 // owner fixes it in the same round; a spec agreed before passes; `specReady: warn` lets the failures through.
 // Story #1 is a Feature on feature/x, checked out in the project's worktree. Real CLI and hook.
@@ -100,7 +100,7 @@ test("ready-check: partItems 0 sets no limit", { timeout: 300000 }, (t) => {
   assert.equal(done.status, 0, done.text);
 });
 
-// #1181 (docs/specs/design-polish.md, Spec values 8 and 15, journey target-states)
+// #1181 (docs/features/screen-work.md, journey target-states)
 const CART = { Touches: SCREEN, Parts: sheet(4) };
 
 test("ready-check: a screen spec without a whole States line, or one naming a picture not in Targets, is a stop", { timeout: 300000 }, (t) => {
@@ -169,4 +169,41 @@ test("ready-check: no Way: line, or ui.uxReviewer off, asks for none of the way'
     const done = p.ready("--agreed");
     assert.equal(done.status, 0, done.text);
   }
+});
+
+// #1427 (spec big-story-in-parts, Size notice): a big estimate with under two part rows is told before the yes
+const sized = (lines) => ({ Touches: `${CODE}\n\n**Build items**: 3, about ${lines} code lines (estimate)`, Parts: sheet(3) });
+
+test("ready-check: an estimate over partLines with one part row warns, also with partItems 0, and never stops", { timeout: 120000 }, (t) => {
+  for (const knobs of [undefined, { partItems: 0 }]) {
+    const p = scene(t, knobs);
+    p.spec({ parts: sized(151) });
+    const done = p.ready("--agreed");
+    assert.equal(done.status, 0, done.text);
+    names(done.text, /^warning: /, /about 151 code lines, over 150: propose parts, one "## Parts" row per part/);
+  }
+});
+
+test("ready-check: 150 lines, two part rows, no estimate or one off the Build items line get no size notice", { timeout: 120000 }, (t) => {
+  const p = scene(t);
+  const offLine = { Touches: `${CODE}\n\nThe old module has about 900 code lines.\n\n**Build items**: 3`, Parts: sheet(3) };
+  for (const parts of [sized(150), { ...sized(151), Parts: sheet(2, 1) }, { Touches: CODE, Parts: sheet(3) }, offLine]) {
+    p.spec({ parts });
+    const done = p.ready("--agreed");
+    assert.equal(done.status, 0, done.text);
+    assert.doesNotMatch(done.text, /propose parts/);
+  }
+});
+
+test("ready-check: the clone's partLines is the limit, and 0 sets none", { timeout: 120000 }, (t) => {
+  const low = scene(t, { partLines: 40 });
+  low.spec({ parts: sized(41) });
+  const warned = low.ready("--agreed");
+  assert.equal(warned.status, 0, warned.text);
+  names(warned.text, /^warning: /, /about 41 code lines, over 40: propose parts/);
+  const off = scene(t, { partLines: 0 });
+  off.spec({ parts: sized(900) });
+  const done = off.ready("--agreed");
+  assert.equal(done.status, 0, done.text);
+  assert.doesNotMatch(done.text, /propose parts/);
 });

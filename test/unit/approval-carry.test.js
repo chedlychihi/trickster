@@ -1,4 +1,4 @@
-// #611 Part 1 (docs/specs/one-proof-per-tree.md, Test plan, Part 1): the carry rule 2a-2f of an approval over a clean merge of
+// #611 Part 1 (spec one-proof-per-tree, Test plan, Part 1): the carry rule 2a-2f of an approval over a clean merge of
 // the base, as rule tests on a throwaway git repo (a bare origin and a clone, folders with spaces and non-ASCII letters).
 // The module under test, scripts/ship/approval-carry.js, is required inside each test so a missing module fails that test only.
 // Choices of these tests (the spec leaves them): carryOf(ctx, { root, base, headSha: H2, pr, role: "card"|"security", verdictShas })
@@ -214,3 +214,17 @@ test("a local carry leaves the carry ref alone; a non-local carry whose fetch fa
   assert.equal(r.git("for-each-ref", ref), "", "non-local mode deletes the ref when its fetch fails");
 });
 
+
+// #1427: sinceBuilt (steps-ship.js) and the noTick it asks (steps.js) decide which approvals count, so both are gate files (2g).
+// The approved commit holds a risky file, so only 2g can end the security approval over an ordinary-looking edit.
+for (const file of ["scripts/story/steps-ship.js", "scripts/story/steps.js"]) {
+  test(`an approval does not carry over an edit of ${file} on the PR (2g)`, T, (t) => {
+    const r = repo(t);
+    r.put("scripts/git-guard.js", "// risky work\n");
+    r.put(file, "// as reviewed\n");
+    const from = r.commit("risky work and the gate file, as reviewed");
+    r.put(file, "// edited after the review\n");
+    const head = r.publish(r.commit("the gate file, edited"));
+    r.refused(r.carry(head, { role: "security", verdictShas: { security: from } }), "2g");
+  });
+}

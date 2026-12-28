@@ -1,4 +1,4 @@
-// #1274 part B (docs/specs/moving-project.md value 6, Test plan "Journey ship-question"): `trickster setup --ship ask|free`
+// #1274 part B (docs/features/install-and-update.md, Test plan "Journey ship-question"): `trickster setup --ship ask|free`
 // writes and takes out its own ask rules for ship and merge, and nothing else.
 const test = require("node:test");
 const assert = require("node:assert/strict");

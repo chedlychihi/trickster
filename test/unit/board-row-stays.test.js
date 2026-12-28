@@ -1,4 +1,4 @@
-// The row a person clicked stays where it is on the screen, also when another one above it closes (docs/specs/board-hotfix.md, value 1)
+// The row a person clicked stays where it is on the screen, also when another one above it closes (docs/features/board.md)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -29,6 +29,14 @@ test("a click on a row's head scrolls the list back under it while the row above
   listeners.wheel();
   above -= 200; frame();
   assert.equal(head.getBoundingClientRect().top, 300, "a scroll by hand is not fought");
+
+  // a resting list is `hidden` and still a box: its mark says so
+  Object.assign(list, { overflowY: "hidden", hasAttribute: (name) => name === "data-wheel" });
+  click();
+  above -= 100; frame();
+  assert.equal(head.getBoundingClientRect().top, 300, "a resting wheel box follows too");
+  listeners.wheel();
+  frames.length = 0;
 
   // a page whose clock stands still (the test pages): the following ends by itself
   const now = Date.now;

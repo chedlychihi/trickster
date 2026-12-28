@@ -1,5 +1,5 @@
-// docs/specs/story-three-things.md, value 1, journey real-done (#1192): Done means built. Real git merges in throwaway
-// projects, GitHub faked; the rows are story-model-rules.md, "Done" and "When it goes back".
+// spec story-three-things, value 1, journey real-done (#1192): Done means built. Real git merges in throwaway
+// projects, GitHub faked; the rows are spec story-model-rules, "Done" and "When it goes back".
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

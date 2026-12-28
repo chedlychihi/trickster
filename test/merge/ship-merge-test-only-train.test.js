@@ -13,7 +13,7 @@ test("train: a test-only PR with no tests-written fact merges, a code PR with no
   assert.deepEqual(p.states(), { 1: "MERGED", 2: "OPEN" });
 });
 
-// #353 (docs/specs/tests-fact-per-branch.md): ready() reads the fact of the PR's own branch; a docs-only PR is exempt
+// #353 (docs/features/reviews-and-building.md): ready() reads the fact of the PR's own branch; a docs-only PR is exempt
 test("train: a docs-only PR with no tests-written fact merges (#353)", { timeout: 300000 }, (t) => {
   const p = train(t, [
     { files: { "docs/specs/x.md": "<!-- template: spec -->\n# spec\n\n## Spec values\n\nx\n\n## Test plan\n\nx\n\n## Status\n\nx\n" }, story: { kind: "feature" } },

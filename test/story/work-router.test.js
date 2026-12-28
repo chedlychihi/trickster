@@ -1,4 +1,4 @@
-// #300 work router, Part 1: the route rule (docs/specs/work-router.md, Spec values "Route rule", "Defaults", "Reason
+// #300 work router, Part 1: the route rule (docs/features/reviews-and-building.md, Spec values "Route rule", "Defaults", "Reason
 // text"; Test plan "Rules"): first match wins on the card's ## Files and ## Build: risky (LIGHT_EXCLUDED,
 // runtime.protected, prGate.router.riskyPaths, core entries never removed), tiny (every Files path in tinyPaths, or the
 // Build at most tinyMaxLines changed lines; no CLAUDE.md or AGENTS.md), normal (the rest, and empty Files).
@@ -162,13 +162,13 @@ test("lens rules: windows-process and performance exist, hold their checklists a
   assert.match(end, /`trickster:module-reviewer`, one after the other/); // a card-reviewer that names no story is refused at its start
   assert.match(end, /`lens-<name>-module-reviewer\.md`[^.]*`Reviewed to: <head sha>`/); // the run's record
   assert.match(end, /no file: the batch's first merge/);
-  assert.match(modes, /First the lens pair \(`batch\.md`, "Line reached"\); a night run or an Away block ends with one recap/);
+  assert.match(modes, /lens pair \(`batch\.md`, "Line reached"\); an Away block ends with the lens pair too\. A night run or an Away block ends with one recap/);
   assert.match(notice, /once per night or batch, not per story \(`batch\.md`/);
   assert.match(read("agents", "module-reviewer.md"), /brief line `Lens: <name>`[^.]*rule `lens-<name>`/);
   assert.match(read("agents", "module-reviewer.md"), /brief line `Lens: <name>`[^\n]*`lens-<name>-module-reviewer\.md`[^\n]*each finding becomes a story/);
 });
 
-// #438 Fix 6 (docs/specs/workflow-simplify-part2.md): the files whose change starts a process or guards a commit or a
+// #438 Fix 6 (spec workflow-simplify-part2): the files whose change starts a process or guards a commit or a
 // lane approval route risky; the story CLI's own scripts stay normal.
 test("route rule (#438 Fix 6): scripts/git-guard.js, scripts/lib/process-start.js and scripts/lanes/approval*.js route risky", () => {
   for (const file of ["scripts/git-guard.js", "scripts/lib/process-start.js", "scripts/lanes/approval.js", "scripts/lanes/approval-cache.js"]) {
@@ -180,7 +180,7 @@ test("route rule (#438 Fix 6): scripts/story/** is normal", () => {
   assert.equal(route(["scripts/story/sweep.js", "scripts/story/inbox.js"], "- a 200 line change").path, "normal");
 });
 
-// #677 part 1a (docs/specs/gates-read-profile.md, P3, P8): riskyHit(files, config, root) in scripts/story/route.js is the
+// #677 part 1a: riskyHit(files, config, root) in scripts/story/route.js is the
 // one risky list routeOf builds; it returns a truthy value when a changed file is on it. Interface chosen by these tests.
 const hit = (files, config = configOf(), root) => {
   const { riskyHit } = lib("story", "route.js");
@@ -220,4 +220,17 @@ test("prGate.router false: riskyHit still finds the core and protected paths; ro
   assert.ok(hit(["vault/key.txt"], config), "runtime.protected");
   assert.ok(!hit(["docs/guide.md"], config));
   assert.deepEqual(route(["scripts/hooks/x.js"], "- 3 changed lines", config), { path: "normal", why: "normal" });
+});
+
+// #1406 (docs/features/reviews-and-building.md, rule route-guard)
+test("route guard: a first-round answer is not the decision that lowers a risky route", { timeout: 120000 }, () => {
+  const item = { id: 1, log: [{ type: "decision", firstRound: true, source: "their words", at: at(1) }] };
+  const chosen = lib("story", "route.js").chooseRoute(item, cardOf(["scripts/hooks/x.js"], "- 3 changed lines"), { config: configOf(), flag: "normal", savedAt: at(0) });
+  assert.match(chosen.error || "", /is risky/);
+});
+
+test("route guard: an idea entry is not the decision that lowers a risky route either", { timeout: 120000 }, () => {
+  const item = { id: 1, log: [{ type: "decision", idea: 1, source: "their words", at: at(1) }] };
+  const chosen = lib("story", "route.js").chooseRoute(item, cardOf(["scripts/hooks/x.js"], "- 3 changed lines"), { config: configOf(), flag: "normal", savedAt: at(0) });
+  assert.match(chosen.error || "", /is risky/);
 });

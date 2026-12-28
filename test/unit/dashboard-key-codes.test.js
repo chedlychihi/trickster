@@ -1,4 +1,4 @@
-// The dashboard's link codes (docs/specs/dashboard-key.md, Spec value 2; story #900): a code works once, for 2 minutes, and
+// The dashboard's link codes (docs/features/screens.md; story #900): a code works once, for 2 minutes, and
 // only the last 5 are kept. The clock is passed in; nothing starts a server.
 const test = require("node:test");
 const assert = require("node:assert/strict");

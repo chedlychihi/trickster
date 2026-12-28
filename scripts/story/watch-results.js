@@ -6,6 +6,7 @@
 const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { shipsOf, snapshotOf, containsIn, firstOf, factsBy, tipOf } = require("./open-steps");
+const { remoteBase } = require("../lib/branches");
 
 const FILE = "runs-seen.json";
 const read = (dir) => readJson(path.join(dir, FILE), {}, { warn: () => {} });
@@ -80,7 +81,7 @@ function saidOf(store, item, facts, head, pr, once = {}) {
   const on = (sha) => works.some((one) => same(one, sha));
   const names = require("../lib/own-agents").reviewersOf(store.config);
   const busy = runningOn(store, item.id, once).map((one) => one.role).filter((role) => names.includes(role));
-  const verdicts = facts.filter((one) => one.kind === "verdict" && on(one.data?.sha));
+  const verdicts = require("./steps-ship").sinceBuilt(item, facts).filter((one) => one.kind === "verdict" && on(one.data?.sha));
   return {
     merged: require("./steps-merge").mergedHere(store, pr, once),
     built: facts.some((one) => one.kind === "built" && on(one.data?.commit)),
@@ -123,7 +124,7 @@ function openOf(store, session) {
     if (item.stage === "done") return [];
     const facts = byId.get(item.id) || [];
     if (session && facts.findLast((fact) => fact.kind === "agent-started")?.data?.session !== session) return [];
-    const snap = snapshotOf(item, facts, runs, { now: store.now(), retentionDays: config.state.retentionDays, contains, tip });
+    const snap = snapshotOf(item, facts, runs, { now: store.now(), retentionDays: config.state.retentionDays, contains, tip, base: remoteBase(config.branches.base) });
     if (!snap) return [];
     const built = facts.findLast((fact) => fact.kind === "built");
     const branch = built?.data?.branch || item.link?.branch;
@@ -131,7 +132,7 @@ function openOf(store, session) {
     const waiting = () => { // a head with no ship row and none queued: counted, so the watch asks again for one that died
       const Steps = require("./steps-ship"), due = Steps.triggerOf(store, item, facts);
       if (!due || profileIn(store, once).builders === 0 /* Light starts no ship */ || shipsOf(item.id, due.fact, due.branch, due.head, runs, contains).done) return [];
-      if (due.concerns || Steps.openPart(item)) return [{ ...one, kind: "held", key: `held:${item.id}:${due.head}` }]; // never shipped by itself: no watch waits for it
+      if (due.concerns) return [{ ...one, kind: "held", key: `held:${item.id}:${due.head}` }]; // never shipped by itself: no watch waits for it
       return Steps.startsAt(item, due.head) >= 2 ? [{ ...one, kind: "red", key: `red:${item.id}:gave-up:${due.head}`, reason: "the ship died twice" }] : [{ ...one, kind: "due", key: `due:${item.id}:${due.head}` }];
     };
     const queued = branch && queue.find((entry) => entry.branch === branch);

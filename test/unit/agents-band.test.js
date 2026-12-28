@@ -1,4 +1,4 @@
-// #937 the agents band (docs/specs/agents-band.md, Test plan "Journey agents-band", Spec values 1-8).
+// #937 the agents band (docs/features/screens.md, Test plan "Journey agents-band", Spec values 1-8).
 //
 // CHOICE (the builder follows it): Node 22 runs no .tsx and a plugin module is an ES module, so the band's facts live in two plain
 // ES modules that the module imports and these tests load with import(): hooks/band/rows.mjs (roleOf, look, fmtTime, rowsOf, headOf,
@@ -9,7 +9,7 @@
 //             started: ms|null, ended: ms|null, backgroundTaskId?: string }   (backgroundTaskId set = a background command, no role)
 //   render(entries, now, { surface: terminal|desktop|vscode|mobile, width: bodyColumns, open: row id|"group", page, maxRows, over,
 //     dismissed: ids, titles: { story number: short title } }) -> null (nothing to show or any error) | { lines, page, pages, alt }
-//   a line is { key, id? (a row), parts: [{ text, key?, w?, color?, press?, button?, end?, svg?, alt? }] } (#1197, menu-section.md)
+//   a line is { key, id? (a row), parts: [{ text, key?, w?, color?, press?, button?, end?, svg?, alt? }] } (#1197, docs/features/screens.md)
 //   cutAgentRows(text) takes the status line's marked agent rows out of its stdout and leaves the rest.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -21,7 +21,7 @@ const { M, NOW, load, entry, ended, textOf, textsOf, rowLines, idsOf, lastOf, bu
 
 const two = () => [entry({ id: "a1" }), entry({ id: "a2", role: "trickster:security-reviewer", job: "Review the diff", story: "#921", started: NOW - 3 * M })];
 const drawn = async (list, view, now = NOW) => (await load("draw.mjs")).render(list, now, { surface: "terminal", width: 115, ...view });
-const SEVEN = () => [ended("f", "trickster:ci-fixer", 5, "failed", M), ended("s", "trickster:ux-reviewer", 5, "stopped", M), entry({ id: "w", role: "trickster:tracker", status: "waiting" }),
+const SEVEN = () => [ended("f", "trickster:ci-fixer", 5, "failed", M), ended("s", "trickster:ux-reviewer", 5, "stopped", M), entry({ id: "w", role: "trickster:docs-checker", status: "waiting" }),
   entry({ id: "r1", started: NOW - 30 * M }), entry({ id: "r2", role: "trickster:researcher", started: NOW - 20 * M }), entry({ id: "r3", role: "trickster:qa-runner", started: NOW - 10 * M }), ended("d", "trickster:docs-checker", 5, "completed", M)];
 
 const bare = (s) => s.replace(/\x1b\[[0-9;]*m/g, "");
@@ -136,8 +136,8 @@ test("an error in the section draws nothing and throws nothing", { timeout: 1200
 function statusOut(t, columns) {
   const p = project(t);
   fs.mkdirSync(path.join(p.main, ".trickster"), { recursive: true });
-  const roles = ["builder", "tracker", "retro", "qa-runner", "ci-fixer", "researcher", "pr-shipper"];
-  fs.writeFileSync(path.join(p.main, ".trickster", "agents-active.json"), JSON.stringify(roles.map((role, i) => ({ role, job: `job ${i}`, since: new Date(Date.now() - (i + 2) * M).toISOString() }))));
+  const roles = ["builder", "docs-checker", "retro", "qa-runner", "ci-fixer", "researcher", "pr-shipper"];
+  fs.writeFileSync(path.join(p.main, ".trickster", "agents-active.json"), JSON.stringify(roles.map((role, i) => ({ role, job: `job ${i}`, agentId: `a${i}`, since: new Date(Date.now() - (i + 2) * M).toISOString() }))));
   const env = { ...process.env, COLUMNS: String(columns) };
   delete env.TRICKSTER_HOOK_NOW;
   const input = JSON.stringify({ session_id: "s1", cwd: p.main, workspace: { current_dir: p.main }, model: { display_name: "Opus 9" } });

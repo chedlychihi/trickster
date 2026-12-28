@@ -4,27 +4,23 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { ROOT } = require("../helpers/project");
+const { filesOf } = require("../helpers/neutral");
 
 // Same patterns as phase1-neutral.test.js; split words keep this file from naming its own forbidden terms.
 const FIRST_PROJECT_WORDS = new RegExp([["g", "n", "g"], ["qa", "-reports"], ["pri", "sma"], ["dis", "cord"], ["gui", "ld"],
-  ["\bb", "ot\b"], ["\bdev", ":up\b"], ["\bw", "ow\b"], ["war", "craft"]].map((parts) => parts.join("")).join("|"), "i");
-const PERSONAL_PATH = /[A-Za-z]:[\/]+Users[\/]+(?!x[\/])\w|\/home\/\w|\bDesk[t]op\b/;
+  ["\\bb", "ot\\b"], ["\\bdev", ":up\\b"], ["\\bw", "ow\\b"], ["war", "craft"]].map((parts) => parts.join("")).join("|"), "i");
+const PERSONAL_PATH = /[A-Za-z]:[\\/]+Users[\\/]+(?!x[\\/])\w|\/home\/\w|\bDesk[t]op\b/;
 
-function docsFiles(dir) {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
-    entry.isDirectory() ? docsFiles(path.join(dir, entry.name)) : [path.join(dir, entry.name)]);
-}
+test("words are found: each first-project word and a personal Windows path", { timeout: 120000 }, () => {
+  const words = [["g", "n", "g"], ["qa", "-reports"], ["pri", "sma"], ["dis", "cord"], ["gui", "ld"], ["b", "ot"], ["dev", ":up"], ["w", "ow"], ["war", "craft"]].map((parts) => parts.join(""));
+  const paths = [["C:", "Users", "alice", "app"].join("\\")];
 
-test("every file under docs/ has no first-project word and no personal path", () => {
-  for (const file of docsFiles(path.join(ROOT, "docs")).filter((one) => !/\.(png|jpe?g|gif)$/i.test(one))) { // a picture is bytes, not text: a word can occur in them by chance (#857, spec-ready-1.png)
-    const text = fs.readFileSync(file, "utf8");
-    const name = path.relative(ROOT, file);
-    assert.doesNotMatch(text, FIRST_PROJECT_WORDS, name);
-    assert.doesNotMatch(text, PERSONAL_PATH, name);
-  }
+  const missed = [...words.filter((word) => !FIRST_PROJECT_WORDS.test(`a ${word} line`)), ...paths.filter((one) => !PERSONAL_PATH.test(`see ${one}`))];
+
+  assert.deepEqual(missed, []);
 });
 
-// ---------- the light path (#76, docs/specs/light-path.md, Test plan "Docs" and Spec values "Agent texts")
+// ---------- the light path (#76, docs/features/reviews-and-building.md, Test plan "Docs" and Spec values "Agent texts")
 
 const BUILDING_TEXTS = ["agents/builder.md", "agents/test-writer.md", "agents/card-reviewer.md", "skills/orchestrate/job-card.md", "skills/feature-build/SKILL.md"];
 const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8").replace(/\r\n?/g, "\n");
@@ -43,16 +39,15 @@ test("light path: no building text tells an agent to run npm test or the full tr
   }
 });
 
-// ---------- the work router (#300 Part 1, docs/specs/work-router-parts.md "Texts"; #286: no hardcoded line count)
+// ---------- the work router (#300 Part 1, docs/features/reviews-and-building.md "Texts"; #286: no hardcoded line count)
 
-const textFiles = (dir) => docsFiles(path.join(ROOT, dir)).filter((file) => file.endsWith(".md")).map((file) => path.relative(ROOT, file).replace(/\\/g, "/"));
+const textFiles = (dir) => filesOf(ROOT, dir).filter((file) => file.endsWith(".md")).map((file) => path.relative(ROOT, file).replace(/\\/g, "/"));
 const AGENT_TEXTS = () => ["agents", "skills", "rules"].flatMap(textFiles);
 
 test("tiny route: the agent, skill and rule texts the spec cites name the tiny route", () => {
   for (const file of ["agents/builder.md", "agents/test-writer.md", "agents/card-reviewer.md", "rules/feature-spec.md", "skills/orchestrate/modes.md", "skills/orchestrate/notice.md", "skills/orchestrate/job-card.md", "skills/feature-build/SKILL.md"]) {
     assert.match(read(file), /tiny route|tiny-route/i, file);
   }
-  assert.match(read("agents/builder.md"), /fact: tests-written/, "the builder records tests-written on a tiny-route card");
   assert.match(read("skills/orchestrate/notice.md"), /prGate\.router\.tinyMaxLines/, "small changes take the tiny route at card save");
   assert.match(read("agents/card-reviewer.md"), /Route: tiny \(at most <n> lines\)/, "the reviewer reads its limit from the brief line");
   assert.match(read("agents/card-reviewer.md"), /route up: normal: <m> lines/);
@@ -81,7 +76,7 @@ test("test limits: skill reuse-first holds the four limits word for word and the
   assert.ok(!writer.includes(TEST_LIMITS[2]), "limit 3 has one home, skill reuse-first (story #227)");
 });
 
-// ---------- the security-reviewer (#310, docs/specs/work-router-parts.md "Security-reviewer")
+// ---------- the security-reviewer (#310, docs/features/reviews-and-building.md "Security-reviewer")
 
 const frontMatter = (file) => Object.fromEntries((read(file).match(/^---\n([\s\S]*?)\n---/) || [, ""])[1].split("\n").map((line) => line.split(/:\s*(.*)/).slice(0, 2)));
 

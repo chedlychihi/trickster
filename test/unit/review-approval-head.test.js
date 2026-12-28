@@ -1,4 +1,4 @@
-// #730 (docs/specs/approval-head.md): an approval counts only at the PR head sha, or over version commits and clean base merges on it: `merge <pr>`
+// #730 (spec approval-head): an approval counts only at the PR head sha, or over version commits and clean base merges on it: `merge <pr>`
 // and the strict route; both trains are in review-approval-head-trains.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

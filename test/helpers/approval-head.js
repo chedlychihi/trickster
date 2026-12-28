@@ -1,4 +1,4 @@
-// #730: what both approval-head test files share (docs/specs/approval-head.md): the commits that keep an approval or end it
+// #730: what both approval-head test files share (spec approval-head): the commits that keep an approval or end it
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -14,7 +14,7 @@ const withFacts = (p) => {
   return p;
 };
 
-// #730 (reviews-beside-check.md, "The head an approval counts at"): the approved sha, or only version commits and clean base merges on it
+// #730 (docs/features/reviews-and-building.md, "The head an approval counts at"): the approved sha, or only version commits and clean base merges on it
 const VERSIONS = { "package.json": '{ "name": "shop", "version": "1.0.0" }\n', ".claude-plugin/plugin.json": '{ "name": "shop", "version": "1.0.0" }\n' };
 const commit = (p, files, message) => {
   for (const [file, text] of Object.entries(files)) put(p.wt, file, text);

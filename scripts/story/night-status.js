@@ -108,12 +108,12 @@ function failed(store, list, agents, since) {
   return some(texts, 3);
 }
 
-/** The needs lines and the plan's open notes; no merge while auto merge is on */
+/** The needs lines and the plan's open notes; only merges that wait for the owner */
 function waiting(store, list) {
-  const autoMerge = get(store.root, "autoMerge").value === "on";
   const Tracks = require("./tracks");
-  const needs = require("./needs-you").needsLines(list, Tracks.localFacts(store), { title: nameOf, clean: (value) => oneLine(value, 60) })
-    .filter((line) => !(autoMerge && line.source === "merge"))
+  const { needsLines, mergeNeedsUser } = require("./needs-you");
+  const facts = Tracks.localFacts(store);
+  const needs = needsLines(list, facts, { title: nameOf, clean: (value) => oneLine(value, 60), mergeNeedsUser: (item) => mergeNeedsUser(store, item, facts) })
     .map((line) => (line.source === "merge" ? `${nameOf(list.items.find((item) => item.id === line.story))}: your merge` : line.text));
   return [...needs, ...(Tracks.readPlan(store.dir).needs || []).map((note) => oneLine(note.text, 60))];
 }
@@ -148,4 +148,4 @@ function run({ store, out }, build) {
   return 0;
 }
 
-module.exports = { run };
+module.exports = { run, endOf };

@@ -1,4 +1,4 @@
-// Picture steps (docs/specs/picture-steps.md, story #670), Test plan 3 and 4 for the screenshot lane: `ui.screenshotLane.pages`
+// Picture steps (docs/features/screen-work.md, story #670), Test plan 3 and 4 for the screenshot lane: `ui.screenshotLane.pages`
 // entries { name, path, steps } through the fake screenshotter (test/helpers/fake-shooter.js, called `fake(urls, stepsPerUrl)`;
 // it fails a click on "[data-missing]" on both sides and on "[data-missing-before]" on the base side only).
 // Lines the tests fix: a failed page on the base side is one line "screenshots: before <name>: <step error>", on the branch

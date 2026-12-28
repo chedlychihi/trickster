@@ -1,4 +1,4 @@
-// #813 (docs/specs/work-profiles.md): the work profile (how much runs) and away (a switch with an end) are two choices:
+// #813 (spec work-profiles): the work profile (how much runs) and away (a switch with an end) are two choices:
 // the config keys and their migration, `trickster work`, the storage in git config, "back", and who may change it.
 // Merging while away: test/merge/away-merge.test.js. Every child ends before its test does.
 const test = require("node:test");
@@ -42,10 +42,10 @@ test("config: the four built-in profiles, work.default normal and work.awayMerge
   const { until, ...nightKnobs } = got.profiles.night;
   assert.equal(until, "12:00");
   assert.deepEqual(noShort({ ...got.profiles, night: nightKnobs }), {
-    light: { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "new", codexReviews: [], wideRun: "refuse", maxMemory: 40, specCases: "warn", specReady: "warn", partItems: 4, staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, archiveDays: 14, pointsDays: 14, recap: "auto" },
-    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", codexReviews: [], wideRun: "refuse", maxMemory: 40, specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, archiveDays: 14, pointsDays: 14, recap: "auto" },
-    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "new", codexReviews: [], wideRun: "refuse", maxMemory: 40, specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, archiveDays: 14, pointsDays: 14, recap: "auto" },
-    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", codexReviews: [], wideRun: "refuse", maxMemory: 40, specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "never", uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, archiveDays: 14, pointsDays: 14, recap: "auto" },
+    light: { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "new", codexReviews: [], wideRun: "refuse", maxMemory: 40, specCases: "warn", specReady: "warn", partItems: 4, partLines: 150, staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto" },
+    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", codexReviews: [], wideRun: "refuse", maxMemory: 40, specCases: "block", specReady: "block", partItems: 4, partLines: 150, staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto" },
+    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "new", codexReviews: [], wideRun: "refuse", maxMemory: 40, specCases: "block", specReady: "block", partItems: 4, partLines: 150, staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto" },
+    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", codexReviews: [], wideRun: "refuse", maxMemory: 40, specCases: "block", specReady: "block", partItems: 4, partLines: 150, staleSpecs: "block", refinement: "never", uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto" },
   });
 });
 
@@ -53,7 +53,7 @@ test("config: overriding one knob of a profile keeps its other knobs and the oth
   const raw = valid({ work: { profiles: { light: { builders: 0 } } } });
   assert.deepEqual(lib("config").validateConfig(raw), []);
   const { profiles } = lib("config").withDefaults(raw).work;
-  assert.deepEqual(noShort(profiles).light, { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "new", codexReviews: [], wideRun: "refuse", maxMemory: 40, specCases: "warn", specReady: "warn", partItems: 4, staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, archiveDays: 14, pointsDays: 14, recap: "auto" }); // #857: the two new knobs, a spec miss
+  assert.deepEqual(noShort(profiles).light, { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "new", codexReviews: [], wideRun: "refuse", maxMemory: 40, specCases: "warn", specReady: "warn", partItems: 4, partLines: 150, staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto" }); // #857: the two new knobs, a spec miss
   assert.equal(profiles.turbo.builders, 3);
 });
 
@@ -74,7 +74,7 @@ test("config: knobs take their ranges; a bad value, a user's own profile name an
   for (const bad of ["night", "away", "fast"]) assert.ok(errors({ default: bad }).some((line) => line.startsWith("work.default: ")), bad);
 });
 
-// #863 (docs/specs/builder-check-profile.md, Test plan 1; lasting): the builder's own check is one optional knob per profile
+// #863: the builder's own check is one optional knob per profile
 test("config: builderCheck reads new, none, related, touched or all per profile; any other value is refused naming its key", { timeout: 120000 }, () => {
   const { validateConfig, withDefaults } = lib("config");
   for (const value of ["new", "none", "related", "touched", "all"]) {

@@ -1,4 +1,4 @@
-// The one builder of a valid job card (docs/specs/job-cards-good-enough-for-agents.md, "Card shape"). Defaults are the spec's full card.
+// The one builder of a valid job card (docs/features/reviews-and-building.md, "Card shape"). Defaults are the spec's full card.
 const BRIEF = [["Goal", "The cart shows the total the shop charges."], ["Why now", "Rounding happens per line; customers see a cent too much."],
   ["Done when", "The total matches the invoice for every cart in the fixtures."]];
 const STEPS = [["`total()` rounds once, after the sum", "`src/cart.js`", "`test/cart.test.js`"], ["Change note", "`docs/changes/12-total.md` (new)", "none: docs"]];

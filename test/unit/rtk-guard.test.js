@@ -1,4 +1,4 @@
-// #921 (docs/specs/only-rtk.md, Spec value 7; Test plan journey rtk-guard, lines 1 and 2): the shell gates read through `rtk`, so a command
+// #921 (docs/features/install-and-update.md; Test plan journey rtk-guard, lines 1 and 2): the shell gates read through `rtk`, so a command
 // they refuse stays refused behind it, in Bash and PowerShell. The gates are called in one process as shell-gates calls them (git-flags,
 // no-python, shell-traps, pr-format); trust-guard through fact-guard's refusal(). The real rtk, gh and codex never run.
 // Choices of these tests (the spec leaves them): "the same reason" is the same refusal, never the same words (a whole rtk call is

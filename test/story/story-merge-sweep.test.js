@@ -1,4 +1,4 @@
-// #313 part 5 (docs/specs/self-maintaining-stories.md Flow 3 and 9, Test plan "Part 5"; parts file item 5): the merge
+// #313 part 5 (spec self-maintaining-stories Flow 3 and 9, Test plan "Part 5"; parts file item 5): the merge
 // path and the in-flight caps, run through the CLI and the store on a fixture list in a temp project (spaces and
 // non-ASCII letters in its path), gh faked (TRICKSTER_GH). The race starts two story commands and waits for both.
 const test = require("node:test");

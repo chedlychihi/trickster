@@ -1,4 +1,4 @@
-// Workflow gaps run 22-12, the line limit as a ratchet (docs/specs/workflow-gaps-run-22-12.md, value 26, story #1172): a file
+// Workflow gaps run 22-12, the line limit as a ratchet (workflow-gaps-run-22-12 spec, folded, value 26, story #1172): a file
 // over `lint.maxLines` on the base's tip passes with no more lines than there, in pre-commit, the builder's end check and both
 // merge gates. Real hooks and CLI, a fake gh.
 const test = require("node:test");

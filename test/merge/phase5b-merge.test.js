@@ -68,7 +68,7 @@ test("merge: the story comes from the PR link or branch; a title naming another 
   assert.equal(p.run("merge", ["1"]).status, 0);
 });
 
-// #671 (docs/specs/merge-base-holes.md): merge counts tests-first again at the PR head, and merges into base or live only
+// #671 (spec merge-base-holes): merge counts tests-first again at the PR head, and merges into base or live only
 /** A fix story on feature/x whose tests-written fact names `commit` */
 function fixStory(p, commit) {
   const store = require("../../scripts/story/store").openStore(p.wt);

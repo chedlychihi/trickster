@@ -1,4 +1,4 @@
-// #408 story branches, part 1 (docs/specs/story-branches.md Test plan, journey 1 "Open"; Behaviour 3): the first
+// #408 story branches, part 1 (spec story-branches Test plan, journey 1 "Open"; Behaviour 3): the first
 // `trickster story card brief <id>` of a story with the setting on creates `story/<ref>-<slug>` on origin at
 // origin/<base>'s sha through GitHub's refs API (the fake gh writes the ref into a bare remote; no local push), stores
 // `link.storyBranch`, records `story-branch {branch, sha}` and names the story branch as the part's base; a second brief
@@ -142,15 +142,15 @@ test("open: another branch whose name starts with ours (…-old, other commits) 
   assert.ok(brief.includes(`origin/${BRANCH}`) && !brief.includes(`${BRANCH}-old`), brief);
 });
 
-test("open: a story whose card names a screen file opens its branch by the rule, with no switch typed", T, (t) => {
+test("open: a story whose card names a screen file opens no branch without the switch", T, (t) => {
   const card = require("../helpers/card").smallCard({ files: ["web/index.html"], know: [["Spec", "`docs/specs/words.md`: the words"]] });
   const p = setup(t, { card, config: { ui: { files: ["**/*.html"] } } });
   fs.mkdirSync(path.join(p.wt, "docs", "specs"), { recursive: true });
   fs.writeFileSync(path.join(p.wt, "docs", "specs", "words.md"), '# Words (story #1)\n\nWords: "Save" → "Store" (owner confirmed)\n'); // a screen card's brief needs a confirmed target
-  const sha = p.baseSha();
-  const brief = ok(p.run("card", "brief", "1"));
-  assert.equal(p.remoteRef(BRANCH), sha);
-  assert.ok(brief.includes(`origin/${BRANCH}`), brief);
+  ok(p.run("card", "brief", "1"));
+  assert.equal(p.remoteRef(BRANCH), null);
+  assert.equal(p.refWrites().length, 0);
+  assert.equal(p.storyFacts().length, 0);
 });
 
 test("open: a story with the setting off makes no branch and its brief is the one line of today", T, (t) => {

@@ -1,4 +1,4 @@
-// The Checks page tools (docs/specs/story-window-checks.md, #1186) and a fake `gh` of runs, over story-window-checks.js. The fake
+// The Checks page tools (docs/features/screens.md, #1186) and a fake `gh` of runs, over story-window-checks.js. The fake
 // answers `pr list`, `run list [--branch] [--limit]`, `run view <id> --json jobs` and `run view --job <id> --log-failed`; its run and
 // job shapes are those of the Done section's fake (done-sample.js, #1194).
 //   THE HOOKS the page tests read (the spec names none: the builder gives the page these, all under [data-checks]):
@@ -27,6 +27,7 @@ else if (args[0] === "pr" && args[1] === "list") out(read("prs.json", []));
 else if (args[0] === "run" && args[1] === "list") out(read("runs.json", []).filter((run) => !flag("--branch") || run.headBranch === flag("--branch")).slice(0, Number(flag("--limit") || flag("-L") || 20)));
 else if (args[0] === "run" && args[1] === "view" && flag("--job")) process.stdout.write(read("logs.json", {})[flag("--job")] || "check\\tunit\\t2026-01-01T00:00:00Z not ok 1 - cart total\\ncheck\\tunit\\t2026-01-01T00:00:00Z   expected 3\\ncheck\\tunit\\t2026-01-01T00:00:00Z ok 2 - a passing test\\n");
 else if (args[0] === "run" && args[1] === "view") {
+  while (fs.existsSync(here("hold"))) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); // until the test releases the job read
   const id = args.slice(2).find((one) => /^\\d+$/.test(one));
   if (read("unreadable.json", []).includes(Number(id))) process.exitCode = 1;
   else out({ ...read("runs.json", []).find((run) => String(run.databaseId) === id), jobs: read("jobs.json", {})[id] || [] });
@@ -47,7 +48,7 @@ const jobs = (id, list) => list.map(([name, conclusion], at) => ({ databaseId: i
 /** One lane job a system: [["unit", "failure", "windows"]] */
 const lanes = (id, list) => jobs(id, list.map(([name, conclusion, system = "ubuntu"]) => [`lane ${name} (${system}-latest)`, conclusion]));
 
-/** GitHub for `w` → { set(runs, jobsById), prs(list), unreadable(ids), down(on), hang(on), calls(), lists(), logs() } */
+/** GitHub for `w` → { set(runs, jobsById), prs(list), unreadable(ids), down(on), hang(on), hold(on), calls(), lists(), logs() } */
 function github(t, w, runs = [], failed = {}) {
   const dir = path.join(w.dir, "fake gh runs");
   fs.mkdirSync(dir, { recursive: true });
@@ -59,9 +60,9 @@ function github(t, w, runs = [], failed = {}) {
   w.git("config", "remote.origin.url", "https://github.com/o/shop.git");
   const before = process.env.TRICKSTER_GH;
   process.env.TRICKSTER_GH = path.join(dir, "gh.js");
-  t.after(() => { mark("hang")(false); if (before === undefined) delete process.env.TRICKSTER_GH; else process.env.TRICKSTER_GH = before; });
+  t.after(() => { mark("hang")(false); mark("hold")(false); if (before === undefined) delete process.env.TRICKSTER_GH; else process.env.TRICKSTER_GH = before; });
   const calls = () => (fs.existsSync(path.join(dir, "calls")) ? fs.readFileSync(path.join(dir, "calls"), "utf8").trim().split("\n").map((line) => JSON.parse(line)) : []);
-  return { set, calls, prs: (list) => file("prs.json", list), unreadable: (ids) => file("unreadable.json", ids), down: mark("down"), hang: mark("hang"),
+  return { set, calls, prs: (list) => file("prs.json", list), unreadable: (ids) => file("unreadable.json", ids), down: mark("down"), hang: mark("hang"), hold: mark("hold"),
     lists: () => calls().filter((args) => args[0] === "run" && args[1] === "list"), logs: () => calls().filter((args) => args.includes("--log-failed")).map((args) => args[args.indexOf("--job") + 1]) };
 }
 

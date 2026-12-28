@@ -1,4 +1,4 @@
-// Where the quick look stands (docs/specs/board-follow-ups.md, value 5): beside its card or line, never over it while a side has about 560 px.
+// Where the quick look stands (docs/features/board.md): beside its card or line, never over it while a side has about 560 px.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");

@@ -1,4 +1,4 @@
-// Journey no-inbox-page (#1021, docs/specs/no-inbox-page.md): the dashboard has the Board and Checks, new ideas are lines in the joined To do column (#1271),
+// Journey no-inbox-page (#1021, docs/features/screens.md): the dashboard has the Board and Checks, new ideas are lines in the joined To do column (#1271),
 // the old addresses land on the Board. A real server; the built file in a page without a browser (test/helpers/new-page.js).
 //
 // THE HOOKS the tests read, beside those of test/helpers/new-board-sample.js:

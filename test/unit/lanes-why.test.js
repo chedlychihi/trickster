@@ -1,4 +1,4 @@
-// Story #916 (docs/specs/fast-tests.md, part 3, Spec values 5 and 7): the choice of cause of `trickster tests why` as one
+// Story #916: the choice of cause of `trickster tests why` as one
 // pure function over measured numbers (scripts/lanes/why.js: chooseCause), every row of value 5 and their order; the
 // lane's time limit; the rules of value 7 in rules/test-quality.md. No process, no temp folder; no real time is read.
 // chooseCause({ ms, tests: [{ name, ms }], gitMs, commands: ["<git subcommand>", ...] }) → { cause, fix, name?, top? }

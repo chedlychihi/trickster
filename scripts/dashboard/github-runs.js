@@ -32,7 +32,8 @@ function flowsOf(runs) {
 /** The red workflow with the newest failure */
 const redOf = (flows) => flows.filter((list) => failed(list[0])).sort((a, b) => newestFirst(a[0], b[0]))[0];
 
-async function json(root, args) {
+async function json(root, args, closed) {
+  if (closed()) return null;
   const out = await ghAsync(args, { cwd: root, timeout: 10000, maxBuffer: 1 << 24 });
   try { return out === null ? null : JSON.parse(out); } catch { return null; } // not gh's JSON: not read
 }
@@ -79,8 +80,8 @@ function trim(runs, base, since) {
 }
 
 /** One round. `prs`: the open pull requests; `linesOf(job)`: a red job's failing lines, shared with the board's checks */
-async function round(root, repo, { base, dir, prs, linesOf, retentionDays, now }, entry) {
-  const list = (more) => json(root, ["run", "list", "--repo", repo, ...more, "--json", FIELDS]);
+async function round(root, repo, { base, dir, prs, linesOf, retentionDays, now, closed }, entry) {
+  const list = (more) => json(root, ["run", "list", "--repo", repo, ...more, "--json", FIELDS], closed);
   const main = await list(["--branch", base, "--limit", String(LIMIT)]), all = await list(["--limit", String(ALL)]);
   if (!Array.isArray(main) || !Array.isArray(all)) { entry.failed = true; return; }
   const file = load(dir, repo);
@@ -103,7 +104,7 @@ async function round(root, repo, { base, dir, prs, linesOf, retentionDays, now }
   const left = queue.slice(JOB_READS), take = queue.slice(0, JOB_READS);
   for (let from = 0; from < take.length; from += AT_ONCE) {
     await Promise.all(take.slice(from, from + AT_ONCE).map(async ({ conclusion, ...run }) => {
-      const view = await json(root, ["run", "view", String(run.id), "--repo", repo, "--json", "jobs"]);
+      const view = await json(root, ["run", "view", String(run.id), "--repo", repo, "--json", "jobs"], closed);
       if (!Array.isArray(view?.jobs)) { left.push({ ...run, conclusion }); return; } // not kept: the next round tries again
       held.set(run.id, { ...run, result: resultOf(conclusion), parts: partsOf(view.jobs, FAILED.includes(conclusion)) });
     }));

@@ -22,7 +22,8 @@ function staleVerdicts(store, item, facts) {
   const head = headOf(store, item);
   if (!head) return [];
   const latest = new Map();
-  for (const fact of facts) if (fact.kind === "verdict" && String(fact.story) === String(item.id) && fact.data?.role) latest.set(fact.data.role, fact.data);
+  const counted = require("./steps-ship").sinceBuilt(item, facts.filter((one) => String(one.story) === String(item.id)));
+  for (const fact of counted) if (fact.kind === "verdict" && fact.data?.role) latest.set(fact.data.role, fact.data);
   const own = [String(item.id), require("./clone").refOf(item.id, store.clone())];
   return [...latest].flatMap(([role, data]) => {
     if (data.verdict !== "APPROVED" || !data.sha) return [];
@@ -56,6 +57,14 @@ function readsFor(store, item) {
   return { files, line: `security-reviewer reads: ${files.length ? shown + rest : "the whole change"}` };
 }
 
+/** #1427: where an open part stands → { text: its line (build, tick) or null, state: the status word, never "waiting merge" } */
+function partAt(store, item, facts, state) {
+  const Steps = require("./steps-ship");
+  const part = item.stage === "done" ? null : Steps.partOf(store, item, facts.filter((fact) => String(fact.story) === String(item.id)));
+  const other = part?.state === "ship" ? { id: "approved", text: "approved, not shipped" } : { id: "review", text: "review" };
+  return { text: Steps.partText(part, item.id, headOf(store, item)), state: part && state.id === "waiting-merge" ? other : state };
+}
+
 /** #1256: the open calls of this session, then each agent that stopped without a report; never breaks `next` */
 function openLines(store) {
   try {
@@ -70,7 +79,7 @@ function openLines(store) {
 function askedOf(store, item, json) {
   try {
     const drafts = json ? [] : require("../ship/opens-green").readSaved(store).filter((one) => one.pr === item.link?.pr).map((one) => one.line);
-    return { drafts, approved: Boolean(item.link?.pr) && require("./steps-plan").stepsOf(store, { only: item.id }).steps.some((one) => one.row === "approved" && !one.waits) };
+    return { drafts, approved: Boolean(item.link?.pr) && require("./steps-plan").stepsOf(store, { only: item.id }).steps.some((one) => one.row === "approved" && !one.story.part && !one.waits) };
   } catch (error) { return { drafts: [`Next steps not read: ${String(error.message).split("\n")[0].slice(0, 160)}`] }; }
 }
 
@@ -98,17 +107,18 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
   } else items = list.items.filter((item) => item.stage !== "done" && IN_FLIGHT_IDS.includes(model.states[item.id]?.id));
   const facts = require("./tracks").localFacts(store);
   const used = new Set(facts.map((fact) => fact.kind));
-  const rounds = (id) => facts.filter((fact) => fact.kind === "fixes" && parseRef(String(fact.story))?.id === id).length;
   const clone = require("../lib/workflow-mode").settingsOf(store.root); // one git read for the whole call
   const profile = require("../lib/workflow-mode").profileName(store.root, store.config, clone);
   const Switches = require("../lib/switches");
   const switchOn = Switches.get(store.root, "autoMerge").value === "on", risky = require("../ship/auto-merge").riskyTimes({ root: store.root, config: store.config }); // #978, #1265: else the owner's yes is needed to merge
   const stories = items.map((item) => {
     const asked = words.length ? askedOf(store, item, args.includes("--json")) : { drafts: [] };
-    const state = asked.approved ? { id: "waiting-merge", text: `approved, PR #${item.link.pr}` } : model.states[item.id] || { id: "unknown", text: "state unknown" };
+    let state = asked.approved ? { id: "waiting-merge", text: `approved, PR #${item.link.pr}` } : model.states[item.id] || { id: "unknown", text: "state unknown" };
+    const part = partAt(store, item, facts, state);
+    state = part.state;
     const own = (store.config.extensions || []).find((one) => one.kind === "stage" && `ext-${slug(one.name)}` === item.stage);
-    const story = { id: item.id, title: oneLine(item.title, 60), state, route: item.route?.path, asks: Boolean(item.needs), pr: item.link?.pr, autoMerge: switchOn && (risky.night || risky.day || item.route?.path !== "risky"), round: state.id === "building" ? rounds(item.id) : 0 };
-    const lines = linesFor(story, { config: store.config, profile, used, stage: state.id === "stage" ? { name: oneLine(own?.name ?? item.stage, 40), line: own?.line && oneLine(own.line, 120) } : undefined });
+    const story = { id: item.id, title: oneLine(item.title, 60), state, route: item.route?.path, asks: Boolean(item.needs), pr: item.link?.pr, autoMerge: switchOn && (risky.night || risky.day || item.route?.path !== "risky") };
+    const lines = part.text ? [`#${item.id} (${story.title}): ${part.text}`] : linesFor(story, { config: store.config, profile, used, stage: state.id === "stage" ? { name: oneLine(own?.name ?? item.stage, 40), line: own?.line && oneLine(own.line, 120) } : undefined });
     const stale = staleVerdicts(store, item, facts);
     const gaps = fixGaps(store, item, facts);
     lines.push(...asked.drafts, ...stale, ...gaps);
@@ -119,7 +129,7 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
     lines.push(...require("../lib/own-gates").nextLines(store, item)); // #1198
     const short = require("../checks/short-path").nextText(store.root, store, item); // #973
     if (short) lines.push(short);
-    return { id: item.id, state: state.id, line: nextLine(story), lines, ...(reads ? { reads: reads.files } : {}), head: [`#${item.id} (${story.title}) ${nextLine(story) || state.text}`, ...[...stale, ...gaps].map((line) => `  ${line}`)].join("\n") };
+    return { id: item.id, state: state.id, line: part.text ? "" : nextLine(story), lines, ...(reads ? { reads: reads.files } : {}), head: [`#${item.id} (${story.title}) ${part.text || nextLine(story) || state.text}`, ...[...stale, ...gaps].map((line) => `  ${line}`)].join("\n") };
   });
   if (args.includes("--json")) out(JSON.stringify({ version: 1, stories: stories.map(({ head, ...rest }) => rest) }, null, 2));
   else if (words.length) out([require("./round-cap").openOf(items[0])?.text, ...stories[0].lines].filter(Boolean).join("\n")); // #1172: the whole round-cap question first

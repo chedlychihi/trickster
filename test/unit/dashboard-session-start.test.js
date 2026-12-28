@@ -1,4 +1,4 @@
-// #259 (docs/specs/dashboard-session-start.md, Spec values 1, 4, 5; Test plan "session-starts-dashboard",
+// #259 (docs/features/screens.md; Test plan "session-starts-dashboard",
 // "session-starts-one", "session-start-off"): the real welcome hook of a project with a verified pinned copy starts the
 // pinned `trickster dashboard --ensure` through its detached setup runner, for every session source; two hooks at once
 // leave one dashboard and no failure line; the switch off or `CI` set start nothing. The runner's own rules (Away, the

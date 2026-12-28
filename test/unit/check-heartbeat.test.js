@@ -1,4 +1,4 @@
-// #1274 part C (docs/specs/moving-project.md value 8, Test plan "Journey heartbeat"): a long group says how long it
+// #1274 part C (docs/features/install-and-update.md, Test plan "Journey heartbeat"): a long group says how long it
 // runs, after 2 minutes and then every 5. The clock is node's mock timers, over the record the check already keeps.
 const test = require("node:test");
 const assert = require("node:assert/strict");

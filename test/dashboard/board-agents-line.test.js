@@ -1,4 +1,4 @@
-// Journey board-agents-line (docs/specs/board-agents-checks.md "Agents at work" and "Contract", #965). Part 4.
+// Journey board-agents-line (docs/features/board.md, #965). Part 4.
 // Quiet time is counted on the page's own clock (page.advance), never waited for.
 const { world, stateOf, poll, ago, words, open, need, section, lib, quietly, summary, rowOf, gitCalls, notes } = require("../helpers/board-live-sample");
 const test = require("node:test");

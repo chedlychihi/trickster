@@ -1,4 +1,4 @@
-// #1208 parts C and D (docs/specs/refuse-early.md values 3 and 4, refuse-early-data.md, Test plan "Journey old-tests").
+// #1208 parts C and D (docs/features/reviews-and-building.md values 3 and 4, docs/features/reviews-and-building.md, Test plan "Journey old-tests").
 // C: `trickster tests old <story>` and the ready check name the old tests a spec's `Gone or changed` entries hit.
 // D: the end check and the ship refuse what still calls a gone thing, before anything is pushed. Run one part with
 // `--test-name-pattern "^C:"` or `"^D:"`.
@@ -213,13 +213,14 @@ test("D: --part judges those parts only; its green run is built only while anoth
   const head = gitIn(p.wt, "rev-parse", "HEAD").trim();
   const hook = (input) => spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "agents-status.js")], {
     input: JSON.stringify({ cwd: p.main, ...input }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...p.env, CLAUDE_PROJECT_DIR: p.main } });
-  const message = `DONE: built é\nNot run: none\nProcesses left: none\nfact: built branch=feature/x commit=${head}`;
+  const message = `DONE: built é\nNot run: none\nProcesses left: none\nfact: built branch=feature/x commit=${head} part=A`;
   assert.equal(hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "trickster:builder", prompt: "Job card on story #1, branch feature/x." } }).status, 0);
   const hand = hook({ hook_event_name: "PreToolUse", tool_name: "SubagentHandback", agent_type: "trickster:builder", agent_id: "b1", tool_input: { message } });
   assert.equal(hand.status, 0, `built while part B is open: ${hand.stderr}`);
   const whole2 = p.run("ship", [...p.args, "--story", "1"]);
   assert.match(`${whole2.stdout}\n${whole2.stderr}`.replace(/\\/g, "/"), /tally\.test\.js:3 still calls[\s\S]*add --part <letter>/, "the ship without --part judges all");
-  ok("tick", "1.2", head);
+  const list = path.join(p.main, ".trickster", "stories.json"), stories = JSON.parse(fs.readFileSync(list, "utf8")); // ticked in the list: a tick needs an approval (#1427)
+  Object.assign(stories.items[0].steps.find((one) => one.id === 2), { done: true, doneAt: new Date().toISOString() }); fs.writeFileSync(list, JSON.stringify(stories));
   const last = hook({ hook_event_name: "PreToolUse", tool_name: "SubagentHandback", agent_type: "trickster:builder", agent_id: "b1", tool_input: { message } });
   assert.equal(last.status, 2, `no other part open: a part run proves no build: ${last.stderr}`);
   assert.match(last.stderr, /trickster check --no-post --story 1/);

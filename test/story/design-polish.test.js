@@ -1,4 +1,4 @@
-// #1181 (docs/specs/design-polish.md, Spec values 3 and 4, journey polish-round): the ux-reviewer's verdict on a built screen
+// #1181 (docs/features/screen-work.md, journey polish-round): the ux-reviewer's verdict on a built screen
 // speaks on every lens with `--lens "<lens>: <text>"`. Real fact-guard hook, real CLI, a temp project.
 // Choices of these tests (the spec fixes the outcome, not the wording): a proposal's open question is a story step of type
 // "question" whose text starts "Design, <lens>: "; a refusal names --lens or the lens.

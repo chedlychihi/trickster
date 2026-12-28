@@ -92,7 +92,8 @@ async function review(root, text, { env = process.env, role, out = console.log, 
   const baseRoot = outside(root, config.worktreeRoot);
   fs.mkdirSync(baseRoot, { recursive: true });
   const refs = [String(item.id), require("../story/clone").refOf(item.id, store.clone())];
-  const recorded = (name) => Facts.readFacts(store.factsFile).facts.some((one) => one.kind === "verdict" && one.by === "codex" && refs.includes(String(one.story)) && one.data?.role === ROLES[name] && one.data.sha === pin.head);
+  const counted = () => require("../story/steps-ship").sinceBuilt(item, Facts.readFacts(store.factsFile).facts.filter((one) => refs.includes(String(one.story))));
+  const recorded = (name) => counted().some((one) => one.kind === "verdict" && one.by === "codex" && one.data?.role === ROLES[name] && one.data.sha === pin.head);
   for (const name of roles) {
     start(ctx, item, pin, ROLES[name]);
     const why = allowed(root, name, env); if (why) throw new Error(why);

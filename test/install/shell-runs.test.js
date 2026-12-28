@@ -1,4 +1,4 @@
-// #1200 part A1 (docs/specs/guards-judge-what-runs.md, values 1 and 2): git-flags judges what a command really runs.
+// #1200 part A1 (docs/features/safety.md): git-flags judges what a command really runs.
 // Every command is only text on the hook's stdin; none is run.
 const test = require("node:test");
 const { refusesAll, allowsAll, nested } = require("../helpers/git-flags");

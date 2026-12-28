@@ -1,4 +1,4 @@
-// #651 (docs/specs/ci-route-reuse.md values 10 and 11, local greens only): a green lane stays reused, after a red check
+// #651 (spec ci-route-reuse values 10 and 11, local greens only): a green lane stays reused, after a red check
 // too, until its own entry or content changes. Every refusal below also shows an untouched lane being reused, so it
 // pins what must never be reused. Lanes are cache: false: only the clone's saved greens (checks.json) can skip them.
 const test = require("node:test");

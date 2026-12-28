@@ -1,4 +1,4 @@
-// docs/specs/story-list-line.md, values 4, 6 and 7, journey next-start (#1191): why a story above the line does not start,
+// spec story-list-line, values 4, 6 and 7, journey next-start (#1191): why a story above the line does not start,
 // no start below the line, and what happens when the line is reached. The story CLI, the real hooks and a Codex job with a
 // fake codex, in throwaway projects.
 const test = require("node:test");
@@ -47,6 +47,19 @@ test("journey next-start: held, waiting, without spec and sharing a file each ke
   says(text, 6, "no agreed spec");
   assert.match(text, /next: #3(?!\d)/, "the third starts");
   started(p, 3);
+});
+
+test("journey next-start: a prepared story (a branch, no work on it) takes no place, is next and reads ready", T, (t) => {
+  const p = world(t, { n: 2 });
+  const file = path.join(p.main, "trickster.config.json");
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), stories: { caps: { inFlight: 1 } } }));
+  p.ok("line", "after", "2");
+  const stories = path.join(p.state, "stories.json"), list = JSON.parse(fs.readFileSync(stories, "utf8"));
+  list.items[0].link = { pr: null, branch: "feature/a-1-spec" };
+  fs.writeFileSync(stories, JSON.stringify(list));
+  fs.writeFileSync(path.join(p.state, "view.json"), JSON.stringify({ prs: {}, branches: { "feature/a-1-spec": { head: "a".repeat(40), ahead: 1 } } }));
+  assert.match(report(p), /next: #1(?!\d)/);
+  assert.match(p.ok("orchestrate", "--ready"), /^#1 \([^)]*\): ready\b/m);
 });
 
 test("journey next-start: with every place taken a ready story says so", T, (t) => {
@@ -182,14 +195,14 @@ function risky(t, owner) {
 test("journey night-start: in a night run the owner-agreed risky story is next and reads ready; Away or no night run holds it", T, (t) => {
   const p = risky(t, "agreed");
   assert.match(p.ok("line"), /next: #1(?!\d)/);
-  assert.match(p.ok("orchestrate", "--ready"), /#1 \([^)]*\): ready$/m);
+  assert.match(p.ok("orchestrate", "--ready"), /#1 \([^)]*\): ready, (done about \d\d:\d\d|spare)$/m);
   p.git("config", "trickster.mode", "away");
   p.git("config", "trickster.awayUntil", new Date(Date.now() + 3600000).toISOString());
   says(p.ok("line"), 1, "risky route");
   p.git("config", "--unset", "trickster.mode");
   p.git("config", "--unset", "trickster.awayUntil");
   p.dayAgain();
-  says(p.ok("orchestrate", "--ready"), 1, "left out: risky route");
+  assert.match(p.ok("orchestrate", "--ready"), /#1 \([^)]*\): ready$/m, "by day the agreed spec counts too");
 });
 
 test("journey night-start: a spec with recommended answers holds the risky story: no call, and the start hook refuses both roles", T, (t) => {

@@ -1,4 +1,4 @@
-// #920 (docs/specs/own-cleanup.md value 7, "a program that outlives its starter"): such a program gets the system's temp values back and makes
+// #920 (spec own-cleanup value 7, "a program that outlives its starter"): such a program gets the system's temp values back and makes
 // its own folder, so it still has one when its starter has ended. Interface: the comment block of test/unit/own-temp.test.js.
 // Tested through what is passed to the child: backgroundEnv, scripts/lanes/why.js and scripts/ship/auto-ship.js (spawn is a stand-in, no
 // program starts, no dashboard). Not tested here: scripts/dashboard/ensure.js, self-update.js and hooks/setup-check.js (they would start the dashboard).

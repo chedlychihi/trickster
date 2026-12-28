@@ -1,4 +1,4 @@
-// #891 (docs/specs/gate-lessons.md, re-specced 12-12): `trickster story lessons` counts the cause records kept in the trust
+// #891 (docs/features/how-trickster-learns.md, re-specced 12-12): `trickster story lessons` counts the cause records kept in the trust
 // folder, groups refusals that repeat and prints one line per group; the Improvements step of the batch runs it. Fake cause
 // records in a temp project's own trust folder; never the real one. Every child is run to its end by spawnSync.
 const test = require("node:test");
@@ -199,9 +199,9 @@ test("the work profile knob lessonMin takes 0 and 2 to 20; 1 and 21 are refused 
 test("the Improvements step runs the command and counts its groups in the same 3; the rule and the knob are written", { timeout: 120000 }, () => {
   const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8").replace(/\r\n/g, "\n");
   const batch = read("skills", "orchestrate", "batch.md");
-  const step = batch.slice(batch.indexOf("## Improvements"), batch.indexOf("## During the batch"));
+  const step = batch.slice(batch.indexOf("\nImprovements: "), batch.indexOf("## Usage limit"));
   assert.match(step, /trickster story lessons/);
   assert.match(step, /same 3/);
   assert.match(read("rules", "playbook-loop.md"), /trickster story lessons|refusal.*repeat/i);
-  assert.match(read("docs", "specs", "work-profiles.md"), /lessonMin/);
+  assert.match(read("docs", "features", "night-and-away.md"), /lessonMin/);
 });

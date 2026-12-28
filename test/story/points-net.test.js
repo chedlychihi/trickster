@@ -1,4 +1,4 @@
-// Journey points-net (#689, docs/specs/stories-stay-true.md and stories-stay-true-data.md): the points of an old story are
+// Journey points-net (#689, spec stories-stay-true and spec stories-stay-true-data): the points of an old story are
 // printed with the script's marks, a start is refused until they are checked, and answers are applied only with proof and
 // the main conversation's yes. Made-up stories in throwaway projects, a fake codex.
 const test = require("node:test");
@@ -149,10 +149,12 @@ for (const [name, leave] of [["a night run", night], ["Away", away]]) {
   });
 }
 
+const mark = { at: ago(1), by: "claude", type: "decision", kind: "decision", source: "their words é", text: "what é", firstRound: true }; // #1406: a night builder start
+
 test("a folded wish is never answered old; unclear stands in Needs you, the story stays next at night and a look keeps the question", T, (t) => {
   const wish = step(2, "from #9: A wish é", 27, { from: 9 });
   const source = aged(9, [], 27, { doneAt: ago(1), resolution: { kind: "put into", to: 1, by: "you", at: ago(1) } });
-  const p = project(t, [aged(1, [step(1, "Show the total"), wish]), source]);
+  const p = project(t, [aged(1, [step(1, "Show the total"), wish], 27, { log: [mark] }), source]);
   const before = fs.readFileSync(p.pointsFile, "utf8");
   refusedSaying(p.apply(1, p.answers("1.1 open", "1.2 old no longer wanted")), /1\.2|wish/);
   assert.equal(fs.readFileSync(p.pointsFile, "utf8"), before);
@@ -174,7 +176,7 @@ test("a folded wish is never answered old; unclear stands in Needs you, the stor
 });
 
 test("--unread marks all as looked at and still open, logs not read, and the start goes on", T, (t) => {
-  const p = project(t, [aged(1, ["Show the total", "Name the currency"])]);
+  const p = project(t, [aged(1, ["Show the total", "Name the currency"], 27, { log: [mark] })]);
   night(p);
   p.ok("points", "1", "--apply", "--unread");
   assert.deepEqual(p.item(1).steps.map((one) => [one.done, one.resolution ?? null, Boolean(one.checkedAt)]), [[false, null, true], [false, null, true]]);

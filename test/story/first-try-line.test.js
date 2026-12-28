@@ -1,4 +1,4 @@
-// #1282 Part C (docs/specs/first-check-green.md, value 4), journey first-try-line: the recap says how many stories were right at
+// #1282 Part C, journey first-try-line: the recap says how many stories were right at
 // their first GitHub check, and under 60 % the retro gets the finding. The rows are the product's own: each form is made once by a
 // real end check (fake gh, test/helpers/fake-gh-draft.js) and copied under other branch names, so the row's fields stay free.
 const test = require("node:test");

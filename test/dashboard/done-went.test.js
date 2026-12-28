@@ -1,4 +1,4 @@
-// Journey done-went (docs/specs/done-section-data.md, "Test cases" and "Main's words", #1194): reports, unfinished stories, main's
+// Journey done-went (docs/features/board.md, #1194): reports, unfinished stories, main's
 // words. Part C. Hooks and the fake gh of runs: test/helpers/done-sample.js.
 const h = require("../helpers/done-sample");
 const test = require("node:test");
@@ -100,7 +100,7 @@ test("part C: a story with an agent or a Codex job that runs now counts, without
   const make = (title, branch) => { const id = w.add(title); require("../helpers/stage-moves").legacyMove(w.store, id, "building", { branch }, { at }); return id; };
   const agent = make("Agent on it", "feature/a"), codex = make("Codex on it", "feature/c");
   make("Nobody", "feature/n");
-  w.agents([{ role: "builder", job: `#${agent} Agent on it`, since: ago(3) }]);
+  w.agents([{ role: "builder", job: `#${agent} Agent on it`, agentId: "a1", since: ago(3) }]);
   w.write(`codex/${codex}.json`, { id: codex, branch: "feature/c", worktree: "wt", state: "running", runnerPid: process.pid, startedAt: ago(3) });
   const open = (await h.done(await w.server(), query())).open.map((row) => row.id).sort((a, b) => a - b);
   assert.deepEqual(open, [agent, codex]);

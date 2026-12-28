@@ -31,7 +31,11 @@ test("help names audit and doctor --audit, each pointing to the other", T, () =>
   const entry = (start) => (new RegExp(`^  ${start}[\\s\\S]*?(?=^  \\S|(?![\\s\\S]))`, "m").exec(text) || [""])[0];
   assert.match(entry("audit"), /doctor --audit/);
   assert.match(entry("doctor[^\\n]*--audit"), /trickster audit/);
-  assert.match(read("skills", "where", "SKILL.md"), /\bAudit\b/);
+  assert.match(entry("audit"), /--topics/);
+  assert.match(entry("audit"), /--record/);
+  const where = read("skills", "where", "SKILL.md");
+  assert.match(where, /\bAudit\b/);
+  assert.match(where, /\.trickster-baselines\/audit\.json/);
 });
 
 test("Claude Code asks before `audit --stories`, the one form that writes, in both shells", T, () => {

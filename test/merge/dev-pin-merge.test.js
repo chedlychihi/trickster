@@ -1,4 +1,4 @@
-// The dev pin, Test plan 4 (docs/specs/dev-pin.md, Flow 2-4, "Busy main", "Locks"): `trickster merge` on the dev
+// The dev pin, Test plan 4 (docs/features/install-and-update.md, Flow 2-4, "Busy main", "Locks"): `trickster merge` on the dev
 // channel, after the merge and the tag, updates the main checkout (pull, the plugin through the claude CLI, the new
 // plugin's update, current.json), or skips it with one line when the main checkout is busy; two updates at once run the
 // claude steps once. Fake gh and a bare remote (as test/ship/setup-install-part3.test.js), the fake claude through
@@ -42,7 +42,7 @@ test("dev merge, main checkout clean on main: merged and tagged, then pulled, th
   assert.equal(nonEmpty(run.stdout).at(-1), `Updated this clone to ${VERSION}: type /reload-plugins (unknown changed)`);
 });
 
-// #389 (docs/specs/remote-refs.md): the Version commit goes onto origin's main, never onto a tag named origin/main (here a
+// #389 (spec remote-refs): the Version commit goes onto origin's main, never onto a tag named origin/main (here a
 // commit conflicting with the PR's A/input.txt): the PR is up to date with the branch, so it merges and is tagged
 test("dev merge: a tag named origin/main is not the base the Version commit merges onto: merged and tagged", { timeout: 240000 }, (t) => {
   const p = merging(t);
@@ -124,7 +124,7 @@ test("dev merge: the CLI fallback (local scope, no #ref) edits the settings, the
   assert.equal(currentOf(p.main).version, VERSION);
 });
 
-// #720 (docs/specs/dev-pin-rewrite.md, Test plan 7): the new plugin's update is the real one here (a wrapper in the plugin
+// #720 (docs/features/install-and-update.md, Test plan 7): the new plugin's update is the real one here (a wrapper in the plugin
 // cache runs this checkout's CLI in-process, so the merge's lock and pid rules hold), the workflow on the base is canonical
 // for a saved pin: the merge's update must leave the main checkout clean, or the next merge's update is skipped.
 test("dev merge on the github route: the update leaves the fixed workflow alone, so the main checkout stays clean for the next merge", { timeout: 240000 }, (t) => {
@@ -183,7 +183,7 @@ test("race: two updates at once in one clone run the claude steps once; the othe
   assert.equal(currentOf(p.main).version, NEWER);
 });
 
-// #733 (docs/specs/version-only-second-gate.md): on the dev channel a local gate runs once, on the Version commit
+// #733 (spec version-only-second-gate): on the dev channel a local gate runs once, on the Version commit
 const gates = (run) => (run.stdout.match(/^Merge gate: PR #\d+ at /gm) || []).length;
 const retro = (p) => { const file = path.join(p.state, "stories.json"); return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")).items.flatMap((item) => (item.log || []).filter((entry) => entry.type === "retro")) : []; };
 const pushedNothing = (p) => {

@@ -66,6 +66,8 @@ test("an empty or unreadable command passes", () => {
 test("the message names the trap and its fix", () => {
   assert.match(trapFor("sleep 5").message, /run_in_background/);
   assert.match(trapFor("sleep 5").message, /Monitor/);
+  // an agent waits in the foreground: one that stops to wait for a notice wakes the main conversation with no news
+  assert.match(trapFor("sleep 5").message, /an agent runs the command itself in the foreground.*main conversation.*run_in_background/is);
   assert.match(trapFor("node -e \"a\nb\"").message, /Write/);
   assert.match(trapFor("node -e \"a\nb\"").message, /\.js file/);
 });

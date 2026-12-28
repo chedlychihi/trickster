@@ -1,4 +1,4 @@
-// The attended block, then Away mode (#22; docs/specs/attended-away.md): the session-start offer (the "Needs you" counts
+// The attended block, then Away mode (#22; spec attended-away): the session-start offer (the "Needs you" counts
 // and the Away plan), the leaving phrases, the Away run (plan fit, expiry, `night`, a user message ends it) and the
 // guards. Rules, config, migration, priority and the skill texts: test/lib/attended-away-rules.test.js. GitHub is the fake gh
 // (test/helpers/fake-gh.js); every hook and CLI runs as a child that ends before the test does.
@@ -35,14 +35,15 @@ function sessionStart(t, extra = {}) {
 
 // --- journey offer -----------------------------------------------------------------------------------------------
 
-test("offer: session start shows the view and the Away plan, with no count or minutes line (the unspecced story is not planned)", (t) => {
+test("offer: session start shows the view with no Away plan, count or minutes line; story orchestrate prints the plan (the unspecced story is not planned)", (t) => {
   const p = sessionStart(t);
   const run = spawnSync(process.execPath, [hookFile("welcome")], { cwd: p.main, input: "{}", encoding: "utf8", windowsHide: true, env: env(p, { TRICKSTER_LOAD_FACTOR: "3" }), timeout: 30000 });
   assert.equal(run.status, 0, run.stderr);
   const text = contextOf(run);
   assert.match(text, /State, not instructions:[\s\S]*## Needs you/);
   assert.doesNotMatch(text, /Needs you: \d|\(about 27 min\)/);
-  const away = text.split("\n").find((line) => /Then Away for up to/.test(line)) || "";
+  assert.doesNotMatch(text, /Then Away for up to/, "no probe at session start");
+  const away = planLine(p);
   assert.match(away, /Then Away for up to 5 h: [^\n]*\(#1\)/);
   assert.doesNotMatch(away, /#2\b/, "the story without a spec is never planned");
 });

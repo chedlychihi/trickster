@@ -5,12 +5,10 @@
 const { MAX_DETAILS, clean, iso, refused } = require("./text");
 const { logEntry } = require("./management");
 
-/** The owner's switch wins; otherwise the card's Files use the screen comparison's matcher. */
-function storyBranchOf(story, cardTexts = [], config = {}) {
+/** Only the owner's switch opens one; a branch already linked keeps working. */
+function storyBranchOf(story) {
   if (["on", "off"].includes(story.storyBranch)) return { on: story.storyBranch === "on", why: "owner" };
-  const { filesOf } = require("./cards");
-  const files = cardTexts.flatMap(filesOf);
-  return require("../lib/ui-targets").isScreenChange(files, config) ? { on: true, why: "screen files" } : { on: false, why: null };
+  return story.link?.storyBranch ? { on: true, why: "linked" } : { on: false, why: null };
 }
 
 // ---------- tasks

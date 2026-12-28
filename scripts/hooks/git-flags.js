@@ -213,7 +213,7 @@ function savedRule(reason) {
  *  substitution body; over the budget or a failing check refuses (crash halfway after reading: the spec's Failure modes) */
 function check(typed, agent) {
   try {
-    const readings = withCleaned(typed), bodies = []; // #1200: and the line as the shell's own rules read it
+    const readings = withCleaned(typed.map(([line, ps]) => [require("./shell-data").dataless(line, ps), ps])), bodies = []; // data is judged before comments can disappear
     for (const [command, powershell] of readings) {
       const found = nesting(command, powershell);
       if (found.refusal) return found.refusal;

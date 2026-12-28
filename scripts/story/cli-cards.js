@@ -1,5 +1,5 @@
 // `trickster story …`, the orchestrator's part (cli.js keeps the list, cli-more.js the memory):
-//   card save <id> <card.md> [--for builder|codex|either] [--route tiny|normal|risky] [--check] | card show <id> | card brief <id> [--cloud]
+//   card save <id> <card.md> [--for builder|codex|either] [--route tiny|normal|risky] [--check] | card show <id> | card brief <id>
 //   card check <card.md> [--for builder|codex|either] | card review <card.md> <diff-stat.txt> [--base <ref> --branch <b>]
 //   card rules builder|codex|either [--scratchpad <dir>]
 //   orchestrate [--fix] [--limits]  the usage limits, then the left-out stories (orchestrate.js)
@@ -62,7 +62,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
         const { route, who: forWho } = checked;
         const items = Route.buildItems(text), big = items > Route.NIGHT_ITEMS && !require("./spec-parts").partSteps(found.item).length; // #438 Fix 9c: the mark rides on the route, which each save replaces
         const { tooBig: _, ...plain } = route;
-        const stored = store.change((list) => withItem(list, id, (item) => { const { freed, ...own } = item; return { item: { ...own, route: big ? { ...plain, tooBig: true } : plain, storyBranchRule: Branch.ruleOf(store, item, text) } }; }, { now: store.now() }));
+        const stored = store.change((list) => withItem(list, id, (item) => { const { freed, ...own } = item; return { item: { ...own, route: big ? { ...plain, tooBig: true } : plain, storyBranchRule: Branch.ruleOf(store, item) } }; }, { now: store.now() }));
         if (stored.error) return fail(stored.error);
         Cards.saveCard(store.dir, id, text, { for: forWho, now: store.now() });
         if (forWho !== who) err(`note: #${id} is on the tiny route: saved --for builder (its builder writes the test)`);
@@ -72,8 +72,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
         const old = require("./links").leftBehind(found.item, require("./view").readView(store.dir), require("./facts").readFacts(store.factsFile).facts);
         if (old) out(`#${id} was reopened after PR #${old.pr} merged and is still on its branch ${old.branch}: trickster story set ${id} --branch <new branch>`);
         if (big) {
-          out(`#${id} is too big for a night: ${items} code files, at most ${Route.NIGHT_ITEMS} fit; split it into stories of their own:`);
-          for (let part = 1; part <= Math.ceil(items / Route.NIGHT_ITEMS); part += 1) out(`trickster story add ${JSON.stringify(`${found.item.title} (part ${part})`)}`);
+          out(`#${id} is too big for a night: ${items} code files, at most ${Route.NIGHT_ITEMS} fit; split it into parts: one "## Parts" row per part in its spec, then trickster story spec-ready ${id} --agreed`);
         }
         // a missing `Probe` row is a note, never a refusal (rule design-probe)
         if (!Cards.parseCard(text).know?.Probe && hasSpecStage(found.item.kind, extensionKinds(store.config))) err(`note: #${id}'s card has no Probe row (rule design-probe)`);
@@ -117,10 +116,8 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       for (const line of require("../lib/config-work").startLines(profile.agents, "builder")) out(line);
       if (found.item.route?.path !== "tiny") out(`Chain: ${Cards.chainOf(store, found.item)}`);
       if (base) out(`Part base: origin/${base}`);
-      if (!rest.includes("--cloud")) return 0;
-      // a cloud build: the Windows rules, and its session recorded for the watcher
-      out(`\n${Cards.cloudRules({ root: cwd, config: store.config })}`);
-      require("./cloud").recordCloud(store, found.item, branch);
+      const building = require("./steps-ship").openPartStep(found.item);
+      if (building) out(`Builds Part ${require("./spec-parts").partLetter(building)}: the report's built line ends with part=${require("./spec-parts").partLetter(building)}`);
       return 0;
     }
     case "review": {

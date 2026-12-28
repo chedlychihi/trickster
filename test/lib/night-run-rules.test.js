@@ -1,4 +1,4 @@
-// #934 (docs/specs/night-run-stays-normal-not-away.md; replaces the night-as-Away rules of #1072): a night run is the
+// #934 (docs/features/night-and-away.md; replaces the night-as-Away rules of #1072): a night run is the
 // nightRun switch on the clone's own profile, lapsing by itself; it holds nothing as Away does and needs no end step. The
 // night knobs stay valid, unread. The journeys: test/lib/night-stays-normal.test.js, test/merge/night-run.test.js. Real CLI,
 // hooks and git config in throwaway projects (spaces and non-ASCII letters in the path); every child ends before its test does.
@@ -80,7 +80,8 @@ test("a night run holds nothing as Away does: approve, restart, merge and a loos
   p.say("night run until 12:00");
   const WM = lib("workflow-mode"), config = lib("config").loadConfig(p.main);
   for (const what of ["approve", "restart", "merge", "switch"]) assert.equal(WM.awayHold(p.main, config, what) || "", "", what);
-  assert.doesNotMatch(p.say("switch dashboardStart off").context, /^Nothing set/);
+  p.say("switch dashboardStart off");
+  assert.equal(p.saved().dashboardStart?.value, "off");
 });
 
 test("an agent cannot start a night run, choose the night profile or set a switch: nothing is written", { timeout: 120000 }, (t) => {

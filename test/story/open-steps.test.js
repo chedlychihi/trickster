@@ -14,7 +14,7 @@ function built(p, min = 0) {
 }
 const CALL = /"A change" \(#1\).*Start trickster:card-reviewer/;
 
-// #1328 (docs/specs/auto-look.md value 8): the standing yes needs a check of the merging head, so the call names it again
+// #1328 (docs/features/screen-work.md): the standing yes needs a check of the merging head, so the call names it again
 test("with autoLook on the ux-reviewer is named again once a commit moved the head past its approval", { timeout: 120000 }, (t) => {
   const { designScreen } = require("../helpers/design-screen");
   const { seedState, entry } = require("../helpers/switch");

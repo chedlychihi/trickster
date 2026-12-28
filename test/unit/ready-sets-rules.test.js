@@ -1,4 +1,4 @@
-// #1211 (docs/specs/setup-asks.md, Test plan, "Rules"; setup-asks-data.md, the asked and silent tables): no ready set and no option
+// #1211 (docs/features/install-and-update.md, Test plan, "Rules"; docs/features/install-and-update.md, the asked and silent tables): no ready set and no option
 // loosens a project's gate, the questions write only the asked keys, and every setting of the registry is asked or silent with a reason.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -33,7 +33,7 @@ const SILENT = [ // [why no question, knobs]
   ["needs trickster words; Careful sets it to 0", ["shortLines"]],
   ["asked once, on its own, while nothing is set (test/install/setup-asks.test.js)", ["builderCheckOn"]],
   ["minor", ["waitDays", "chatTitles"]],
-  ["technical", ["partItems", "quietMinutes", "lessonMin", "archiveDays", "pointsDays", "handoffDir"]],
+  ["technical", ["partItems", "partLines", "quietMinutes", "collectQuietMinutes", "lessonMin", "archiveDays", "pointsDays", "handoffDir"]],
   ["old, or removed after #1192", ["until"]],
 ];
 const silent = new Set(SILENT.flatMap(([, knobs]) => knobs));

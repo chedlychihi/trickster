@@ -1,4 +1,4 @@
-// Punch lists that empty themselves, part 2 of the triage pass (docs/specs/triage-pass.md values 9 and 10, story #917;
+// Punch lists that empty themselves, part 2 of the triage pass (spec triage-pass values 9 and 10, story #917;
 // Test plan: journey list-notes). The batch-done half (value 11) is gone (no note is packed any more, #1151), the rules
 // test/unit/list-notes-rules.test.js. The triage pass of part 1 (pack, answer, check, apply, undo) is reused as it is:
 // test/helpers/triage-pass.js; this part adds only the helpers of test/helpers/list-notes.js (the shapes of a note).

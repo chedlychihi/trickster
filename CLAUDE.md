@@ -38,7 +38,7 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22.5, no depend
 
 - A new feature or behaviour change: a spec Q&A (question tool, never a wall of text), the spec updated, then the
   failing tests as the branch's first `Tests first: …` commit (verified failing; a spec commit may precede it), before any code.
-- A bug fix: a short spec, one Q&A round, then its failing regression test; a real hotfix (owner playbook) has no spec and no Q&A.
+- A bug fix: its failing regression test first. Which fix needs a story and a spec: skill `orchestrate`, `notice.md`, "Small fix".
 - How we work (screens, real runs, reviews, issues, agents): the team playbook `docs/rules/team-playbook.md`; the
   owner's own workflow: `docs/rules/owner-playbook.md`.
 
@@ -51,7 +51,7 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22.5, no depend
   - A child script that writes a lot sets `process.exitCode`, never `process.exit()` (pipe writes are lost).
   - Temp folders in tests use spaces and non-ASCII letters; removal retries and never throws (a throwing cleanup
     skips the later ones, a child left alive hangs `npm test`); a test stops every child it starts.
-- Files under 260 lines; no new dependency; every text a page shows is escaped.
+- Files under 260 lines; no new dependency; every text a page shows is escaped. A check that reads project files lists them with git.
 - Tests never wait on a long-running server they did not start and stop themselves.
 
 ## Checks and CI minutes
@@ -76,6 +76,6 @@ never waited for and never enforced (`docs/checks.md`).
 ## Releases
 
 - `package.json` and `.claude-plugin/plugin.json` share one version; bump both.
-- Release (owner's yes): a release commit with parents [old `stable`, base head] and the version; the GitHub run green on both systems on it; `stable` (never force-pushed or deleted) and tag `v<version>` pushed by commit id in one `git push --atomic`, never `--tags`; then one merge on `main` (`docs/specs/simple-install.md`).
+- Release (owner's yes): a release commit with parents [old `stable`, base head] and the version; the GitHub run green on both systems on it; `stable` (never force-pushed or deleted) and tag `v<version>` pushed by commit id in one `git push --atomic`, never `--tags`; then one merge on `main` (`docs/features/install-and-update.md`).
 - A change to the config or state format adds a step in `scripts/lib/migrations.js` with its test.
 - A config the format allowed that a later check refuses gets a `REPAIRS` step run by every update, with its test.

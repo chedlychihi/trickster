@@ -1,4 +1,4 @@
-// The merge train's journeys (#291, docs/specs/merge-train.md, Test plan 1, 3-8): `trickster merge --train` on a project
+// The merge train's journeys (#291, spec merge-train, Test plan 1, 3-8): `trickster merge --train` on a project
 // with N open PRs (test/helpers/merge-train.js: fake gh making real merge commits on a bare remote, gate-lane.js lanes;
 // PRs change A/ so one gate run is one run of lane A). Effects are checked: PR states, the remote's merge commits, tags,
 // facts, gate runs, comments, what is left behind; wording only where the spec fixes it.

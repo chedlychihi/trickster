@@ -1,4 +1,4 @@
-// #641 part b1 (docs/specs/check-profiles.md, "Effective profile"): the pure rule `effective({ forced, story, clone,
+// #641 part b1: the pure rule `effective({ forced, story, clone,
 // default })` of scripts/lib/profile.js → { name, source } with source one of default, clone, story, forced. No gate calls it yet.
 // Choice of these tests (the spec's "strictest of forced, story, clone and the default" would make a looser choice
 // worthless): the chosen profile is the story's, else the clone's, else the default; forced strict only raises it.
@@ -49,7 +49,7 @@ test("order: stricter reads quick < standard < strict", () => {
   assert.equal(stricter("quick", "quick"), "quick");
 });
 
-// #677 part 1a (docs/specs/gates-read-profile.md, P1 to P5, P7): profileAt(ctx, { config, story, files }) is the one rule
+// #677 part 1a: profileAt(ctx, { config, story, files }) is the one rule
 // every gate calls. Interfaces chosen by these tests (the spec leaves them): `ctx` = { root, state, trust }; `story` = the
 // story item ({ id, route: { path } }) or null; `files` = the diff's names, null when unread; `config` = the base's, null
 // when unread. Result { name, source, why, knobs }: why "risky route", "forced: <first risky file>", "forced: diff not read".

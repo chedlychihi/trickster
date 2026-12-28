@@ -1,4 +1,4 @@
-// #851 part B (docs/specs/safety-before-release.md, Test plan "dead-lock"): a lock whose number another process holds
+// #851 part B (docs/features/safety.md, Test plan "dead-lock"): a lock whose number another process holds
 // now frees itself on Windows, or its refusal names the file to delete. The number is held by a real second process;
 // the platform and its start time are faked (no PowerShell), and the waits run on a faked clock.
 const test = require("node:test");

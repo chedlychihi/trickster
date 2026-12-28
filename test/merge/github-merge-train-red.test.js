@@ -1,4 +1,4 @@
-// The merge train on the GitHub CI route, rows 6-9 of docs/specs/github-merge-train-tests.md: a red or refused train PR.
+// The merge train on the GitHub CI route, rows 6-9 of spec github-merge-train-tests: a red or refused train PR.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

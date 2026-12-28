@@ -1,4 +1,4 @@
-// #1198 (docs/specs/own-agents.md): a project's own agent, for the merge and story tests. The merge gate's fixture
+// #1198 (docs/features/reviews-and-building.md): a project's own agent, for the merge and story tests. The merge gate's fixture
 // (helpers/merge-gate.js) with the reviewers' hooks (helpers/review-hook.js); `place` puts the agent's file and its
 // config entry on the base; the agent is started, stopped and records its verdict through the real hooks and CLI.
 const assert = require("node:assert/strict");

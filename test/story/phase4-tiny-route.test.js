@@ -53,7 +53,7 @@ function withStories(t, kinds, config) {
 const testsWritten = (cwd, id, branch = "feature/x") => story(cwd, ["fact", String(id), "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", JSON.stringify({ branch, commit: "abc1234", failing: 3 })]);
 
 
-// ---------- the tiny route (#300, docs/specs/work-router.md, replacing the light path of #76; Test plan "Test files")
+// ---------- the tiny route (#300, docs/features/reviews-and-building.md, replacing the light path of #76; Test plan "Test files")
 
 /** A project with one story per [kind] (1, 2, …), story 1 on branch feature/x, a later one on its own (#1225), the card files in its folder */
 function withSized(t, stories, config) {
@@ -148,7 +148,7 @@ test("tiny route order: the builder's fact changes nothing else: the fix first, 
   assert.ok(run_([{ ...tests, files: ["web/cart.css"] }, fix]).length, "a visual fix needs its target test file");
 });
 
-// #353 (docs/specs/tests-fact-per-branch.md): a story linked to a branch reads the tests-written fact of that branch only
+// #353 (docs/features/reviews-and-building.md): a story linked to a branch reads the tests-written fact of that branch only
 test("tests first: a fact written for another branch never opens this branch's card or brief; the newest fact of this branch does", (t) => {
   const { main, card, dir } = withStories(t, []);
   assert.equal(story(main, ["add", "A part two", "--kind", "feature", "--branch", "fix/new"]).status, 0);
@@ -166,7 +166,7 @@ test("tests first: a fact written for another branch never opens this branch's c
   assert.match(brief.stdout, /branch fix\/new\./);
 });
 
-// ---------- spec template v2 (docs/specs/one-away-mode.md Part 2, values 9, 14, 15; #444). The order below is the spec's.
+// ---------- spec template v2 (spec one-away-mode Part 2, values 9, 14, 15; #444). The order below is the spec's.
 
 const V2_HEADINGS = ["Spec values", "Touches", "Alternatives and non-goals", "Rollout", "Contract", "Test plan", "Status"];
 const specDoc = (marker, headings) => `<!-- template: ${marker} -->\n${headings.map((one) => `## ${one}\n\ntext\n`).join("\n")}`;

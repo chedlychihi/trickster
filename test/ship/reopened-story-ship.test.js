@@ -1,4 +1,4 @@
-// A reopened story ships its second PR (docs/specs/reopened-story-ships.md, #1180), journey reopened-story-ship.
+// A reopened story ships its second PR (spec reopened-story-ships, #1180), journey reopened-story-ship.
 // Story #1 was reopened over its merged PR #1 (branch feature/old); the work branch checked out is feature/x.
 const test = require("node:test");
 const assert = require("node:assert/strict");

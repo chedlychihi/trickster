@@ -1,4 +1,4 @@
-// Journey dashboard-port, first and daily use (docs/specs/two-projects-on-one-pc-each-get-a-dashbo.md, #1065, Spec values 1, 2, 5, 6):
+// Journey dashboard-port, first and daily use (docs/features/screens.md, #1065, Spec values 1, 2, 5, 6):
 // two clones get two ports, a restart keeps the port, --ensure keeps it, --address prints the live URL and nothing else.
 // Real CLI runs in temp clones; the range is the env knob (TRICKSTER_DASHBOARD_PORT_BASE/_SPAN), a preload tripwire fails any
 // listen on 7777-8776; every dashboard a test starts is stopped by it.
@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { minimalConfig, saveCopy } = require("../helpers/project");
-const { freeBase, hold, recordOf, until, start, run, clone: cloneOf } = require("../helpers/dashboard-port");
+const { freeBase, holdFree, recordOf, until, start, run, clone: cloneOf } = require("../helpers/dashboard-port");
 
 const PIN = require("../../package.json").version; // the dashboard names the pinned copy it runs from by `pin` (self-update.js reads the normalised config)
 const clone = (t) => cloneOf(t, minimalConfig({ project: { name: "shop", owner: "alice" }, pin: PIN }));
@@ -77,8 +77,7 @@ test("--address with no dashboard running prints the none line and exits 1", { t
 test("--address never trusts a pid file that names a dead pid or a foreign answer", { timeout: 60000 }, async (t) => {
   const base = await freeBase();
   const a = clone(t);
-  const port = base + 3;
-  await hold(t, [port], { answer: () => ({ app: "trickster-dashboard", pid: process.pid, main: a.main }) });
+  const port = await holdFree(t, 1, { answer: () => ({ app: "trickster-dashboard", pid: process.pid, main: a.main }) });
   fs.mkdirSync(path.join(a.main, ".trickster"), { recursive: true });
   for (const pid of [2147483646, process.pid]) { // a pid no process holds, then this very test (alive, but not the answering dashboard)
     fs.writeFileSync(path.join(a.main, ".trickster", "dashboard.json"), JSON.stringify({ pid, port, url: `http://127.0.0.1:${port}/` }));

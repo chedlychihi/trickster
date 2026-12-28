@@ -1,4 +1,4 @@
-// Spec ready (docs/specs/spec-ready.md, story #857): the texts and tables around the gate. Values 3, 4, 5, 9, 13 and 16: the
+// Spec ready (docs/features/reviews-and-building.md, story #857): the texts and tables around the gate. Values 3, 4, 5, 9, 13 and 16: the
 // four rule texts say draft, critic, Q&A (a Feature's scope round first), the critic's last line and its fix checks, the
 // refinement offer; the fact lines and kinds of the critic and the
 // owner's yes; `spec-ready` is a story command. The gate itself: test/story/spec-ready-*.test.js.
@@ -18,12 +18,16 @@ test("the four texts name the order draft, critic, Q&A (value 13)", { timeout: 6
   }
 });
 
-test("feature-spec: a Feature's scope round comes before its draft: at most 3 questions on the goal, who it is for and what stays out; a Fix has none (value 16)", { timeout: 60000 }, () => {
+test("feature-spec: a Feature's scope round comes before its draft: at most 3 questions on the goal, what you get and what stays out; a fix that changes how something works gets it too (value 16, #1406)", { timeout: 60000 }, () => {
   const text = read("rules", "feature-spec.md");
   assert.match(text, /scope round/i);
   assert.match(text, /at most 3 questions/i);
-  assert.match(text, /goal[\s\S]{0,80}who it is for[\s\S]{0,80}(stays out|left out|out of scope)/i);
-  assert.match(text, /fix[^.\n]*(no scope round|has none|no round)/i);
+  assert.match(text, /goal[\s\S]{0,80}what you get[\s\S]{0,80}(stays out|left out|out of scope)/i);
+  assert.doesNotMatch(text, /a Fix has none/i);
+  assert.match(text, /changes how (something|it) works/i);
+  assert.match(text, /--first-round/);
+  assert.doesNotMatch(text, /Draft first: before round 1/, "one order: round, draft, critic, Q&A");
+  assert.doesNotMatch(read("skills", "orchestrate", "list.md"), /No spec: draft it now/);
   assert.match(text, /trickster story spec-ready/, "the owner's yes is written by the command (value 17)");
 });
 
@@ -70,4 +74,8 @@ test("spec-ready is a story command the docs tests know (the hand lists name it)
   for (const file of ["phase4b-docs.test.js", "phase4b-docs-targets.test.js"]) assert.match(read("test", "docs", file), /"spec-ready"/, file);
   const code = fs.readdirSync(path.join(ROOT, "scripts", "story")).filter((name) => /^cli.*\.js$/.test(name)).map((name) => read("scripts", "story", name)).join("\n");
   assert.match(code, /["']spec-ready["']/, "the story CLI has the command");
+});
+
+test("feature-spec: the build step still says where the affected tests and the final check run (#1406)", { timeout: 60000 }, () => {
+  assert.match(read("rules", "feature-spec.md").replace(/\s+/g, " "), /\*\*Build\*\* until those tests pass; affected tests on the PC first.{0,60}builderCheck.{0,20}says so\. the card names PC or GitHub/);
 });

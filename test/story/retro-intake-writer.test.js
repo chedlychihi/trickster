@@ -1,4 +1,4 @@
-// Retro intake (#395, docs/specs/retro-intake.md, tests plan 1-3, 14, 16-18): the `retro` log type, the one writer
+// Retro intake (#395, docs/features/how-trickster-learns.md, tests plan 1-3, 14, 16-18): the `retro` log type, the one writer
 // (`story retro log` and recordProblem), its repeat rule, the session's retro story, the kept keys, the clip. Every
 // test runs the story CLI in a throwaway project (folder with spaces and non-ASCII letters, fake gh, removal never throws).
 const test = require("node:test");

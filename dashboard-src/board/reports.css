@@ -1,7 +1,6 @@
 ﻿/* Report cells use shared/GridRow's parent tracks, like agents in the other half. */
 .reports-grid{--row-time:84px}
 .rep{position:relative;cursor:pointer}
-.rep:is(:hover,:focus-within){background:var(--card-h)}
 .rep:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .rep-ico{display:grid;place-items:center;color:var(--muted)}
 .rep-open{font:inherit;font-weight:600;color:inherit;text-align:left;background:none;border:0;padding:0;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

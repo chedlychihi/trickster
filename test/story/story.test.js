@@ -48,15 +48,13 @@ test("story: spec, failing tests fact, build, review, local status, PR, merge ga
   assert.equal(fs.readFileSync(path.join(p.state, "runs.jsonl"), "utf8").includes("2000-01-01"), false);
 });
 
-test("story: merge refuses missing tests fact and UI Look OK; a missing linked story fails closed", (t) => {
+test("story: merge refuses a missing UI Look OK; a missing linked story fails closed", (t) => {
   const p = shipping(t, { ui: { lookStep: true } }); const store = openStore(p.wt);
   store.change((list) => addStory(list, { title: "UI feature", kind: "feature", doneWhen: ["the UI works"] }));
-  const tests = p.commit("test/ui.test.js", "// ui\n", "Tests first: UI feature (failing)"); // merge counts tests-first again (#671)
+  p.commit("test/ui.test.js", "// ui\n", "Tests first: UI feature (failing)"); // merge counts tests-first again (#671)
   p.commit("A/input.txt", "implemented"); assert.equal(p.run("ship", p.args).status, 0);
   store.change((list) => setStory(list, 1, { pr: 1, branch: "feature/x" }));
-  let run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /tests-written/);
-  store.record({ story: "1", kind: "tests-written", by: "test-writer", data: { commit: tests, branch: "feature/x", failing: 1 } });
-  run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /Look OK/);
+  let run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /Look OK/);
   store.change((list) => stepStory(list, 1, { add: "Look OK", type: "task", serves: 1, done: true }));
   run = p.run("merge", ["1"]); assert.equal(run.status, 1, "a step text is no proof of the user's look"); assert.match(run.stderr, /Look OK/);
   store.record({ story: "1", kind: "look-ok", by: "you", data: { pr: 1 } });
@@ -67,7 +65,7 @@ test("story: merge refuses missing tests fact and UI Look OK; a missing linked s
   run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /story|clone/i);
 });
 
-// ---------- target compare (docs/specs/target-compare.md): a screen change's brief needs owner-confirmed targets
+// ---------- target compare (docs/features/screen-work.md): a screen change's brief needs owner-confirmed targets
 
 const { project, minimalConfig } = require("../helpers/project");
 const CLI = path.join(__dirname, "..", "..", "bin", "trickster.js");
@@ -125,7 +123,7 @@ test("story: a card with no screen file whose spec has an unconfirmed Targets li
   assert.doesNotMatch(run.stdout + run.stderr, /target picture/);
 });
 
-// docs/specs/spec-aware-planner.md, Flow 7 (story #326): the card-save overlap warning, stderr only, never a refusal.
+// docs/features/planning.md, Flow 7 (story #326): the card-save overlap warning, stderr only, never a refusal.
 const { specProject } = require("../helpers/planner-specs");
 
 test("card save (#326, #742: under planner.overlap=warn, the old default): a card's Files that another open branch also changes warn on stderr; the save still exits 0", { timeout: 120000 }, (t) => {

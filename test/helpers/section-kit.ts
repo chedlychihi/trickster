@@ -1,4 +1,4 @@
-// The engine beneath the section's journeys (#1197, docs/specs/menu-section.md): clock, agents, store, message box,
+// The engine beneath the section's journeys (#1197, docs/features/screens.md): clock, agents, store, message box,
 // programs, and readers of the drawing. Used by hooks/band/section-*.test.tsx (claude plugin test).
 import { expect, mock } from 'claude-code/testing'
 

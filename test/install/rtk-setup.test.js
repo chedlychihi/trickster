@@ -1,4 +1,4 @@
-// Journey rtk-setup, part 1 (#908, docs/specs/only-rtk.md, Test plan lines 1 to 4, 7 and 10): `trickster setup --rtk` installs the fixed rtk.
+// Journey rtk-setup, part 1 (#908, docs/features/install-and-update.md, Test plan lines 1 to 4, 7 and 10): `trickster setup --rtk` installs the fixed rtk.
 // The install function runs in this process with the table as an argument (as installShim({ home, registry }) does); a local server, a fake
 // program, a fake registry, every home variable in temp. The interface the builder must meet: the comment block of test/helpers/rtk-setup.js.
 // Parts 2 and 3: rtk-setup-2.test.js (remove, PATH and shim), rtk-setup-3.test.js (agent, second project, two at once, two Claude folders).

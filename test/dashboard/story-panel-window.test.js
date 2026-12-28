@@ -1,4 +1,4 @@
-// Journey panel window (docs/specs/real-descriptions.md, #1356), part 2: the four plain rows on top of the story window and
+// Journey panel window (docs/features/screens.md, #1356), part 2: the four plain rows on top of the story window and
 // "Where it stands". Hooks: test/helpers/story-window-checks.js, and [data-explain="what|why|how|changes"] on each row.
 const H = require("../helpers/story-window-checks");
 const test = require("node:test");
@@ -59,7 +59,7 @@ test("panel window: each step is a label and one sentence: done, now, next, late
     needs: "Answer step 6: a week or a year?\nAnswer step 8: which colour?",
   });
   H.lib("story", "cards.js").saveCard(w.store.dir, id, "# Job card: part B\n## Problem\nx", { for: "builder" });
-  w.agents([{ role: "builder", job: `#${id} Where`, since: ago(5) }]);
+  w.agents([{ role: "builder", job: `#${id} Where`, agentId: "a1", since: ago(5) }]);
   const dashboard = await w.server();
   const page = await windowOf(t, dashboard, id);
   await shown(page, '[data-checklist] [data-step="1"]', "the steps");

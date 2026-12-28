@@ -1,4 +1,4 @@
-// Journey checks-history (docs/specs/story-window-checks-tests.md, "checks-history"; values 10 and 11, #1186). Part F: GitHub's runs
+// Journey checks-history (docs/features/screens.md; values 10 and 11, #1186). Part F: GitHub's runs
 // kept, not read, read again. Hooks and the fake gh: test/helpers/checks-page.js. The kept file's runs carry `id`.
 const H = require("../helpers/checks-page");
 const test = require("node:test");
@@ -172,4 +172,18 @@ test("part F: main red then green: the Done section's words and Now say the same
   gh.set([green(2, 1), run(1, "failure", 30)], { ...jobsOf([green(2, 1)]), ...jobsOf([run(1, "failure", 30)], "failure") });
   await says("green");
   assert.ok(ids(w).includes(2));
+});
+
+test("part F: a closed server starts no further gh, so a slow round never reaches the next test's GitHub", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const runs = Array.from({ length: 6 }, (_, n) => run(n + 1, "failure", 10 + n)); // one more than are read at once
+  const gh = github(t, w, runs, jobsOf(runs, "failure"));
+  gh.hold();
+  const dashboard = await watching(t, w);
+  await poll(() => gh.calls().filter((args) => args.includes("jobs")).length === 5, "the first five job reads", 30000);
+  await dashboard.close();
+  const before = gh.calls().length;
+  gh.hold(false);
+  await poll(() => ids(w).length >= 5, "the round's end: it writes the kept runs last", 30000);
+  assert.deepEqual(gh.calls().slice(before), []);
 });

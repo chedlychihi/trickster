@@ -1,4 +1,4 @@
-// Helpers of the agents band tests (#937, docs/specs/agents-band.md): loads the band's plain .mjs files, builds recorded
+// Helpers of the agents band tests (#937, docs/features/screens.md): loads the band's plain .mjs files, builds recorded
 // agent entries, and reads the lines the way the contract in test/unit/agents-band.test.js fixes them.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

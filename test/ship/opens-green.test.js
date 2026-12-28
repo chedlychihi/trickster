@@ -1,4 +1,4 @@
-// #1282 Part B (docs/specs/first-check-green.md, value 3), journey opens-green: a ship without a green GitHub check at the head
+// #1282 Part B, journey opens-green: a ship without a green GitHub check at the head
 // keeps the pull request a draft, and whoever reads that commit's run as green opens it. Real commands, a real git remote, the
 // fake gh (test/helpers/fake-gh-draft.js; fake-gh-vars.js for the CI systems). FAKE_GH_READY_DOWN: `pr ready` fails.
 const test = require("node:test");
@@ -11,26 +11,13 @@ const { claudeHome, laneLock, VERSION_FILES } = require("../helpers/dev-pin");
 const { fastClock } = require("../helpers/ci-clock");
 const { autoMergeOn } = require("../helpers/switch");
 const { savedPin, publicEnv, flowFiles } = require("../helpers/ci-flow");
+const { built } = require("../helpers/opens-green");
 
 const T = { timeout: 240000 };
 const DRAFT = /draft until its check is green/;
 const OPENED = /PR 1 opened: its check is green/;
 const NEVER = /PR 1 is a draft: ship it first/;
 const WAITS = /PR 1 is a draft until its check is green/;
-
-/** story #1 of session s1, built on feature/x at its head, not shipped yet */
-function built(t, extra, fake = "fake-gh-draft.js") {
-  const p = world(t, { extra });
-  p.env.TRICKSTER_GH = path.join(ROOT, "test/helpers", fake);
-  p.work("two"); p.idle();
-  p.fact(1, "built", { branch: "feature/x", commit: p.head() });
-  p.ship = () => { const done = p.run("ship", [...p.args, "--story", "1"]); assert.equal(done.status, 0, p.say(done)); return p.say(done); };
-  p.pr = () => read(p.file)[0];
-  p.checks = (bucket) => put(p.dir, "github.json.checks", JSON.stringify({ 1: [p.check(bucket)] }));
-  p.readies = () => p.calls().filter((args) => args[0] === "pr" && args[1] === "ready").length;
-  p.watched = async () => (await p.watching().done).output;
-  return p;
-}
 
 test("no check at the commit: a linked draft, exit 0; the watch reads the run green and opens it once; an opened one stays open", T, async (t) => {
   const p = built(t);
@@ -148,6 +135,19 @@ test("a part's green GitHub row opens at ship; an unshipped draft still gets the
   assert.equal(p.pr().isDraft, false);
 });
 
+// #1427 (spec big-story-in-parts, First ship): the PR is not linked to the story yet at its first ship
+test("a first ship with part steps open leaves the draft a draft, green or not", { timeout: 120000 }, (t) => {
+  const p = built(t);
+  p.story("set", "1", "--done-when", "The change works");
+  for (const part of ["A", "B"]) p.story("step", "add", "1", "task", `Part ${part}: the ${part} half`, "--serves", "1");
+  p.row({ kind: "check", on: "github", status: "green", story: "1", sha: p.head() });
+  assert.ok(!p.item().link.pr, "not linked before the ship");
+  const done = p.run("ship", [...p.args, "--story", "1", "--part", "A"]);
+  assert.equal(done.status, 0, p.say(done));
+  assert.equal(p.pr().isDraft, true, p.say(done));
+  assert.equal(p.readies(), 0);
+});
+
 test("a green-looking required check from another commit never opens the draft", { timeout: 120000 }, async (t) => {
   const p = built(t);
   p.work("changed");
@@ -189,7 +189,7 @@ test("a push that was no ship: next says ship again, and the unshipped head is n
   assert.equal(p.pr().isDraft, true);
 });
 
-/** #1157, journey merge-waits (docs/specs/finish-command.md): the dev channel, a shipped draft whose check is still running.
+/** #1157, journey merge-waits (spec finish-command): the dev channel, a shipped draft whose check is still running.
  *  The PR's own head turns green during the merge's wait; the Version commit's check stays pending for good. */
 function waiting(t) {
   const p = world(t, { extra: { channel: "dev" } });

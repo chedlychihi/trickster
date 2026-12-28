@@ -1,4 +1,4 @@
-// #438 Fix 6 (docs/specs/workflow-simplify-part2.md "Fix 6: the small route by default"): a `normal` story is built by one
+// #438 Fix 6 (spec workflow-simplify-part2 "Fix 6: the small route by default"): a `normal` story is built by one
 // builder that writes the failing tests (first commit `Tests first: ...`) and then the code, and reviewed by one
 // card-reviewer; a `risky` story keeps the full chain and the tests-written gate. The agents-status hook is run as Claude
 // Code runs it, in a shipping project (temp folder with spaces and non-ASCII letters, fake gh).

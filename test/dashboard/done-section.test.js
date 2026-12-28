@@ -1,4 +1,4 @@
-// Journey done-section (docs/specs/done-section.md with done-section-data.md, "Test cases", #1194): merged or closed, the head, groups,
+// Journey done-section (docs/features/board.md with docs/features/board.md, #1194): merged or closed, the head, groups,
 // the answers, the head; the rows stand in done-section-list.test.js. The name says the part. Hooks: test/helpers/done-sample.js.
 const h = require("../helpers/done-sample");
 const test = require("node:test");

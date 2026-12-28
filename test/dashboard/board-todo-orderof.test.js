@@ -1,4 +1,4 @@
-// Journey board-todo-orderof (#1160, R6, on the columns of #965, docs/specs/board-stages-rest.md "Groups in To do"): the Board's To do column
+// Journey board-todo-orderof (#1160, R6, on the columns of #965, docs/features/board.md): the Board's To do column
 // follows the one order of `orderOf` (scripts/story/next-list.js). "Next in the plan" is the first 6, then the rest under "Later"; To do cards
 // have no description line. Case limit 20 s, about 3x one case inside the check's parallel lanes.
 // A real server over a temp project (spaces, non-ASCII letters); the built page in a page without a browser.

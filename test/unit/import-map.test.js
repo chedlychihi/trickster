@@ -1,4 +1,4 @@
-// #677 part 2a (docs/specs/gates-read-profile-parts.md, A1, A2, A4, A5 without A5.3, A8, A9; rows "Part 2a"): the import
+// #677 part 2a: the import
 // map is scanned and printed, nothing is narrowed. Edge rules run through `closure` on small temp repositories; the
 // selection runs through `check --light` and its printed block.
 // Interface chosen by these tests: `closure(root, tests)` returns `{ <test>: { files: [path], opaque: [path] } }`, paths

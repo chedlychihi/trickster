@@ -7,15 +7,19 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { parallel, put } = require("../helpers/parallel-builds");
 const { gitIn } = require("../helpers/project");
+const { setStory } = require("../../scripts/story/stories");
 
-const SPEC = ["<!-- template: spec v4 -->", "# Spec: the cart in parts (#1)", "", "## Touches", "", "- `A/a.txt`", "- `A/b.txt`", "- `docs/features/b.md`", "",
+const SPEC = ["<!-- template: spec v4 -->", "# Spec: the cart in parts (#1)", "", "## Touches", "", "- `A/a.txt`", "- `A/b.txt`", "- `docs/features/b.md`", "- `docs/b.md`", "- `docs/z.js`", "",
   "## Parts", "", "| Part | One concern | Build items |", "|---|---|---|", "| A | The first | 1 |", "| B | The second | 1 |", ""].join("\n");
 const OTHER = "feature/a-2-other";
+const PAGE = "docs/features/b.md";
+const lines = (count) => Array.from({ length: count }, (_, at) => `line ${at + 1}\n`).join("");
 
 /** story #1 on feature/x, its spec with Parts committed on main and pushed */
 function parts(t, extra = {}) {
   const p = parallel(t, extra);
   put(path.join(p.main, "docs", "specs", "cart-é.md"), SPEC);
+  put(path.join(p.main, PAGE), lines(20));
   p.git("add", "-A");
   p.git("commit", "-qm", "spec of story 1");
   p.git("push", "-q", "origin", "main");
@@ -65,12 +69,52 @@ test("ship stops on a later part's file another story only changed, never declar
 test("ship stops on a later part's text file although a trial merge is clean", { timeout: 240000 }, (t) => {
   const p = parts(t, { work: { profiles: { normal: { shortLines: 100 } } } });
   saved(p, "A/a.txt");
-  p.story({ files: ["docs/features/b.md"], branch: OTHER, tree: false });
-  p.commit("docs/features/b.md", "changed by story 1\n");
+  p.story({ files: ["docs/b.md"], branch: OTHER, tree: false });
+  p.commit("docs/b.md", "changed by story 1\n");
   const run = p.ship();
   assert.equal(run.status, 2, p.say(run));
-  assert.match(run.stderr, /Undeclared change: docs\/features\/b\.md is declared by #2/);
+  assert.match(run.stderr, /Undeclared change: docs\/b\.md is declared by #2/);
   assert.doesNotMatch(p.say(run), /trial merge of \S+ is clean/);
+});
+
+// #1408 (spec ship-false-stops): an area page passes a clean trial merge although the own spec lists it
+for (const [word, files, changed] of [
+  ["declared", [PAGE], { "D/theirs.txt": "story 2\n" }],
+  ["changed", undefined, { [PAGE]: `${lines(19)}theirs\n` }],
+]) test(`a later part's area page the other story ${word} warns "${word} by" and ships`, { timeout: 120000 }, (t) => {
+  const p = parts(t);
+  saved(p, "A/a.txt");
+  p.story({ files, branch: OTHER, changed });
+  p.commit(PAGE, `mine\n${lines(20).slice(lines(1).length)}`);
+  const run = p.ship();
+  assert.equal(run.status, 0, p.say(run));
+  assert.ok(run.stderr.includes(`Warning: Undeclared change: ${PAGE} is ${word} by #2; a trial merge of ${OTHER} is clean`), p.say(run));
+});
+
+test("refused: a fix changes a code file of its own later part although a trial merge is clean", { timeout: 120000 }, (t) => {
+  const p = parts(t);
+  saved(p, "A/a.txt");
+  // a fix's card save wants a ready spec: it becomes one afterwards
+  p.store.change((list) => setStory(list, 1, { kind: "fix" }));
+  assert.equal(p.store.read().items[0].kind, "fix");
+  p.story({ files: ["A/b.txt"], branch: OTHER, changed: { "D/theirs.txt": "story 2\n" } });
+  p.commit("A/b.txt", "changed by story 1\n");
+  const run = p.ship();
+  assert.equal(run.status, 2, p.say(run));
+  assert.match(run.stderr, /Undeclared change: A\/b\.txt is declared by #2/);
+});
+
+test("refused: one claim over a later part's area page and code file names the code file", { timeout: 120000 }, (t) => {
+  const p = parts(t);
+  saved(p, "A/a.txt");
+  p.store.change((list) => setStory(list, 1, { kind: "fix" }));
+  p.story({ files: ["docs/**"], branch: OTHER, changed: { "D/theirs.txt": "story 2\n" } });
+  p.commit(PAGE, `mine\n${lines(20).slice(lines(1).length)}`);
+  p.commit("docs/z.js", "changed by story 1\n");
+  const run = p.ship();
+  assert.equal(run.status, 2, p.say(run));
+  assert.match(run.stderr, /Undeclared change: docs\/z\.js is declared by #2/);
+  assert.ok(run.stderr.includes(`Warning: Undeclared change: ${PAGE} is declared by #2`), p.say(run));
 });
 
 test("an earlier card's file stays claimed when another story starts; with no card the whole spec counts", { timeout: 240000 }, (t) => {

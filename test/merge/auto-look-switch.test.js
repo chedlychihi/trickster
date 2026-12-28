@@ -1,4 +1,4 @@
-// #1328 (docs/specs/auto-look.md, journeys auto-look-merge and auto-look-refused): the owner's switch `autoLook` lets a screen
+// #1328 (docs/features/screen-work.md, journeys auto-look-merge and auto-look-refused): the owner's switch `autoLook` lets a screen
 // story whose exact head the picture check approved against its agreed drawing merge without a Look OK. Real merge (fake gh,
 // bare remote); verdict and spec-agreed facts are recorded straight into the store, the After picture by the real command.
 // Choices of these tests: the drawing is a text file named .png (the merge compares fingerprints only).

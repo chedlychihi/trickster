@@ -1,4 +1,4 @@
-// docs/specs/plan-upkeep.md part C (#1007, parent #1005), Behaviour 4 and Spec value 7: `trickster merge <pr>` ends with `story watch --once`
+// spec plan-upkeep part C (#1007, parent #1005), Behaviour 4 and Spec value 7: `trickster merge <pr>` ends with `story watch --once`
 // for its PR, so the story is done in the same call, and a merge made on GitHub is repaired by the watcher as today.
 // Fixture: test/helpers/merge-train.js (fake gh, bare remote, story #n per PR); the story is read from the store after the merge.
 const test = require("node:test");
@@ -63,6 +63,14 @@ test("merge: a failed repair keeps the dev channel's steps after it (the tag is 
   assert.equal(merged.status, 0, say(merged));
   assert.match(say(merged), /Tagged v/, "the tag step ran after the failed repair");
   assert.match(say(merged), /trickster story watch --once/);
+});
+
+test("merge: GitHub merges but answers with an error (#1484): the PR is read again, the tag still follows", { timeout: 240000 }, (t) => {
+  const p = train(t, [{}], { dev: true, template: tpls });
+  const merged = p.run("merge", ["1"], { env: { ...p.env, FAKE_GH_MERGE_FAIL_AFTER: "1" } });
+  assert.equal(merged.status, 0, say(merged));
+  assert.equal(p.states()[1], "MERGED");
+  assert.match(say(merged), /Tagged v/);
 });
 
 test("merge: a refused merge keeps its exit code and refusal and prints no repair line", { timeout: 180000 }, (t) => {

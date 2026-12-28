@@ -149,6 +149,12 @@ function rule(target) {
 }
 
 function main(argv) {
+  const raw = process.env.TRICKSTER_RAW;
+  delete process.env.TRICKSTER_RAW;
+  if (/[\r\n]/.test(raw || "") && /(?<![\w.-])trickster(?:\.cmd)?(?=["\s]|$)/i.test(raw)) {
+    process.stderr.write("Nothing was saved: Windows cut this text at its first line break. Put it on one line.\n");
+    return 1;
+  }
   const [command, ...rest] = argv;
   if (command === "--version") { console.log(VERSION); return 0; }
   if (!command || [command, ...rest].some((arg) => arg === "--help" || arg === "-h")) { console.log(usage()); return 0; }
@@ -179,7 +185,6 @@ function main(argv) {
   if (command === "runs") return require("../scripts/lib/runs").main(rest);
   if (command === "changes") return require("../scripts/story/changes").main(rest);
   if (command === "shot") return require("../scripts/lib/browser").main(rest);
-  if (command === "traps") return require("../scripts/lib/traps").main(rest);
   if (command === "agents") return require("../scripts/story/agents-cli").main(rest);
   if (command === "rule") return rule(rest[0]);
   if (command === "dashboard") return require("../scripts/dashboard/launch").main(rest);

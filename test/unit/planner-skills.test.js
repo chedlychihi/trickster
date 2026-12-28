@@ -1,4 +1,4 @@
-// The planner's rule changes (docs/specs/planner.md, "Rule changes", Test plan "Skills", story #87): each file says
+// The planner's rule changes (spec planner, "Rule changes", Test plan "Skills", story #87): each file says
 // the thing (a key term, never the exact wording), as test/unit/story-management-skills.test.js does.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -14,7 +14,7 @@ test("orchestrate SKILL.md names plan.md (the numbered steps went in #438 Fix 8)
   assert.match(text, /plan\.md/);
 });
 
-// board-sweep.md (#283), "Retired": the plan's own OK / change question is the sweep round's Path question
+// docs/features/board.md (#283), "Retired": the plan's own OK / change question is the sweep round's Path question
 test("plan.md: the four parts, asked in the sweep's round, what OK writes", T, () => {
   const text = read("skills", "orchestrate", "plan.md");
   for (const part of [/Goal/, /Path/, /Parallel now/, /Waiting/]) assert.match(text, part);
@@ -35,7 +35,7 @@ test("notice.md: a blocker replans, a merge does not", T, () => {
   assert.match(text, /merge[^\n]*\b(no|never|not)\b[^\n]*replan/i);
 });
 
-// docs/specs/spec-aware-planner.md, "Rule changes" (story #326)
+// spec spec-aware-planner, "Rule changes" (story #326)
 test("plan.md names Depends on and the printed waits; two stories that share a file are settled out loud", T, () => {
   const text = read("skills", "orchestrate", "plan.md");
   for (const word of [/Depends on/, /waits for #n/, /shares <file> with #n/, /shares config FORMAT/]) assert.match(text, word);
@@ -55,7 +55,7 @@ test("plan.md: a story grown by merging 3+ stories or over ~3 h is built in orde
   assert.match(text, /one part in flight, each green and reviewed before the next/);
   assert.match(text, /owner sees most first/);
   assert.match(text, /proposed and confirmed when the merge happens/);
-  assert.match(text, /one branch and one PR for all parts \(steps `Part <letter>:`\), part PRs only with the owner's yes/);
+  assert.match(text, /one branch and one draft PR per story \(steps `Part <letter>:`\), never a part PR or a part merge/);
 });
 
 test("plan.md has no hand-read spec paragraph: plan --path reads the specs (#326)", T, () => {

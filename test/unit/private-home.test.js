@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { project, ROOT, minimalConfig, DEV_CHANNEL, HOME } = require("../helpers/project");
+const { project, ROOT, minimalConfig, DEV_CHANNEL, HOME, shimRunner } = require("../helpers/project");
 
 const RUNNER_SRC = path.join(ROOT, "scripts", "install", "shim-run.js");
 const STALE = 'process.stderr.write("OLD-RUNNER\\n"); process.exitCode = 1;\n';
@@ -19,7 +19,7 @@ const temp = (t) => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickst
 /** A shim installed in `home` with a runner from an older version: its runner path */
 function staleShim(home) {
   const { dir } = require(path.join(ROOT, "scripts", "install", "shim.js")).installShim({ home, registry: { get: () => ({ value: path.join(home, ".trickster", "bin"), type: "REG_EXPAND_SZ" }), set: noPath.set }, broadcast: () => {} });
-  const runner = path.join(dir, "trickster-shim.js");
+  const runner = path.join(dir, shimRunner());
   fs.writeFileSync(runner, STALE);
   return runner;
 }
@@ -59,7 +59,7 @@ test("doctor's exit code is the same with and without the old-runner note", (t) 
   staleShim(stale);
   const noted = doctor(stale);
   const plain = doctor(temp(t));
-  assert.match(noted.stdout, /trickster-shim\.js/, noted.stdout);
-  assert.doesNotMatch(plain.stdout, /trickster-shim\.js/, plain.stdout);
+  assert.match(noted.stdout, /trickster-shim(?:-win)?\.js/, noted.stdout);
+  assert.doesNotMatch(plain.stdout, /trickster-shim(?:-win)?\.js/, plain.stdout);
   assert.equal(noted.status, plain.status, noted.stdout + noted.stderr);
 });

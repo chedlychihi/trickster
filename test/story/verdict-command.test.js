@@ -1,4 +1,4 @@
-// #884 part 1 (docs/specs/verdict-command.md): a reviewer records its own verdict with `trickster verdict <APPROVED|CHANGES>
+// #884 part 1 (docs/features/reviews-and-building.md): a reviewer records its own verdict with `trickster verdict <APPROVED|CHANGES>
 // --sha <head> [--classes a;b]`; the fact is tied to the calling agent (id and role, from the call log the fact-guard hook
 // writes) and to the story of its job card; the main conversation cannot record one; the stop hook no longer reads a
 // `verdict:` text line. Real hooks (agents-status, fact-guard) through stdin, the real CLI, a temp project with spaces and

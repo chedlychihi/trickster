@@ -146,4 +146,4 @@ function rechecked(store, sha) {
   });
 }
 
-module.exports = { scan, changes, pending, rechecked, namedFiles };
+module.exports = { scan, changes, pending, rechecked, namedFiles, touchesFiles };

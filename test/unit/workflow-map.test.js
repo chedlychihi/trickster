@@ -1,5 +1,5 @@
 // early: checks the whole workflow map
-// #874 (docs/specs/workflow-map.md values 1, 5-8, Test plan "Rules"): the map and trickster's real parts agree both ways, rule
+// #874 (spec workflow-map values 1, 5-8, Test plan "Rules"): the map and trickster's real parts agree both ways, rule
 // `workflow` is the printed map, the two skills name what the map names. The entry shape is in the header of
 // test/story/workflow-map.test.js. Every list is read from the code or the folders, never copied here:
 //  state words: the `id: "..."` literals of scripts/story/status-state.js (it exports only the in-flight and done lists);
@@ -153,7 +153,7 @@ test("every command of the map is accepted by the CLI with a story number; the h
   assert.deepEqual(refused, []);
 });
 
-// #1190 (docs/specs/role-quality.md value 3): each role says how it starts; a role nothing calls is red.
+// #1190 (docs/features/how-trickster-learns.md): each role says how it starts; a role nothing calls is red.
 const RHYTHM = /\b(daily|weekly|monthly|session end)\b/i;
 /** The problems of one role: kind from STARTS, description from its file, callers: the skills and rules naming trickster:<role> */
 function roleProblems(name, { kind, description, callers, dueRows }) {
@@ -208,7 +208,7 @@ test("every hidden skill says how it starts, and the file it names names it", { 
   const { SKILL_STARTS } = require("../../scripts/story/workflow-map-others");
   assert.ok(SKILL_STARTS, "scripts/story/workflow-map-others.js exports SKILL_STARTS");
   const words = { step: ["feature-build", "ship-a-branch", "pr-format", "worktree", "reuse-first", "sync"], some: ["ci-failure", "codex", "references", "regroup", "ux-research"],
-    due: ["retro", "docs-check"], request: ["assess", "checkup", "where", "extend", "project-cleanup", "test-audit"] };
+    due: ["retro", "docs-check"], request: ["assess", "checkup", "where", "extend", "project-cleanup", "test-audit", "audit"] };
   const wanted = Object.entries(words).flatMap(([kind, names]) => names.map((name) => [name, kind]));
   assert.deepEqual(Object.fromEntries(Object.entries(SKILL_STARTS).map(([name, start]) => [name, start.kind])), Object.fromEntries(wanted));
   assert.deepEqual(skillNames().filter((name) => !menuSkills().includes(name) && !SKILL_STARTS[name]), [], "a hidden skill without a word");

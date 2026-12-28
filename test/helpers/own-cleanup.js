@@ -1,4 +1,4 @@
-// The fixture of the own-cleanup journeys (docs/specs/own-cleanup.md, part 1: values 1 to 3 and 9): the merge train's
+// The fixture of the own-cleanup journeys (spec own-cleanup, part 1: values 1 to 3 and 9): the merge train's
 // project (fake gh, a bare remote) with story #1 linked to PR #1 and branch feature/pr1, a worktree folder of that
 // story made by plain git (the code under test makes none), main's `node_modules` linked into it, and helpers to age
 // it, to merge on "GitHub" by hand and to let something happen right after `gh pr merge` (a late commit, a late push).
