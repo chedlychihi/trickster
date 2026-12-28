@@ -98,3 +98,11 @@ test("away's time ran out: merge <pr> waits for the owner's next message, then m
   assert.equal(prompt.status, 0, prompt.stderr);
   merges(p, 1);
 });
+
+test("a leftover merge train PR is never merged by hand", T, (t) => {
+  const p = train(t, [{}]);
+  const list = read(p.file);
+  list.find((one) => one.number === 1).headRefName = "trickster-train/1";
+  put(p.dir, "github.json", JSON.stringify(list));
+  assert.match(held(p, 1, "a train PR"), /PR #1 is a merge train's own PR/);
+});
