@@ -203,7 +203,8 @@ function nightStart(payload) {
     if (payload.agent_id) return null;
     const [name, value, cap] = require("./switch-chat").wordsOf(payload.prompt) || [];
     const Switches = require("../lib/switches");
-    if (name?.toLowerCase() !== "nightrun" || value === "off" || (cap !== undefined && !Switches.isNightCap(Number(/^(\d+)\s*%?$/.exec(cap)?.[1])))) return null;
+    if (name?.toLowerCase() !== "nightrun" || value === "off") return null;
+    if (cap !== undefined) require("./switch-chat").usageCapOf(cap);
     return Switches.nightOn(process.env.CLAUDE_PROJECT_DIR || process.cwd()) ? require("../story/ready-list").PREPARATION : null;
   } catch { return null; /* never blocks the prompt: the line is only advice */ }
 }

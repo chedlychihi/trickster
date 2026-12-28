@@ -1,6 +1,11 @@
 <!-- template: spec v4 -->
 # Night cap, day estimate, weekly stop (#1003)
 
+> Superseded for usage limits by [typed-setting-at-night.md, Part B](typed-setting-at-night.md#part-b-one-usage-limit) (#1417): `modes.usageCap` is the one limit, day and night; the day estimate stays and never stops work.
+> The night phrase's `cap <50-100|off>` sets that clone setting, which stays after the run; an older stored night cap is ignored without migration.
+
+The design below records #1003 before that replacement.
+
 Feature: three separate usage limits under three names: the night cap, the day estimate and the weekly stop.
 Targets: none (no screen change).
 Goal: the owner limits one night run, sees where the week stands, and turns the fixed stop off, each on its own.
