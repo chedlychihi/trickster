@@ -42,13 +42,59 @@ test("clean: an overlapping path (a clean merge) is refused, the line says why, 
   refused(p, p.merge(), /behind main: merge it in, CI runs again \(main also changes A\/shared\.txt\)/); // smoother-work.md value 9
 });
 
-// #756 value 4 (a spec miss of its Touches): off, a clean behind PR is no longer refused: the merge brings main in itself
-test("off (the default) brings a disjoint behind PR up to main itself, and says nothing of acceptance", { timeout: 240000 }, (t) => {
+// #1483 (spec ship-simpler): one rule, no key to set
+test("no merge key: a behind, disjoint PR merges as it is, nothing pushed", { timeout: 240000 }, (t) => {
   const p = hosted(t, { config: { template: tpls } });
   p.onBase("B/base.txt", "moved");
   const run = p.merge({ FAKE_GH_FOLLOW: "1" });
   merged(p, run);
-  assert.doesNotMatch(p.say(run), /accepted/);
+  assert.equal((run.stdout.match(ACCEPTED) || []).length, 1, p.say(run));
+  assert.equal(gitIn(p.dir, "--git-dir", p.remote, "rev-parse", "refs/heads/feature/x").trim(), p.sha);
+});
+
+/** PR #1 of feature/pr1, a story's branch of this clone (story #1 links it), checks green at any head; main has moved past it */
+function linked(t, { pr = {}, base = {}, onBase, ...extra } = {}) {
+  const p = train(t, [pr], { behind: !onBase, prGate: GITHUB, base: { ...flowFiles(), ...base }, template: tpls, ...extra });
+  savedPin(p.main);
+  Object.assign(p.env, publicEnv());
+  put(p.dir, "github.json.checks", JSON.stringify({ 1: both() }));
+  if (onBase) {
+    for (const [file, text] of Object.entries(onBase)) put(p.main, file, text);
+    p.git("add", "-A"); p.git("commit", "-qm", "base: moved"); p.git("push", "-q", "origin", "main");
+    p.base = p.remoteGit("rev-parse", "refs/heads/main");
+  }
+  fastClock(p);
+  return p;
+}
+
+/** the run merged PR #1, at a head that is main's moved tip merged into the PR's own head */
+function mergedIn(p, run) {
+  assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
+  assert.equal(p.states()[1], "MERGED");
+  const head = p.merges()[0].head;
+  assert.deepEqual(p.remoteGit("rev-list", "--parents", "-n", "1", head).split(" ").slice(1), [p.heads[0], p.base], "main was merged into the PR's branch first");
+}
+
+// GitHub demands an up-to-date branch: no shared file is not enough. The "clean" key is what accepts it as is today (dropped at read later)
+test("mergeStateStatus BEHIND with no shared file: the base is merged in, then the PR merges", { timeout: 240000 }, (t) => {
+  const p = linked(t, { merge: { behindOk: "clean" } });
+  put(p.dir, "github.json", JSON.stringify(read(p.file).map((one) => ({ ...one, mergeStateStatus: "BEHIND" }))));
+  mergedIn(p, p.run("merge", ["1"]));
+  assert.ok(p.calls().some((args) => args[1] === "view" && args.join(" ").includes("mergeStateStatus")), "GitHub is asked for mergeStateStatus");
+});
+
+// The "clean" key is what refuses it today (dropped at read later)
+test("behind with a shared file, a story's branch: the base is merged in, then the PR merges", { timeout: 240000 }, (t) => {
+  const p = linked(t, { merge: { behindOk: "clean" }, base: shared.base, pr: { files: shared.files },
+    onBase: { "A/shared.txt": lines("line").replace("line 20\n", "line 20 by main\n") } });
+  mergedIn(p, p.run("merge", ["1"]));
+});
+
+test("behind with a shared file, a branch no story links (#1232): refused, nothing pushed", { timeout: 240000 }, (t) => {
+  const p = hosted(t, { config: { template: tpls }, ...shared });
+  p.onBase("A/shared.txt", lines("line").replace("line 20\n", "line 20 by main\n"));
+  refused(p, p.merge({ FAKE_GH_FOLLOW: "1" }), /the branch's owner merges the base in/);
+  assert.equal(gitIn(p.dir, "--git-dir", p.remote, "rev-parse", "refs/heads/feature/x").trim(), p.sha);
 });
 
 test("clean: a risky path, the CI workflow or trickster.config.json on main forces the merge-in, as today", { timeout: 240000 }, async (t) => {
