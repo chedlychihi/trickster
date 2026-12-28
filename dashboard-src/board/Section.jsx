@@ -1,8 +1,12 @@
 // One section of the board (docs/specs/board-look.md, "Section header"): name over answer, a bar with its caption, and the story behind
 // the first count; it opens in place and stays as it was left. A header leaves out what it has no data for.
-import { useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Opener } from "../shared/Opener.jsx";
 import { Splitter } from "./Splitter.jsx";
+import { watch } from "../shared/measured.js";
+import { clamp } from "./sizes.js";
+
+const LOW = 102, STEP = 16; // px: the smallest set height, one arrow key
 
 const SIGNS = {
   needs: <><path d="M2 9.5 4 3h8l2 6.5V13H2z" /><path d="M2 9.5h3.5L6.5 11h3l1-1.5H14" /></>,
@@ -21,18 +25,47 @@ export function Segments({ tones }) {
   return <span class="h-share">{[...new Set(tones)].map((tone) => <i key={tone} data-tone={tone} style={{ flex: tones.filter((one) => one === tone).length }} />)}</span>;
 }
 
+/** The body's height as drawn, and its content's: what it scrolls plus what its cut lists hold back, side by side ones once */
+function heights(box, sized) {
+  const now = box.offsetHeight || 0, border = now - (box.clientHeight || 0);
+  if (sized) return { now, max: (box.scrollHeight || 0) + border };
+  const columns = new Map();
+  for (const list of box.querySelectorAll("[data-fills]")) {
+    const more = (list.scrollHeight || 0) - (list.clientHeight || 0), at = list.getBoundingClientRect().left;
+    const foot = list.nextElementSibling?.hasAttribute("data-list-foot") ? list.nextElementSibling.offsetHeight || 0 : 0;
+    if (more > 0) columns.set(at, (columns.get(at) || 0) + more - foot);
+  }
+  return { now, max: now + Math.max(0, ...columns.values()) };
+}
+
 /** `strip` keeps the name an open state was kept under before the sections; `size` draws the lower edge's grip */
-export function Section({ name, title, answer, bar, caption, lead, red, inert, strip, size, sizeSay, unit, onOpen, foldRef, children, ...attrs }) {
-  const [open, setOpen] = useState(false);
+export function Section({ name, title, answer, bar, caption, lead, red, inert, strip, size, onOpen, foldRef, children, ...attrs }) {
+  const [open, setOpen] = useState(false), [drawn, setDrawn] = useState({ now: 0, max: 0 });
+  const body = useRef(null), h = size?.h ?? null;
+  useLayoutEffect(() => {
+    const box = body.current;
+    if (!box || !size) return undefined;
+    const measure = () => {
+      const next = heights(box, h !== null);
+      setDrawn((was) => (was.now === next.now && was.max === next.max ? was : next));
+    };
+    measure();
+    const unwatch = watch([box, ...box.children], measure);
+    globalThis.addEventListener?.("resize", measure);
+    return () => { unwatch?.(); globalThis.removeEventListener?.("resize", measure); };
+  });
+  const limit = (px) => clamp(px, LOW, drawn.max || px);
+  const edge = { value: limit(h ?? drawn.now), min: LOW, max: drawn.max, reset: size?.reset,
+    set: (next, keep) => size.set(next === null ? null : limit(next), keep) };
   return <Opener {...attrs} keep class="s4" data-section={name} data-strip={strip ? name : undefined} fold={`${strip ? "strip" : "section"}-${name}`}
-    data-red={red ? "" : undefined} data-inert={inert ? "" : undefined} boxRef={foldRef} inert={inert} headClass="section-head"
+    data-set={h !== null ? "" : undefined} data-red={red ? "" : undefined} data-inert={inert ? "" : undefined} boxRef={foldRef} inert={inert} headClass="section-head"
     onOpen={(value) => { setOpen(value); onOpen?.(value); }} head={<>
       <span class="h-i"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{SIGNS[name]}</svg></span>
       <span class="b h-id"><span>{title}</span><span>{answer}</span></span>
       <span class="h-mid">{bar}{caption && <span>{caption}</span>}</span>
       <span class="h-lead">{open ? lead?.open : lead?.closed}</span>
     </>}>
-    <div class={`s-body k-${name}`}>{children}</div>
-    {size && size.max > 0 && <Splitter size={size} label={`Height of ${title}`} say={sizeSay} unit={unit} />}
+    <div ref={body} class={`s-body k-${name}`} style={h === null ? undefined : { maxHeight: `${limit(h)}px` }}>{children}</div>
+    {size && drawn.max > 0 && <Splitter size={edge} step={STEP} label={`Height of ${title}`} />}
   </Opener>;
 }

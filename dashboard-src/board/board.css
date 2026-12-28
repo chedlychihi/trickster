@@ -32,7 +32,7 @@
 .h-lead .h-sign>*{width:18px;height:18px;margin:0}
 .h-lead a{position:relative;z-index:1}
 .h-lead .sl-a::after{content:none}
-.s-body{border-top:1px solid var(--line)}
+.s-body{box-sizing:border-box;border-top:1px solid var(--line)}
 .s-body.k-needs{padding:6px}
 .s-body.k-checks{padding:0 16px}
 @container (max-width:1000px){.s4>summary{grid-template-columns:16px 16px 180px 0 minmax(0,1fr)}.h-mid{visibility:hidden}}
@@ -40,6 +40,8 @@
 .split{position:relative;display:grid;place-items:center;height:12px;margin-top:-6px;cursor:ns-resize;touch-action:none}
 .split[aria-orientation=vertical]{width:24px;height:auto;margin:0;cursor:ew-resize}
 .split::before{content:"";position:absolute;left:0;right:0;bottom:0;height:2px}
-.split>i{width:32px;height:4px;border-radius:2px}
+.split>i{width:32px;height:4px;border-radius:2px;background:var(--faint)}
+/* a set height (docs/specs/board-tiles.md): the body scrolls and ends above the grip */
+.s4[data-set] .s-body{overflow-y:auto;scrollbar-gutter:stable;margin-bottom:14px}
+.s4[data-set]>.op-body>.split{margin-top:-12px}
 .split:is(:hover,:focus-visible,[data-dragging])::before,.split:is(:hover,:focus-visible,[data-dragging])>i{background:var(--accent)}
-.split>span{position:absolute;right:12px;bottom:8px;font-size:12px;color:var(--muted);white-space:nowrap}

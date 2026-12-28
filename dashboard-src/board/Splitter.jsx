@@ -1,4 +1,4 @@
-// The grip that sizes a panel (docs/specs/board-lists.md, "Resizing"): a section's lower edge, or with `vertical` the line between two
+// The grip that sizes a panel (docs/specs/board-tiles.md, "The rules"): a section's lower edge, or with `vertical` the line between two
 // halves. Keys: arrows one step, Home, End, Enter resets; a double-click resets; by pointer it follows until release, Escape cancels.
 // shortcut: a live update during a drag is drawn at once, not held until the release; hold it if a list is seen to jump under a drag.
 import { useRef, useState } from "preact/hooks";
@@ -6,7 +6,7 @@ import { useRef, useState } from "preact/hooks";
 /** px for one percent of a pair of halves: the grip's parent is the grid */
 export const halfUnit = (grip) => (grip.parentElement?.offsetWidth || 100) / 100;
 
-export function Splitter({ size, vertical, step = 1, unit = 51, label, say }) {
+export function Splitter({ size, vertical, step = 1, unit = 1, label }) {
   const drag = useRef(null), [dragging, setDragging] = useState(false);
   const { value, min, max } = size;
   const end = (keep) => {
@@ -31,6 +31,6 @@ export function Splitter({ size, vertical, step = 1, unit = 51, label, say }) {
     onPointerDown={(event) => { event.preventDefault(); event.currentTarget.focus(); event.currentTarget.setPointerCapture?.(event.pointerId); drag.current = { from: at(event), value, at: value, unit: typeof unit === "function" ? unit(event.currentTarget) : unit }; setDragging(true); }}
     onPointerMove={(event) => { if (!drag.current) return; drag.current.at = Math.min(max, Math.max(min, Math.round(drag.current.value + (at(event) - drag.current.from) / drag.current.unit))); size.set(drag.current.at, false); }}
     onPointerUp={() => end(true)} onPointerCancel={() => end(false)}>
-    <i />{dragging && say && <span>{say}</span>}
+    <i />
   </div>;
 }

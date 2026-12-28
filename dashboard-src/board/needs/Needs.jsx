@@ -7,7 +7,7 @@ import { Section, Segments, HeadSign } from "../Section.jsx";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { sayOf, waitsFor, withWait, VERBS } from "./say.js";
 import { CutList } from "../../shared/Foot.jsx";
-import { useRows, shownOf } from "../sizes.js";
+import { useHeight } from "../sizes.js";
 
 /** "1 answer, 1 look": what kind of work waits */
 const kindsOf = (items) => {
@@ -16,7 +16,7 @@ const kindsOf = (items) => {
 };
 
 export function Needs({ items, queue, off, why, open, windowId, clock }) {
-  const size = useRows("needs", items.length);
+  const size = useHeight("needs");
   if (!items.length) return null; // nothing waits: no section, the head says so
   const first = items[0];
   const lead = first && <StoryLine line={false} id={first.need.id ?? null} title={first.row ? titleOf(first.row) : "A check is red"} full={first.row?.title}
@@ -24,10 +24,10 @@ export function Needs({ items, queue, off, why, open, windowId, clock }) {
   return (
     <Section name="needs" title="Needs you" data-needs
       answer={<span class="t-you"><span data-count="needs">{open}</span> waiting</span>}
-      bar={<Segments tones={Array.from({ length: open }, () => "you")} />} caption={kindsOf(items)} lead={{ closed: lead }} size={size} sizeSay={`${shownOf(items.length, size.value)} of ${items.length} rows`}>
+      bar={<Segments tones={Array.from({ length: open }, () => "you")} />} caption={kindsOf(items)} lead={{ closed: lead }} size={size}>
       <div class="needs">
         {why ? <p class="why" data-why>{why}</p> : null}
-        <CutList count={items.length} rows={size.value}>
+        <CutList count={items.length}>
           {items.map((item) => <NeedRow key={item.need.kind + (item.need.id ?? item.need.run)} item={item} entry={queue.get(item.need.id)} queue={queue} off={off} clock={clock} hideUndo={item.need.id === windowId} />)}
         </CutList>
       </div>

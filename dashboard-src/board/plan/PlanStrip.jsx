@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { HeadSign, Section } from "../Section.jsx";
 import { Splitter, halfUnit } from "../Splitter.jsx";
-import { useRows, useSize, shownOf } from "../sizes.js";
+import { useHeight, useSize, shownOf } from "../sizes.js";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { titleOf } from "../../shared/title.js";
 import { plural, stageWord } from "../../shared/words.js";
@@ -65,7 +65,7 @@ export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, ope
 
   const next = nextRows(meta, Object.values(byId), now);
   const tracks = body?.tracks || plan?.tracks || [];
-  const size = useRows("plan", Math.max(next.length, tracks.length), 8);
+  const size = useHeight("plan");
   const half = useSize("half", 50, 30, 70);
   const line = Boolean(plan?.startedAt), started = planDate(plan?.startedAt);
   const gaps = drift.length > 0 && <span class="plan-gaps" data-gaps>, {drift.length} drift</span>;
@@ -83,10 +83,10 @@ export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, ope
     : first && head(first, "todo", ["next in the plan"], { "data-plan-next": true });
   const goal = line && body?.goal && <span class="sline" data-plan-goal><HeadSign><Icon name="target" size={18} /></HeadSign><span class="b"><span title={body.goal.text || body.goal.title}>{body.goal.text || body.goal.title}</span><span>Goal</span></span></span>;
   const none = next.length ? "" : `All started${line && plan.below > 0 ? `, ${plan.below} below the line` : ""}`;
-  const nextList = <PlanNext rows={next} size={shownOf(next.length, size.value)} empty={none} />;
+  const nextList = <PlanNext rows={next} size={8} empty={none} />;
   const trackList = <PlanTracks tracks={tracks} meta={meta} />;
 
-  return <Section name="plan" title="Plan" strip onOpen={opened} answer={answer} bar={bar} size={size} sizeSay={`${shownOf(next.length, size.value)} of ${next.length} rows`}
+  return <Section name="plan" title="Plan" strip onOpen={opened} answer={answer} bar={bar} size={size}
     caption={started && <span data-plan-started title={started.exact}>started {started.relative}</span>} lead={{ closed: lead, open: goal }}>
     <div class="fold-body">
       <PlanNow rows={now} quietMinutes={meta.quietMinutes} stages={stagesOf(meta)} owner={meta.owner} clock={clock} />

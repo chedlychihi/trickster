@@ -82,7 +82,7 @@ export function Opener({ as: Tag = "details", head, open: controlled, defaultOpe
       const next = body.current?.getBoundingClientRect().height;
       const late = body.current && arrived(body.current, grey);
       grey = Boolean(body.current) && greyIn(body.current);
-      if (!late && state.current && before !== next && allowed() && ref.current.animate) {
+      if (!late && state.current && before !== next && allowed() && ref.current.animate && !ref.current.querySelector("[data-dragging]")) { // no glide under a drag
         const box=ref.current, current=box.getBoundingClientRect().height;
         glide(box,flights.has(box) ? current : current-next+before);
       }

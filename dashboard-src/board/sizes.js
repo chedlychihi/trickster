@@ -1,27 +1,46 @@
-// Panel sizes, kept in this browser per project (docs/specs/board-lists.md, "Resizing"): a height as a number of rows, a width as the
-// left share. A broken or foreign value counts as none; a size is clamped where it is drawn and never rewritten there.
+// Panel sizes, kept in this browser per project (docs/specs/board-tiles.md, "Saved layout"): a section's height in px in the saved
+// layout, the share of two halves beside it. A broken or foreign value counts as none; a size is clamped where drawn, never rewritten there.
 import { useState } from "preact/hooks";
 
-const key = () => `trickster-size:${document.getElementById("app")?.getAttribute("data-project") ?? ""}`;
-const read = () => {
-  try { const kept = JSON.parse(localStorage.getItem(key()) ?? "{}"); return kept && typeof kept === "object" && !Array.isArray(kept) ? kept : {}; } catch { return {}; }
+const project = () => document.getElementById("app")?.getAttribute("data-project") ?? "";
+const read = (name) => {
+  try { const kept = JSON.parse(localStorage.getItem(`${name}:${project()}`) ?? "{}"); return kept && typeof kept === "object" && !Array.isArray(kept) ? kept : {}; } catch { return {}; }
 };
-const write = (name, value) => {
-  const { [name]: _gone, ...rest } = read();
-  try { localStorage.setItem(key(), JSON.stringify(value === null ? rest : { ...rest, [name]: value })); } catch { /* no storage: the size lasts until the page closes */ }
-};
+const write = (name, value) => { try { localStorage.setItem(`${name}:${project()}`, JSON.stringify(value)); } catch { /* no storage: the size lasts until the page closes */ } };
+
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, Math.round(value)));
 
-/** One size: `value` within its limits, `set(v)` keeps it, `set(v, false)` only draws it (a drag), `reset()` goes back to `start` */
+/** One share: `value` within its limits, `set(v)` keeps it, `set(v, false)` only draws it (a drag), `reset()` goes back to `start` */
 export function useSize(name, start, min, max) {
   const [drawn, setDrawn] = useState(undefined), [, turn] = useState(0);
-  const kept = drawn ?? read()[name];
-  const done = (value) => { write(name, value); setDrawn(undefined); turn((n) => n + 1); };
+  const kept = drawn ?? read("trickster-size")[name];
+  const done = (value) => {
+    const { [name]: _gone, ...rest } = read("trickster-size");
+    write("trickster-size", value === null ? rest : { ...rest, [name]: value });
+    setDrawn(undefined); turn((n) => n + 1);
+  };
   return { value: clamp(Number.isFinite(kept) ? kept : start, min, max), min, max,
     set: (next, keep = true) => (keep ? done(clamp(next, min, max)) : setDrawn(next === null ? undefined : clamp(next, min, max))), reset: () => done(null) };
 }
 
-/** A list's height in rows: 2 at least, all rows up to 20 */
-export const useRows = (name, count, start = 5) => useSize(name, start, Math.min(2, count), Math.min(20, count));
+const ORDER = ["needs", "checks", "agents", "plan", "done", "columns"];
+const layout = () => { const kept = read("trickster-layout"); return kept.v === 1 && Array.isArray(kept.tiles) ? kept.tiles.filter((one) => one && typeof one === "object") : []; };
+
+/** A section's set height in px, null: none. `set(px)` keeps it, `set(px, false)` only draws it (a drag), `set(null, false)` drops the draft */
+export function useHeight(id) {
+  const [drawn, setDrawn] = useState(undefined), [, turn] = useState(0);
+  const kept = drawn ?? layout().find((one) => one.id === id)?.h;
+  const done = (h) => {
+    let tiles = layout();
+    setDrawn(undefined); turn((n) => n + 1);
+    if (h === null && tiles.find((one) => one.id === id)?.h === undefined) return; // nothing kept: nothing to write
+    if (!tiles.length) tiles = ORDER.map((one) => ({ id: one, w: 12 }));
+    if (!tiles.some((one) => one.id === id)) tiles.splice(tiles.findIndex((one) => one.id === ORDER[ORDER.indexOf(id) - 1]) + 1, 0, { id, w: 12 });
+    write("trickster-layout", { v: 1, tiles: tiles.map((one) => { if (one.id !== id) return one; const { h: _gone, ...rest } = one; return h === null ? rest : { ...rest, h }; }) });
+  };
+  return { h: Number.isFinite(kept) ? kept : null,
+    set: (next, keep = true) => (keep ? done(next) : setDrawn(next === null ? undefined : next)), reset: () => done(null) };
+}
+
 /** The rows in view: a list never hides one single row */
 export const shownOf = (count, rows) => (count - rows === 1 ? count : rows);

@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { githubLink } from "../../shared/markdown.js";
 import { HeadSign, Section, Segments } from "../Section.jsx";
 import { CutList } from "../../shared/Foot.jsx";
-import { useRows, shownOf } from "../sizes.js";
+import { useHeight } from "../sizes.js";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { Lines } from "../../shared/Lines.jsx";
 import { useWheel } from "../../shared/wheel.js";
@@ -136,7 +136,7 @@ function useOpenRow() {
 }
 
 export function ChecksStrip({ meta, store, off }) {
-  const rows = rowsOf(meta), size = useRows("checks", rows.length);
+  const rows = rowsOf(meta), size = useHeight("checks");
   const { open, toggle, first: openFirst } = useOpenRow(), [shown, setShown] = useState(false);
   useLayoutEffect(() => { if (shown) openFirst(rows); }, [shown, rows.length > 0]); // never again as a check leaves the list
   const moves = useMoves({ checks: rows.map((row) => row.key) }, { attr: "data-check" });
@@ -159,8 +159,8 @@ export function ChecksStrip({ meta, store, off }) {
 
   return (
     <Section name="checks" title="Checks" strip red={reds > 0} inert={!rows.length} answer={answer} bar={rows.length > 0 && <Segments tones={rows.map((row) => TONE[row.state])} />}
-      caption={caption} lead={{ closed: lead }} onOpen={setShown} size={rows.length ? size : null} sizeSay={`${shownOf(rows.length, size.value)} of ${rows.length} rows`}>
-      {rows.length > 0 && <div ref={moves}><CutList count={rows.length} rows={size.value}>
+      caption={caption} lead={{ closed: lead }} onOpen={setShown} size={size}>
+      {rows.length > 0 && <div ref={moves}><CutList count={rows.length}>
         {rows.map((row) => <Row key={row.key} row={row} open={open.includes(row.key)} toggle={() => toggle(row)} off={off} stop={setAsk} reread={reread} />)}
       </CutList></div>}
       {error ? <p class="err" data-reason>{error}</p> : null}

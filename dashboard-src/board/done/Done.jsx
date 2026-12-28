@@ -171,8 +171,7 @@ export function Done({ meta, clock, seen, onLook, reports }) {
   const line = failed && <p class="doc-failed" role="alert"><Icon name="alert" size={18} /> Could not load finished stories · <button type="button" class="lk" data-retry onClick={done.retry}>Try again</button></p>;
 
   return (
-    <Section name="done" title="Done" foldRef={fold} inert={head.total === 0} {...headOf(head, seen.base, clock)} onOpen={setOpen}
-      size={size.max > 1 ? size : null} sizeSay={`${size.value} rows`}>
+    <Section name="done" title="Done" foldRef={fold} inert={head.total === 0} {...headOf(head, seen.base, clock)} onOpen={setOpen}>
       {!data && !failed && <div class="done-cols" data-waiting aria-hidden="true">{/* the room of the two halves' frame, from the head */}
         {head.open?.all > 0 && <div class="done-went"><div class="went-left"><div class="went-b">{waitRows(1)}</div></div></div>}
         <div class="done-half" data-half="left"><div class="gl" />{waitRows(Math.min(size.value, head.total || size.value))}{head.total > size.value + 1 && <div class="lf" />}</div>

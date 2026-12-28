@@ -60,10 +60,10 @@ function ReportRow({ doc, open, isNew }) {
     time={<span class="b" data-doc-date title={planDate(doc.at)?.exact}><span>{Number.isFinite(at.getTime()) ? DAYS[at.getDay()] : ""}</span><span>{clock(doc.at)}</span></span>} />;
 }
 
-function AllReports({ docs, open, size, news }) {
+function AllReports({ docs, open, news }) {
   const rows = docs.data?.rows || [];
   return <div class="grid-rows" data-docs="all">
-    {waiting(docs, size.value) || <CutList count={rows.length} total={docs.data.total} more={docs.more} rows={size.value} failed={docs.moreFailed && <MoreFailed again={docs.again} />}>{rows.map((doc) => <ReportRow key={`${doc.dir}/${doc.name}`} doc={doc} open={open} isNew={news.has(keyOf(doc))} />)}</CutList>}
+    {waiting(docs, 7) || <CutList count={rows.length} total={docs.data.total} more={docs.more} rows={7} failed={docs.moreFailed && <MoreFailed again={docs.again} />}>{rows.map((doc) => <ReportRow key={`${doc.dir}/${doc.name}`} doc={doc} open={open} isNew={news.has(keyOf(doc))} />)}</CutList>}
   </div>;
 }
 
@@ -105,10 +105,10 @@ export function useReports(meta) {
   const read = (one) => { const kept = readKept(); if (kept) keep([...kept, keyOf(one)]); redraw((n) => n + 1); }; // the head counts it as read at once
   return { docs, news, read, total, lead, count: total > 0 ? news.size ? `${news.size} new, ${total-news.size} read` : `All read, ${plural(total,"document")}` : "" };
 }
-export function Reports({ report, size }) {
+export function Reports({ report }) {
   const [doc, setDoc] = useState(null), { docs, news, read, total, count } = report;
   const open = (one) => { read(one); setDoc(one); };
   return <div data-section="reports"><Group name="Reports" count={count} show={docs.loading || docs.failed || total > 0} empty={docs.loading ? "Reading" : "No reports yet"}>
-    <div class="row-grid reports-grid"><AllReports docs={docs} size={size} open={open} news={new Set(news.keys())} /></div>
+    <div class="row-grid reports-grid"><AllReports docs={docs} open={open} news={new Set(news.keys())} /></div>
   </Group>{doc && <ReportWindow key={`${doc.dir}/${doc.name}`} doc={doc} onClose={() => setDoc(null)} />}</div>;
 }

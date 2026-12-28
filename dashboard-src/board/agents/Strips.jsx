@@ -6,7 +6,7 @@ import { Button } from "../../shared/Button.jsx";
 import { WARNING } from "../../shared/Copy.jsx";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { Section, Segments, HeadSign } from "../Section.jsx";
-import { useRows } from "../sizes.js";
+import { useHeight } from "../sizes.js";
 import { Group } from "../../shared/List.jsx";
 import { CutList } from "../../shared/Foot.jsx";
 import { GridRow } from "../../shared/GridRow.jsx";
@@ -64,7 +64,7 @@ function AgentCard({ card, row, now }) {
 export function AgentsStrip({ meta, rows }) {
   const now=Date.now(), cards=cardsOf(meta,now), report=useReports(meta), total=report.total || 0;
   const quiet=cards.filter(one=>one.quiet!==null).length, collect=cards.filter(one=>one.done).length, work=cards.length-quiet-collect;
-  const size=useRows("agents",Math.max(cards.length,total),7), first=cards[0], row=first && rows[first.story];
+  const size=useHeight("agents"), first=cards[0], row=first && rows[first.story];
   const lead=first ? <StoryLine line={false} id={first.story ?? null} title={row ? titleOf(row) : first.job || "No story"} full={row?.title} lead={<HeadSign><Icon name="wrench" size={18} /></HeadSign>} facts={[first.story!=null && `#${first.story}`,first.role,timeOf(first)]} /> : report.lead;
   const words=[work>0 && `${work} at work`,collect>0 && `${collect} to collect`].filter(Boolean).join(", ");
   const ran=cards.filter(one=>!one.done).map(one=>one.ran), longest=ran.length ? `the longest has run ${span(Math.max(...ran))}` : "";
@@ -72,12 +72,12 @@ export function AgentsStrip({ meta, rows }) {
   return <Section name="agents" title="Agents and reports" strip inert={empty} answer={empty ? "Nobody at work, no reports yet" : <>{quiet>0 && <span class="t-quiet">{quiet} quiet</span>}{quiet>0 && words ? ", " : null}{words || (quiet ? null : "Nobody at work")}{report.total===0 && ", no reports yet"}</>}
     bar={cards.length>0 && <Segments tones={[...Array(quiet).fill("amber"),...Array(work).fill("work"),...Array(collect).fill("you")]} />}
     caption={[longest,report.news.size>0 && `${report.news.size} new reports`].filter(Boolean).join(", ")} lead={{closed:lead}}
-    onOpen={value=>{if(value && report.docs.data) report.docs.retry();}} size={size.max>1 ? size : null} unit={51} sizeSay={`${size.value} rows in each half`}>
+    onOpen={value=>{if(value && report.docs.data) report.docs.retry();}} size={size}>
     <div class="agents-reports" data-both={cards.length>0 && total>0 ? "" : undefined}>
       <Group name="Agents" count={cards.length} empty="Nobody at work"><div class="row-grid">
-        <CutList count={cards.length} rows={size.value}>{cards.map((card,at)=><AgentCard key={`${card.role}:${card.story}:${at}`} card={card} row={rows[card.story]} now={now} />)}</CutList>
+        <CutList count={cards.length} rows={7}>{cards.map((card,at)=><AgentCard key={`${card.role}:${card.story}:${at}`} card={card} row={rows[card.story]} now={now} />)}</CutList>
       </div></Group>
-      <Reports report={report} size={size} />
+      <Reports report={report} />
     </div>
   </Section>;
 }
