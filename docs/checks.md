@@ -129,7 +129,7 @@ A risky file or route, or an unread diff or base, forces `strict`. Definitions a
 - A red run prints each failed file's output, every line behind `| `.
 - A system that does not block can regress unseen, such as Windows-only code. A red scheduled run cannot yet be filed
   as a repair (#1454). With `--no-post` (GitHub CI), one changed file that no lane lists runs every
-  lane; a version-only edit of `package.json` or `.claude-plugin/plugin.json` does not count.
+  lane but those with `files: []`; a version-only edit of `package.json` or `.claude-plugin/plugin.json` does not count.
 
 ## The local gate
 
