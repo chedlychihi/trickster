@@ -3,7 +3,7 @@
 
 Feature: the board's sections are tiles you place and size yourself.
 Targets: `docs/specs/pictures/board-tiles-part-grip.png@b434e6d`, `docs/specs/pictures/board-tiles-part-bar.png@ebcaa27`, `docs/specs/pictures/board-tiles-part-move.png@9c8434b`, `docs/specs/pictures/board-tiles-part-narrow.png@e650f6c`, `docs/specs/pictures/board-tiles-part-outline.png@73e1d01` (owner confirmed)
-Built: docs/specs/pictures/board-tiles-built-1.png@f4c43e6, docs/specs/pictures/board-tiles-built-2.png@563a75c, docs/specs/pictures/board-tiles-built-3.png@cbe87bd, docs/specs/pictures/board-tiles-built-4.png@c07e78d, docs/specs/pictures/board-tiles-built-5.png@bf11605, docs/specs/pictures/board-tiles-built-6.png@041da74, docs/specs/pictures/board-tiles-built-7.png@7a95727 (#1411, replaces b434e6d-board-tiles-part-grip.png, ebcaa27-board-tiles-part-bar.png, 9c8434b-board-tiles-part-move.png, e650f6c-board-tiles-part-narrow.png, 73e1d01-board-tiles-part-outline.png)
+Built: docs/specs/pictures/board-tiles-built-1.png@f4c43e6, docs/specs/pictures/board-tiles-built-2.png@563a75c, docs/specs/pictures/board-tiles-built-3.png@cbe87bd, docs/specs/pictures/board-tiles-built-4.png@c07e78d, docs/specs/pictures/board-tiles-built-5.png@bf11605, docs/specs/pictures/board-tiles-built-6.png@041da74, docs/specs/pictures/board-tiles-built-7.png@7a95727, docs/specs/pictures/board-tiles-built-8.png@072c32e, docs/specs/pictures/board-tiles-built-9.png@76f3032, docs/specs/pictures/board-tiles-built-10.png@a91efd2 (#1411, replaces b434e6d-board-tiles-part-grip.png, ebcaa27-board-tiles-part-bar.png, 9c8434b-board-tiles-part-move.png, e650f6c-board-tiles-part-narrow.png, 73e1d01-board-tiles-part-outline.png, 12b91e2-board-tiles-part-move.html, ab0b593-board-tiles-part-move.html, 6cee22d-board-tiles-part-narrow.html, 73ef628-board-tiles-part-narrow.html, 760e00d-board-tiles-part-narrow.html, 72e7dd8-board-tiles-part-grip.html, bd87282-board-tiles-part-grip.html, 757a9c7-board-tiles-part-outline.html, a219323-board-tiles-part-outline.html, fa56c45-board-tiles-part-outline.html, 866890d-board-tiles-part-bar.html, e9730b9-board-tiles-part-bar.html)
 Way: long
 States: full docs/specs/pictures/board-tiles-part-narrow.png; empty docs/specs/pictures/board-tiles-part-narrow.png; narrow docs/specs/pictures/board-tiles-part-narrow.png
 Components: same section; same list foot; same button; variant View menu docs/specs/pictures/board-tiles-part-bar.png@ebcaa27 (one more entry); variant grip docs/specs/pictures/board-tiles-part-grip.png@b434e6d (shows at rest, moves by pixels); variant section row docs/specs/pictures/board-tiles-part-narrow.png@e650f6c (narrow); new edit bar docs/specs/pictures/board-tiles-part-bar.png@ebcaa27 (nearest toast: that one leaves by itself); new move grip and drop line docs/specs/pictures/board-tiles-part-move.png@9c8434b (nearest divider: it sizes, never places); new tile corner docs/specs/pictures/board-tiles-part-bar.png@ebcaa27 (nearest grip: one direction only)
@@ -136,20 +136,7 @@ Built in order on the story branch, one merge.
 15. The new sheets and the spec: "Yes, as drawn"
 
 ## Touches
-**Files and callers** (under `dashboard-src/`):
-
-| File and function | Part | Callers |
-|---|---|---|
-| `board/Splitter.jsx` `Splitter` (px height, width line) | A, B | `Section.jsx`, `done/Done.jsx`, `plan/PlanStrip.jsx` |
-| `board/Section.jsx` `Section` | A, B | `Needs`, `ChecksStrip`, `Strips`, `PlanStrip`, `Done`, `checks/Checks.jsx` (no size: unchanged) |
-| `board/sizes.js` `useRows` (`useSize` stays for half shares) | A | `Needs`, `ChecksStrip`, `Strips`, `PlanStrip` |
-| `board/agents/Reports.jsx` `AllReports`, `shared/Foot.jsx` `CutList` (`rows` = all it has) | A | `Strips.jsx` |
-| `shared/wheel.js` `mark` (the sized body; not `useWheel`, which trims to whole rows), `over` (edit mode's Esc) | B | every list |
-| `shared/Opener.jsx` `useOpen`, `Opener` | A | everything that folds |
-| `board/done/Done.jsx` `Done` (`--high`, read of next rows), `done.css` | A | `Board.jsx` |
-| `board/Board.jsx`, new `board/layout.js`, `board.css`, `needs/Needs.jsx` | B, C | the router, `Board.jsx` |
-| `board/columns/Columns.jsx` (move grip), `board/tools/Tools.jsx` `FilterRow` | B | `Board.jsx`, `Columns.jsx` |
-| section css of needs, checks, agents, plan; built `scripts/dashboard/assets/` | all | their sections; committed |
+**Files and callers**: in `board-tiles-data.md`.
 
 **Removed with the click-first wheel** (part A, done): file by file in `board-tiles-data.md`.
 
@@ -235,5 +222,5 @@ The 16 findings on the earlier one are in `git show f352507d3:docs/specs/board-t
 - 28-12: three answers taken (stacks and filling dropped, corners a trial); part D gone.
 - 28-12: the critic's 8 findings on f5b7b3a57 taken.
 - 28-12: the user confirmed the new sheets and the spec (value 15), answered the open question and removed the click-first wheel (value 14).
-- Tests first: 3a159cb59. Part A built: 1c04d6c64.
+- Tests first: 3a159cb59. Part A built: 1c04d6c64. Part B built: 69a14454b. Part C built: a60f8b1f3, fixes d3e431469.
 - Look: the owner judges the corners; if not kept, their build item is deleted.

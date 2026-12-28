@@ -3,6 +3,22 @@
 
 Part of `board-tiles.md`.
 
+## Touches
+**Files and callers** (under `dashboard-src/`):
+
+| File and function | Part | Callers |
+|---|---|---|
+| `board/Splitter.jsx` `Splitter` (px height, width line) | A, B | `Section.jsx`, `done/Done.jsx`, `plan/PlanStrip.jsx` |
+| `board/Section.jsx` `Section` | A, B | `Needs`, `ChecksStrip`, `Strips`, `PlanStrip`, `Done`, `checks/Checks.jsx` (no size: unchanged) |
+| `board/sizes.js` `useRows` (`useSize` stays for half shares) | A | `Needs`, `ChecksStrip`, `Strips`, `PlanStrip` |
+| `board/agents/Reports.jsx` `AllReports`, `shared/Foot.jsx` `CutList` (`rows` = all it has) | A | `Strips.jsx` |
+| `shared/wheel.js` `mark` (the sized body; not `useWheel`, which trims to whole rows), `over` (edit mode's Esc) | B | every list |
+| `shared/Opener.jsx` `useOpen`, `Opener` | A | everything that folds |
+| `board/done/Done.jsx` `Done` (`--high`, read of next rows), `done.css` | A | `Board.jsx` |
+| `board/Board.jsx`, new `board/layout.js`, `board.css`, `needs/Needs.jsx` | B, C | the router, `Board.jsx` |
+| `board/columns/Columns.jsx` (move grip), `board/tools/Tools.jsx` `FilterRow` | B | `Board.jsx`, `Columns.jsx` |
+| section css of needs, checks, agents, plan; built `scripts/dashboard/assets/` | all | their sections; committed |
+
 ## Old tests
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
