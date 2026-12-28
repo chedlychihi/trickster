@@ -178,9 +178,9 @@ test("#1346 B: an agent stopped with its own command running waits for its run; 
   assert.doesNotMatch(linesOf(p).join("\n"), /long-run|builder #1/);
 });
 
-test("#1199 stopped-by-hand: successful TaskStop removes only its agent or command, from either conversation", { timeout: 120000 }, (t) => {
+test("#1199 stopped-by-hand: successful TaskStop removes only its agent with its commands, or one command, from either conversation", { timeout: 120000 }, (t) => {
   const p = world(t);
-  p.agent("a1");
+  const a = p.agent("a1");
   const b = p.agent("b2", "test-writer");
   p.agent("c3", "spec-reviewer");
   const ids = () => p.listed().map((entry) => entry.agentId).sort();
@@ -191,7 +191,10 @@ test("#1199 stopped-by-hand: successful TaskStop removes only its agent or comma
   p.conv("s1", "TaskStop", { task_id: "bg1" });
   assert.deepEqual(p.file("background.json"), [], "a command's row ends");
   assert.deepEqual(ids(), ["a1", "b2", "c3"], "a command's id removes no agent");
+  a.tool("Bash", { command: "own-run", run_in_background: true }, 0, { backgroundTaskId: "bg2" });
+  b.tool("Bash", { command: "other-run", run_in_background: true }, 0, { backgroundTaskId: "bg3" });
   p.conv("s1", "TaskStop", { task_id: "a1" }, "Successfully stopped task");
+  assert.deepEqual(p.file("background.json").map((row) => row.id), ["bg3"], "the stopped agent's commands end with it, another agent's stay");
   assert.deepEqual(ids(), ["b2", "c3"], "the main conversation removes the stopped agent from storage");
   assert.doesNotMatch(linesOf(p).join("\n"), /builder #1/);
   b.tool("TaskStop", { task_id: "c3" }, 0, "Successfully stopped task");
