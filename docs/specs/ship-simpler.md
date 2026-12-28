@@ -1,4 +1,4 @@
-<!-- template: spec -->
+<!-- template: spec v4 -->
 # Shipping and merging get simpler (#1483, #1232)
 
 Feature: Shipping and merging get simpler
@@ -6,6 +6,18 @@ Goal: One way to merge, with no train and no unused choices to set or understand
 Concepts: problem feature removal; design one general rule; implementation safety gate, config repair; code `behindOk`, `dropOld`, `REPAIRS`
 Area: `docs/features/ship-and-merge.md`
 Decided: the user, 28-12 (story log #927). Predecessors: PR 761 (that page); #1438 (`fix/a-1438-dead-zones`: `dropOld`, `REPAIR_GONE`); #1484 (changes `mergePr` in `merge.js`, `tagMerge` in `dev-release.js`).
+
+## Use cases
+- A PR is approved and green, main moved on → Spec value 2
+- A teammate's PR is behind → Spec value 2
+- A project still holds a removed key → Spec value 4
+- An old merged branch is deleted on GitHub → Spec value 3
+
+## User journeys
+First and daily: 1. a PR turns green 2. `trickster merge` takes it as it is, or merges main in and waits → test: behind-ok-merge
+Failure and recovery: 1. a conflict or a base that moved 2. refused with the files or "run merge again" 3. the same command again → test: behind-ok-merge
+Another person or machine: another clone's PR is never pushed to (#1232) → test: behind-ok-merge
+Leaving and off: old settings load without the removed keys → test: ship-simpler-config
 
 ## Spec values
 
@@ -15,7 +27,7 @@ Decided: the user, 28-12 (story log #927). Predecessors: PR 761 (that page); #14
 4. The per-mode proof choice goes; `prGate.ci` stays the one setting; the local route stays.
 5. `work.awayMerge` goes.
 
-## Behaviour after
+### Behaviour after
 
 | Case | What happens |
 |---|---|
@@ -32,7 +44,9 @@ Decided: the user, 28-12 (story log #927). Predecessors: PR 761 (that page); #14
 - "No shared file" stays `behindOk()` as it is: a risky file, `.github/**` or the config changed on the base, and 3 behind merges with no green base run, also count as overlap.
 - Branch delete on GitHub: part of this story (about 8 lines in `scripts/git-guard.js`). Any branch, `story/` or not: the guard force-fetches the base and live branches with a time limit. A failed fetch, an unknown tip or a tip neither holds is refused. Protected branches stay refused.
 
-## What goes (files under `scripts/`)
+## Touches
+
+### What goes (files under `scripts/`)
 
 | Part | Files | Tests (`test/`) | Keys | Texts |
 |---|---|---|---|---|
@@ -47,7 +61,65 @@ Before the train delete: the plain GitHub fixture in `helpers/github-train.js` (
 
 Each step also takes its lines off the page's "Agreed to go" list, updates the page's tables, and adds a `docs/changes/` fragment.
 
-## Stays, and must not break
+### Build order
+
+One branch and one merge for the story. Each step leaves the suite green and can ship as its own PR; 4 comes after 3, 2 and 5 after 1.
+
+| Step | Content | Cut further? |
+|---|---|---|
+| 1 | Merge train, with the `dropOld`/`REPAIRS` function (first keys) | the dead exports below |
+| 2 | `work.awayMerge` | nothing |
+| 3 | One behind rule, #1232, switch and `behindOk` | `enabled()` goes, `behindOk()` unchanged |
+| 4 | Catch-up, `merge` block | nothing |
+| 5 | Proof choice | `proof.js` keeps its name and what stays |
+| 6 | Story branches, delete rule, then delete the 23 merged `story/` branches on GitHub | the guard is one rule for all branches |
+
+## Alternatives and non-goals
+
+Possible further cuts, not in this story unless chosen:
+
+- The `behindOk` streak and `behind-marks.js`: a safety gate, needs the user's yes.
+- `merge.js` refusal of `trickster-train/*` and `opens-green.js` `train()`: cut some releases later.
+- Exports of `merge.js` and `dev-release.js` only the train read: dead after step 1, remove in step 1 where no test reads them.
+
+## Design probe
+Uncovered: a project that wants a train or its own proof choice → Not included (the user removed both on 28-12)
+General form: one way to merge for every project, away or not; settings only for what a project really differs in.
+Wins: about 20 files and four settings less to keep and understand.
+Cost: a merge-in for a behind PR waits for one more GitHub run.
+Changeability: the behind rule lives in `behind-ok.js`, the delete rule in `git-guard.js`.
+Loop: a behind PR opens a merge-in; its green check and the merge close it, a refusal names what to do.
+
+## Rollout
+
+### Projects that still hold a removed key
+
+| Where | Read time | `trickster update` |
+|---|---|---|
+| Config: keys above | `dropOld` (`lib/config-work.js`) also drops them; an emptied `merge` goes | one `REPAIRS` step (same function), notice per key, second run changes nothing |
+| `.claude/settings.json`: the `story/` deny rules | they still block such a push | the same `REPAIRS` step removes them |
+| Clone `settings.json`: `merge.*` | skipped, not a bad key | same step, `state` |
+| `switches.json` `behindOk`, `profile.json` knob `proof` | ignored silently | left as it is |
+
+- Notices say what changes: away merging follows `autoMerge` alone (also for `none` and `train`); a behind PR with no shared file now merges (also for `off`, the default).
+- Exception to the CLAUDE.md "`REPAIRS` step" rule: no repair for `prGate.ci: "github"` with no `check (…)` name and every profile proof `local` or `train`. Only a project that set all proofs by hand has it; update refuses, names the key and stays on the old version.
+- No `FORMAT` bump (as #1438). This repo's own `trickster.config.json` loses `merge` and `proof`: the user merges that PR.
+- A leftover `train-github.json`, `trickster-train/*` branch or `proof-prs.json` is harmless and left.
+
+### What can go wrong
+
+| Risk | Guard |
+|---|---|
+| A behind merge breaks the base (now on for every project) | path overlap, forced files, streak, red main stop |
+| A teammate's branch gets a commit | story-link test before any merge-in; the dev `Version` commit at merge time stays as today |
+| A test fixture is lost with the train | `helpers/merge-train.js` stays (many non-train tests use it); move lock cases before deleting |
+| Old config refused after the update | read-time drop, tested with every removed key at once |
+| Clean-up cannot delete a merged branch (base not fetched) | the guard fetches (a failed fetch refuses); a refusal is kept and named, never forced |
+| Squash-merged or closed-unmerged branch | delete refused here; the user deletes it on GitHub |
+
+## Contract
+
+Stays, and must not break:
 
 | Safety gate | Lives in | After |
 |---|---|---|
@@ -62,50 +134,6 @@ Each step also takes its lines off the page's "Agreed to go" list, updates the p
 | Low or checklist line during the wait; red main | `mergePr`, `main-red.js` | unchanged (the train only repeated them) |
 
 Also stays: `--part` with one draft PR, approval carry, the fact kind `story-branch` (old facts are read), old stories' `storyBranch` fields (ignored).
-
-## Projects that still hold a removed key
-
-| Where | Read time | `trickster update` |
-|---|---|---|
-| Config: keys above | `dropOld` (`lib/config-work.js`) also drops them; an emptied `merge` goes | one `REPAIRS` step (same function), notice per key, second run changes nothing |
-| `.claude/settings.json`: the `story/` deny rules | they still block such a push | the same `REPAIRS` step removes them |
-| Clone `settings.json`: `merge.*` | skipped, not a bad key | same step, `state` |
-| `switches.json` `behindOk`, `profile.json` knob `proof` | ignored silently | left as it is |
-
-- Notices say what changes: away merging follows `autoMerge` alone (also for `none` and `train`); a behind PR with no shared file now merges (also for `off`, the default).
-- Exception to the CLAUDE.md "`REPAIRS` step" rule: no repair for `prGate.ci: "github"` with no `check (…)` name and every profile proof `local` or `train`. Only a project that set all proofs by hand has it; update refuses, names the key and stays on the old version.
-- No `FORMAT` bump (as #1438). This repo's own `trickster.config.json` loses `merge` and `proof`: the user merges that PR.
-- A leftover `train-github.json`, `trickster-train/*` branch or `proof-prs.json` is harmless and left.
-
-## Build order
-
-One branch and one merge for the story. Each step leaves the suite green and can ship as its own PR; 4 comes after 3, 2 and 5 after 1.
-
-| Step | Content | Cut further? |
-|---|---|---|
-| 1 | Merge train, with the `dropOld`/`REPAIRS` function (first keys) | the dead exports below |
-| 2 | `work.awayMerge` | nothing |
-| 3 | One behind rule, #1232, switch and `behindOk` | `enabled()` goes, `behindOk()` unchanged |
-| 4 | Catch-up, `merge` block | nothing |
-| 5 | Proof choice | `proof.js` keeps its name and what stays |
-| 6 | Story branches, delete rule, then delete the 23 merged `story/` branches on GitHub | the guard is one rule for all branches |
-
-## Possible further cuts (not in this story unless chosen)
-
-- The `behindOk` streak and `behind-marks.js`: a safety gate, needs the user's yes.
-- `merge.js` refusal of `trickster-train/*` and `opens-green.js` `train()`: cut some releases later.
-- Exports of `merge.js` and `dev-release.js` only the train read: dead after step 1, remove in step 1 where no test reads them.
-
-## What can go wrong
-
-| Risk | Guard |
-|---|---|
-| A behind merge breaks the base (now on for every project) | path overlap, forced files, streak, red main stop |
-| A teammate's branch gets a commit | story-link test before any merge-in; the dev `Version` commit at merge time stays as today |
-| A test fixture is lost with the train | `helpers/merge-train.js` stays (many non-train tests use it); move lock cases before deleting |
-| Old config refused after the update | read-time drop, tested with every removed key at once |
-| Clean-up cannot delete a merged branch (base not fetched) | the guard fetches (a failed fetch refuses); a refusal is kept and named, never forced |
-| Squash-merged or closed-unmerged branch | delete refused here; the user deletes it on GitHub |
 
 ## Test plan
 
