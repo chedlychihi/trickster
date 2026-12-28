@@ -3,6 +3,7 @@
 
 Feature: the board's sections are tiles you place and size yourself.
 Targets: `docs/specs/pictures/board-tiles-part-grip.png@b434e6d`, `docs/specs/pictures/board-tiles-part-bar.png@ebcaa27`, `docs/specs/pictures/board-tiles-part-move.png@9c8434b`, `docs/specs/pictures/board-tiles-part-narrow.png@e650f6c`, `docs/specs/pictures/board-tiles-part-outline.png@73e1d01` (owner confirmed)
+Built: docs/specs/pictures/board-tiles-built-1.png@f4c43e6, docs/specs/pictures/board-tiles-built-2.png@563a75c, docs/specs/pictures/board-tiles-built-3.png@cbe87bd, docs/specs/pictures/board-tiles-built-4.png@c07e78d, docs/specs/pictures/board-tiles-built-5.png@bf11605, docs/specs/pictures/board-tiles-built-6.png@041da74, docs/specs/pictures/board-tiles-built-7.png@7a95727 (#1411, replaces b434e6d-board-tiles-part-grip.png, ebcaa27-board-tiles-part-bar.png, 9c8434b-board-tiles-part-move.png, e650f6c-board-tiles-part-narrow.png, 73e1d01-board-tiles-part-outline.png)
 Way: long
 States: full docs/specs/pictures/board-tiles-part-narrow.png; empty docs/specs/pictures/board-tiles-part-narrow.png; narrow docs/specs/pictures/board-tiles-part-narrow.png
 Components: same section; same list foot; same button; variant View menu docs/specs/pictures/board-tiles-part-bar.png@ebcaa27 (one more entry); variant grip docs/specs/pictures/board-tiles-part-grip.png@b434e6d (shows at rest, moves by pixels); variant section row docs/specs/pictures/board-tiles-part-narrow.png@e650f6c (narrow); new edit bar docs/specs/pictures/board-tiles-part-bar.png@ebcaa27 (nearest toast: that one leaves by itself); new move grip and drop line docs/specs/pictures/board-tiles-part-move.png@9c8434b (nearest divider: it sizes, never places); new tile corner docs/specs/pictures/board-tiles-part-bar.png@ebcaa27 (nearest grip: one direction only)
@@ -27,7 +28,6 @@ Reuse: the functions under Touches; new: none exists for tile order and width, `
 Not included: a free x, y grid, stacks, a shorter section filling its row, hiding a section, named layouts, sync between browsers, other pages, a tile glide, the saved layout in the loading skeleton.
 Open questions: none.
 
-Row counts in the frames are examples; start counts stay. Frame 32 shows a saved order.
 
 ## The rules
 | Item | Rule |
@@ -114,7 +114,7 @@ Built in order on the story branch, one merge.
 
 | Part | One concern | Build items |
 |---|---|---|
-| A | Heights: px edge and its values, mark at rest, no dead grip, all rows in the five lists, Reports reads on view, Done halves, wheel mark, no glide under a drag, Done folds at 786; the click-first wheel removed | 7 |
+| A | Heights, the wheel without a click, Done folds at 786 (built) | 7 |
 | B | Tiles: first try that a moved open section keeps rows, scroll and focus (not tried); then `layout.js`, one container with the columns, storage, width line, edit mode and bar, Undo, keys, narrow rows; the corner, one item that deletes alone | 8 |
 | C | Pointer: drag a head, drop line and its words, scroll near the window's edge | 3 |
 
@@ -151,10 +151,10 @@ Built in order on the story branch, one merge.
 | `board/columns/Columns.jsx` (move grip), `board/tools/Tools.jsx` `FilterRow` | B | `Board.jsx`, `Columns.jsx` |
 | section css of needs, checks, agents, plan; built `scripts/dashboard/assets/` | all | their sections; committed |
 
-**Removed with the click-first wheel** (part A): `give` and the ownership in `wheel.js`, its three callers, the resting painted bar, one rule line; file by file in `board-tiles-data.md`.
+**Removed with the click-first wheel** (part A, done): file by file in `board-tiles-data.md`.
 
 - Nested (check rows, jobs, log): the innermost list under the pointer scrolls, then the one around it, then the page.
-- Sideways: the columns row is as today.
+
 - A followed log (`Lines.jsx`, unchanged): the wheel up stops the following without a click; "Newest lines" returns.
 
 **Gone or changed**: gone `useRows` (sizes.js), `sizeSay` and `unit` of `Section`, `Splitter`'s 51 px default and `say` on heights, the `done-rows` size; changed Done's 1000 px fold.
@@ -162,17 +162,17 @@ Built in order on the story branch, one merge.
 
 **Lanes**: dashboard. **Build items**: 18.
 **Docs changed in the build**: `docs/features/board.md` ("List heights", "Panel sizes", "Browser section choices", rows for tiles and the wheel).
-**In flight**: #1483, either first. #1078, either first (it edits `test/helpers/board-live-sample.js`). #1493 removes `dashboard.wip` from `Columns.jsx`: better before part B, no wait. #1413 is merged.
+**In flight**: #1483 and #1078, either first. #1493 better before part B, no wait.
 
 ## Alternatives and non-goals
-- Not taken: stored rows and places (more cases), a free x, y grid (holes, collisions).
+- Not taken: stored rows and places; a free x, y grid.
 
 ## Design probe
-Uncovered: tablet touch, Firefox (not tried): Spec value 1.
+Uncovered: tablet touch, Firefox: Spec value 1.
 General form: `layout.js` is pure; a new section is one id.
 Wins: part A ends dead grips and row jumps.
-Cost: one story branch, one look; no new read, timer or package.
-Changeability: placing lives in `board/layout.js`.
+Cost: one story branch, one look.
+Changeability: `layout.js` holds all placing.
 Loop: Edit layout opens edit mode; Done or Esc closes it; the bar on screen shows it is open.
 
 ## Rollout
@@ -235,5 +235,5 @@ The 16 findings on the earlier one are in `git show f352507d3:docs/specs/board-t
 - 28-12: three answers taken (stacks and filling dropped, corners a trial); part D gone.
 - 28-12: the critic's 8 findings on f5b7b3a57 taken.
 - 28-12: the user confirmed the new sheets and the spec (value 15), answered the open question and removed the click-first wheel (value 14).
-- Tests first: 3a159cb59. Next: build part A.
+- Tests first: 3a159cb59. Part A built: 1c04d6c64.
 - Look: the owner judges the corners; if not kept, their build item is deleted.
