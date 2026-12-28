@@ -29,7 +29,8 @@ change on a branch, `trickster audit --check` proves it, and you merge the pull 
 printed with the proof.
 
 In a project that is already set up, `trickster audit` asks which topic, with its cost: dead weight (code files nothing
-uses), tests or documentation (your working rules, `skills/setup/audit.md`). Each gives one table; only the rows you
+uses, and exported parts too), tests, screens (one you name, its problems worst first) or documentation (your working
+rules, `skills/setup/audit.md`). Each gives one table; only the rows you
 tick change, one pull request per topic. A row you decline stays declined (`skills/audit/SKILL.md`).
 
 For the tests, type "test audit": a table of which tests to keep, merge, trim or drop and what has no test; nothing

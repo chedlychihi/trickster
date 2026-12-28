@@ -40,7 +40,9 @@ function readLedger(root) {
   return { ...data, left: data.left ?? [], stories: data.stories ?? {} };
 }
 
+// a key is "<topic>: <path>[: <name>]"
 const pathOf = (key) => String(key).split(": ")[1] || "";
+const nameOf = (key) => String(key).split(": ")[2];
 
 function openStories(root, stories) {
   if (!Object.keys(stories).length) return () => false;
@@ -49,13 +51,13 @@ function openStories(root, stories) {
   return (key) => open.has(Number(stories[key]));
 }
 
-/** The unused rows the ledger does not hold back: a declined file while unchanged (or moved unchanged), a big row while its story is open */
+/** The unused rows the ledger does not hold back: a declined file or part while the file is unchanged (or moved unchanged), a big row while its story is open */
 function offered(root, rows) {
   const ledger = readLedger(root), held = openStories(root, ledger.stories);
   return rows.filter((row) => {
-    const key = `dead weight: ${row.file}`, hash = hashOf(root, row.file);
+    const key = [`dead weight: ${row.file}`, row.name].filter(Boolean).join(": "), hash = hashOf(root, row.file);
     if (held(key)) return false;
-    return !ledger.left.some((one) => one.hash === hash && (one.key === key || (one.key.startsWith("dead weight: ") && !fs.existsSync(path.join(root, pathOf(one.key))))));
+    return !ledger.left.some((one) => one.hash === hash && (one.key === key || (one.key.startsWith("dead weight: ") && nameOf(one.key) === row.name && !fs.existsSync(path.join(root, pathOf(one.key))))));
   });
 }
 
