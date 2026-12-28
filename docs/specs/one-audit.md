@@ -216,4 +216,4 @@ Owner: agreed 28-12, values 6e67cca2, main 1b8c84812
 
 ## Status
 
-Part A1 is merged (PR 730); part A2 is not built. The user agreed the cut to A2 on 28-12.
+Part A1 is merged (PR 730). Part A2 is built (unused parts, the screens topic).

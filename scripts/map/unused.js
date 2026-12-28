@@ -1,4 +1,4 @@
-// The code map's fourth question, `unused` (#1303): code files nothing imports. No reader of imports can prove that nothing
+// The code map's fourth question, `unused` (#1303): code files nothing imports and exported parts nothing holds. No reader of imports can prove that nothing
 // loads a file by its name, so every row is `unsure`; the lists below only say why. Reads tracked files, writes nothing.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -64,7 +64,25 @@ function published(root, files) {
   return (file) => patterns.some((pattern) => pattern.test(file));
 }
 
-/** { rows: [{ file, onlyTest, reason: why it may be used|null }], notes, partial: null | { read, total } } */
+// what hands a name on is no use of it
+const HANDED_ON = /(?:\bmodule\.exports\s*=|\bexport)\s*(?:default\s+)?\{[^}]*\}|\b(?:module\.)?exports\.[\w$]+\s*=\s*[\w$]+\s*;?/g;
+
+/** The exported parts of a used file that it does not use itself. A default or renamed export is left out: an importer holds another word.
+ * shortcut: a comment naming the part counts as a use; strip comments if real dead parts hide behind them. */
+function idleParts(text, parts) {
+  const lines = text.split(/\r\n?|\n/);
+  return parts.filter((part) => {
+    if (!part.exported || /^export\s+default\b/.test(lines[part.line - 1])) return false;
+    const name = escape(part.name);
+    const rest = lines.filter((_, at) => at !== part.line - 1).join("\n");
+    if (new RegExp(`(?:module\\.exports\\s*=|export\\s+default)\\s+${name}\\s*(?:;|$)`, "m").test(rest)) return false;
+    const handed = (rest.match(HANDED_ON) || []).join("\n");
+    if (new RegExp(`(?<![\\w$])${name}\\s+as\\s|:\\s*${name}(?![\\w$])|(?<![\\w$])${name}\\s*:`).test(handed)) return false;
+    return !new RegExp(`(?<![\\p{L}\\p{N}_$])${name}(?![\\p{L}\\p{N}_$])`, "u").test(rest.replace(HANDED_ON, ""));
+  });
+}
+
+/** { rows: [{ file, name?, onlyTest, reason: why it may be used|null }], notes, partial: null | { read, total } } */
 function find(root, { now = Date.now, budgetMs = 90000 } = {}) {
   const start = now();
   const listed = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", timeout: 20000, maxBuffer: 256 * 1024 * 1024, windowsHide: true }).split("\0").filter(Boolean);
@@ -94,6 +112,10 @@ function find(root, { now = Date.now, budgetMs = 90000 } = {}) {
     else odd.push({ ...entry, stem: whole(stem) });
   }
 
+  // part name -> who holds it: the non-test code files, and whether a test does
+  const held = new Map();
+  for (const file of candidates) for (const part of map.files.get(file)?.parts || []) if (part.exported) held.set(part.name, { code: new Set(), test: false });
+
   let read = 0;
   for (const file of files) {
     if (now() - start > budgetMs) return late(read);
@@ -111,14 +133,20 @@ function find(root, { now = Date.now, budgetMs = 90000 } = {}) {
     };
     for (const word of new Set(text.match(/[\p{L}\p{N}_$-]+/gu))) plain.get(word)?.forEach(hit);
     for (const entry of odd) if (entry.stem.test(text)) hit(entry);
+    if (kind !== "doc") for (const word of new Set(text.match(/[\p{L}\p{N}_$]+/gu))) {
+      const holder = held.get(word);
+      if (holder && kind === "test") holder.test = true;
+      else holder?.code.add(file);
+    }
   }
 
   const exported = published(root, files);
   const rows = [];
   for (const file of candidates) {
     const state = seen.get(file), importers = [...(map.importers.get(file) || [])];
-    if (state.code || importers.some((one) => !isTest(one))) continue;
-    const onlyTest = state.test || importers.length > 0;
+    const used = state.code || importers.some((one) => !isTest(one));
+    const parts = map.files.get(file)?.parts || [];
+    if (used && !parts.some((part) => part.exported)) continue;
     const text = fs.readFileSync(path.join(root, file), "utf8");
     const reason = BY_RULE.find(([pattern]) => pattern.test(file))?.[1]
       || (text.startsWith("#!") && "shebang: an entry point")
@@ -129,19 +157,26 @@ function find(root, { now = Date.now, budgetMs = 90000 } = {}) {
       || (joined.has(path.posix.basename(path.posix.dirname(file))) && "a joined path names its folder")
       || (state.doc && "a document names it")
       || null;
-    rows.push({ file, onlyTest, reason });
+    if (!used) { rows.push({ file, onlyTest: state.test || importers.length > 0, reason }); continue; }
+    const names = new Set();
+    for (const part of idleParts(text, parts)) {
+      const holder = held.get(part.name);
+      if (names.has(part.name) || [...holder.code].some((one) => one !== file)) continue;
+      names.add(part.name);
+      rows.push({ file, name: part.name, onlyTest: holder.test, reason });
+    }
   }
   return { rows, notes, partial: null };
 }
 
-const lineOf = (row) => `${row.file}: ${row.onlyTest ? "only its test uses it" : "nothing imports it"}, unsure${row.reason ? ` (${row.reason})` : ""}`;
+const lineOf = (row) => `${row.file}: ${row.name ? `${row.name}: ` : ""}${row.onlyTest ? "only its test uses it" : row.name ? "nothing uses it" : "nothing imports it"}, unsure${row.reason ? ` (${row.reason})` : ""}`;
 
 /** The answer in the shape of answers.ask: rows nothing speaks for first */
 function unused(root, options) {
   const { rows: found, notes, partial } = find(root, options);
   const rows = partial ? found : require("../takeover/topics").offered(root, found);
   rows.sort((a, b) => Boolean(a.reason || a.onlyTest) - Boolean(b.reason || b.onlyTest) || a.file.localeCompare(b.file));
-  const head = partial ? [`not finished: ${partial.read} of ${partial.total} read`] : rows.length ? rows.map(lineOf) : ["no unused file found"];
+  const head = partial ? [`not finished: ${partial.read} of ${partial.total} read`] : rows.length ? rows.map(lineOf) : ["no unused file or part found"];
   return { lines: [...head, ...notes], data: { question: "unused", rows, notes, ...(partial ? { partial } : {}) } };
 }
 
