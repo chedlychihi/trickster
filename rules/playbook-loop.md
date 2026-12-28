@@ -29,7 +29,7 @@ append its existing Workflow block).
   can catch it: the team playbook until the check merges (rule `playbook-homes`, row 2); about a screen:
   `docs/rules/taste.md`; its files can be named (preferred): `.claude/rules/<area>.md` with `paths:`; else the team
   playbook. Causes that mean the same are one proposal.
-  - Yes: the line ends `(lesson: <cause>, <yyyy-mm-dd>)`, with one cause's name, and ships like any rule change. "Make it
+  - Yes: one physical line that ends `(lesson: <cause>, <yyyy-mm-dd>)`, with one cause's name, and ships like any rule change. "Make it
     a check": write the marked line at once; the check's story removes it at its merge.
   - No (the main conversation only, once for each name): `trickster story log <id> --kind decision --source "<the user's
     words>" "no lesson: <cause>"`, on one of its stories. A newer finding opens the cause again.

@@ -44,17 +44,17 @@ function earlier(ctx, input, role) {
   } catch (error) { failed(ctx, error); return null; }
 }
 
-/** The sentence holding every counted cause and lesson line (#982), or null; lessonMin 0: none */
+/** The sentences holding every lesson line, then every counted cause (#982), or null; lessonMin 0: none */
 function causesLine(ctx) {
   try {
     const lessons = require("../story/lessons");
     const { lessonMin } = lessons.lessonMinOf(ctx.store);
     if (lessonMin === 0) return null;
-    const all = lessons.causesOf(ctx.store, lessonMin);
+    const all = lessons.causesOf(ctx.store, lessonMin, { unread: (error) => failed(ctx, error) });
     const named = all.filter((one) => one.stories.length).map((one) => one.cause);
     const lines = all.filter((one) => one.line).map((one) => `${one.line.file}: ${one.line.text}`);
-    return [named.length && `Causes named before (reuse one that fits in --classes): ${named.join("; ")}.`,
-      lines.length && `Lesson lines (one broken again: record its cause): ${lines.join(" | ")}`].filter(Boolean).join(" ") || null;
+    return [lines.length && `Lesson lines (one broken again: record its cause): ${lines.join(" | ")}`,
+      named.length && `Causes named before (reuse one that fits in --classes): ${named.join("; ")}.`].filter(Boolean).join(" ") || null;
   } catch (error) { failed(ctx, error); return null; }
 }
 

@@ -7,42 +7,15 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { storyProject, CLI } = require("../helpers/story-mgmt");
-const { gitIn, templateSet } = require("../helpers/project");
+const { CLI } = require("../helpers/story-mgmt");
+const { gitIn } = require("../helpers/project");
 const { gating } = require("../helpers/review-gate");
-const Facts = require("../../scripts/story/facts");
+const { tpls, day, markOf, world, rows, has, listed, greps, OPEN, ASK, BACK, agentsOf } = require("../helpers/lessons-world");
 
 const T = { timeout: 240000 };
-const tpls = templateSet();
-test.after(() => tpls.dispose());
-
 const NAME = "old name left in a text", TEST = "new condition built without its test";
 const PR = "PR text not rewritten after a fix", PATHS = "path compared as a string";
-const day = (offset) => new Date(Date.now() + offset * 86400e3).toISOString().slice(0, 10);
-const markOf = (cause, date) => `- Search the old name before renaming. (lesson: ${cause}, ${date})\n`;
-
-/** A project with `count` stories (p.ids), finding() a reviewer's CHANGES verdict fact, lessons() the command's lines */
-function world(t, count = 2, config = {}) {
-  const p = storyProject(t, { template: tpls, ...config });
-  p.ids = Array.from({ length: count }, (_, n) => { p.ok("add", `Story number ${n + 1}`, "--kind", "feature"); return p.id(`Story number ${n + 1}`); });
-  p.sha = () => gitIn(p.main, "rev-parse", "HEAD").trim();
-  p.finding = (story, cause, { sha = p.sha(), at = Date.now() - 60e3, role = "card-reviewer" } = {}) =>
-    Facts.appendFact(path.join(p.state, "facts.jsonl"), { story: String(story), kind: "verdict", by: "hook", via: "tool",
-      data: { role, verdict: "CHANGES", sha, classes: [].concat(cause) } }, at);
-  p.put = (file, text) => { fs.mkdirSync(path.dirname(path.join(p.main, file)), { recursive: true }); fs.writeFileSync(path.join(p.main, file), text); };
-  p.commitMain = (file, text) => { p.put(file, text); gitIn(p.main, "add", "-f", file); gitIn(p.main, "commit", "-qm", "a line é"); return p.sha(); };
-  p.lessons = (args = [], cwd = p.wt) => {
-    const done = spawnSync(process.execPath, [CLI, "story", "lessons", ...args], { cwd, encoding: "utf8", windowsHide: true, timeout: 60000 });
-    assert.equal(done.status, 0, done.stderr);
-    return done.stdout.split(/\r?\n/).filter(Boolean);
-  };
-  p.no = (story, cause) => p.ok("log", String(story), "--kind", "decision", "--source", "owner: no é", `no lesson: ${cause}`);
-  return p;
-}
-const rows = (lines, cause) => lines.filter((line) => line.toLowerCase().includes(cause.toLowerCase()));
-const has = (lines, cause, re) => rows(lines, cause).some((line) => re.test(line));
-const listed = (lines, cause) => { assert.ok(rows(lines, cause).length, `${cause} is not listed:\n${lines.join("\n")}`); return rows(lines, cause).join("\n"); };
-const OPEN = /\bopen\b/, ASK = /\bask\b/, BACK = /came back/;
+test.after(() => tpls.dispose());
 
 test("causes: a cause on two stories is open, with both numbers; on one story it is listed, not open; --since leaves causes", T, (t) => {
   const p = world(t);
@@ -116,6 +89,54 @@ test("causes: a line came back only on a reviewed commit that holds it with its 
   lines = p.lessons();
   listed(lines, NAME);
   assert.ok(!has(lines, NAME, BACK), "answered");
+});
+
+test("causes: came back asks git once for each reviewed commit, and not for a finding from before the line", T, (t) => {
+  const p = world(t);
+  const [a, b] = p.ids;
+  const sha = p.commitMain(".claude/rules/area.md", markOf(NAME, day(-1)));
+  p.commitMain("docs/rules/taste.md", markOf(TEST, day(5)));
+  for (const [story, cause] of [[a, NAME], [a, NAME], [b, NAME], [a, TEST], [b, TEST]]) p.finding(story, cause, { sha });
+  const trace = path.join(p.dir, "trace é.txt");
+
+  assert.match(listed(p.lessons([], p.wt, { GIT_TRACE: trace }), NAME), BACK);
+
+  assert.equal(greps(trace), 1);
+});
+
+test("causes: a long marked line keeps its mark", T, (t) => {
+  const p = world(t, 0);
+  p.commitMain("docs/rules/taste.md", `- ${"long words ".repeat(40)}(lesson: ${NAME}, 2030-02-01)\n`);
+
+  const line = p.lessons().find((one) => one.startsWith("  - long words"));
+
+  assert.ok(line.endsWith(`(lesson: ${NAME}, 2030-02-01)`), line);
+  assert.ok(line.trim().length <= 300, String(line.length));
+});
+
+test("causes: a tracked link out of the project is not read", T, (t) => {
+  const p = world(t, 0);
+  const outside = path.join(p.dir, "outside é.md");
+  fs.writeFileSync(outside, markOf("cause behind a link", "2030-02-01"));
+  p.put("docs/rules/real.md", markOf(NAME, "2030-02-01"));
+  try { fs.symlinkSync(outside, path.join(p.main, "docs", "rules", "linked.md"), "file"); } catch { t.skip("this OS refuses file links here"); return; }
+  gitIn(p.main, "add", "-f", "docs/rules");
+
+  const lines = p.lessons();
+
+  listed(lines, NAME);
+  assert.deepEqual(rows(lines, "cause behind a link"), []);
+});
+
+test("causes: the command says when the lines cannot be read", T, (t) => {
+  const p = world(t);
+  for (const id of p.ids) p.finding(id, NAME);
+  fs.writeFileSync(path.join(p.main, ".git", "index"), "not an index é");
+
+  const lines = p.lessons();
+
+  listed(lines, NAME);
+  assert.ok(lines.some((line) => /lesson lines could not be read/i.test(line)), lines.join("\n"));
 });
 
 test("causes: the 3 with most stories are asked; a no on one of its stories closes a cause until a newer finding", T, (t) => {
@@ -198,25 +219,9 @@ test("causes: a second clone reads the merged line", T, (t) => {
 
 test("causes: a reviewer's start hands it the counted causes and the lines, with or without earlier notes; lessonMin 0 hands none", T, (t) => {
   const p = gating(t, { template: tpls });
-  const claude = path.join(p.dir, "claude é");
-  p.env.CLAUDE_CONFIG_DIR = claude;
-  const session = path.join(claude, "projects", "a folder é", "s-1");
-  let count = 0;
-  /** an agent started as Claude Code does, its brief on disk → { told: its own context, base, hook } */
-  const agent = (role) => {
-    const id = `${role}-n${++count}`;
-    fs.rmSync(path.join(p.main, ".trickster", "agents-active.json"), { force: true });
-    assert.equal(p.start(role).status, 0);
-    const own = path.join(session, "subagents", `agent-${id}.jsonl`);
-    fs.mkdirSync(path.dirname(own), { recursive: true });
-    fs.writeFileSync(own, `${JSON.stringify({ isSidechain: true, agentId: id, type: "user", message: { role: "user", content: "Job card on story #1, branch feature/x" } })}\n`);
-    const base = { session_id: "s-1", agent_id: id, agent_type: `trickster:${role}`, transcript_path: `${session}.jsonl` };
-    const hook = (more) => { const run = p.hook({ ...base, ...more }); assert.equal(run.status, 0, run.stderr); return run; };
-    const out = hook({ hook_event_name: "SubagentStart" }).stdout.trim();
-    return { id, hook, told: out ? String(JSON.parse(out).hookSpecificOutput?.additionalContext || "") : "" };
-  };
+  const agent = agentsOf(p);
   fs.mkdirSync(path.join(p.main, ".claude", "rules"), { recursive: true });
-  fs.writeFileSync(path.join(p.main, ".claude", "rules", "area.md"), markOf(PATHS, day(-1)));
+  fs.writeFileSync(path.join(p.main, ".claude", "rules", "area.md"), markOf(PATHS, day(-1)) + markOf(NAME, day(-1)));
   gitIn(p.main, "add", "-f", ".claude/rules/area.md");
 
   const first = agent("card-reviewer");
@@ -226,11 +231,23 @@ test("causes: a reviewer's start hands it the counted causes and the lines, with
   first.hook({ hook_event_name: "PreToolUse", tool_name: "SubagentHandback", tool_input: { message: "CHANGES: reviewed é\nsrc/a.js:1 a problem\nProcesses left: none" } });
   first.hook({ hook_event_name: "SubagentStop", last_assistant_message: "sent é" });
 
+  const trace = path.join(p.dir, "trace é.txt");
+  p.env.GIT_TRACE = trace;
   const fresh = agent("security-reviewer").told;
+  delete p.env.GIT_TRACE;
+  assert.equal(greps(trace), 0, "a reviewer's start asks git nothing per finding");
   assert.ok(!fresh.includes("Earlier notes") && fresh.includes(NAME) && fresh.includes(PATHS), fresh);
   const again = agent("card-reviewer").told;
   assert.ok(again.includes("Earlier notes") && again.includes(NAME) && again.includes(PATHS), again);
   assert.ok(!agent("builder").told.includes(NAME), "a builder is handed no causes");
+
+  const index = path.join(p.main, ".git", "index"), kept = fs.readFileSync(index);
+  fs.writeFileSync(index, "not an index é");
+  const unread = agent("card-reviewer").told;
+  fs.writeFileSync(index, kept);
+  assert.ok(unread.includes(NAME) && !unread.includes(PATHS), unread);
+  const hookFailed = p.allFacts().filter((one) => one.kind === "hook-failed");
+  assert.ok(hookFailed.some((one) => /ls-files/.test(one.data.error)), JSON.stringify(hookFailed));
 
   const file = path.join(p.main, "trickster.config.json");
   const config = JSON.parse(fs.readFileSync(file, "utf8"));

@@ -44,7 +44,10 @@ const stamp = (ms) => {
 const CAUSES_SINCE = Date.parse("2026-12-28"); // verdicts before the day this landed are not counted
 const MAX_ASKED = 3;
 const MARK = /\(lesson: (.+?), (\d{4}-\d\d-\d\d)\)/g;
-const clip = (text) => String(text).replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, " ").trim().slice(0, 300);
+const clean = (text) => String(text).replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, " ").trim();
+const clip = (text) => clean(text).slice(0, 300);
+/** A lesson line cut to the same length, its mark kept: the text before it is cut */
+const clipLine = (line, mark) => (clip(line).includes(clean(mark)) ? clip(line) : `${clean(line).slice(0, Math.max(0, 299 - clean(mark).length))} ${clean(mark)}`);
 
 function lessonMinOf(store) {
   const config = store.config;
@@ -54,19 +57,23 @@ function lessonMinOf(store) {
 
 const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 24, timeout: 10000 });
 
-/** The marked lines of the main checkout's tracked rule files: cause (lowercased) → its newest line. Unreadable: no line */
+/** The marked lines of the main checkout's tracked rule files: cause (lowercased) → its newest line. `unread`: why git could not list them */
 function marks(main, team) {
   const found = new Map();
   const paths = ["CLAUDE.md", "docs/rules", ".claude/rules", ...(team ? [team] : [])];
   let files = [];
-  try { files = git(main, "ls-files", "-z", "--", ...paths).split("\0").filter(Boolean); } catch { return { found, paths }; }
+  try { files = git(main, "ls-files", "-z", "--", ...paths).split("\0").filter(Boolean); } catch (unread) { return { found, paths, unread }; }
   for (const file of files) {
     let text = "";
-    try { text = fs.readFileSync(path.join(main, file), "utf8"); } catch { continue; }
+    try {
+      const full = path.join(main, file);
+      if (!fs.lstatSync(full).isFile()) continue; // a tracked link may lead out of the project
+      text = fs.readFileSync(full, "utf8");
+    } catch { continue; }
     for (const line of text.split(/\r?\n/)) {
-      for (const [, cause, date] of line.matchAll(MARK)) {
+      for (const [mark, cause, date] of line.matchAll(MARK)) {
         const key = clip(cause).toLowerCase();
-        if (!(found.get(key)?.date >= date)) found.set(key, { cause: clip(cause), date, file, text: clip(line) });
+        if (!(found.get(key)?.date >= date)) found.set(key, { cause: clip(cause), date, file, text: clipLine(line, mark) });
       }
     }
   }
@@ -79,10 +86,12 @@ function held(main, sha, line, paths) {
   try { git(main, "grep", "-q", "-i", "-F", "-e", `(lesson: ${line.cause}, ${line.date})`, sha, "--", ...paths); return true; } catch { return false; }
 }
 
-/** Every counted cause and lesson line: { cause, stories, line?, open, back, ask }, most stories first */
-function causesOf(store, lessonMin) {
+/** Every counted cause and lesson line: { cause, stories, line?, open, back, ask }, most stories first.
+ * `back` costs one git call for each reviewed commit, so only the command asks for it, never the reviewer's start hook. */
+function causesOf(store, lessonMin, { back: checkBack, unread: onUnread } = {}) {
   const main = require("../lib/main-checkout").mainCheckout(store.root);
-  const { found, paths } = marks(main, store.config.playbook?.team);
+  const { found, paths, unread } = marks(main, store.config.playbook?.team);
+  if (unread) onUnread?.(unread);
   const { classesOf } = require("./fact-lines"), { CALL } = require("../ship/accept"), { localIdOf } = require("./sync");
   const causes = new Map();
   const of = (key, cause) => causes.get(key) || causes.set(key, { cause, findings: [] }).get(key);
@@ -106,7 +115,9 @@ function causesOf(store, lessonMin) {
     const no = noAt(key, stories);
     const since = findings.filter((one) => one.at > no);
     // a marked line is the yes: only a break on a commit that holds it brings the cause back
-    const back = Boolean(line) && since.some((one) => held(main, one.sha, line, paths));
+    // a commit reviewed before the line's date cannot hold it (a day of slack for time zones)
+    const shas = checkBack && line ? new Set(since.filter((one) => one.at >= Date.parse(line.date) - 86400e3).map((one) => one.sha)) : [];
+    const back = [...shas].some((sha) => held(main, sha, line, paths));
     return { cause, stories, line, back, open: !line && stories.length >= lessonMin && since.length > 0 };
   }).sort((a, b) => b.stories.length - a.stories.length);
   for (const one of all.filter((one) => one.open || one.back).slice(0, MAX_ASKED)) one.ask = true;
@@ -114,7 +125,8 @@ function causesOf(store, lessonMin) {
 }
 
 function printCauses(store, lessonMin, out) {
-  for (const one of causesOf(store, lessonMin)) {
+  const unread = () => out("Lesson lines could not be read (git ls-files failed)");
+  for (const one of causesOf(store, lessonMin, { back: true, unread })) {
     const count = `${one.stories.length} ${one.stories.length === 1 ? "story" : "stories"}`;
     const parts = [[count, ...one.stories.map((id) => `#${id}`)].join(" "), one.line && `line in ${one.line.file} (${one.line.date})`,
       one.open && "open", one.back && "came back", one.ask && "ask"];
