@@ -26,7 +26,11 @@ export function Drop({ drag }) {
     setShown((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
   });
   useLayoutEffect(() => {
-    if (held) ghost.current.innerHTML = held.id === "columns" ? `${held.el.querySelector(".tile-grip").outerHTML}<span></span><b>Columns</b>` : held.el.innerHTML;
+    if (!held) return;
+    const name = () => [document.createElement("span"), Object.assign(document.createElement("b"), { textContent: nameOf(held.id) })];
+    const copy = (nodes) => [...nodes].map((one) => one.cloneNode(true)); // nodes, never text read back as markup
+    ghost.current.textContent = "";
+    ghost.current.append(...(held.id === "columns" ? [...copy([held.el.querySelector(".tile-grip")]), ...name()] : copy(held.el.childNodes)));
   }, [held?.id]);
   if (!held) return null;
   return <>
