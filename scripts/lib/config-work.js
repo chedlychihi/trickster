@@ -216,6 +216,19 @@ const UX_FINDINGS = {
   },
 };
 
+/** Format 27 (#1228): rounds 0 limited the whole design check until now; a notice only, nothing is rewritten */
+const ROUNDS_NOTICE = "uxFindings.rounds 0 now only means no suggestions: screen changes are checked again; ui.uxReviewer: false turns the check off";
+const ROUNDS_ZERO = {
+  to: 27,
+  report: true,
+  notice: (raw) => (raw.ui && raw.ui.uxReviewer !== false && Object.values(raw.work?.profiles || {}).some((one) => one?.uxFindings?.rounds === 0) ? ROUNDS_NOTICE : null),
+  config: (raw) => raw,
+  state: (dir) => { // this clone's own values (settings.json)
+    const { entries } = require("./main-checkout").cloneSettings.readState(dir);
+    return Object.entries(entries || {}).some(([key, entry]) => key.endsWith(".uxFindings") && entry?.value?.rounds === 0) ? ROUNDS_NOTICE : null;
+  },
+};
+
 /** The table with every default; `storiesSet` names the profiles whose `stories` the file sets (the cap's precedence, value 13) */
 function withDefaults(raw = {}) {
   const work = structuredClone(DEFAULTS);
@@ -234,4 +247,4 @@ const docsOf = (work) => {
   return { growth: own?.growth ?? "block", sizes: { ...DOC_SIZES, ...own?.sizes }, fold: own?.fold ?? "on" };
 };
 
-module.exports = { loosens, MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropOld, goneShip, REPAIR_ISOLATION, REPAIR_GONE, REPAIR_SHIP, REPAIR_STORY_DENY, UX_FINDINGS };
+module.exports = { loosens, MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropOld, goneShip, REPAIR_ISOLATION, REPAIR_GONE, REPAIR_SHIP, REPAIR_STORY_DENY, UX_FINDINGS, ROUNDS_ZERO };

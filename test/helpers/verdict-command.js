@@ -34,7 +34,9 @@ function viaCommand(p, input) {
   const agentId = input.agent_id || `${role}-v${++count}`;
   runNode(p, path.join(ROOT, "scripts", "hooks", "agents-status.js"), { text: JSON.stringify({ cwd: p.main, hook_event_name: "SubagentStart", agent_type: input.agent_type, agent_id: agentId }) });
   const lenses = role === "ux-reviewer" ? ["Task", "Look", "Real content", "Better fit"].flatMap((lens) => ["--lens", `${lens}: nothing found: the built screen`]) : []; // #1181: a check of a built screen speaks on every lens
-  command(p, role, agentId, [found[1].toUpperCase(), "--sha", found[2], ...lenses, ...(found[3] ? ["--classes", found[3]] : []), ...(fix ? ["--design-fix", fix] : [])]);
+  const type = (said) => command(p, role, agentId, [found[1].toUpperCase(), "--sha", found[2], ...said, ...(found[3] ? ["--classes", found[3]] : []), ...(fix ? ["--design-fix", fix] : [])]);
+  // #1228: a draft read judges no built screen and takes no --lens
+  if (/judges a built screen/.test(type(lenses).stderr) && lenses.length) type([]);
   return { ...input, agent_id: agentId, last_assistant_message: message.replace(/\s+$/, "").slice(0, found.index) };
 }
 

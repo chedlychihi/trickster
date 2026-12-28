@@ -6,8 +6,8 @@ const { gitWith } = require("../checks/files");
 const { isScreenChange, wordsStory } = require("../lib/ui-targets");
 const { refOf } = require("../story/clone");
 
-/** The round is on: a UI project, its ux-reviewer on, and the profile's rounds above 0 */
-const on = (root, config) => Boolean(config.ui) && config.ui.uxReviewer !== false && require("../lib/workflow-mode").profileOf(root, config).uxFindings.rounds > 0;
+/** The check is on: a UI project with its ux-reviewer on (uxFindings.rounds limits proposals only, #1228) */
+const on = (root, config) => Boolean(config.ui) && config.ui.uxReviewer !== false;
 
 const baseOf = (root, base, git) => require("../checks/feature-tests").baseRef(root, base, git);
 
@@ -43,9 +43,9 @@ function results(root, config, facts, base, head, timeout) {
     && (one.data.verdict !== "APPROVED" || (Boolean(one.data.lenses) && unchanged(root, config, base, one.data.sha, head, git))));
 }
 
-/** The tiny route, a `Words:` spec (#973) and the user's own "Skip design check #<id>" need no check */
+/** A `Words:` spec (#973) and the user's own "Skip design check #<id>" need no check */
 function exempt(root, story, facts, base, head) {
-  if (story.route?.path === "tiny" || facts.some((one) => one.kind === "design-skipped" && one.by === "you" && one.via === "chat")) return true;
+  if (facts.some((one) => one.kind === "design-skipped" && one.by === "you" && one.via === "chat")) return true;
   try { return wordsStory(root, baseOf(root, base), head, story.id); } catch { return false; }
 }
 

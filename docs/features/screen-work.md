@@ -41,7 +41,8 @@ A screen change is a changed file that matches `ui.files`. Without `ui` in the c
 | Look OK (`ui.lookStep`) | merge until you said Look OK to pictures of the current screen; an agent's is refused | `scripts/ship/look-gate.js`, `scripts/hooks/look-ok-chat.js` |
 
 - You give a Look OK with a whole chat message `Look OK` (or `Look OK #<id>`) or on the dashboard, only after the pictures were shown.
-- The tiny route and a `Words:` story need no design check.
+- A `Words:` story needs no design check.
+- `look-shown` refuses until the design check passes: the pictures come after it.
 
 ### Pictures
 
