@@ -7,6 +7,8 @@ const { reviewing, routeOf } = require("./review-hook");
 /** the PR's story (added once on `branch` unless the fixture has one: `add: false`) routed normal, its head `sha` approved by the security- and the card-reviewer; call it again after a new head */
 function secured(p, { branch = "feature/x", sha = p.sha, add = !p.secured } = {}) {
   reviewing(p);
+  // #1512: a merge that ran before already made the PR's story
+  add &&= !require("../../scripts/story/store").openStore(p.main).read().items.some((item) => item.link?.branch === branch);
   if (add) assert.equal(p.run("story", ["add", "A change", "--kind", "other", "--branch", branch], { cwd: p.main }).status, 0);
   p.secured = true;
   routeOf(p, 1, "normal");

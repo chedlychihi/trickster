@@ -102,7 +102,7 @@ Area page `docs/features/ship-and-merge.md`: "No story", the behind-base table, 
 
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
-| `test/merge/first-review.test.js` | update | fork and bot PRs get a story and need the review | B |
+| `test/merge/first-review.test.js` | update | fork and automation PRs get a story and need the review | B |
 | `test/merge/gates-read-profile.test.js` | update | the strict no-story text | B |
 | `test/ship/behind-ok-merge.test.js` | update | new text; the refused PRs get another author | C |
 | `test/merge/own-start.test.js` | update | a moved head refuses | D |

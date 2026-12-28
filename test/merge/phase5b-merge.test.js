@@ -188,7 +188,7 @@ test("merge: the Look OK refusal names the command and the shim fallback even wi
 test("merge: for a story in Your look the refusal names the dashboard's Look OK button", LIMIT, (t) => {
   const p = lookProject(t);
   p.commit("web/page.html", "<p>new</p>\n"); openPr(p);
-  require("../helpers/stage-moves").legacyMove(p.store, 1, "look"); // Your look: the card with the button
+  require("../helpers/stage-moves").legacyMove(p.store, 1, "look", { pr: 1 }); // Your look: the card with the button, on this PR (#1512)
   assert.equal(p.store.read().items[0].stage, "look", "the dashboard shows its button on this card");
   refusedUnmerged(p, p.run("merge", ["1"]), /dashboard/i);
 });

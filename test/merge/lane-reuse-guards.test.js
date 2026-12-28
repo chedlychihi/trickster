@@ -196,7 +196,7 @@ test("fallback: a lane with changed files runs, the lane with a saved green is r
 test("fallback: a PR behind the base re-runs the base's overlap and reuses the rest", T, (t) => {
   const p = fallback(t, { "A/input.txt": "two" });
   savedGreen(p, p.sha, ["A"]);
-  p.onBase("docs/other.md", "moved on the base");
+  p.onBase("docs/other.md", "moved on the base"); assert.equal(p.run("story", ["set", "1", "--pr", "1"], { cwd: p.main }).status, 0); // #1512: a fork's PR is its story's by number only
   put(p.dir, "github.json", JSON.stringify(JSON.parse(fs.readFileSync(p.file, "utf8")).map((pr) => ({ ...pr, isCrossRepository: true })))); // #756 value 4: a fork's PR still runs behind; own branches are brought up (merge-pipeline)
   refused(p, p.merge(), /base moved during the wait/); // the gate ran its lanes, then CI must run again on the PR with the moved base (#870 B1)
   assert.deepEqual(p.ran().sort(), ["B", "docs"], "A reused by its diff; docs is the base overlap; B is forced");
