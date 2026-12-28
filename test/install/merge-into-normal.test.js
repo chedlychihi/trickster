@@ -10,9 +10,12 @@ const { sourceRepo } = require("../helpers/source");
 
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 
-/** a format-25 project; `clone`: this clone's trickster.work, `saved`: its own settings, both there before the update */
-function scene(t, src, { work, clone, saved } = {}) {
-  const p = project(t, { config: minimalConfig({ version: 25, ...DEV_CHANNEL, branches: { base: "main" }, work }) });
+const src = sourceRepo(null); // one for the file: an update only reads it
+test.after(src.cleanup);
+
+/** a format-25 project (`version`: its config's); `clone`: this clone's trickster.work, `saved`: its own settings, both there before the update */
+function scene(t, { work, clone, saved, version = 25 } = {}) {
+  const p = project(t, { config: minimalConfig({ version, ...DEV_CHANNEL, branches: { base: "main" }, work }) });
   fs.mkdirSync(path.join(p.main, ".trickster"), { recursive: true });
   fs.writeFileSync(path.join(p.main, ".trickster", "format.json"), JSON.stringify({ format: 25, version: PIN }));
   if (clone) p.git("config", "--local", "trickster.work", clone);
@@ -34,7 +37,7 @@ function scene(t, src, { work, clone, saved } = {}) {
 
 for (const [from, numbers] of [["light", { builders: 1, heavy: 1, priority: "low" }], ["turbo", { builders: 3 }], ["normal", undefined]]) {
   test(`a project on ${from} updates to format 26 with that way's numbers in normal; a second run changes nothing`, { timeout: 300000 }, (t) => {
-    const p = scene(t, sourceRepo(t), { work: { default: from } });
+    const p = scene(t, { work: { default: from } });
     const said = p.update();
     const config = read(p.config);
     assert.equal(config.version, 26);
@@ -50,21 +53,21 @@ for (const [from, numbers] of [["light", { builders: 1, heavy: 1, priority: "low
 
 test("a clone on light keeps its own number in normal, loses the old settings keys, and night stays as it is", { timeout: 300000 }, (t) => {
   const night = { builders: 4 };
-  const p = scene(t, sourceRepo(t), { work: { profiles: { night } }, clone: "light", saved: { "work.profiles.light.builders": 2, "work.profiles.night.stories": 5 } });
+  const p = scene(t, { work: { profiles: { night } }, clone: "light", saved: { "work.profiles.light.builders": 2, "work.profiles.night.stories": 5 } });
   p.update();
   assert.deepEqual(p.saved(), { "work.profiles.normal.builders": 2, "work.profiles.normal.heavy": 1, "work.profiles.normal.priority": "low", "work.profiles.night.stories": 5 });
   assert.deepEqual(read(p.config).work.profiles.night, night);
 });
 
 test("a clone naming no profile, in a project on light with builders 3, stays at 3 and gets none of light's start numbers in its own settings", { timeout: 300000 }, (t) => {
-  const p = scene(t, sourceRepo(t), { work: { default: "light", profiles: { light: { builders: 3 } } } });
+  const p = scene(t, { work: { default: "light", profiles: { light: { builders: 3 } } } });
   p.update();
   assert.deepEqual(read(p.config).work.profiles.normal, { builders: 3, heavy: 1, priority: "low" });
   assert.deepEqual(p.saved(), {});
 });
 
 test("the clone's step runs again with trickster.work still light: its own number stays", { timeout: 300000 }, (t) => {
-  const p = scene(t, sourceRepo(t), { work: { default: "light" }, clone: "light", saved: { "work.profiles.light.builders": 2 } });
+  const p = scene(t, { work: { default: "light" }, clone: "light", saved: { "work.profiles.light.builders": 2 } });
   p.update();
   const own = read(p.settings);
   own["work.profiles.normal.builders"].value = 4;
@@ -75,7 +78,7 @@ test("the clone's step runs again with trickster.work still light: its own numbe
 });
 
 test("a settings write that fails fails the update, and the old settings and config are back", { timeout: 300000 }, (t) => {
-  const p = scene(t, sourceRepo(t), { work: { default: "light" }, clone: "light", saved: { "work.profiles.light.builders": 2 } });
+  const p = scene(t, { work: { default: "light" }, clone: "light", saved: { "work.profiles.light.builders": 2 } });
   const config = fs.readFileSync(p.config, "utf8"), settings = fs.readFileSync(p.settings, "utf8");
   fs.writeFileSync(path.join(path.dirname(p.settings), "switches.json.lock"), JSON.stringify({ pid: process.pid, at: new Date().toISOString() })); // the settings writer's lock, held by a live process
   const done = p.run();
@@ -86,7 +89,19 @@ test("a settings write that fails fails the update, and the old settings and con
 });
 
 test("night on at the update, in a project on light: the clone's own light numbers move", { timeout: 300000 }, (t) => {
-  const p = scene(t, sourceRepo(t), { work: { default: "light" }, clone: "night", saved: { "work.profiles.light.builders": 2 } });
+  const p = scene(t, { work: { default: "light" }, clone: "night", saved: { "work.profiles.light.builders": 2 } });
   p.update();
   assert.deepEqual(p.saved(), { "work.profiles.normal.builders": 2 });
+});
+
+test("a project already on format 26, a clone still on Light keys: its own number stays and light's start numbers fill the rest", { timeout: 300000 }, (t) => {
+  const p = scene(t, { version: 26, clone: "light", saved: { "work.profiles.light.builders": 2 } });
+  p.update();
+  assert.deepEqual(p.saved(), { "work.profiles.normal.builders": 2, "work.profiles.normal.heavy": 1, "work.profiles.normal.priority": "low" });
+});
+
+test("a clone on light copies none of the project's removed light keys into its own settings", { timeout: 300000 }, (t) => {
+  const p = scene(t, { work: { profiles: { light: { triage: "cheap", weeklyCap: 90 } } }, clone: "light" });
+  p.update();
+  assert.deepEqual(p.saved(), { "work.profiles.normal.builders": 1, "work.profiles.normal.heavy": 1, "work.profiles.normal.priority": "low" });
 });
