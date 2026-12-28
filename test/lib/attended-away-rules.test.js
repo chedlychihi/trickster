@@ -251,12 +251,10 @@ test("skills: notice.md and modes.md name one limit and the day estimate, the jo
   const [notice, modes] = ["notice.md", "modes.md"].map((file) => text("skills", "orchestrate", file));
   for (const skill of [notice, modes]) for (const name of [/modes\.usageCap/, /day estimate/i, /weekly stop/i]) assert.match(skill, name);
   const both = `${notice}\n${modes}`;
-  assert.doesNotMatch(both, /paused at <n>% weekly usage/, "the old hand-off line");
+  assert.doesNotMatch(both, /paused at <n>% weekly usage|night cap/i, "the old names");
   for (const part of [/story orchestrate --limits/, /trickster:builder/, /trickster:test-writer/, /Codex/, /\bLight\b/, /running (agents|work) finish/i]) assert.match(notice, part);
-  for (const part of [/paused: weekly stop N% reached/, /day estimate[^\n]*never stops/i]) assert.match(both, part);
-  assert.doesNotMatch(both, /night cap/i);
   assert.deepEqual([...new Set(both.match(/paused: [^"\n]*/g))], ["paused: weekly stop N% reached"]);
-  assert.match(both, /12\.5\D+25\D+37\.5\D+50\D+62\.5\D+75\D+87\.5\D+100/, "the worked table of the day estimate");
+  for (const part of [/day estimate[^\n]*never stops/i, /12\.5\D+25\D+37\.5\D+50\D+62\.5\D+75\D+87\.5\D+100/ /* its worked table */]) assert.match(both, part);
   assert.match(notice, /no usage tool[^.]*(says so once|once)/i, "the no-tool case: said once, then goes on");
   assert.match(modes, /every mode/i, "the cap is not an Away-only rule");
 });
