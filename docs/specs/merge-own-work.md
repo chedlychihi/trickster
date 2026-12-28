@@ -179,6 +179,7 @@ Critic: spec-reviewer 28-12 at 4cb6d1b3d, 8 findings
 - 6 kind guessed from title words → always `other`
 - 7 test cost → part F
 - 8 Status wrong on dev → corrected, Part C
+Owner: agreed 28-12, values 9d6168ce, main 745082c6c
 ## Status
 
 - Today a story takes a PR it did not record (`story.js:24-33`), and a queued merge runs at any head (`merge-queue.js`).
