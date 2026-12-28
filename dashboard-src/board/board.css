@@ -7,7 +7,7 @@
 .tiles>*{grid-row:var(--row);grid-column:var(--col)/span var(--span);min-width:0}
 .tiles>.kboard{margin-top:12px} /* 20 px stay above the columns */
 .tiles[data-editing]>.s4{border-color:color-mix(in srgb,var(--accent) 40%,var(--line2))}
-.tiles[data-editing]>*{scroll-margin-top:64px} /* a tile brought into view stands below the sticky bar */
+.tiles[data-editing]>*{scroll-margin-top:68px} /* a tile brought into view stands below the sticky bar */
 /* Edit layout's bar: at the top, over the stage line */
 .layout-bar{position:sticky;top:-12px;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:-12px;/* 8 px to the first tile, against the page's 20 px gap */padding:9px 8px 9px 16px;border:1px solid var(--line2);border-radius:10px;background:var(--card-h)}
 .layout-acts{display:flex;gap:8px;margin-left:auto}
@@ -78,6 +78,8 @@
    one, so the grip stays under the pointer at the first drag */
 .s4[data-set] .s-body{overflow-y:auto;scrollbar-gutter:stable;margin-bottom:6px;border-bottom:2px solid transparent}
 .s4[data-set]>.op-body>.split{margin-top:-12px}
+/* while a line is dragged the page holds still: scroll anchoring would follow a row below the grip */
+.main:has(.split[data-dragging]){overflow-anchor:none}
 /* the width line between two tiles, in the grid's gap; its words while it is dragged */
 .tiles>.split[aria-orientation=vertical]{align-self:stretch;justify-self:start;width:12px;margin-left:-10px;z-index:2}
 .tiles>.split[aria-orientation=vertical]::before{left:5px;right:auto;top:0;bottom:0;width:2px;height:auto}
