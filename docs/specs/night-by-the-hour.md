@@ -120,6 +120,6 @@ spec-reviewer 27-12 at `f113737db`, 6 findings:
 - 6: spares, unmeasured night, touched stories → Spec value 7
 Owner: agreed 28-12, values 5a93eb7d, main 1b8c84812
 ## Status
-Done: cut to 1 part on 28-12; tests first: the "Tests first: night by the hour" commit (11 failing), old design tests dropped.
-Next: build, after #1417, #1438 and #1467.
-Not tried: no code built.
+Done: prepared stories read as waiting; the day ready list checks risky specs; usual-night counts, hours, spares and the per-story start check are implemented.
+Next: verify the tests-first regressions through an approved lane; the main conversation adds the night-end and stock-preparation lines in `modes.md` and `notice.md`.
+Not tried: regression tests, because this clone has no approved test lane; a real night run.
