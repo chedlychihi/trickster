@@ -134,7 +134,9 @@ function head(selector, limits) {
     const css = getComputedStyle(one);
     return [["radius", css.borderRadius], ["margin", css.margin], ["outline", css.outlineStyle === "none" ? "none" : `${css.outlineWidth} ${css.outlineStyle}`]];
   });
-  return { px, look, intended: el.getAttribute("data-intended") || undefined };
+  let top = box.top; // the place on the page: what a step scrolled does not count
+  for (let at = row.parentElement; at; at = at.parentElement) top += at.scrollTop;
+  return { px, look, top, intended: el.getAttribute("data-intended") || undefined };
 }
 
 /** An expression that runs after the animations that end within the wait; a scroll-driven one never does, a longer one is not waited for */
@@ -151,7 +153,8 @@ function jumpLine({ selector, before, after }, clean) {
   const moved = Object.keys(before.px).filter((key) => key in after.px && Math.abs(before.px[key] - after.px[key]) > LIMITS.jump)
     .map((key) => `${key} ${before.px[key].toFixed(1)} to ${after.px[key].toFixed(1)}`);
   const changed = before.look.flatMap(([key, value], at) => (after.look[at] && after.look[at][1] !== value ? [`${key} ${value} to ${after.look[at][1]}`] : []));
-  if (!moved.length && !changed.length) return null;
+  // a row that only moved (a one-open list closed the one above) is no fault
+  if (!moved.length && !changed.length) return Math.abs(before.top - after.top) > LIMITS.jump ? `note: jumps open ${name} (row moved from ${before.top.toFixed(1)} to ${after.top.toFixed(1)})` : null;
   const why = before.intended || after.intended;
   return `${why ? "note" : "break"}: jumps open ${name} (${[...moved, ...changed].join("; ")})${why ? ` (intended: ${clean(why, 80)})` : ""}`;
 }

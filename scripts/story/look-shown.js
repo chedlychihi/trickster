@@ -42,10 +42,22 @@ function run(rest, { store, env, out, err, local, caller, cwd }) {
   const head = pr ? headOf(pr, store, env, cwd) : branchHead(item, store);
   if (!head) return fail(`the ${pr ? `PR head of #${pr}` : `head of branch ${item.link.branch}`} could not be read: nothing recorded, run it again`);
   const pictures = (item.pictures || []).filter((one) => !require("./pictures").working(one)).reverse().map((one) => clip(one.label ?? "")).filter(Boolean).slice(0, 20);
+  const Gate = require("../ship/design-gate"), config = store.config, base = config.branches.base;
+  if (Gate.on(store.root, config)) { // #1228: the check comes before the pictures
+    let files;
+    try {
+      const git = require("../checks/files").gitWith();
+      const fork = git(store.root, "merge-base", require("../checks/feature-tests").baseRef(store.root, base, git), head).trim();
+      files = git(store.root, "diff", "--name-only", "--no-renames", "-z", fork, head, "--").split("\0").filter(Boolean);
+    } catch { return fail(`the head ${head.slice(0, 9)} cannot be read in this clone: git fetch, then run again (nothing recorded)`); }
+    const why = Gate.refusal(store.root, { store, config, story: item, base, head, files });
+    if (why) return fail(`nothing recorded, show no pictures yet. ${why}`);
+  }
   const done = store.record({ story: String(item.id), kind: "look-asked", by: "claude", data: { pr, shownAt: new Date(store.now()).toISOString(), pictures, head } });
   if (done.error) return fail(done.error);
   out(`Pictures shown for #${item.id} (${pictures.length}); the owner's Look OK in chat is read after now`);
-  require("../lib/offers").offer(store, "autoLook", null, out); // a subagent was refused above
+  const untried = require("../ship/design-gate").notTried(store.root, { store, config, story: item, base, head });
+  if (untried) out(untried);
   return 0;
 }
 

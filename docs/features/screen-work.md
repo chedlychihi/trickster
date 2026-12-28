@@ -22,6 +22,7 @@ A screen story is drawn, read, agreed, built and checked. The steps stand in the
 | Problems, research, rough looks, sections | `skills/orchestrate/ux-draw.md`, `ux-looks.md`, rule `component-sheet` |
 | Draft read and the four lenses | `skills/orchestrate/ux-read.md` |
 | Check of the built screen, proposals | `skills/orchestrate/ux-built.md` |
+| The screen tried in the running app | `skills/orchestrate/ux-try.md` |
 | Lists for drawer and builder | rules `screens`, `screen-drafting`, `screen-building`, `screen-look`, `web-design`, `visual-templates` |
 | Colours, fonts, motion | rules `colour-system`, `motion-system` |
 | Targets and the screen comparison | rule `feature-spec` |
@@ -40,7 +41,8 @@ A screen change is a changed file that matches `ui.files`. Without `ui` in the c
 | Look OK (`ui.lookStep`) | merge until you said Look OK to pictures of the current screen; an agent's is refused | `scripts/ship/look-gate.js`, `scripts/hooks/look-ok-chat.js` |
 
 - You give a Look OK with a whole chat message `Look OK` (or `Look OK #<id>`) or on the dashboard, only after the pictures were shown.
-- The tiny route and a `Words:` story need no design check.
+- A `Words:` story needs no design check.
+- `look-shown` refuses until the design check passes: the pictures come after it.
 
 ### Pictures
 
@@ -63,13 +65,6 @@ A screen change is a changed file that matches `ui.files`. Without `ui` in the c
 | `ui.reference` | a running page to compare with |
 | `ui.tokens`, `ui.browser` | the token file; the browser to use |
 | `work.profiles.<name>.uxFindings` | proposals per screen (1-10) and rounds after the build (0-3) |
-
-## Agreed to go (28-12)
-
-Still in the product; the removal story takes them out and deletes this list.
-
-- Auto look (switch `autoLook`, its tip).
-- The `screens-checker` agent; the builder takes before and after pictures.
 
 ## Data
 

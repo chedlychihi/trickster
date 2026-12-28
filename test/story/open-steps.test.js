@@ -14,8 +14,8 @@ function built(p, min = 0) {
 }
 const CALL = /"A change" \(#1\).*Start trickster:card-reviewer/;
 
-// #1328 (docs/features/screen-work.md): the standing yes needs a check of the merging head, so the call names it again
-test("with autoLook on the ux-reviewer is named again once a commit moved the head past its approval", { timeout: 120000 }, (t) => {
+// #1228 Part 1: the standing yes is gone
+test("a saved autoLook no longer names the ux-reviewer again after a commit that changes no screen file", { timeout: 120000 }, (t) => {
   const { designScreen } = require("../helpers/design-screen");
   const { seedState, entry } = require("../helpers/switch");
   const p = designScreen(t);
@@ -24,9 +24,8 @@ test("with autoLook on the ux-reviewer is named again once a commit moved the he
   const store = require("../../scripts/story/store").openStore(p.main);
   const needed = () => require("../../scripts/story/steps-review").reviewersFor(store, store.read().items[0], { id: 1, route: "normal" },
     require("../../scripts/story/facts").readFacts(store.factsFile).facts.filter((one) => String(one.story) === "1"), p.head()).needed;
-  assert.ok(!needed().includes("ux-reviewer"), "off: the approval stands while no screen file changes");
   seedState(require("../../scripts/lib/main-checkout").trustDir(p.main), { autoLook: entry("on") });
-  assert.ok(needed().includes("ux-reviewer"), needed().join(", "));
+  assert.ok(!needed().includes("ux-reviewer"), needed().join(", "));
 });
 
 test("only the story's own session sees a new call; after quietMinutes every session does", T, (t) => {

@@ -9,7 +9,7 @@ const STARTS = {
   "docs-checker": "due", "prompt-reader": "due", retro: "due",
   "module-reviewer": "request", researcher: "request",
   builder: "some", "spec-writer": "some", "ci-fixer": "some", "explore-cheap": "some", "pr-shipper": "some", "qa-runner": "some",
-  "screens-checker": "some", "security-reviewer": "some", "test-writer": "some", "ux-reviewer": "some",
+  "security-reviewer": "some", "test-writer": "some", "ux-reviewer": "some",
 };
 
 // #1190 (docs/specs/short-menu.md value 3): how each skill outside the / menu starts, by the same four words. `from` is
@@ -59,7 +59,6 @@ module.exports = { STARTS, SKILL_STARTS, OTHERS: [
   agent("qa-runner", "runs one long check and reports its failures"),
   agent("researcher", "researches a picked comparable product"),
   agent("retro", "the weekly retro"),
-  agent("screens-checker", "takes the screen pictures of a screen story"),
   agent("security-reviewer", "an extra reviewer of a risky route, inside the review and approval steps"),
   agent("spec-writer", "writes or changes a spec, inside the spec steps"),
   agent("ux-reviewer", "checks a screen story's pictures"),

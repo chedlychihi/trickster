@@ -45,6 +45,7 @@ function inspect(entries) {
     if (Work.goneShip(key)) continue; // #1483: a removed key is skipped, never a bad one
     const found = resolve(key);
     if (key.endsWith(".codexReviews") && Store.object(entry) && Object.hasOwn(entry, "value")) entry = { ...entry, value: Work.dropKind(entry.value) };
+    if (key.endsWith(".agents") && Store.object(entry) && Object.hasOwn(entry, "value")) entry = { ...entry, value: Work.dropAgents(entry.value) };
     // Files always hold full keys, never aliases whose meaning could change with the active profile.
     const problems = found.refusal ? [found.refusal] : found.key !== key ? [`${key}: must name the full profile key`]
       : !Store.object(entry) || !Object.hasOwn(entry, "value") ? [`${key}: missing value`] : errors(key, entry.value);

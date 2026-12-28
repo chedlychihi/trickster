@@ -53,7 +53,7 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
    Tiny route: owner rounds stay with that builder; one card-reviewer review on the whole branch at the end.
 6. **Self-preview**: before asking anyone to look, read every screen or output as its user; fix faults as refine
    round 1, each with its test.
-7. **The user's look** (a UI, `ui.lookStep`): the pictures first, then `trickster story look-shown <id>` (the chat "Look OK" counts only after it; fallback: typed `story fact <id> look-ok --by you`), then what to change, test first. `autoLook` on: skill `ship-a-branch`.
+7. **The user's look** (a UI, `ui.lookStep`): `trickster story look-shown <id>` first, the pictures only when it passes (the chat "Look OK" counts only after it; fallback: typed `story fact <id> look-ok --by you`), then what to change, test first.
 8. **Status**: at the end of each session, update the spec's `## Status` and commit it.
 9. **Before the PR**: the docs the change made wrong; `trickster doctor --audit`; ship runs the full suite once.
 10. **PR at `built`** (trickster ships, a feature's too; skill `pr-format`); "How it was tested" = the Test plan's

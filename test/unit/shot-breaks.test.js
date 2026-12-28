@@ -133,29 +133,9 @@ test("shot --breaks names a declared font whose file is missing, not a loaded on
   });
 
 // #1322 (docs/features/screen-work.md, journeys sign-finds and jumps-open): the real CLI on a real browser, one run a page.
-const { pathToFileURL } = require("node:url");
-const { FAULTS, CLEAN, JUMPS, CLICKS, ENDLESS, MANY } = require("../helpers/align-pages");
+const { FAULTS, CLEAN, JUMPS, CLICKS, ENDLESS, MANY, EDGES, shooter } = require("../helpers/align-pages");
 const REAL = { skip: findBrowser(process.env) ? false : NO_BROWSER, timeout: 120000 };
-
-let work;
-test.after(() => { if (work) try { fs.rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
-
-/** `shot <page> --breaks` → { lines (finds and the count), stdout, stderr }; html null: a page that is not there */
-function shoot(name, html, { steps, known } = {}) {
-  if (!work) work = fs.mkdtempSync(path.join(os.tmpdir(), "trickster align é "));
-  const file = (ext, text) => { const at = path.join(work, `${name}.${ext}`); if (text !== null) fs.writeFileSync(at, text); return at; };
-  const args = [path.join(ROOT, "bin", "trickster.js"), "shot", pathToFileURL(file("html", html)).href, `${name}.png`, "--breaks"];
-  if (steps) args.push("--steps", file("json", JSON.stringify(steps)));
-  if (known) args.push("--known", file("txt", known.join("\n")));
-  const env = { ...REAL_ENV, TEMP: work, TMP: work, TMPDIR: work };
-  delete env.TRICKSTER_BROWSER;
-  return new Promise((resolve) => {
-    const child = execFile(process.execPath, args, { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 90000 }, (error, stdout, stderr) => {
-      child.kill();
-      resolve({ stdout, stderr, lines: stdout.split(/\r?\n/).filter((line) => /^(break|note|old|breaks):/.test(line)) });
-    });
-  });
-}
+const shoot = shooter(REAL_ENV);
 // one run a page, shared by the tests that read it
 const runs = {};
 const once = (name, ...rest) => (runs[name] ??= shoot(name, ...rest));
@@ -224,10 +204,11 @@ test("jumps open: a head its click removes is said to be not compared", REAL, as
   assert.deepEqual(await about(jumps, "#gone"), ["note: jumps open not compared #gone (gone after the click)"], (await jumps()).stdout);
 });
 
-// r4: a later click shifts it; r5 only grows; a2: a row above closes; r8: 0.5 px; r6: still moving when the last step ends
-test("jumps open: clicks after each other, a row closing above, 0.5 px and a finished animation give no jump", REAL, async () => {
+// r4: a later click shifts it; r5 only grows; a2: a one-open list closes the row above, a note (#1228 Part 4); r8: 0.5 px; r6: still moving when the last step ends
+test("jumps open: a row moved by a one-open list is a note with its places; later clicks, 0.5 px and a finished animation give none", REAL, async () => {
   const { lines, stdout } = await jumps();
-  assert.deepEqual(lines.map((line) => /#[\w>]+/.exec(line)?.[0]).filter(Boolean), ["#r1>summary", "#r2>summary", "#r3>summary", "#r7>summary", "#gone"], stdout);
+  assert.deepEqual(lines.map((line) => /#[\w>]+/.exec(line)?.[0]).filter(Boolean), ["#r1>summary", "#r2>summary", "#r3>summary", "#a2>summary", "#r7>summary", "#gone"], stdout);
+  assert.match(lines.find((line) => line.includes("#a2>")), /^note: .*\d.* to -?\d/);
   assert.equal(lines.at(-1), "breaks: 3", stdout);
 });
 
@@ -246,6 +227,13 @@ test("shot --breaks on a page that did not load says not checked and prints no f
 test("shot --breaks measures beside a scroll-driven bar and a 60 s toast, with a clicked head too", REAL, async () => {
   const run = await shoot("endless", ENDLESS, { steps: [{ click: "#e1>summary" }] });
   assert.deepEqual(run.lines, ["breaks: 0"], run.stdout + run.stderr);
+});
+// #1228 Part 4: 1 to 6 px is a break (the whole fix is the builder's: kind and wording are free), 7 to 40 px stays a note
+test("edges: 1 to 6 px apart break; 0, right-aligned, centred and intended do not; 7 and 40 px stay a note", REAL, async () => {
+  const { lines, stdout } = await shoot("edges", EDGES);
+  const named = (level) => ["e0", "e1", "e6", "e7", "e40", "several", "stack", "bars", "meant", "numbers", "centred"].filter((id) => lines.some((line) => line.startsWith(`${level}: `) && new RegExp(`#${id}(?![\\w-])`).test(line)));
+  assert.deepEqual(named("break"), ["e1", "e6", "several", "stack", "bars"], stdout);
+  assert.deepEqual(named("note").filter((id) => id !== "meant"), ["e7", "e40"], stdout);
 });
 // the shot's own 60 s is the limit: a walk that grows with the square of the rows does not answer in it
 test("sign finds: a page of 8000 list rows gets its breaks", REAL, async () => {

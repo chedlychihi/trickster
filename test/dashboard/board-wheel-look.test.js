@@ -21,7 +21,6 @@ function tab(page, to) {
 }
 /** Waits for `check`; the page's size observers are told on every look */
 const when = (page, check, what) => page.until(() => { page.resize(); return check(); }, 6000, what);
-const owns = (el) => el.hasAttribute("data-wheel-own");
 const flip = (row) => row.querySelector("summary, [aria-expanded]");
 
 /** Seven stories under Needs you, five shown */
@@ -33,7 +32,7 @@ async function lists(t) {
   await section(page, "needs", "[data-need]");
   const row = (at = 0) => [...page.$$('[data-section="needs"] [data-need]')][at];
   const needs = () => boxOf(row());
-  await when(page, () => needs()?.hasAttribute("data-wheel"), "a resting wheel box (data-wheel)");
+  await when(page, () => needs()?.hasAttribute("data-wheel"), "a box that holds more (data-wheel)");
   return { page, row, needs };
 }
 
@@ -41,11 +40,9 @@ test("D2: the ring marks only a list reached by Tab: not after a click and an ar
   const { page, row, needs } = await lists(t);
   const ring = () => needs().hasAttribute("data-wheel-ring");
   tap(page, flip(row()));
-  await when(page, () => owns(needs()), "the list marked");
   press(page, flip(row()), "ArrowDown");
   assert.equal(ring(), false, "after a click and an arrow key");
   press(page, flip(row()), "Escape");
-  await when(page, () => !owns(needs()), "Esc to give the wheel back");
   assert.equal(ring(), false, "after Esc");
   page.doc.body.focus();
   page.doc.activeElement = page.doc.body;

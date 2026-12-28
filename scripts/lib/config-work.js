@@ -4,7 +4,7 @@
 const MODELS = ["haiku", "sonnet", "opus", "fable"];
 const EFFORTS = ["low", "medium"];
 const SHIPPED = Object.fromEntries([
-  ["sonnet", "medium", ["builder", "test-writer", "card-reviewer", "ci-fixer", "pr-shipper", "screens-checker", "module-reviewer", "spec-writer"]],
+  ["sonnet", "medium", ["builder", "test-writer", "card-reviewer", "ci-fixer", "pr-shipper", "module-reviewer", "spec-writer"]],
   ["opus", "medium", ["security-reviewer", "spec-reviewer", "ux-reviewer"]],
   ["sonnet", "low", ["docs-checker", "researcher", "retro"]],
   ["haiku", "low", ["explore-cheap", "prompt-reader", "qa-runner"]],
@@ -112,11 +112,14 @@ const REPAIR_ISOLATION = {
   },
 };
 
-/** A config's raw value without the parts removed in #1438, the same object when there is nothing to drop */
+/** A config's raw value without the parts removed in #1438 and #1228, the same object when there is nothing to drop */
+const GONE_AGENTS = ["tracker", "screens-checker"];
+/** An agents object without them, the same value when it holds none */
+const dropAgents = (agents) => (GONE_AGENTS.some((kind) => agents?.[kind] !== undefined) ? Object.fromEntries(Object.entries(agents).filter(([kind]) => !GONE_AGENTS.includes(kind))) : agents);
 function dropGone(raw) {
-  if (raw?.traps === undefined && !Object.values(raw?.work?.profiles || {}).some((one) => one?.agents?.tracker !== undefined)) return raw;
+  if (raw?.traps === undefined && !Object.values(raw?.work?.profiles || {}).some((one) => GONE_AGENTS.some((kind) => one?.agents?.[kind] !== undefined))) return raw;
   const { traps, ...next } = structuredClone(raw);
-  for (const one of Object.values(next.work?.profiles || {})) delete one?.agents?.tracker;
+  for (const one of Object.values(next.work?.profiles || {})) for (const kind of GONE_AGENTS) delete one?.agents?.[kind];
   return next;
 }
 
@@ -170,18 +173,22 @@ const REPAIR_STORY_DENY = {
   },
 };
 
-/** REPAIRS step (migrations.js): the trap queue's key and the tracker agent go from the config and the clone's settings */
+/** REPAIRS step (migrations.js): the trap queue's key and the gone agents go from the config and the clone's settings */
 const REPAIR_GONE = {
-  notice: (raw) => (dropGone(raw) === raw ? null : "removed traps and agents.tracker: those parts are gone"),
+  notice: (raw) => (dropGone(raw) === raw ? null : "removed traps, agents.tracker and agents.screens-checker: those parts are gone"),
   config: (raw) => dropGone(raw),
   state: (dir) => {
     const Store = require("./main-checkout").cloneSettings;
-    const gone = (key) => /^(traps|work\.profiles\.\w+\.agents\.tracker)(\.|$)/.test(key);
+    const gone = (key) => /^(traps|work\.profiles\.\w+\.agents\.(tracker|screens-checker))(\.|$)/.test(key);
     const state = Store.readState(dir);
     if (state.why) return `${state.why}: left as it is`;
-    if (!Object.keys(state.entries).some(gone)) return null;
+    const whole = (entries) => Object.entries(entries).filter(([key, entry]) => key.endsWith(".agents") && dropAgents(entry?.value) !== entry?.value);
+    if (!Object.keys(state.entries).some(gone) && !whole(state.entries).length) return null;
     try {
-      Store.update(dir, (entries) => { for (const key of Object.keys(entries).filter(gone)) delete entries[key]; });
+      Store.update(dir, (entries) => {
+        for (const key of Object.keys(entries).filter(gone)) delete entries[key];
+        for (const [, entry] of whole(entries)) entry.value = dropAgents(entry.value);
+      });
     } catch (error) { return `settings.json not repaired (${error.message})`; }
     return "removed the same keys from this clone's settings (settings.json)";
   },
@@ -215,6 +222,20 @@ const UX_FINDINGS = {
   },
 };
 
+/** Format 27 (#1228): rounds 0 limited the whole design check until now; a notice only, nothing is rewritten */
+const ROUNDS_NOTICE = "uxFindings.rounds 0 now only means no suggestions: screen changes are checked again; ui.uxReviewer: false turns the check off";
+const ROUNDS_ZERO = {
+  to: 27,
+  report: true,
+  notice: (raw) => (raw.ui && raw.ui.uxReviewer !== false && Object.values(raw.work?.profiles || {}).some((one) => one?.uxFindings?.rounds === 0) ? ROUNDS_NOTICE : null),
+  config: (raw) => raw,
+  state: (dir) => { // this clone's own values (settings.json)
+    const { entries } = require("./main-checkout").cloneSettings.readState(dir);
+    const zero = ([key, entry]) => (key.endsWith(".uxFindings") && entry?.value?.rounds === 0) || (key.endsWith(".uxFindings.rounds") && entry?.value === 0);
+    return Object.entries(entries || {}).some(zero) ? ROUNDS_NOTICE : null;
+  },
+};
+
 /** The table with every default; `storiesSet` names the profiles whose `stories` the file sets (the cap's precedence, value 13) */
 function withDefaults(raw = {}) {
   const work = structuredClone(DEFAULTS);
@@ -233,4 +254,4 @@ const docsOf = (work) => {
   return { growth: own?.growth ?? "block", sizes: { ...DOC_SIZES, ...own?.sizes }, fold: own?.fold ?? "on" };
 };
 
-module.exports = { loosens, MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropOld, goneShip, REPAIR_ISOLATION, REPAIR_GONE, REPAIR_SHIP, REPAIR_STORY_DENY, UX_FINDINGS };
+module.exports = { loosens, MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropOld, goneShip, REPAIR_ISOLATION, REPAIR_GONE, REPAIR_SHIP, REPAIR_STORY_DENY, UX_FINDINGS, ROUNDS_ZERO, dropAgents };

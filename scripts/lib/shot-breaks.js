@@ -13,10 +13,11 @@ const RULES = {
   "cut row": (r) => (!(r.hidden >= 3 && r.shown >= 3) ? null : ["hidden", "clip"].includes(r.overflow) ? "break" : ["auto", "scroll"].includes(r.overflow) ? "note" : null),
   "cut text": (r) => (!r.clipped ? null : r.full ? "note" : "break"),
   "nested scroll": (r) => (r.inScroll ? "note" : null),
+  edge: () => "break", // #1228: left edges 1-6 px apart
   "out of line": (r) => {
     const starts = r.starts || [], usual = [...starts].sort((a, b) => starts.filter((x) => x === b).length - starts.filter((x) => x === a).length)[0];
     const off = starts.filter((one) => one !== usual);
-    return starts.length >= 4 && off.length === 1 && Math.abs(off[0] - usual) <= 40 ? "note" : null;
+    return starts.length >= 4 && off.length === 1 && Math.abs(off[0] - usual) > 6 && Math.abs(off[0] - usual) <= 40 ? "note" : null; // up to 6 px: edge
   },
 };
 
@@ -97,6 +98,45 @@ function collect() {
     }
     return null;
   };
+  /** the left edge the eye sees: a box's or picture's, else the first text's; null when not start-aligned or nothing is seen */
+  const edgeOf = (el) => {
+    const css = getComputedStyle(el), box = el.getBoundingClientRect();
+    if (!box.width || !box.height || css.visibility === "hidden" || ["absolute", "fixed"].includes(css.position) || css.display === "inline"
+      || css.direction === "rtl" || !["start", "left"].includes(css.textAlign) || (css.display.includes("flex") && /center|end|right/.test(css.justifyContent))) return null;
+    if (["svg", "img", "input"].includes(el.tagName.toLowerCase()) || filled(css)) return { el, left: box.left, mid: box.left + box.width / 2 };
+    for (const node of el.childNodes) {
+      if (node.nodeType === 3 && node.textContent.trim()) {
+        const range = document.createRange(); range.selectNodeContents(node);
+        const first = range.getClientRects()[0];
+        if (first) return { el, left: first.left };
+      }
+      if (node.nodeType === 1 && node.getBoundingClientRect().height) { const inner = edgeOf(node); return inner && { ...inner, el }; }
+    }
+    return null;
+  };
+  /** one find a column: edges a few px off the most common one; centred boxes (same middle) are none */
+  const edges = (parent, cells) => {
+    const sign = (cell) => !cell.textContent.trim() && (cell.matches("svg,img") || cell.querySelector("svg,img") || (cell.offsetWidth <= 32 && cell.offsetHeight <= 32)); // signs: "off axis" judges them
+    const found = cells.filter((cell) => !sign(cell)).map(edgeOf).filter(Boolean), count = new Map();
+    for (const one of found) count.set(Math.round(one.left), [(count.get(Math.round(one.left))?.[0] || 0) + 1, one]);
+    const usual = [...count.values()].reduce((best, next) => (next[0] > best[0] ? next : best), [0])[1];
+    const off = found.find((one) => { const gap = Math.abs(one.left - usual.left); return gap > 0.9 && gap < 6.1 && !(one.mid !== undefined && Math.abs(one.mid - usual.mid) <= 0.6); });
+    const why = off?.el.closest("[data-intended]")?.getAttribute("data-intended");
+    if (off) add("edge", parent, off.el.textContent, why ? { intended: why } : {});
+  };
+  /** siblings under each other, and in like rows (from 2) each column */
+  const stacked = (parent) => {
+    const kids = [...parent.children].filter((kid) => kid.getBoundingClientRect().height && !["absolute", "fixed"].includes(getComputedStyle(kid).position));
+    if (kids.length < 2 || kids.some((kid, at) => at && kid.getBoundingClientRect().top < kids[at - 1].getBoundingClientRect().bottom - 1)) return;
+    edges(parent, kids);
+    const alike = {};
+    for (const kid of kids) (alike[`${kid.tagName}.${kid.className}`] ||= []).push(kid);
+    for (const rows of Object.values(alike)) {
+      const columns = rows.length < 2 ? 0 : rows.reduce((least, row) => Math.min(least, row.children.length), Infinity);
+      for (let at = 0; at < columns; at++) edges(parent, rows.map((row) => row.children[at]));
+    }
+  };
+  if (document.body) stacked(document.body);
   const lookOf = (css) => ({ size: css.fontSize, weight: css.fontWeight, corner: css.borderRadius, space: css.padding });
   for (const el of document.body ? document.body.querySelectorAll("*") : []) {
     const css = getComputedStyle(el), box = el.getBoundingClientRect();
@@ -138,6 +178,7 @@ function collect() {
       const edge = side.getBoundingClientRect().left + side.clientLeft + side.clientWidth;
       if (rects.some((rect) => edge - rect.left >= 3 && rect.right - edge >= 3)) add("cut text", el, label, { clipped: true, ellipsis: false, full: full(el, label) });
     }
+    if (!el.closest("svg")) stacked(el);
     // like rows: 4 or more siblings of one tag and class under each other; each column's left edge
     const kids = [...el.children], alike = {};
     for (const kid of kids) (alike[`${kid.tagName}.${kid.className}`] ||= []).push(kid);

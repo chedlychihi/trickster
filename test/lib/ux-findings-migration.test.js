@@ -37,3 +37,13 @@ test("the notice names both new numbers; nothing set changes nothing and says no
   const once = step().config(raw({ big: 10, small: 5 }));
   assert.deepEqual(step().config(structuredClone(once)), once);
 });
+
+// #1228 Part 5: rounds 0 meant "check off" until now
+test("an update tells a rounds 0 project that the design check runs again and names the off switch", { timeout: 120000 }, () => {
+  const said = (rounds) => MIGRATIONS.filter((one) => one.to > 25).map((one) => {
+    const at = { ...raw({ proposals: 3, rounds }), version: 25, ui: { files: ["web/**"] } };
+    return typeof one.notice === "function" ? one.notice(at) : one.notice;
+  }).filter(Boolean).join("\n");
+  assert.match(said(0), /uxReviewer/);
+  assert.doesNotMatch(said(1), /uxReviewer/);
+});

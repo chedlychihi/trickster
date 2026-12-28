@@ -1,5 +1,5 @@
 "use strict";
-// #380 (docs/specs/switch-part-f.md): qa-runner, module-reviewer, screens-checker, ux-research, routes.
+// #380 (docs/specs/switch-part-f.md): qa-runner, module-reviewer, ux-research, routes (screens-checker gone, #1228).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -9,7 +9,7 @@ const { ROOT } = require("../helpers/project");
 const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8").replace(/\r\n?/g, "\n");
 const flat = (file) => read(file).replace(/\s+/g, " ");
 const front = (file) => Object.fromEntries((/^---\n([\s\S]*?)\n---/.exec(read(file))?.[1] || "").split("\n").map((l) => /^(\w+):\s*(.*)$/.exec(l)).filter(Boolean).map((m) => [m[1], m[2].trim()]));
-const NEW_AGENTS = ["qa-runner", "module-reviewer", "screens-checker"];
+const NEW_AGENTS = ["qa-runner", "module-reviewer"];
 
 test("the new agents exist with a Use-when description, tools, a model, an effort below high; 40 lines at most", () => {
   for (const name of NEW_AGENTS) {
@@ -85,13 +85,10 @@ test("module-reviewer and the one-sided form of assess: map, prove, rank in orde
   assert.match(notice, /no schedule|never scheduled/i);
 });
 
-test("screens-checker: before at spec time, after at the end, trickster shot, never judges", () => {
-  const text = flat("agents/screens-checker.md");
-  assert.match(text, /before-/);
-  assert.match(text, /after-/);
-  assert.match(text, /trickster shot/);
-  assert.match(text, /never judges/i);
-  assert.match(text, /spec time/i);
+// #1228 Part 1
+test("the screens-checker is gone: no agent file, and notice.md starts none", () => {
+  assert.equal(fs.existsSync(path.join(ROOT, "agents/screens-checker.md")), false);
+  assert.doesNotMatch(flat("skills/orchestrate/notice.md"), /screens-checker/i);
 });
 
 test("ux-reviewer names the screen kind and hands a missing kind back to the main conversation as BLOCKED", () => {
@@ -118,12 +115,10 @@ test("skill ux-research runs in the main conversation: the owner picks among 3 t
   assert.match(skill, /start(s)? the `trickster:ux-reviewer` again/i);
 });
 
-test("notice.md routes: no isolation-reviewer on the risky route, screens-checker on a screen change", () => {
+test("notice.md routes: no isolation-reviewer on the risky route", () => {
   const notice = flat("skills/orchestrate/notice.md");
   assert.match(notice, /risky chain:[^.]*security-reviewer/i);
   assert.doesNotMatch(notice, /isolation-reviewer/i);
-  assert.match(notice, /`?trickster:screens-checker`?[^.]*spec time|spec time[^.]*`?trickster:screens-checker`?/i);
-  assert.match(notice, /screens-checker[^.]*(after|end)/i);
 });
 
 test("the new files name no project, no personal path", () => {

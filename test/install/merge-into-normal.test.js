@@ -36,11 +36,11 @@ function scene(t, { work, clone, saved, version = 25 } = {}) {
 }
 
 for (const [from, numbers] of [["light", { builders: 1, heavy: 1, priority: "low" }], ["turbo", { builders: 3 }], ["normal", undefined]]) {
-  test(`a project on ${from} updates to format 26 with that way's numbers in normal; a second run changes nothing`, { timeout: 300000 }, (t) => {
+  test(`a project on ${from} updates to the newest format with that way's numbers in normal; a second run changes nothing`, { timeout: 300000 }, (t) => {
     const p = scene(t, { work: { default: from } });
     const said = p.update();
     const config = read(p.config);
-    assert.equal(config.version, 26);
+    assert.equal(config.version, require("../../scripts/lib/config").FORMAT);
     assert.equal(config.work?.default, undefined);
     assert.deepEqual(config.work?.profiles?.normal, numbers);
     assert.deepEqual(Object.keys(config.work?.profiles || {}).filter((name) => name !== "normal"), []);

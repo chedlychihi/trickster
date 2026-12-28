@@ -47,7 +47,7 @@ test("refuses a looser value, an unknown key and a looser switch at night; says 
   refused(p, "set work.profiles.normal.specCases warn");
   refused(p, "set work.nonsense 1", /^Not set: .*nonsense.*unknown key/);
   refused(p, "set work.builders 99", /^Not set: .*builders/);
-  for (const line of ["switch localGate off", "switch autoLook on", "switch riskyMerge on"]) {
+  for (const line of ["switch localGate off", "switch riskyMerge on"]) {
     assert.match(p.said(line), /^Nothing set: .*night run/i, line);
   }
   assert.deepEqual(Object.keys(p.saved()), ["nightRun"], "no switch was set");
@@ -223,4 +223,11 @@ test("lets a knob without a direction keep its value and nothing else at night",
     refused(p, `set work.${knob} ${other}`);
     passes(p, `set work.${knob} ${current}`);
   }
+});
+
+// #1228 Part 1
+test("the chat line auto look on is gone: it sets no switch", { timeout: 120000 }, (t) => {
+  const p = typed(t);
+  assert.doesNotMatch(p.said("auto look on"), /auto look: on/);
+  assert.equal(p.saved()?.autoLook, undefined);
 });

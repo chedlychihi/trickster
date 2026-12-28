@@ -17,7 +17,7 @@ Every mode has one usage limit, day and night (`notice.md` "Slots").
 
 At the weekly stop no new job starts; the hand-off says "paused: weekly stop N% reached".
 Each profile's knobs (`work.profiles.<name>`: `builders`, `heavy`, `priority`, `stories`, `uxFindings`, `agents`, `recap`) are config rows (`trickster settings`).
-Away or a night run: the UX round waits for no answer: breaks and `small` proposals are built, `big` ones drawn for the return report (`ux-round.md` "Away and night"). Under `autoLook` an approved screen merges with no Look and the return report carries its pictures (skill `ship-a-branch`).
+Away or a night run: the UX round waits for no answer: breaks and `small` proposals are built, `big` ones drawn for the return report (`ux-round.md` "Away and night").
 
 - **Normal** (`normal`): the slots of `notice.md` (`work.builders` `trickster:builder` agents, 0 to 8, default 2; one Codex job beside them;
   at 0 you build; up to 6 stories in flight); a stronger model for features and shared code, a cheaper one for fixes, text rounds,

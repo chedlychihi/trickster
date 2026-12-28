@@ -35,11 +35,6 @@ const SWITCHES = [{
   line: (value) => `risky merge: ${value}`,
   looser: "with auto merge on, --auto also merges a green, approved risky PR by day, never in Away",
 }, {
-  name: "autoLook", type: "onoff", default: "off", owner: true,
-  reader: ["scripts/ship/look-gate.js"],
-  line: (value) => `auto look: ${value}`,
-  looser: "a screen story merges without your Look OK when the picture check approved that exact version against its drawing",
-}, {
   name: "nightRun", type: "time", default: "off", owner: true, awayOk: true,
   reader: ["scripts/ship/auto-merge.js"],
   line: (value) => `night run: ${value === "off" ? "off" : `until ${value}`}`,
@@ -101,7 +96,7 @@ function readState(root) {
     raw = JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, ""));
   } catch (error) { return error.code === "ENOENT" ? none : { ...none, why: clean(error.message) }; }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ...none, why: "it must hold an object" };
-  const state = { ...none, entries: {}, bad: {}, unknown: Object.keys(raw).find((key) => key !== "behindOk" && !SWITCHES.some((row) => row.name === key)) };
+  const state = { ...none, entries: {}, bad: {}, unknown: Object.keys(raw).find((key) => !["behindOk", "autoLook"].includes(key) && !SWITCHES.some((row) => row.name === key)) };
   for (const row of SWITCHES) {
     if (!Object.hasOwn(raw, row.name)) continue;
     const entry = raw[row.name];

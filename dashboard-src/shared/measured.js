@@ -16,7 +16,19 @@ export function under(box, rows) {
   return rows.filter((row) => row.getBoundingClientRect().bottom > edge).length;
 }
 
-/** Tells when a row or its open part changes size. Never the box itself: its height is what gets written */
+/** The body's height as drawn, and its content's: what it scrolls plus what its lists hold back or scroll, side by side ones once */
+export function bodyHeights(box) {
+  const now = box.offsetHeight || 0, border = now - (box.clientHeight || 0);
+  const columns = new Map();
+  for (const list of box.querySelectorAll("[data-fills]")) {
+    const more = (list.scrollHeight || 0) - (list.clientHeight || 0), at = list.getBoundingClientRect().left;
+    const foot = list.nextElementSibling?.hasAttribute("data-list-foot") ? list.nextElementSibling.offsetHeight || 0 : 0;
+    if (more > 0) columns.set(at, (columns.get(at) || 0) + more - foot);
+  }
+  return { now, max: Math.max(now, (box.scrollHeight || 0) + border) + Math.max(0, ...columns.values()) };
+}
+
+/** Tells when a row or its open part changes size. A box whose own height is written may be watched only if that height is never measured back (Section.jsx) */
 export function watch(rows, tell) {
   if (typeof ResizeObserver === "undefined") return undefined;
   const observer = new ResizeObserver(tell);
