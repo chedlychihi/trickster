@@ -91,12 +91,12 @@ test("a card's facts line stands in the sign column", { timeout: 120000 }, async
   assert.match(declared(".ku3"), /grid-template-columns:18px/);
 });
 
-/** The open Plan with Next filled and nine tracks, the most there can be; `rows`: the Plan made that small by its handle */
-async function nineTracks(t, rows) {
+/** The open Plan with Next filled and nine tracks, the most there can be; `small`: the Plan kept at its smallest height */
+async function nineTracks(t, small) {
   const w = world(t);
   for (let n = 1; n <= 9; n += 1) w.track(`Track ${n}`, w.add(`Story ${n}`));
   const storage = new Map(), get = storage.get.bind(storage);
-  if (rows) storage.get = (key) => String(key).startsWith("trickster-size:") ? JSON.stringify({ plan: rows }) : get(key);
+  if (small) storage.get = (key) => String(key).startsWith("trickster-layout:") ? JSON.stringify({ v: 1, tiles: [{ id: "plan", w: 12, h: 102 }] }) : get(key);
   const page = await open(t, await w.server(), { storage });
   await section(page, "plan", "[data-track]");
   assert.ok(page.$$('[data-list="next"] [data-line]').length > 0, "Next holds stories");
@@ -110,7 +110,7 @@ test("Tracks stands in two halves under a filled Next, at every width (#1405)", 
 });
 
 test("Tracks is never cut and never scrolls, also in a small Plan (#1405)", { timeout: 120000 }, async (t) => {
-  const list = (await nineTracks(t, 4)).$('[data-list="tracks"]');
+  const list = (await nineTracks(t, true)).$('[data-list="tracks"]');
   assert.equal(list.querySelectorAll("[data-track]").length, 9);
   assert.equal(list.querySelector("[data-list-foot]"), null, "no more-line");
   assert.equal(list.querySelector(".scroll"), null, "no box with a height of its own");

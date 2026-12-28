@@ -10,7 +10,7 @@ const capOf = (el) => (has(el, "went-list") ? 204 : has(el, "lns") ? 176 : el.lo
 
 /** Installs the layout for one test → { size, narrow, heightOf(box) } */
 function drawn(t) {
-  const layout = { narrow: false, size: { row: 80, result: 80, kid: 40, open: 100, group: 30, note: 40 } };
+  const layout = { narrow: false, width: undefined, size: { row: 80, result: 80, kid: 40, open: 100, group: 30, note: 40 } };
   const sum = (el) => el.children.reduce((all, one) => all + height(one), 0);
   /** The largest height the box has: its own style, else what done.css gives it */
   const limit = (el) => {
@@ -29,6 +29,7 @@ function drawn(t) {
     if (headOf(el)) return size.row;
     if (has(el, "done-kid")) return size.kid;
     if (el.hasAttribute("data-of")) return size.result; // a story of a Done half
+    if (size.rep && has(el, "rep")) return size.rep; // a report's row
     if (has(el, "prow") || (el.hasAttribute("data-agent") && !el.hasAttribute("data-opener"))) return size.row;
     if (size.job && el.localName === "li") return size.job; // a check's job
     if (size.line && has(el, "ln")) return size.line; // a log line
@@ -49,11 +50,12 @@ function drawn(t) {
   const made = {
     offsetTop() { return place(this).y; }, offsetHeight() { return height(this); }, clientHeight() { return height(this); },
     scrollHeight() { return Math.max(sum(this), height(this)); },
+    offsetWidth() { return layout.width; }, clientWidth() { return layout.width; },
   };
   for (const [name, get] of Object.entries(made)) Object.defineProperty(Element.prototype, name, { configurable: true, get });
   Element.prototype.getBoundingClientRect = function rect() {
     const { y, moved } = place(this), top = y - moved, tall = height(this);
-    return { x: 0, y: top, top, left: 0, width: 100, right: 100, height: tall, bottom: top + tall };
+    return { x: 0, y: top, top, left: 0, width: layout.width ?? 100, right: layout.width ?? 100, height: tall, bottom: top + tall };
   };
   t.after(() => { Element.prototype.getBoundingClientRect = real; for (const name of Object.keys(made)) delete Element.prototype[name]; });
   return Object.assign(layout, { heightOf: limit });
