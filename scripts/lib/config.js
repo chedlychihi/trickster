@@ -6,7 +6,7 @@ const path = require("node:path");
 
 const CONFIG_FILE = "trickster.config.json";
 const FORMAT = 25; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
-const MODES = ["Light", "Normal", "Turbo", "Away"];
+const MODES = ["Normal", "Away"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
 const { stageRepair } = require("./stage-repair");
@@ -86,7 +86,7 @@ const SCHEMA = obj({
   fallbackLane: str,
   releaseRunsAll: bool,
   agentsBand: bool, // #937: the band above the message box (hooks/band), top level; not under ui, which turns the picture gates on
-  heavySlots: { ...int(1, 8), direction: "any" }, // the most heavy jobs at once (1 total under load; Light limits its own session to 1)
+  heavySlots: { ...int(1, 8), direction: "any" }, // the most heavy jobs at once (1 total under load)
   load: obj({ minUsablePercent: int(0, 100), maxBusyPercent: int(1, 100), timeoutFactor: int(1, 10) }), // #714: when the machine counts as loaded
   env: obj({ pass: list(rule(str, (value) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value), "must be an environment variable name")) }),
   ui: obj({ screenshotLane: obj({ command: str, url: str, pages: { type: "custom", check: require("./config-pages").errors } }, ["command", "url"]), lookStep: bool, uxReviewer: bool, browser: str,
@@ -220,8 +220,7 @@ function withDefaults(raw) {
   config.stories.caps = { ...DEFAULTS.stories.caps, ...config.stories.caps };
   config.prGate.router = Router.withDefaults(config.prGate.router);
   config.prGate.profiles = Profiles.withDefaults(raw.prGate?.profiles, config);
-  const old = String(raw.modes?.default ?? "").toLowerCase(); // a format-13 file read as it is: modes.default is work.default
-  config.work = Work.withDefaults({ ...(raw.work || {}), default: raw.work?.default ?? (Work.NAMES.includes(old) && old !== "night" ? old : undefined) });
+  config.work = Work.withDefaults(raw.work);
   config.branches.protected ??= [...new Set([config.branches.live, config.branches.base])];
   config.lanes = config.lanes.map((lane) => ({ lock: true, lockWaitSeconds: 1800, ...lane }));
   // Glob lanes opt into file caching; an explicit releaseRunsAll still forces every test on --all.

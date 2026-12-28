@@ -211,7 +211,7 @@ test("a subagent's `work` only prints: a profile or away change is refused and w
   const p = owned(t);
   ok(p, "night", "--away", "3");
   const before = away(p);
-  for (const args of [["turbo"], ["--away", "off"], ["--away", "open"], ["night"]]) {
+  for (const args of [["normal"], ["--away", "off"], ["--away", "open"], ["night"]]) {
     const run = work(p, args, { TRICKSTER_AGENT: "builder" });
     assert.notEqual(run.status, 0, args.join(" "));
     assert.match(run.stderr, /agent|owner/i, args.join(" "));

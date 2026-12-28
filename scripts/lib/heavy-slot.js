@@ -87,12 +87,12 @@ const eligible = (row, holders, count) => holders.length < (row.count ?? count)
   && (!row.session || holders.filter((one) => one.session === row.session).length < (row.limit ?? Infinity));
 
 /** Every job joins the shared queue. Session limits and the machine-wide count are checked and taken under one lock. */
-async function acquireHeavy({ mode, job, story, clone, branch, rank, heavySlots, root, onWait = console.log }) {
+async function acquireHeavy({ job, story, clone, branch, rank, heavySlots, root, onWait = console.log }) {
   const given = settings(root, heavySlots); // read once per acquire (it runs git)
   const folder = lockFolder();
   const sessionRoot = mainCheckout(root || process.cwd()) || root || process.cwd();
   const session = cloneKey(sessionRoot);
-  const limit = mode === "Light" ? 1 : given.sessionLimit ?? given.ceiling;
+  const limit = given.sessionLimit ?? given.ceiling;
   lastAt = Math.max(Date.now(), lastAt + 1);
   const me = randomUUID(), mine = path.join(folder, `heavy-wait-${me}.json`);
   const row = { id: me, pid: process.pid, start: await starts.ownStart(), session, limit,

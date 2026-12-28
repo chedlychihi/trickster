@@ -157,7 +157,7 @@ async function collect(root, text, { env = process.env } = {}) {
     release(); release = null;
     /** true when the job record is still the one read above (a second collect may have saved it meanwhile) */
     const unchanged = () => { const now = readJob(store, item.id); return now?.state === job.state && now.startedAt === job.startedAt; };
-    slot = await acquireHeavy({ mode: currentMode(root, store.config), job: "codex-collect", story: item.id, heavySlots: store.config.heavySlots, root });
+    slot = await acquireHeavy({ job: "codex-collect", story: item.id, heavySlots: store.config.heavySlots, root });
     checkGitSetup(job);
     const real = jobHead(job, store.config.branches.base, main);
     if (git(job.worktree, ["branch", "--show-current"]).trim() !== job.branch) throw new Error("Job branch changed since start");

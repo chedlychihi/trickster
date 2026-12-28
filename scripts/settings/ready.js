@@ -8,7 +8,7 @@ const Config = require("../lib/config");
 const Work = require("../lib/config-work");
 const Store = require("../lib/main-checkout").cloneSettings;
 const { SETS, TOPICS, QUESTIONS } = require("./ready-table");
-const { DAY, keyOf, valueOf, valuesOf, asked, shown, changes } = require("./ready-list");
+const { keyOf, valueOf, valuesOf, asked, shown, changes } = require("./ready-list");
 
 const KNOBS = Work.SCHEMA.keys.profiles.keys.normal.keys;
 /** #1260: asked only where the base checks on GitHub (before the base has a config: this one) and no place is set anywhere */
@@ -37,7 +37,7 @@ function strict(question, value, project) {
 /** A set's own values, per question id; every other question is the project's */
 function setValues(context, name) {
   const project = (knob) => valueOf(context.team, context.root, "normal", knob);
-  if (name === "fast") return { looks: [1] };
+  if (name === "fast") return { pace: [3, 8], looks: [1] };
   if (name !== "careful") return {};
   return { pace: [Math.min(1, project("builders")), Math.min(3, project("stories"))], stop: [Math.min(75, project("modes.usageCap"))], refine: ["always"], short: [0] };
 }
@@ -99,14 +99,14 @@ function plan(context, { set, answers }, view, entries) {
   if (set) {
     const own = setValues(context, set);
     for (const question of context.questions) {
-      for (const profile of DAY) for (const knob of question.knobs) clear(entries, keyOf(profile, knob));
+      for (const knob of question.knobs) clear(entries, keyOf("normal", knob));
       wanted[question.id] = projectOf(view, question);
       if (own[question.id]) write(view, question, own[question.id]);
     }
   }
   for (const [id, option] of Object.entries(answers)) {
     const question = context.questions.find((one) => one.id === id);
-    for (const profile of id === "pace" ? [view] : question.profiles ? Work.NAMES : DAY) write(profile, question, option === "project" ? projectOf(profile, question) : question.options.find((one) => one.id === option).value);
+    for (const profile of question.profiles ? Work.NAMES : [view]) write(profile, question, option === "project" ? projectOf(profile, question) : question.options.find((one) => one.id === option).value);
   }
   return wanted;
 }
@@ -114,10 +114,9 @@ function plan(context, { set, answers }, view, entries) {
 /** The profile in use now and the one after the answers; `pace` alone is refused where the profile has its own number */
 function profiles(context, { set, answers }) {
   const now = WM.profileName(context.root, effective(context, Store.readState(context.root).entries));
-  if (set) return { now, view: SETS[set].profile || context.team.work.default };
-  if (answers.pace && (now === "light" || now === "night")) throw new Error("Light and Night have their own number: choose a set, or trickster work normal first");
-  const view = now === "night" ? context.team.work.default : now; // night is left alone and nothing switches
-  return { now: view, view, night: now === "night" };
+  if (set) return { now, view: "normal" };
+  if (answers.pace && now === "night") throw new Error("Night has its own number: choose a set, or trickster work normal first");
+  return { now: "normal", view: "normal", night: now === "night" }; // night is left alone and nothing switches
 }
 
 const current = (root, profile, knob) => valueOf(Config.loadConfig(root) || Settings.apply(Config.withDefaults({}), Store.readState(root).entries), root, profile, knob);
@@ -154,7 +153,7 @@ function run(root, args, { write, out }) {
   }, {
     after: () => {
       if (!request.set) return;
-      try { if (request.set === "balanced") WM.clearProfile(root); else WM.setProfile(root, SETS[request.set].profile); } catch { failed = true; }
+      try { WM.clearProfile(root); } catch { failed = true; }
     },
   });
   const list = changes(context, request, where, old, fresh);
@@ -178,10 +177,10 @@ function run(root, args, { write, out }) {
 function json(root, args) {
   const context = contextOf(root), { set } = parse(context, args);
   const clone = effective(context, Store.readState(root).entries);
-  const now = WM.profileName(root, clone), view = set ? SETS[set].profile || context.team.work.default : now === "night" ? context.team.work.default : now;
+  const view = "normal";
   const project = (knob) => valueOf(context.team, root, "normal", knob);
-  const jobs = valueOf(context.team, root, context.team.work.default, "builders"), stop = Math.min(75, project("modes.usageCap"));
-  const fast = ["The main conversation builds", "One job at a time", "Two jobs side by side", "Three jobs side by side"][valueOf(context.team, root, "turbo", "builders")] || `${valueOf(context.team, root, "turbo", "builders")} jobs side by side`;
+  const jobs = valueOf(context.team, root, view, "builders"), stop = Math.min(75, project("modes.usageCap"));
+  const fast = "Three jobs side by side";
   const offers = project("uxFindings.proposals"), words = ["", "one", "two", "three", "four", "five"];
   const screen = offers > 1 && context.questions.some((one) => one.id === "looks") ? ` Offers one better version of a screen, not ${words[offers] || offers}.` : "";
   const lines = {

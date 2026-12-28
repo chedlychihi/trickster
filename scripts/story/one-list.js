@@ -197,7 +197,7 @@ const inFlight = (list, except) => list.items.filter((item) => (IN_FLIGHT.includ
 function storyCap(config, root, named) {
   const WM = require("../lib/workflow-mode");
   const work = config?.work || require("../lib/config").withDefaults({}).work;
-  const name = named ?? (root ? WM.profileName(root, { work }) : work.default);
+  const name = named ?? (root ? WM.profileName(root, { work }) : "normal");
   const legacy = config?.stories?.caps?.inFlight;
   if (name === "normal" && legacy !== undefined && !work.storiesSet?.includes("normal")) return { cap: legacy, profile: name, knob: "stories.caps.inFlight" };
   return { cap: work.profiles[name].stories, profile: name, knob: `work.profiles.${name}.stories` };

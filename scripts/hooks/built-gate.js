@@ -45,9 +45,8 @@ function proofOf(ctx, { id, role, commit, branch: named, part, message }) {
     const story = ctx.store.read().items.find((one) => one.id === id);
     const lacking = story && require("../story/steps-ship").partMissing(story, part);
     if (lacking) return { why: `built: ${lacking}`, ask: lacking };
-    const { name, value } = builderCheckOf(ctx.root, ctx.store.config);
-    // #973: only light asks no After picture; every other profile does, whatever its builderCheck
-    const picturesOf = (branch) => (name === "light" ? null : picturesAsk(ctx, { id, branch, message }));
+    const { value } = builderCheckOf(ctx.root, ctx.store.config);
+    const picturesOf = (branch) => picturesAsk(ctx, { id, branch, message }); // #973: every profile asks the After picture
     const linked = ctx.store.read().items.find((one) => one.id === id)?.link?.branch;
     if (!linked) return {};
     const branch = named || linked; // #997: the line's own branch decides; the link is the fallback

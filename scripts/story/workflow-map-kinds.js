@@ -1,15 +1,11 @@
 // The modes, work profiles, merge routes and proofs of the workflow map (value 1): plain data.
 // Ids: the lower-case names of MODES (config.js), the work profiles (config-work), the routes (config-ci).
 const MODES = [
-  { id: "light", kind: "mode", name: "Light", line: "One topic, built by the main conversation itself.", skill: "orchestrate" },
   { id: "normal", kind: "mode", name: "Normal", line: "The default: 2 builder agents at a time.", skill: "orchestrate" },
-  { id: "turbo", kind: "mode", name: "Turbo", line: "3 builder agents at a time.", skill: "orchestrate" },
   { id: "away", kind: "mode", name: "Away", line: "A plan for a length agreed before the owner leaves; merges need the autoMerge switch.", skill: "orchestrate" },
 ];
 const PROFILES = [
-  { id: "light", kind: "profile", name: "light", line: "no builder agent (the main conversation builds), 2 stories in flight; before a push, only the new and changed tests." },
   { id: "normal", kind: "profile", name: "normal", line: "2 builders, 6 stories in flight; before a push, only the new and changed tests." },
-  { id: "turbo", kind: "profile", name: "turbo", line: "3 builders, 8 stories in flight." },
   { id: "night", kind: "profile", name: "night", line: "2 builders, 8 stories, no refinement questions. A night run is no profile: its phrase keeps your own; cap sets modes.usageCap for day and night." },
 ];
 const ROUTES = [
