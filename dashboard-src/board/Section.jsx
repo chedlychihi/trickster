@@ -78,7 +78,7 @@ export function Section({ name, title, answer, bar, caption, lead, red, inert, s
   const corners = tiles?.editing && size ? ["left", "right"].filter((side) => at?.[side]) : [];
   const beside = tiles?.editing && at?.right ? tiles.line(name) : null;
   return <><Opener {...attrs} keep class="s4" style={placed(at)} data-section={name} data-strip={strip ? name : undefined} fold={`${strip ? "strip" : "section"}-${name}`}
-    data-set={h !== null ? "" : undefined} data-red={red ? "" : undefined} data-inert={inert ? "" : undefined} boxRef={foldRef} inert={inert} headClass="section-head" sign={!tiles?.editing} locked={tiles?.editing}
+    data-set={h !== null ? "" : undefined} data-red={red ? "" : undefined} data-inert={inert ? "" : undefined} boxRef={foldRef} inert={inert} headClass="section-head" headProps={tiles?.editing ? tiles.head(name) : undefined} sign={!tiles?.editing} locked={tiles?.editing}
     onOpen={(value) => { setOpen(value); onOpen?.(value); }} head={<>
       <Grip id={name} />
       <span class="h-i"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{SIGNS[name]}</svg></span>

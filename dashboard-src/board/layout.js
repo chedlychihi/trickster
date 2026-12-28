@@ -47,7 +47,7 @@ export function placeLayout(tiles, hidden = new Set()) {
   });
 }
 
-const COLUMNS = { refused: "The columns stay full width" };
+const COLUMNS = { refused: "The columns stay full width" }, THREE = { refused: "Three in a row is the most" };
 
 /** `way` "up", "down": a row of its own; "left", "right": a swap, alone the row above at its end, the row below at its start */
 export function moveTile(tiles, id, way) {
@@ -70,11 +70,37 @@ export function moveTile(tiles, id, way) {
     const next = rows[back ? r - 1 : r + 1];
     if (!next) return same;
     if (next.some((one) => one.id === "columns")) return COLUMNS;
-    if (next.length >= FULL / LOW) return { refused: "Three in a row is the most" };
+    if (next.length >= FULL / LOW) return THREE;
     rows[back ? r - 1 : r + 1] = even(back ? [...next, tile] : [tile, ...next]);
     rows.splice(r, 1);
   }
   return { tiles: rows.flat() };
+}
+
+/** `id` let go on the tile `on`: "left", "right" beside it, "up", "down" a row of its own above or below its row. The same list when
+ *  nothing would move */
+export function dropTile(tiles, id, on, side) {
+  const rows = rowsOf(tiles).map(filled), from = rows.find((row) => row.some((one) => one.id === id));
+  const to = rows.find((row) => row.some((one) => one.id === on));
+  const tile = from.find((one) => one.id === id), rest = from.filter((one) => one !== tile);
+  let made;
+  if (side === "left" || side === "right") {
+    if (on === id) return { tiles };
+    if (id === "columns" || on === "columns") return COLUMNS;
+    if (to !== from && to.length >= FULL / LOW) return THREE;
+    const row = from === to ? rest : [...to];
+    row.splice(row.findIndex((one) => one.id === on) + (side === "right" ? 1 : 0), 0, tile);
+    made = rows.map((one) => (one === to ? (from === to ? row : even(row)) : one === from ? even(rest) : one));
+  } else {
+    const alone = [{ ...tile, w: FULL }];
+    made = rows.flatMap((one) => {
+      const kept = one === from ? even(rest) : one;
+      if (one !== to) return [kept];
+      return side === "up" ? [alone, kept] : [kept, alone];
+    });
+  }
+  const drawn = (list) => list.map((one) => `${one.id}:${one.w}`).join();
+  return drawn(made.flat()) === drawn(rows.flat()) ? { tiles } : { tiles: made.flat() };
 }
 
 /** The line at the right of `id` moved by `by` columns: `id` gains what its neighbour gives. The same list when nothing changes */

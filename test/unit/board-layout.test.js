@@ -20,6 +20,18 @@ const pairs = (tiles) => tiles.map((one) => [one.id, one.w]);
 const placed = (list) => list.map((one) => [one.id, one.row, one.col, one.span]);
 const full = (ids) => ids.map((id) => [id, 12]);
 
+test("dropTile: beside and own row; a full row and the columns say why; where it already stands nothing changes", { timeout: 120000 }, async () => {
+  const { dropTile, readLayout } = await load();
+  const tiles = readLayout(JSON.stringify({ v: 1, tiles: [{ id: "needs", w: 4 }, { id: "checks", w: 4 }, { id: "agents", w: 4 }] }));
+  const row = (made) => made.tiles.slice(0, 3).map((one) => `${one.id} ${one.w}`);
+  assert.deepEqual(row(dropTile(tiles, "agents", "needs", "left")), ["agents 4", "needs 4", "checks 4"]);
+  assert.deepEqual(row(dropTile(tiles, "checks", "agents", "down")), ["needs 6", "agents 6", "checks 12"]);
+  assert.equal(dropTile(tiles, "plan", "checks", "right").refused, "Three in a row is the most");
+  assert.equal(dropTile(tiles, "columns", "plan", "left").refused, "The columns stay full width");
+  assert.equal(dropTile(tiles, "plan", "done", "up").tiles.map((one) => one.id).join(), tiles.map((one) => one.id).join());
+  assert.equal(dropTile(tiles, "checks", "needs", "right").tiles, tiles);
+});
+
 test("no entry, a broken one and an unknown version read as the standard order, all 12 wide", { timeout: 120000 }, async () => {
   const { readLayout } = await load();
   for (const bad of [null, "{broken", "null", '{"v":2,"tiles":[{"id":"plan","w":6}]}', '{"v":1,"tiles":7}']) assert.deepEqual(pairs(readLayout(bad)), full(STANDARD), String(bad));

@@ -160,7 +160,7 @@ export function Columns({ columns, now, frozen, line, filter, filterName, onClea
   }, []);
   return (
     <div class="kboard" ref={moves} style={place} data-columns={whole ? "" : undefined}>
-      <StageLine columns={columns} row={row} onPick={show} tools={tools} grip={<Grip id="columns" />} />
+      <StageLine columns={columns} row={row} onPick={show} tools={tools} grip={<Grip id="columns" />} head={whole ? tiles.head("columns") : null} />
       <div ref={box}>{!all && filter
         ? <div class="cols" data-columns={whole ? undefined : ""} data-empty="true" style={place}><div class="empty"><b>No story matches {filterName}</b><p>Nothing on the Board fits this filter.</p><button type="button" class="btn" data-filter="clear" onClick={onClear}>Show every story</button></div></div>
         : <div class="krow" data-columns={whole ? undefined : ""} ref={row} style={place}>{columns.map((column) => <Column key={`${column.id}:${filter}`} column={column} now={now} held={frozen?.has(column.id)} line={line} />)}</div>}</div>

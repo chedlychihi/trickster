@@ -27,6 +27,7 @@ import { openAt } from "../shared/Opener.jsx";
 import { Tiles, nameOf } from "./Section.jsx";
 import { inRows, moveTile, placeLayout, widen } from "./layout.js";
 import { over } from "../shared/wheel.js";
+import { useDrag } from "./drag.js";
 import { watch } from "../shared/measured.js";
 import { keepLayout, savedLayout, useLayout } from "./sizes.js";
 import { plural } from "../shared/words.js";
@@ -75,6 +76,7 @@ export function Board({ state, store, queue, seen, windowId }) {
   const places = placeLayout(wide ? draft || layout.tiles : inRows(layout.tiles).map((one) => ({ ...one, w: 12 })), hidden);
   const at = around(places);
   const [told, setTold] = useState({ text: "" });
+  const drag = useDrag(editing, grid, places);
   const key = (id, event) => {
     const way = WAYS[event.key];
     if (!way || (event.shiftKey && (way === "up" || way === "down"))) return;
@@ -98,8 +100,8 @@ export function Board({ state, store, queue, seen, windowId }) {
   }, [editing]);
   useEffect(() => {
     if (!editing) return undefined;
-    // caught on the way down: what lies over the page still stands there, and a running drag keeps its own Esc
-    const esc = (event) => { if (event.key === "Escape" && !document.querySelector("[data-dragging]") && !over()) layout.done(); };
+    // caught on the way down: what lies over the page still stands there; a dragged head ends here, a line or corner keeps its own Esc
+    const esc = (event) => { if (event.key === "Escape" && !drag.end() && !document.querySelector("[data-dragging]") && !over()) layout.done(); };
     window.addEventListener("keydown", esc, true);
     return () => window.removeEventListener("keydown", esc, true);
   }, [editing]);
@@ -128,7 +130,7 @@ export function Board({ state, store, queue, seen, windowId }) {
       tools={<Search rows={rows.filter((row) => row.stage !== "done" || meta.views?.[row.id]?.stage)} meta={meta} facts={facts} query={route.q} onQuery={(q) => update({ q })} />}>
       {state.ready && <>
         <MotionNotice />
-        <Tiles.Provider value={{ at, editing, key, line, draft: setDraft }}>
+        <Tiles.Provider value={{ at, editing, key, line, draft: setDraft, head: drag.head }}>
         {editing && <div class="layout-bar" data-layout-bar>
           <span>Drag a section by its head. Drag the lines to size it.</span>
           <span class={told.refused ? "layout-say" : "vh"} aria-live="polite">{told.text}</span>
