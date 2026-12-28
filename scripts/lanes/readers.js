@@ -138,4 +138,4 @@ function readerRuns(root, plan, available, only = {}) {
   return extras;
 }
 
-module.exports = { readersOf, readerRuns };
+module.exports = { readersOf, readerRuns, versionOnly };
