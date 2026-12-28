@@ -20,7 +20,7 @@ Settings: none
 Notifications: unchanged.
 Reuse: `story.js:fixStory`, `ship.js:211-212` (the view write), `behind-ok.js:ownerMerges`, `merge-queue.js:add`
 Not included: a new option or switch; an age limit on queued merges.
-Open questions: one, below.
+Open questions: none
 
 ## Use cases
 
@@ -45,12 +45,13 @@ Leaving and off: none: there is no switch to turn off
 |---|---|---|
 | A | Own story: `linkedStory` with a PR number takes the story whose `link.pr` it is; else the one whose `link.branch` is the head branch, when the PR is from this repository and the story records no other PR (a specs-only PR does not count) | 1 |
 | B | No story: the merge makes one and saves the PR as open; the `!story` texts go | 2 |
-| C | Pushes (base and Version commit): only into a branch with this clone's `shipped` fact | 3 |
+| C | Pushes (base and Version commit): only when the PR's author is the login `gh` is signed in with | 3 |
 | D | Queue: the entry keeps `head`; another head refuses before any push | 4 |
 | E | Pick-up: `moveOwn` keeps a hand-named branch that holds no spec of the story | 5 |
 | F | Test cost: first list the failing files, then fix the fixture setup | 6 |
 
 - The watcher (`factsOf`) asks the record first. It may use a name only for a story that records no PR and no branch, never for a fork's PR (`isCrossRepository`).
+- C: `ownerMerges` compares authors, not stories. `author` joins `PR_FIELDS`; the login is one `gh api user` call (as `doctor.js:16`), only before a push.
 
 **The story made (B)**
 
@@ -77,6 +78,7 @@ Leaving and off: none: there is no switch to turn off
 | Reviews off | merges; risky files, steering or docs-only text still ask a reader, and `--auto` an approval |
 | PR that names another clone's story | holds: "belongs to another clone" stays |
 | PR that names a story here which does not record it | refused: a made story would skip that story's gates |
+| Repository publishing dev versions (`publishes`) | a bot's or teammate's PR is merged on GitHub, as a fork's today |
 
 ## Touches
 
@@ -102,12 +104,12 @@ Area page `docs/features/ship-and-merge.md`: "No story", the behind-base table, 
 |---|---|---|---|
 | `test/merge/first-review.test.js` | update | fork and bot PRs get a story and need the review | B |
 | `test/merge/gates-read-profile.test.js` | update | the strict no-story text | B |
-| `test/ship/behind-ok-merge.test.js` | update | new text; own branches get a `shipped` fact | C |
+| `test/ship/behind-ok-merge.test.js` | update | new text; the refused PRs get another author | C |
 | `test/merge/own-start.test.js` | update | a moved head refuses | D |
 
-- About 101 test files run a merge, 79 never mention a link (critic); many may pass unchanged.
-- Expected to fail: a pushed base or Version commit (no `shipped` fact), a no-story text, exact output or counts.
-- Link and fact go into the fixture setup (`shipping`, `gating`, `train`), not `openPr`.
+- 101 test files run a merge, 79 without a link (critic).
+- Expected to fail: a no-story text, exact output or counts. For pushes `test/helpers/fake-gh.js` answers one login and author.
+- Links go into the fixture setup, not `openPr`.
 
 **Lanes**: those the files select
 **Build items**: 6
@@ -115,20 +117,20 @@ Area page `docs/features/ship-and-merge.md`: "No story", the behind-base table, 
 
 ## Alternatives and non-goals
 
-- Rejected: print a linking command (user); one PR, one story (a dead end); prefixes as the only guard (teammates use `feature/` too).
+- Rejected: print a linking command (user); one PR, one story (a dead end); prefixes alone (teammates use `feature/` too).
 
 ## Design probe
 
-Uncovered: a hand-written queue entry -> left: its `by` decides who counts as the asker (`merge.js:122`), every merge gate still runs
-General form: `linkedStory` alone finds a PR's story; the `shipped` fact alone proves a branch is ours.
-Wins: no command to type.
+Uncovered: a hand-written queue entry -> left: its `by` decides who asks (`merge.js:122`), every merge gate still runs
+General form: `linkedStory` alone finds a PR's story; the PR's author alone says whose branch it is.
+Wins: nothing to type.
 Cost: item 6.
 Changeability: one function.
-Loop: the made story closes at the merge; a PR closed unmerged shows on the board
+Loop: closed by the merge; a PR closed unmerged shows on the board
 
 ## Rollout
 
-An old queue entry has no head and is refused once. No migration.
+An old queue entry (no head) is refused once.
 
 ## Contract
 
@@ -136,19 +138,21 @@ An old queue entry has no head and is refused once. No migration.
 |---|---|
 | Story made | `PR #7 had no story: made #30 for it (kind other)` |
 | It names #12, which does not record it | `PR #7 names #12, which does not record it: trickster story set 12 --pr 7, or fix the title` |
-| Behind, not shipped here | `PR #7 is behind main (<why>) and alice/fix was not shipped from this clone: alice updates it, then trickster merge 7` |
-| Dev channel, not shipped here | `PR #7: channel "dev" commits the version on alice/fix, which was not shipped from this clone: merge it on GitHub`; before a story is made |
+| Behind, another author | `PR #7 is behind main (<why>) and alice/fix is alice's: alice updates it, then trickster merge 7` |
+| Dev channel, another author | `PR #7: channel "dev" commits the version on alice/fix, which is alice's: merge it on GitHub`; before a story is made |
+| Login unreadable | `PR #7: your GitHub login cannot be read (<why>), so nothing is pushed into alice/fix` |
 | Queued or started by trickster, head differs | `PR #7 changed since this merge was asked (abc1234, now def5678): nothing merged; run trickster merge 7 again` |
 | Entry held by another caller | `PR #7 is already queued by <caller> at abc1234: your ask changed nothing` |
 
 - Queue: the same caller at a new head updates the entry's head. Head unreadable: not queued, error shown.
-- The prefix filter of `bring-in.js` stays, plus `claude/`.
-- Safety gates only get tighter; approvals, red main and `--auto` stay. Tests first is not asked of an unlinked PR, as today.
+- The prefix filter of `bring-in.js` stays, plus `claude/`; protected branches and forks are never pushed to.
+- Approvals, red main and `--auto` stay. Tests first is not asked of an unlinked PR, as today.
 
 ## Test plan
 
 Journey own (`test/merge/own-work.test.js`):
-  1. A shipped story's approved PR, behind cleanly or not -> merges.
+  1. A story's approved PR, behind cleanly or not -> merges.
+  2. The user's own `claude/x` PR, behind with a shared file -> base merged in (fails today).
 Journey made (`test/merge/own-work.test.js`):
   1. PR on `claude/x`, then a fork's PR, title "fix the cart", review `one` -> story of kind `other`, refused for the review only, nothing pushed (fails today).
   2. `next <id>` names the card-reviewer and the PR's head; `trickster verdict` records the approval (the test writes none) -> merges.
@@ -156,7 +160,7 @@ Journey made (`test/merge/own-work.test.js`):
   4. Two merges at once -> one story.
   5. PR titled `a-1: x`, story #1 linked elsewhere -> refused, no story made (fails today: merges as #1).
 Journey theirs (`test/merge/own-work.test.js`):
-  1. Linked PR on `feature/theirs`, never shipped, behind with a shared file -> refused with the author's name, nothing pushed (fails today).
+  1. Alice's linked PR on `feature/theirs`, behind with a shared file -> refused with her name, nothing pushed (fails today); login unreadable -> the same.
   2. The same on the dev channel -> no Version commit pushed (fails today).
 Journey queue (`test/merge/own-work.test.js`):
   1. Queue, push a commit, run the queue -> refused (fails today); the same for trickster's own start; same head -> merges; no head -> refused.
@@ -164,25 +168,20 @@ Journey queue (`test/merge/own-work.test.js`):
 Rules (unit tests): `factsOf` leaves a story open when a fork's PR only carries its branch name; `moveOwn` keeps a hand-named branch (both fail today).
 Test files: `test/merge/own-work.test.js`, and the four above
 
-## Open questions
-
-1. Dev channel: every merge commits the version on the PR's branch, so a bot's or teammate's PR can only merge on GitHub. Recommended: keep it so (value 3). Other: allow only the Version commit.
-
 ## Critique
 
 Critic: spec-reviewer 28-12 at 4cb6d1b3d, 8 findings
-- 1 `next` said "write the spec" → Spec value 2: PR saved as open
+- 1 `next` said "write the spec" → PR saved as open
 - 2 one PR, one story → cut
-- 3 second ask at a new head → Contract, journey queue
+- 3 second ask at a new head → Contract
 - 4 push after linking → user: never → Spec value 3
-- 5 who else has no story → user: the merge makes it → Spec value 2
-- 6 kind guessed from title words (`stages.js:64-67`) → always `other`
+- 5 who else has no story → user → Spec value 2
+- 6 kind guessed from title words → always `other`
 - 7 test cost → build item 6
-- 8 Status wrong on dev → corrected, Part C; `headingStory` cut, `moveOwn` kept
-
+- 8 Status wrong on dev → corrected, Part C
 ## Status
 
 - Today a story takes a PR it did not record (`story.js:24-33`), and a queued merge runs at any head (`merge-queue.js`).
-- The push into a teammate's branch is closed only for bringing the base in; on dev the Version commit is still pushed without a story check (`dev-release.js:126-128,191,201`).
-- Not tried: a reviewer's start, verdict and the clean-up on `pull/7/head`; which tests fail. Nothing was run.
+- The push into a teammate's branch is closed only for the base; on dev the Version commit is still pushed unchecked (`dev-release.js:126-128`).
+- Not tried: a reviewer's start, verdict and the clean-up on `pull/7/head`; the author GitHub gives a Claude app PR; which tests fail.
 - Next: the user's yes.
