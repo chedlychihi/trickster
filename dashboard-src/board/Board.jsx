@@ -74,6 +74,7 @@ export function Board({ state, store, queue, seen, windowId }) {
   useLayoutEffect(() => { if (editing && !wide) layout.done(); }, [editing, wide]);
   const hidden = new Set(items.length || editing ? [] : ["needs"]);
   const [draft, setDraft] = useState(null); // the widths under a running drag
+  const [lit, setLit] = useState(null); // {id: the tile left of the line, side} of a dragged corner: that line shows its words
   const places = placeLayout(wide ? draft || layout.tiles : inRows(layout.tiles).map((one) => ({ ...one, w: 12 })), hidden);
   const at = around(places);
   const [told, setTold] = useState({ text: "" });
@@ -99,7 +100,7 @@ export function Board({ state, store, queue, seen, windowId }) {
   const line = (id) => {
     const own = at[id].span, other = at[at[id].right].span;
     const moved = (w) => { const tiles = savedLayout(); return widen(tiles, id, w - placeLayout(tiles).find((one) => one.id === id).span); };
-    return { say: `${own} and ${other} of 12`, size: { value: own, min: 4, max: own + other - 4, reset: () => {},
+    return { lit: lit?.id === id ? lit.side : undefined, say: `${own} and ${other} of 12`, size: { value: own, min: 4, max: own + other - 4, reset: () => {},
       set: (w, keep = true) => { if (keep) keepLayout(moved(w)); setDraft(keep || w === null ? null : moved(w)); } } };
   };
   useLayoutEffect(() => {
@@ -137,7 +138,7 @@ export function Board({ state, store, queue, seen, windowId }) {
       tools={<Search rows={rows.filter((row) => row.stage !== "done" || meta.views?.[row.id]?.stage)} meta={meta} facts={facts} query={route.q} onQuery={(q) => update({ q })} />}>
       {state.ready && <>
         <MotionNotice />
-        <Tiles.Provider value={{ at, editing, key, line, draft: setDraft, head: drag.head }}>
+        <Tiles.Provider value={{ at, editing, key, line, draft: (tiles, line = null) => { setDraft(tiles); setLit(line); }, head: drag.head }}>
         {editing && <div class="layout-bar" data-layout-bar>
           <span>Drag a section by its head. Drag the lines to size it.</span>
           <span class={told.refused ? "layout-say" : "vh"} aria-live="polite">{told.text}</span>

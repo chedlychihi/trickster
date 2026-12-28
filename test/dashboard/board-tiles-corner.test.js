@@ -29,3 +29,26 @@ test("a corner, there only in a shared row while editing, drags height and both 
   hit(page, page.doc.body, "Escape");
   await when(page, () => !corners().length, "the corners gone with edit mode");
 });
+
+test("a dragged corner says the two widths and lights the width line; Esc or a lost pointer ends it and nothing moves", { timeout: 120000 }, async (t) => {
+  const kept = layoutText(["needs", 6], ["checks", 6]);
+  const s = await h.tiles(t, { looks: 9, kept });
+  const page = await s.board();
+  await h.section(page, "needs", "[data-need]");
+  await h.edit(page);
+  const corner = () => need(page, '[data-section="needs"] [data-tile-corner]');
+  await when(page, () => page.$('[data-section="needs"] [data-tile-corner]'), "the corner");
+  const line = () => need(page, "[data-width-line]");
+  for (const lose of [() => fire(page, corner(), "pointercancel"), () => hit(page, page.doc.body, "Escape")]) {
+    fire(page, corner(), "pointerdown", { clientX: 800, clientY: 500 });
+    fire(page, corner(), "pointermove", { clientX: 1070, clientY: 560 });
+    await when(page, () => h.words(line()).includes("8 and 4 of 12") && line().hasAttribute("data-dragging"), "the line lit, with the two widths");
+    lose();
+    await placed(page, "needs", [1, 1, 6]);
+    await when(page, () => !line().hasAttribute("data-dragging") && !h.words(line()), "the line at rest");
+    fire(page, corner(), "pointerup", { clientX: 1070, clientY: 560 });
+    await page.until(() => true);
+    assert.ok(h.bar(page), "still editing");
+    assert.equal(s.storage.get(h.KEPT), kept);
+  }
+});

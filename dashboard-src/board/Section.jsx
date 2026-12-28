@@ -71,7 +71,7 @@ export function Section({ name, title, answer, bar, caption, lead, red, inert, s
     const px = dy && drawn.max > LOW ? limit(from + dy) : null; // a short section keeps its height
     const made = widen(savedLayout(), side === "right" ? name : at.left, Math.round(dx / perColumn(body.current.closest(".s4"))))
       .map((one) => (one.id === name && px !== null ? { ...one, h: px } : one));
-    if (!keep) { if (px !== null) size.set(px, false); return tiles.draft(made); }
+    if (!keep) { if (px !== null) size.set(px, false); return tiles.draft(made, { id: side === "right" ? name : at.left, side }); }
     keepLayout(made);
     cancel();
   };
@@ -90,7 +90,7 @@ export function Section({ name, title, answer, bar, caption, lead, red, inert, s
     {size && drawn.max > LOW && <Splitter size={edge} step={STEP} label={`Height of ${title}`} />}
     {corners.map((side) => <Corner key={side} side={side} begin={() => h ?? drawn.now} move={corner(side)} cancel={cancel} />)}
   </Opener>
-  {beside && <Splitter vertical size={beside.size} unit={perColumn} say={beside.say} label={`Width of ${title} and ${nameOf(at.right)}`}
+  {beside && <Splitter vertical size={beside.size} unit={perColumn} say={beside.say} lit={beside.lit} label={`Width of ${title} and ${nameOf(at.right)}`}
     more={{ "data-width-line": "", style: { ...placed(at), "--col": at.col + at.span, "--span": 1 } }} />}
   </>;
 }
