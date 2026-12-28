@@ -19,7 +19,7 @@ Ends / cleanup: a part switched off loads no text and starts no hook; its data s
 Settings: step 2 is about them.
 Notifications: none.
 Reuse: `scripts/audit/baseline.js` with its areas and `scripts/audit/doc-sizes.js` (a ceiling that only goes down), `test/helpers/git-count.js` (counts instead of seconds, #914), the work profiles in `scripts/lib/config-work.js`, the draft of #631
-  (`docs/specs/session-settings.md` on its branch), the workflow map (#874). A project's own extensions stay what they are; parts are trickster's own.
+  the workflow map (#874). A project's own extensions stay what they are; parts are trickster's own.
 Not included: removing a feature; a paid or hosted version; a marketplace for other people's packs; moving the repository to another language.
 Open questions: none.
 
