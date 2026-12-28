@@ -93,7 +93,7 @@ The Task lens carries the result (`ux-built.md` step 1):
 
 `shot` already clicks, presses keys, waits, sets the width and fails on a freeze. It gains steps `{"type": "<text>"}`, `{"drag": "<selector>", "by": [x, y]}`, `{"reload": true}` (keeps what was saved), and a time-out that names the last step.
 
-First build item: try `--zoom` and `--width 1600` on `eb409cefe^` or an earlier frozen commit. `--zoom <factor>` is added only if it freezes there and `--width` does not. Not tried: either one; HTML5 `draggable` under a mouse drag.
+First build item: try `--zoom` and `--width 1600` on `eb409cefe^` or an earlier frozen commit. `--zoom <factor>` is added only if it freezes there and `--width` does not. Zoom trial not done; no `--zoom`. Not tried: either one; HTML5 `draggable` under a mouse drag.
 
 ## Alignment and gate holes
 

@@ -114,6 +114,8 @@ const REPAIR_ISOLATION = {
 
 /** A config's raw value without the parts removed in #1438 and #1228, the same object when there is nothing to drop */
 const GONE_AGENTS = ["tracker", "screens-checker"];
+/** An agents object without them, the same value when it holds none */
+const dropAgents = (agents) => (GONE_AGENTS.some((kind) => agents?.[kind] !== undefined) ? Object.fromEntries(Object.entries(agents).filter(([kind]) => !GONE_AGENTS.includes(kind))) : agents);
 function dropGone(raw) {
   if (raw?.traps === undefined && !Object.values(raw?.work?.profiles || {}).some((one) => GONE_AGENTS.some((kind) => one?.agents?.[kind] !== undefined))) return raw;
   const { traps, ...next } = structuredClone(raw);
@@ -180,9 +182,13 @@ const REPAIR_GONE = {
     const gone = (key) => /^(traps|work\.profiles\.\w+\.agents\.(tracker|screens-checker))(\.|$)/.test(key);
     const state = Store.readState(dir);
     if (state.why) return `${state.why}: left as it is`;
-    if (!Object.keys(state.entries).some(gone)) return null;
+    const whole = (entries) => Object.entries(entries).filter(([key, entry]) => key.endsWith(".agents") && dropAgents(entry?.value) !== entry?.value);
+    if (!Object.keys(state.entries).some(gone) && !whole(state.entries).length) return null;
     try {
-      Store.update(dir, (entries) => { for (const key of Object.keys(entries).filter(gone)) delete entries[key]; });
+      Store.update(dir, (entries) => {
+        for (const key of Object.keys(entries).filter(gone)) delete entries[key];
+        for (const [, entry] of whole(entries)) entry.value = dropAgents(entry.value);
+      });
     } catch (error) { return `settings.json not repaired (${error.message})`; }
     return "removed the same keys from this clone's settings (settings.json)";
   },
@@ -225,7 +231,8 @@ const ROUNDS_ZERO = {
   config: (raw) => raw,
   state: (dir) => { // this clone's own values (settings.json)
     const { entries } = require("./main-checkout").cloneSettings.readState(dir);
-    return Object.entries(entries || {}).some(([key, entry]) => key.endsWith(".uxFindings") && entry?.value?.rounds === 0) ? ROUNDS_NOTICE : null;
+    const zero = ([key, entry]) => (key.endsWith(".uxFindings") && entry?.value?.rounds === 0) || (key.endsWith(".uxFindings.rounds") && entry?.value === 0);
+    return Object.entries(entries || {}).some(zero) ? ROUNDS_NOTICE : null;
   },
 };
 
@@ -247,4 +254,4 @@ const docsOf = (work) => {
   return { growth: own?.growth ?? "block", sizes: { ...DOC_SIZES, ...own?.sizes }, fold: own?.fold ?? "on" };
 };
 
-module.exports = { loosens, MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropOld, goneShip, REPAIR_ISOLATION, REPAIR_GONE, REPAIR_SHIP, REPAIR_STORY_DENY, UX_FINDINGS, ROUNDS_ZERO };
+module.exports = { loosens, MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropOld, goneShip, REPAIR_ISOLATION, REPAIR_GONE, REPAIR_SHIP, REPAIR_STORY_DENY, UX_FINDINGS, ROUNDS_ZERO, dropAgents };

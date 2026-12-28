@@ -26,7 +26,7 @@ function parse(value) {
   return { error: `lens ${lens}: "${clip(text, 60)}" has none of the forms` };
 }
 
-/** Is this a verdict on a built screen with a round in play? (a draft read, a lens review, tiny or Words: no) */
+/** Is this a verdict on a built screen with a round in play? (a draft read, a lens review or a Words: spec: no) */
 function built(ctx, { role, id, sha, lensReview }) {
   if (role !== "ux-reviewer" || lensReview) return false;
   const { store } = ctx, G = require("../ship/design-gate"), base = store.config.branches.base;

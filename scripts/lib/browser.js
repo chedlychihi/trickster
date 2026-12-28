@@ -60,10 +60,12 @@ const sizeOf = (file) => fs.statSync(file, { throwIfNoEntry: false })?.size ?? -
 async function withBrowser(browser, args, { env, stdio = "ignore" }, work) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-browser-"));
   const state = { exited: false, failed: null };
-  const home = os.userInfo().homedir; // a caller's temporary home or temp folders (a test script's) hang a real Chrome
-  const own = require("./own-temp").putBack({ ...env, HOME: home, USERPROFILE: home });
+  const home = os.userInfo().homedir; // on Windows a caller's temporary home or temp folders (a test script's) hang a real Chrome
+  const own = process.platform === "win32" ? require("./own-temp").putBack({ ...env, HOME: home, USERPROFILE: home }) : env;
   const child = spawn(browser.file, [...browser.args, "--headless=new", `--user-data-dir=${profile}`, ...args],
     { env: own, shell: false, windowsHide: true, stdio });
+  state.said = "";
+  child.stderr?.setEncoding("utf8").on("data", (chunk) => { state.said = (state.said + chunk).slice(-400); });
   state.gone = new Promise((resolve) => {
     child.on("exit", () => { state.exited = true; resolve(); });
     child.on("error", (error) => { state.failed = state.failed || error; state.exited = true; resolve(); });
@@ -104,7 +106,8 @@ function devtoolsHeight(child, state, url, width, waitMs, shoot) {
   let timer, last; // last: the step that was running, for a page that froze
   const stop = new Promise((_, reject) => {
     timer = setTimeout(() => reject(new Error(`no answer within ${waitMs / 1000}s${last ? ` after ${last}` : ""}`)), waitMs);
-    state.gone.then(() => reject(new Error("the browser exited")));
+    // a moment for its last words to arrive
+    state.gone.then(() => setTimeout(() => reject(new Error(`the browser exited${state.said.trim() ? `: ${state.said.trim()}` : ""}`)), 100));
   });
   const steps = (async () => {
     const { targetId } = await send("Target.createTarget", { url: "about:blank" });
@@ -145,7 +148,7 @@ const stillArgs = (still) => (still ? ["--force-prefers-reduced-motion"] : []);
 /** { height } of the page at `width`, at most MAX_HEIGHT; not measurable: HEIGHT with a note */
 async function pageHeight(browser, url, width, { env = process.env, waitMs = MEASURE_MS, still } = {}) {
   try {
-    const { value, failed } = await withBrowser(browser, ["--remote-debugging-pipe", ...stillArgs(still)], { env, stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] },
+    const { value, failed } = await withBrowser(browser, ["--remote-debugging-pipe", ...stillArgs(still)], { env, stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] },
       (child, state) => devtoolsHeight(child, state, url, width, waitMs));
     if (failed) throw failed;
     return { height: value };
@@ -158,7 +161,7 @@ async function pageHeight(browser, url, width, { env = process.env, waitMs = MEA
 async function stepShot(browser, url, target, { width, height, env, waitMs, steps = [], breaks, still }) {
   fs.rmSync(target, { force: true }); // an old picture would read as done
   try {
-    const { value, failed } = await withBrowser(browser, ["--remote-debugging-pipe", ...stillArgs(still)], { env, stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] },
+    const { value, failed } = await withBrowser(browser, ["--remote-debugging-pipe", ...stillArgs(still)], { env, stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] },
       (child, state) => devtoolsHeight(child, state, url, width, waitMs, { steps, height, breaks }));
     if (failed) return { error: `the browser did not start (${browser.file}): ${failed.message}` };
     fs.writeFileSync(target, Buffer.from(value.data, "base64"));

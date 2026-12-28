@@ -104,8 +104,12 @@ test("a shell call that would feed the Look OK hook is refused, its test file ru
   const fed = guard('echo "{}" | node scripts/hooks/look-ok-chat.js');
   assert.equal(fed.status, 2, fed.stdout + fed.stderr);
   assert.match(fed.stderr, /look-ok-chat/);
-  const run = guard("trickster tests run test/unit/look-ok-chat-guards.test.js");
-  assert.equal(run.status, 0, run.stderr);
+  for (const command of ["trickster tests run test/unit/look-ok-chat-guards.test.js", "git add scripts/hooks/look-ok-chat.js",
+    "git diff HEAD -- scripts/hooks/look-ok-chat.js", "node --check scripts/hooks/look-ok-chat.js"]) {
+    const run = guard(command);
+    assert.equal(run.status, 0, `${command}: ${run.stderr}`);
+  }
+  assert.equal(guard("git add . && node scripts/hooks/look-ok-chat.js").status, 2, "a chained run");
 });
 
 test("an old pinned copy without the hook: merge says run trickster update and gives the typed fallback, which still records", { timeout: 60000 }, (t) => {

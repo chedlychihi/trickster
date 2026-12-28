@@ -211,7 +211,8 @@ function main(raw) {
   // the pure text check first: a slow git or config step must never let a refused command through
   const command = commandOf(input.tool_input);
   let chat = command;
-  const hooks = [...require("./run").WORDS], named = new RegExp(`(${hooks.join("|")})(?![\\w-]*\\.test\\.js)`, "i"); // their test files may be run
+  const owner = { "lane-ok-chat": "the owner approves in chat (trickster lanes --unapproved, then \"approve lanes\")", "switch-chat": "type \"auto merge on\" in chat", "look-ok-chat": "the owner types \"Look OK\" in chat" };
+  const named = new RegExp(`(${Object.keys(owner).join("|")})(?![\\w-]*\\.test\\.js)`, "i"); // their test files may be run
   if (named.test(chat)) {
     try {
       require("./git-flags-parse").clock.start = performance.now();
@@ -220,9 +221,9 @@ function main(raw) {
   }
   // #972, #1228: these hooks read the owner's own message; a shell call naming one could feed it one, main conversation included
   const hook = named.exec(chat)?.[1].toLowerCase();
-  const owner = { "lane-ok-chat": "the owner approves in chat (trickster lanes --unapproved, then \"approve lanes\")", "switch-chat": "type \"auto merge on\" in chat", "look-ok-chat": "the owner types \"Look OK\" in chat" };
   let feed = hook ? `${hook} is run by Claude Code on the owner's own message: a shell call never runs it; ${owner[hook]}` : null;
-  if (feed && require("./trust-guard").readersOnly(chat)) feed = null;
+  const looksOnly = /^\s*(git (add|diff)|node --check)\s[^;&|<>`$\r\n]*$/; // one command that runs nothing
+  if (feed && (looksOnly.test(chat) || require("./trust-guard").readersOnly(chat))) feed = null;
   // #756: the shell fills a variable in before the CLI runs, so the CLI cannot see an owner verb's value: refused for every caller
   const literal = holdsVariable(command, input.tool_name)
     ? "an owner command holds a variable the shell fills in later: run it with the literal value" : null;

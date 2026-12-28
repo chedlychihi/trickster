@@ -74,10 +74,10 @@ async function run(names, input, ms) {
   return { answered, crashed, errors, ...join(answers) };
 }
 
-module.exports = { run, own, WORDS }; // above the start: a hook it runs reads WORDS
 if (require.main === module) {
   const [ms, ...names] = process.argv.slice(2);
   // 500 ms under the caller's limit, so an answer known here still reaches it
   run(names, fs.readFileSync(0, "utf8"), Number(ms) - 500).then((answer) => process.stdout.write(JSON.stringify(answer)));
 }
 
+module.exports = { run, own };
