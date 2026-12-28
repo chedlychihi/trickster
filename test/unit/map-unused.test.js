@@ -174,6 +174,16 @@ test("unused: an export another file or its own file uses is no part row", { tim
   noRow(out, "heldElsewhere", "usedAtHome", "heldByBigFile", "notHandedOn");
 });
 
+test("unused: a use inside the export itself counts, so the part is no row", { timeout: 120000 }, (t) => {
+  const out = sample(t, {
+    "src/cart.js": "function calledInExport() {}\nfunction listedInExport() {}\nfunction deadTotal() {}\nmodule.exports = { calledInExport, listedInExport, run: () => calledInExport(1), all: [listedInExport] };\nmodule.exports.deadTotal = deadTotal;\n",
+    "src/page.mjs": "export function calledInSetup() {}\nexport default { setup() { calledInSetup(); } };\n",
+    "src/conf.js": "exports.loadConfig = loadConfig;\nfunction loadConfig() {}\nexports.config = loadConfig();\n",
+    "src/app.js": "require(\"./cart\");\nrequire(\"./page.mjs\");\nrequire(\"./conf\").config;\n",
+  }).out();
+  noRow(out, "calledInExport", "listedInExport", "calledInSetup", "loadConfig");
+});
+
 test("unused: an export only a test holds says only its test uses it", { timeout: 120000 }, (t) => {
   const out = sample(t, {
     "src/cart.js": "function testedTotal() {}\nmodule.exports = { testedTotal };\n", "src/app.js": "require(\"./cart\");\n",
