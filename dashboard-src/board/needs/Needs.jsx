@@ -27,7 +27,7 @@ export function Needs({ items, queue, off, why, open, windowId, clock }) {
       bar={<Segments tones={Array.from({ length: open }, () => "you")} />} caption={kindsOf(items)} lead={{ closed: lead }} size={size}>
       <div class="needs">
         {why ? <p class="why" data-why>{why}</p> : null}
-        <CutList count={items.length}>
+        <CutList count={items.length} sized={size.h !== null}>
           {items.map((item) => <NeedRow key={item.need.kind + (item.need.id ?? item.need.run)} item={item} entry={queue.get(item.need.id)} queue={queue} off={off} clock={clock} hideUndo={item.need.id === windowId} />)}
         </CutList>
       </div>

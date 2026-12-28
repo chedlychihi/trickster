@@ -30,13 +30,14 @@ const layout = () => { const kept = read("trickster-layout"); return kept.v === 
 export function useHeight(id) {
   const [drawn, setDrawn] = useState(undefined), [, turn] = useState(0);
   const kept = drawn ?? layout().find((one) => one.id === id)?.h;
+  const redraw = () => { setDrawn(undefined); turn((n) => n + 1); }; // after the write: the page reads it back
   const done = (h) => {
     let tiles = layout();
-    setDrawn(undefined); turn((n) => n + 1);
-    if (h === null && tiles.find((one) => one.id === id)?.h === undefined) return; // nothing kept: nothing to write
+    if (h === null && tiles.find((one) => one.id === id)?.h === undefined) return redraw(); // nothing kept: nothing to write
     if (!tiles.length) tiles = ORDER.map((one) => ({ id: one, w: 12 }));
     if (!tiles.some((one) => one.id === id)) tiles.splice(tiles.findIndex((one) => one.id === ORDER[ORDER.indexOf(id) - 1]) + 1, 0, { id, w: 12 });
     write("trickster-layout", { v: 1, tiles: tiles.map((one) => { if (one.id !== id) return one; const { h: _gone, ...rest } = one; return h === null ? rest : { ...rest, h }; }) });
+    redraw();
   };
   return { h: Number.isFinite(kept) ? kept : null,
     set: (next, keep = true) => (keep ? done(next) : setDrawn(next === null ? undefined : next)), reset: () => done(null) };

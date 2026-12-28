@@ -75,9 +75,9 @@ export function AgentsStrip({ meta, rows }) {
     onOpen={value=>{if(value && report.docs.data) report.docs.retry();}} size={size}>
     <div class="agents-reports" data-both={cards.length>0 && total>0 ? "" : undefined}>
       <Group name="Agents" count={cards.length} empty="Nobody at work"><div class="row-grid">
-        <CutList count={cards.length} rows={7}>{cards.map((card,at)=><AgentCard key={`${card.role}:${card.story}:${at}`} card={card} row={rows[card.story]} now={now} />)}</CutList>
+        <CutList count={cards.length} rows={7} sized={size.h !== null}>{cards.map((card,at)=><AgentCard key={`${card.role}:${card.story}:${at}`} card={card} row={rows[card.story]} now={now} />)}</CutList>
       </div></Group>
-      <Reports report={report} />
+      <Reports report={report} sized={size.h !== null} />
     </div>
   </Section>;
 }

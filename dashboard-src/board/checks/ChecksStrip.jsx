@@ -160,7 +160,7 @@ export function ChecksStrip({ meta, store, off }) {
   return (
     <Section name="checks" title="Checks" strip red={reds > 0} inert={!rows.length} answer={answer} bar={rows.length > 0 && <Segments tones={rows.map((row) => TONE[row.state])} />}
       caption={caption} lead={{ closed: lead }} onOpen={setShown} size={size}>
-      {rows.length > 0 && <div ref={moves}><CutList count={rows.length}>
+      {rows.length > 0 && <div ref={moves}><CutList count={rows.length} sized={size.h !== null}>
         {rows.map((row) => <Row key={row.key} row={row} open={open.includes(row.key)} toggle={() => toggle(row)} off={off} stop={setAsk} reread={reread} />)}
       </CutList></div>}
       {error ? <p class="err" data-reason>{error}</p> : null}

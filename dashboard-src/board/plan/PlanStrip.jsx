@@ -83,7 +83,7 @@ export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, ope
     : first && head(first, "todo", ["next in the plan"], { "data-plan-next": true });
   const goal = line && body?.goal && <span class="sline" data-plan-goal><HeadSign><Icon name="target" size={18} /></HeadSign><span class="b"><span title={body.goal.text || body.goal.title}>{body.goal.text || body.goal.title}</span><span>Goal</span></span></span>;
   const none = next.length ? "" : `All started${line && plan.below > 0 ? `, ${plan.below} below the line` : ""}`;
-  const nextList = <PlanNext rows={next} size={8} empty={none} />;
+  const nextList = <PlanNext rows={next} sized={size.h !== null} empty={none} />;
   const trackList = <PlanTracks tracks={tracks} meta={meta} />;
 
   return <Section name="plan" title="Plan" strip onOpen={opened} answer={answer} bar={bar} size={size}
