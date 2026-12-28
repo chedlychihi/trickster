@@ -3,7 +3,7 @@
 // security-reviewer's APPROVED at the PR head; auto-ship skips a worktree an agent still works in, or a dirty one.
 // Reviewers report through the real agents-status hook (test/helpers/review-hook.js); fake gh; a spawn that cannot
 // start stands in for the ship (TRICKSTER_AUTO_SHIP_EXEC), so an auto-ship attempt is one log line and no ship runs.
-// New file: test/ship/ship-gates.test.js and test/merge/merge-train-journey.test.js would pass their 260-line limit.
+// New file: test/ship/ship-gates.test.js would pass its 260-line limit.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

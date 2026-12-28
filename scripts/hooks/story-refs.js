@@ -1,7 +1,6 @@
 // G15: agent gh calls may read refs, but only trickster's own execFile calls may write them.
 const { parse } = require("./shell-traps");
-const { GLOBAL_VALUES } = require("./git-flags-parse");
-const REF_WRITE = "story branch refs";
+const REF_WRITE = "branch refs";
 const dynamic = (value) => /[$`\\]|^@/.test(value || "");
 const decode = (value) => { try { return decodeURIComponent(value); } catch { return null; } };
 const MUTATIONS = /\b(?:mergeBranch|createRef|updateRef|updateRefs|deleteRef|createCommitOnBranch|updatePullRequestBranch)\b/i;
@@ -56,14 +55,7 @@ function apiWrite(args) {
   if (!writes) return false;
   if (dynamic(method)) return true;
   if (/(?:^|\/)git\/refs(?:\/|$)|(?:^|\/)merges\/?$/i.test(pathname)) return true;
-  if (!/^repos\/[^/]+\/[^/]+\/contents(?:\/|$)/i.test(pathname)) return !(WRITE_OK.test(pathname) && (!method || method === "POST") && !fields.some((field) => /^event=approve/i.test(field)));
-  if (input) return true; // the body could select a story branch
-  if (fields.some(dynamic)) return true;
-  const branchFields = [...fields, ...query.split("&")].filter((field) => /^branch(?:\[\])?=/i.test(field));
-  return branchFields.some((field) => {
-    const branch = decode(field.slice(field.indexOf("=") + 1));
-    return branch === null || dynamic(branch) || /^(?:refs\/heads\/)?story\//i.test(branch);
-  });
+  return !(WRITE_OK.test(pathname) && (!method || method === "POST") && !fields.some((field) => /^event=approve/i.test(field)));
 }
 
 function ghRefWrite(args) {
@@ -85,12 +77,4 @@ function ghRefWrite(args) {
   }));
 }
 
-/** Ref specs are destinations after the colon (or their own names); flags and remote names alone do not count. */
-function storyPush(args) {
-  let at = 0;
-  while (args[at]?.startsWith("-")) at += GLOBAL_VALUES.has(args[at]) ? 2 : 1;
-  if (args[at++] !== "push") return false;
-  return args.slice(at).some((arg) => /^(?:refs\/heads\/)?story\//i.test(arg.replace(/^\+/, "").split(":").at(-1)));
-}
-
-module.exports = { REF_WRITE, ghRefWrite, storyPush };
+module.exports = { REF_WRITE, ghRefWrite };

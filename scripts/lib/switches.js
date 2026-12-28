@@ -101,7 +101,7 @@ function readState(root) {
     raw = JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, ""));
   } catch (error) { return error.code === "ENOENT" ? none : { ...none, why: clean(error.message) }; }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ...none, why: "it must hold an object" };
-  const state = { ...none, entries: {}, bad: {}, unknown: Object.keys(raw).find((key) => !SWITCHES.some((row) => row.name === key)) };
+  const state = { ...none, entries: {}, bad: {}, unknown: Object.keys(raw).find((key) => key !== "behindOk" && !SWITCHES.some((row) => row.name === key)) };
   for (const row of SWITCHES) {
     if (!Object.hasOwn(raw, row.name)) continue;
     const entry = raw[row.name];

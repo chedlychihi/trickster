@@ -1,8 +1,7 @@
 // Saved causes, the CLI writers (docs/specs/workflow-trust.md value 9, part a): check, ship, merge, update and codex collect each save one
 // record `<trust>/causes/<id>.json` for a refusal or a red, with the failing test names and the full output beside it, and end the
 // refusal's stderr with `cause: <reason> (<record path>)`. A file in place of `causes/` changes neither the exit code nor the output.
-// The store, the hooks and the stop: test/lib/cause-records.test.js. Not here: `merge --train` (its refusals are the gate's, tested through
-// merge).
+// The store, the hooks and the stop: test/lib/cause-records.test.js.
 // Choices of this test (the spec leaves them open): the cause line is the last line of stderr; record.command names the command
 // (check, ship, merge, update, codex); record.failing holds the lane's failing test names.
 const test = require("node:test");

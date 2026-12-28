@@ -1,5 +1,5 @@
 // The modes, work profiles, merge routes and proofs of the workflow map (value 1): plain data.
-// Ids: the lower-case names of MODES (config.js), the work profiles (config-work), the routes (config-ci), ship/proof MODES.
+// Ids: the lower-case names of MODES (config.js), the work profiles (config-work), the routes (config-ci).
 const MODES = [
   { id: "light", kind: "mode", name: "Light", line: "One topic, built by the main conversation itself.", skill: "orchestrate" },
   { id: "normal", kind: "mode", name: "Normal", line: "The default: 2 builder agents at a time.", skill: "orchestrate" },
@@ -16,8 +16,4 @@ const ROUTES = [
   { id: "local", kind: "route", name: "local gate", line: "The lanes run on this machine and decide the merge." },
   { id: "github", kind: "route", name: "GitHub CI", line: "The PR waits for the required check of GitHub CI." },
 ];
-const PROOFS = [
-  { id: "local", kind: "proof", name: "local", line: "The proof of a merge is a run on this machine." },
-  { id: "ci", kind: "proof", name: "ci", line: "The proof is the run of GitHub CI." },
-];
-module.exports = { KINDS: [...MODES, ...PROFILES, ...ROUTES, ...PROOFS] };
+module.exports = { KINDS: [...MODES, ...PROFILES, ...ROUTES] };

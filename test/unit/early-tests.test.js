@@ -161,8 +161,8 @@ test("a new commit after bringing in changed base files runs early tests again",
   assert.equal(p.check().status, 0);
   const before = p.ran();
   p.git("checkout", "main");
-  put(p.main, "base-note.txt", "changed base\n");
-  p.git("add", "base-note.txt"); p.git("commit", "-qm", "base changes"); p.git("push", "-q", "origin", "main");
+  put(p.main, ".github/base-note.txt", "changed base\n"); // a .github file on the base forces the merge-in
+  p.git("add", ".github/base-note.txt"); p.git("commit", "-qm", "base changes"); p.git("push", "-q", "origin", "main");
   const shipped = p.ship();
   assert.equal(shipped.status, 0, shipped.out);
   assert.ok(p.ran() > before);

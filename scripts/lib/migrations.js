@@ -69,7 +69,7 @@ const MIGRATIONS = [{
   notice: (raw) => (Object.hasOwn(raw.prGate || {}, "profiles") ? null
     : 'check profile is now standard: local affected instead of full; set prGate.profiles.default to "strict" to restore the full run'),
   config: (raw) => (Object.hasOwn(raw.prGate || {}, "profiles") ? raw
-    : { ...raw, prGate: { ...raw.prGate, profiles: formatNine() } }), // the format-9 shape: step 16 fills proof and ci.parallel (a custom check or screenshot lane stays serial)
+    : { ...raw, prGate: { ...raw.prGate, profiles: formatNine() } }), // the format-9 shape: step 16 fills ci.parallel (a custom check or screenshot lane stays serial)
 }, {
   // Lint settings (#760): the step writes no key, so both are off until the project sets them
   to: 10,
@@ -124,7 +124,7 @@ const MIGRATIONS = [{
   state: (dir) => require("../story/placement-migration").migrate(dir),
 }, { to: 19, state: () => null }, { to: 20, notice: (raw) => (Object.hasOwn(raw.stories?.caps || {}, "mains") ? "stories.caps.mains removed: a story with parts is a main story, with no limit" : null), config: (raw) => { if (!Object.hasOwn(raw.stories?.caps || {}, "mains")) return raw; const { mains, ...caps } = raw.stories.caps; const { caps: old, ...stories } = raw.stories; return { ...raw, stories: Object.keys(caps).length ? { ...stories, caps } : stories }; } }, require("./config-work").UX_FINDINGS, { to: 22, report: true, state: (dir, backup) => require("../story/one-list-migration").migrate(dir, backup) }, { to: 23, report: true, state: (dir, backup) => require("../story/three-things-migration").migrate(dir, backup) }, { to: 24, notice: "a project can place its own agents after each build (extensions kind agent)", config: (raw) => raw }, require("./migrations-25").STEP]; // #1191, #1192; three-things-migration.js loads only when the state step runs, not for every config read (#1116)
 
-const formatNine = () => { const table = structuredClone(require("./config-profiles").DEFAULTS); for (const one of Object.values(table)) if (one?.ci) { delete one.proof; delete one.ci.parallel; } return table; };
+const formatNine = () => { const table = structuredClone(require("./config-profiles").DEFAULTS); for (const one of Object.values(table)) if (one?.ci) { delete one.ci.parallel; } return table; };
 const lanesOf = (raw) => (Array.isArray(raw.lanes) ? raw.lanes.filter((lane) => typeof lane?.command === "string" && Array.isArray(lane.files) && !lane.testGlob) : []);
 const testPaths = (lane) => lane.command.split(/\s+/).filter((token) => /^test\/[^*?]+\.js$/.test(token));
 const testFolders = (lane) => [...new Set(testPaths(lane).map((file) => file.slice(0, file.lastIndexOf("/"))))];
@@ -236,7 +236,7 @@ const REPAIRS = [{
 }, {
   // #732: the `hidden` flag is gone; the ideas an open batch hid are plain Inbox ideas with no expiry
   state: (dir) => require("../story/migrate-hidden").freeHidden(dir),
-}, require("./migrations-16").REPAIR, require("./config-work").REPAIR_ISOLATION, require("./config-work").REPAIR_GONE, require("./config-work").REPAIR_SHIP];
+}, require("./migrations-16").REPAIR, require("./config-work").REPAIR_ISOLATION, require("./config-work").REPAIR_GONE, require("./config-work").REPAIR_SHIP, require("./config-work").REPAIR_STORY_DENY];
 
 const convert = (raw, to = Infinity) => MIGRATIONS.filter((one) => one.config && one.to > (raw.version ?? 1) && one.to <= to).reduce((next, step) => step.config(next), raw); // #1253: for a writer that raises the number itself
 module.exports = { MIGRATIONS, REPAIRS, convert };

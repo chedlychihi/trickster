@@ -5,12 +5,6 @@
 const { MAX_DETAILS, clean, iso, refused } = require("./text");
 const { logEntry } = require("./management");
 
-/** Only the owner's switch opens one; a branch already linked keeps working. */
-function storyBranchOf(story) {
-  if (["on", "off"].includes(story.storyBranch)) return { on: story.storyBranch === "on", why: "owner" };
-  return story.link?.storyBranch ? { on: true, why: "linked" } : { on: false, why: null };
-}
-
 // ---------- tasks
 
 const MAX_TASK = 200;
@@ -153,4 +147,4 @@ function importRelease(list, gaps, { now, add }) {
   return { status: 200, list: next, moved, linked };
 }
 
-module.exports = { MAX_TASK, MAX_BRIEF, PRIORITIES, storyBranchOf, addTask, setTask, applyBrief, saveNote, clearNote, answerNote, mergeStories, importRelease };
+module.exports = { MAX_TASK, MAX_BRIEF, PRIORITIES, addTask, setTask, applyBrief, saveNote, clearNote, answerNote, mergeStories, importRelease };

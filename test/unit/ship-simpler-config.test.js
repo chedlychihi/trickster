@@ -56,3 +56,15 @@ test("update drops every removed key and the story deny rules and says what chan
   assert.deepEqual(bytes(), after);
   assert.doesNotMatch(said(second), /awayMerge|behindOk|proof|trainMax/);
 });
+
+test("a switch of a removed name left in the owner's file is ignored silently; another unknown name is still named", (t) => {
+  const p = project(t);
+  const Switches = require("../../scripts/lib/switches");
+  const file = path.join(p.main, ".git", "trickster", "switches.json");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify({ behindOk: entry("off") }));
+  assert.equal(Switches.get(p.main, "autoMerge").why, null);
+  assert.doesNotMatch(Switches.switchLine(p.main, "autoMerge"), /unreadable/);
+  fs.writeFileSync(file, JSON.stringify({ behindOk: entry("off"), nonsense: entry("on") }));
+  assert.match(Switches.get(p.main, "autoMerge").why, /unknown switch "nonsense"/);
+});
