@@ -204,6 +204,8 @@ async function main(args, cwd = process.cwd(), cause) {
     mergePr(ctx, repo, pr, head, got); CI.recordMerge(ctx, repo, pr); // #866
     require("../story/check-invariants").refresh(ctx.root, { repo }); // what the merge leaves is known, never blocks the next
     console.log(pr.url || `PR #${args[0]} merged`);
+    const untried = require("./design-gate").notTried(ctx.root, { store, config: gate.config, story, base: pr.baseRefName || gate.config.branches.base, head: pr.headRefOid });
+    if (untried) console.log(untried);
     if (version) released(ctx, repo, pr, version);
     require("../story/worktree-do").afterMerge(ctx, [{ number: pr.number, head, from: pr.headRefOid }], gate.config); // #877: last, after the tag and the install
     lock.release(); // the watcher never holds the merge lock while it reads GitHub or repairs a story

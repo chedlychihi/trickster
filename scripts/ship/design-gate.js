@@ -49,15 +49,26 @@ function exempt(root, story, facts, base, head) {
   try { return wordsStory(root, baseOf(root, base), head, story.id); } catch { return false; }
 }
 
+const factsOf = (store, story) => {
+  const refs = [String(story.id), refOf(story.id, store.clone())];
+  return require("../story/facts").readFacts(store.factsFile).facts.filter((one) => refs.includes(String(one.story)));
+};
+
+/** #1228: the line the user reads at the look and the merge when the newest check could not try the app, or null */
+function notTried(root, { store, config, story, base, head }) {
+  if (!story || !on(root, config)) return null;
+  const reason = results(root, config, factsOf(store, story), base, head).at(-1)?.data.untried;
+  return reason ? `Not tried in the real app: ${reason}` : null;
+}
+
 /** Why `trickster merge` refuses the story's PR, or null. `files`: the PR's diff, null when unread (then it asks) */
 function refusal(root, { store, config, story, base, head, files }) {
   if (!story || !on(root, config) || (files && !isScreenChange(files, config))) return null;
-  const refs = [String(story.id), refOf(story.id, store.clone())];
-  const facts = require("../story/facts").readFacts(store.factsFile).facts.filter((one) => refs.includes(String(one.story)));
+  const facts = factsOf(store, story);
   if (exempt(root, story, facts, base, head)) return null;
   const last = results(root, config, facts, base, head).at(-1);
   if (last?.data.verdict === "APPROVED") return null;
   return `#${story.id}: design check not passed (${last ? "the newest ux-reviewer verdict on the built screen is CHANGES" : "no ux-reviewer check of the built screen as it is now"}): start the ux-reviewer; only the user's own "Skip design check #${story.id}" lifts it`;
 }
 
-module.exports = { on, screenAt, unchanged, results, exempt, refusal };
+module.exports = { on, screenAt, unchanged, results, exempt, refusal, notTried };

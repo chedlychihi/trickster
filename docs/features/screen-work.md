@@ -22,6 +22,7 @@ A screen story is drawn, read, agreed, built and checked. The steps stand in the
 | Problems, research, rough looks, sections | `skills/orchestrate/ux-draw.md`, `ux-looks.md`, rule `component-sheet` |
 | Draft read and the four lenses | `skills/orchestrate/ux-read.md` |
 | Check of the built screen, proposals | `skills/orchestrate/ux-built.md` |
+| The screen tried in the running app | `skills/orchestrate/ux-try.md` |
 | Lists for drawer and builder | rules `screens`, `screen-drafting`, `screen-building`, `screen-look`, `web-design`, `visual-templates` |
 | Colours, fonts, motion | rules `colour-system`, `motion-system` |
 | Targets and the screen comparison | rule `feature-spec` |
