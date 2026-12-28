@@ -40,7 +40,7 @@ function screen(ctx, gate, pr) {
 
 /** The id of the PR's story when it (or its main story) is a ship-blocker or hotfix, else null */
 function blockerFix(ctx, pr) {
-  const { store, story } = require("./story").linkedStory(ctx.root, ctx.config, { number: pr.number, branch: pr.headRefName, title: pr.title });
+  const { store, story } = require("./story").linkedStory(ctx.root, ctx.config, { number: pr.number, branch: pr.headRefName, title: pr.title, cross: pr.isCrossRepository !== false });
   const main = story?.parent && store.read().items.find((one) => one.id === story.parent);
   return story && [story, main].some((one) => one && require("../story/one-list").blocker(one)) ? story.id : null;
 }

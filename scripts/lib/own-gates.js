@@ -109,8 +109,6 @@ function refusals(root, base, store, story, pr, say = console.log) {
     if (!stops(entry)) {
       const line = `${entry.name} did not run`, key = `${pr.number} ${line}`;
       if (!ran(list, entry) && !told.has(key)) { told.add(key); say(line); }
-    } else if (!story) {
-      lines.push(`PR #${pr.number} changes files that ${entry.name} reads, and its APPROVED needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}`);
     } else if (onBase(root, base.branches.base, entry.file) === null) {
       lines.push(`PR #${pr.number}: #${story.id} needs ${entry.name}, but its file is gone: take its entry out in a PR of its own`);
     } else if (!standing(root, base, list, refs, entry, head)) {

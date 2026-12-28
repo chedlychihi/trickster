@@ -1,6 +1,6 @@
 // #756 value 3: `trickster merge <pr>` on a held merge lock queues the PR and returns; the running merge takes the queue in
 // order after its own PR (and after a refusal). One file per entry in <git common dir>/trickster/merge-queue/ (this clone only):
-// `<time>-<pr>.json` = { args, by, own }, `own` the head of trickster's own start (#1289), `by` the agent that asked (null: the main conversation), so the queued run is judged as its
+// `<time>-<pr>.json` = { args, by, head, own }, `head` the PR head asked for (#1512: the queued run merges no other), `own` the head of trickster's own start (#1289), `by` the agent that asked (null: the main conversation), so the queued run is judged as its
 // caller, never as the main conversation; `session` the session that asked, told when the queued run is refused. A file is taken by renaming it (two runs never take the same). Tests: merge-pipeline.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -11,8 +11,9 @@ const entries = (dir) => { try { return fs.readdirSync(dir).filter((name) => /^\
 const has = (root, pr) => entries(dirOf(root)).some((name) => name.endsWith(`-${pr}.json`));
 
 /** One entry per PR, with the agent and the session that asked. Who may replace it (#1289): a later main-conversation ask
- * (`--auto` never a plain one); trickster's own start only an agent's `--auto` entry; an agent nothing */
-function add(root, args, by = null, session = null, own = null) {
+ * (`--auto` never a plain one); trickster's own start only an agent's `--auto` entry; an agent nothing. The same caller
+ * asking again moves the entry to the new head (#1512); → the line for another caller whose ask changed nothing */
+function add(root, args, by = null, session = null, own = null, head = null) {
   const dir = dirOf(root);
   fs.mkdirSync(dir, { recursive: true });
   const queued = entries(dir).find((name) => name.endsWith(`-${args[0]}.json`));
@@ -20,14 +21,17 @@ function add(root, args, by = null, session = null, own = null) {
     let old;
     try { old = JSON.parse(fs.readFileSync(path.join(dir, queued), "utf8")); } catch { return; } // being taken
     const auto = (list) => list.includes("--auto");
-    if (!(own ? old.by && auto(old.args) : !by && (!auto(args) || auto(old.args)))) return;
+    if (!(own ? old.by && auto(old.args) : !by && (!auto(args) || auto(old.args)))) {
+      if ((old.by || null) !== (by || null)) return `PR #${args[0]} is already queued by ${old.by || "the main conversation"} at ${String(old.head || "no head").slice(0, 7)}: your ask changed nothing`;
+      ({ args, session = null, own = null } = old); // the entry stays as it was, at the new head
+    }
   }
   const tmp = path.join(dir, `new.${process.pid}.${Date.now()}.tmp`); // written whole, then renamed in: a take never sees half an entry
-  fs.writeFileSync(tmp, JSON.stringify({ args, by, ...(session ? { session } : {}), ...(own ? { own } : {}) }));
+  fs.writeFileSync(tmp, JSON.stringify({ args, by, ...(head ? { head } : {}), ...(session ? { session } : {}), ...(own ? { own } : {}) }));
   fs.renameSync(tmp, path.join(dir, queued || `${String(Date.now()).padStart(15, "0")}-${args[0]}.json`));
 }
 
-/** The first queued { args, by, session, own }, taken out, or null */
+/** The first queued { args, by, head, session, own }, taken out, or null */
 function take(root) {
   const dir = dirOf(root);
   for (const name of entries(dir)) {
@@ -66,7 +70,7 @@ async function around(args, cwd, cause, main, again) {
     const root = context(cwd).root, mark = process.env.TRICKSTER_AGENT;
     for (let next = take(root); next; next = take(root)) {
       if (next.by) process.env.TRICKSTER_AGENT = next.by; else delete process.env.TRICKSTER_AGENT;
-      try { const got = await again(next.args, next.session || null, next.own || null); if (got && !code) code = got; } catch (error) { console.error(`queued merge ${next.args[0]}: ${error.message}`); code = code || 1; } finally {
+      try { const got = await again(next.args, next.session || null, next.own || null, next.head || null); if (got && !code) code = got; } catch (error) { console.error(`queued merge ${next.args[0]}: ${error.message}`); code = code || 1; } finally {
         if (mark === undefined) delete process.env.TRICKSTER_AGENT; else process.env.TRICKSTER_AGENT = mark;
       }
       if (has(root, next.args[0])) break; // it queued itself again: the lock is held by someone else

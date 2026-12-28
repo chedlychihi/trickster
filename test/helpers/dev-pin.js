@@ -134,7 +134,8 @@ const DEV_SETTINGS = { extraKnownMarketplaces: { trickster: { source: { source: 
 /** A dev project with PR #1 open (as part 3's devMerge), its main checkout clean on main with current.json at 0.1.2 */
 // third argument: { gate, base } (#720: gating options, files committed on the base); any other key goes to gating (#733)
 function devMerge(t, claudeOptions = {}, { gate = {}, base = {}, ...extra } = {}) {
-  const p = gating(t, { channel: "dev", ...gate, ...extra });
+  // #1512: the merge makes a story for this PR, whose clean-up would take the branch these tests read after it
+  const p = gating(t, { channel: "dev", work: { profiles: { normal: { cleanup: "off" } } }, ...gate, ...extra });
   // the fixture's git runs with core.autocrlf=false: the repository says so too, so the merge's own pull and checkout
   // (the machine's git config, autocrlf=true on a Windows install) write the same bytes the fixture's status compares
   p.git("config", "core.autocrlf", "false");

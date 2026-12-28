@@ -20,7 +20,7 @@ const TICK_MS = 60000;
 const DAY = 86400000;
 const LIMIT = 200;
 const MAX_PAGES = 20;
-const FIELDS = "number,state,title,headRefName,baseRefName,closedAt,mergedAt,mergeCommit";
+const FIELDS = "number,state,title,headRefName,baseRefName,closedAt,mergedAt,mergeCommit,isCrossRepository";
 
 /** The closed and merged PRs since the last sync (a day's margin for clocks and time zones); none known: the last 200 */
 function closedPrs({ lastSync, before, limit = LIMIT, env, cwd, repo }) {
@@ -56,7 +56,8 @@ function backlogPrs(sync, { startedAt, env, cwd }) {
 
 /**
  * Pure: the facts and foreign stories the PRs add → { facts: [{ story, kind, by, data }], foreign: [...] }. A merge
- * matches a non-Inbox story's own PR and branch first, then its ref or link. Ambiguous open PR links are skipped.
+ * matches a non-Inbox story's own PR and branch first, then its link, then (#1512: only a story that records no PR and no
+ * branch, never for a fork's PR) the ref it names. Ambiguous open PR links are skipped.
  * An Inbox idea's link is no work (#805). A close only by the story's own PR; linkedOnly repairs old missed merges.
  */
 function factsOf(list, prs, known, clone, behindDir, { linkedOnly = false } = {}) {
@@ -68,13 +69,15 @@ function factsOf(list, prs, known, clone, behindDir, { linkedOnly = false } = {}
     const open = list.items.filter((item) => !item.inbox && !item.resolution && item.link?.pr === pr.number);
     if (kind === "merged" && open.length > 1) continue;
     const ref = refIn({ title: pr.title, branch: pr.headRefName });
-    const linked = list.items.find((item) => !item.inbox && (item.link?.pr === pr.number || (kind === "merged" && pr.headRefName && item.link?.branch === pr.headRefName)));
+    const byBranch = kind === "merged" && !pr.isCrossRepository && pr.headRefName;
+    const linked = list.items.find((item) => !item.inbox && (item.link?.pr === pr.number || (byBranch && item.link?.branch === pr.headRefName)));
     const exact = kind === "merged" && list.items.find((item) => !item.inbox && item.link?.pr === pr.number && pr.headRefName && item.link.branch === pr.headRefName);
     // A lettered ref is this clone's only when the letters match: a clone with no letter yet owns none (b-1 is never #1)
-    const own = linkedOnly ? open[0] : exact || (ref && ref.clone === clone ? list.items.find((item) => item.id === ref.id) : linked);
+    const named = !pr.isCrossRepository && ref && ref.clone === clone ? list.items.find((item) => item.id === ref.id && !item.link?.pr && !item.link?.branch) : undefined;
+    const own = linkedOnly ? open[0] : exact || linked || named;
     if (own?.reopenedPr === pr.number) continue;
     if (linkedOnly && (!own || own.link.branch !== pr.headRefName || own.hold || !Number.isFinite(Date.parse(pr.mergedAt)))) continue;
-    const story = own ? refOf(own.id, clone) : ref && ref.clone !== clone && kind === "merged" ? `${ref.clone}-${ref.id}` : null;
+    const story = own ? refOf(own.id, clone) : ref && ref.clone !== clone && kind === "merged" && !pr.isCrossRepository ? `${ref.clone}-${ref.id}` : null;
     if (!story || (kind === "closed" && own?.link?.pr !== pr.number)) continue;
     // The foreign story is kept even when its fact was seen before (a tick whose save was refused tries again)
     if (!own && !(list.foreign || []).some((one) => one.ref === story) && !foreign.some((one) => one.ref === story)) foreign.push({ ref: story, title: titleWithoutRef(pr.title), pr: pr.number, branch: pr.headRefName || null, mergedAt: pr.mergedAt || null });

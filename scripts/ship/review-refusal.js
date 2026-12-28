@@ -20,22 +20,9 @@ function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved, 
   const found = unread ? null : Short.pathOf(ctx.root, at, head);
   const readers = Short.readersOf(found, story);
   if (found?.why.startsWith("diff not read")) lines.push(`PR #${pr.number}: ${found.why}: run merge again`);
+  // #1512: every open PR of a merge has a story by now; one without is not open
+  if (!story) return [...lines, `PR #${pr.number} is not open and no story records it: nothing to merge`];
   lines.push(...require("../lib/own-gates").refusals(ctx.root, gate.config, store, story, pr, say)); // #1198: in every check profile
-  if (!story) {
-    const work = !pr.isCrossRepository && (gate.config.branches.prefixes || []).some((one) => pr.headRefName.startsWith(`${one}/`));
-    const reviewed = profile.knobs.review !== "none";
-    // #1307 value 2: an outsider's documents go by the plain merge; a steering text still asks a reader
-    if (!strict && (found?.steering || (found?.path === "short" && (work || !reviewed)))) lines.push(`PR #${pr.number} changes text that needs a reader, and a reader needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}`);
-    if (strict) lines.push(`PR #${pr.number} ${touches}: its security review needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}, then the security-reviewer`);
-    if (reviewed && !lines.length) {
-      // #1307 value 2: this project's own work branch needs a story; a fork, contributor or automation is the person's plain merge
-      // the title may be another person's text in a command to paste: only characters no shell reads
-      const title = String(pr.title || "").replace(/[^\p{L}\p{N} .,:_#/-]+/gu, " ").replace(/\s+/g, " ").trim() || pr.headRefName;
-      if (work) lines.push(`PR #${pr.number}: nobody reviewed this, and a review needs a story. Run trickster story add "${title}" --branch ${pr.headRefName}, then trickster next with the number it prints`);
-      else if (!approved) console.log(`PR #${pr.number}: nobody reviewed this`);
-    }
-    return lines;
-  }
   const refs = [String(story.id), refOf(story.id, store.clone())], list = Facts.readFacts(store.factsFile).facts;
   const counted = require("../story/steps-ship").sinceBuilt(story, list.filter((one) => refs.includes(String(one.story))));
   const called = AC.lookCalled(list, refs, ctx.root); // #1265 value 6

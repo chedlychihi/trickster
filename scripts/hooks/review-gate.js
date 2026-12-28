@@ -11,10 +11,11 @@ const remoteBase = (branch) => require("../lib/branches").remoteBase(branch);
 
 const GATED = ["card-reviewer", "security-reviewer"];
 
-/** { head } of refs/heads/<branch> only (never a tag or HEAD), or null when it does not resolve */
+/** { head } of refs/heads/<branch> only (never a tag or HEAD), or null when it does not resolve; `pull/<n>/head` (#1512: a PR
+ *  with no local branch) is what the merge fetched from GitHub */
 function headOf(ctx, branch) {
   if (!/^[\w./][\w./-]*$/.test(branch)) return null;
-  try { return execFileSync("git", ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}^{commit}`], { cwd: ctx.root, encoding: "utf8", windowsHide: true, timeout: 5000, stdio: ["ignore", "pipe", "ignore"] }).trim().toLowerCase() || null; } catch { return null; }
+  try { return execFileSync("git", ["rev-parse", "--verify", "--quiet", `${/^pull\/\d+\/head$/.test(branch) ? "refs/remotes/origin" : "refs/heads"}/${branch}^{commit}`], { cwd: ctx.root, encoding: "utf8", windowsHide: true, timeout: 5000, stdio: ["ignore", "pipe", "ignore"] }).trim().toLowerCase() || null; } catch { return null; }
 }
 
 /** Does a fetch refspec of origin keep refs/remotes/origin/<branch>? */

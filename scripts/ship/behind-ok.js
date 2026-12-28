@@ -64,11 +64,22 @@ function behindOk(ctx, { base, head }, { read = lastGreen } = {}) {
   } catch (error) { return { ok: false, why: `not read: ${String(error.message).split("\n")[0].slice(0, 160)}` }; }
 }
 
-/** #1232: a merge puts the base into a story's branch of this clone only; the story's link decides, never its title */
-function ownerMerges(ctx, config, pr, base, why) {
-  const items = require("../story/store").openStore(ctx.root, { config }).read().items;
-  if (items.some((one) => one.link?.pr === pr.number || one.link?.branch === pr.headRefName)) return;
-  throw new Error(`behind ${base}: the branch's owner merges the base in${why ? ` (${require("./pr-checks").clean(why).slice(0, 200)})` : ""}`);
+/** #1512: is the PR's author the login gh is signed in with? Only then is anything pushed into its branch; unread: a refusal */
+function isOwn(ctx, pr) {
+  const { clean } = require("./pr-checks");
+  let login;
+  try {
+    login = require("../lib/gh").ghJson(["api", "user"], { cwd: ctx.root })?.login;
+    if (!login) throw new Error("gh names no login");
+  } catch (error) { throw new Error(`PR #${pr.number}: your GitHub login cannot be read (${clean(error.message)}), so nothing is pushed into ${clean(pr.headRefName)}`); }
+  return login === pr.author?.login;
 }
 
-module.exports = { ownerMerges, behindOk, STREAK };
+/** #1232, #1512: a merge puts the base into the user's own PR only; else the refusal says who updates it */
+function ownerMerges(ctx, pr, base, why) {
+  if (isOwn(ctx, pr)) return;
+  const { clean } = require("./pr-checks"), who = clean(pr.author?.login || "another person");
+  throw new Error(`PR #${pr.number} is behind ${base}${why ? ` (${clean(why).slice(0, 200)})` : ""} and ${clean(pr.headRefName)} is ${who}'s: ${who} updates it, then trickster merge ${pr.number}`);
+}
+
+module.exports = { isOwn, ownerMerges, behindOk, STREAK };

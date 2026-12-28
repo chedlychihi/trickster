@@ -182,7 +182,6 @@ Critic: spec-reviewer 28-12 at 4cb6d1b3d, 8 findings
 Owner: agreed 28-12, values 9d6168ce, main 745082c6c
 ## Status
 
-- Today a story takes a PR it did not record (`story.js:24-33`), and a queued merge runs at any head (`merge-queue.js`).
-- The push into a teammate's branch is closed only for the base; on dev the Version commit is still pushed unchecked (`dev-release.js:126-128`).
-- Not tried: a reviewer's start, verdict and the clean-up on `pull/7/head`; the author GitHub gives a Claude app PR; which tests fail.
-- tests first: 026efae7b; next: the build; agreed by the user 28-12.
+- Built: parts A to F (#1512). A direct start by trickster whose head moved stays an agent's ask; the refusal for a changed head is the queued run's.
+- Not tried: the clean-up on `pull/7/head`; the author GitHub gives a Claude app PR.
+- tests first: 026efae7b; next: review; agreed by the user 28-12.
