@@ -13,7 +13,8 @@ const fs = require("node:fs");
 const MESSAGES = {
   sleep: [
     "Blocked: a foreground sleep wastes the turn (agent trap `sleep`).",
-    "Start the command with run_in_background and wait for its notice, or call the Monitor tool with an until-loop (until <check>; do sleep 2; done).",
+    "An agent runs the command itself in the foreground, timeout up to 10 minutes, and again if it ends first; the main conversation uses run_in_background and its notice.",
+    "A condition: the Monitor tool with an until-loop (until <check>; do sleep 2; done).",
   ].join("\n"),
   inline: [
     "Blocked: a multi-line `node -e` or a heredoc script breaks on quotes and escaping (agent trap `inline script`).",
