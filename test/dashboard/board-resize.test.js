@@ -71,6 +71,18 @@ test("part A: a drag of the edge by 37 px changes the height by 37 and it is kep
   await high(await s.board(), 437);
 });
 
+test("part A: with storage refused a height still lasts until the page closes", { timeout: 120000 }, async (t) => {
+  const s = await needs(t);
+  s.storage.set = (name) => { if (name === KEPT) throw new Error("QuotaExceededError"); return s.storage; };
+  const page = await s.board();
+  await when(page, () => now(page, EDGE) === "400", "the drawn height");
+  key(page, EDGE, "ArrowDown");
+  await high(page, 416);
+  key(page, EDGE, "ArrowDown");
+  await high(page, 432);
+  assert.equal(keptHeight(s.storage), undefined, "nothing could be written");
+});
+
 test("part A: content of 102 px or less has no edge", { timeout: 120000 }, async (t) => {
   const s = await needs(t, 1); // one row of 80 px
   const page = await s.board();

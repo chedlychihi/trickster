@@ -3,10 +3,12 @@
 import { useState } from "preact/hooks";
 
 const project = () => document.getElementById("app")?.getAttribute("data-project") ?? "";
+const refused = new Map(); // what storage would not take: it lasts until the page closes
 const read = (name) => {
+  if (refused.has(name)) return refused.get(name);
   try { const kept = JSON.parse(localStorage.getItem(`${name}:${project()}`) ?? "{}"); return kept && typeof kept === "object" && !Array.isArray(kept) ? kept : {}; } catch { return {}; }
 };
-const write = (name, value) => { try { localStorage.setItem(`${name}:${project()}`, JSON.stringify(value)); } catch { /* no storage: the size lasts until the page closes */ } };
+const write = (name, value) => { try { localStorage.setItem(`${name}:${project()}`, JSON.stringify(value)); refused.delete(name); } catch { refused.set(name, value); } };
 
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, Math.round(value)));
 

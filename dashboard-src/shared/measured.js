@@ -28,7 +28,7 @@ export function bodyHeights(box) {
   return { now, max: Math.max(now, (box.scrollHeight || 0) + border) + Math.max(0, ...columns.values()) };
 }
 
-/** Tells when a row or its open part changes size. Never the box itself: its height is what gets written */
+/** Tells when a row or its open part changes size. A box whose own height is written may be watched only if that height is never measured back (Section.jsx) */
 export function watch(rows, tell) {
   if (typeof ResizeObserver === "undefined") return undefined;
   const observer = new ResizeObserver(tell);
