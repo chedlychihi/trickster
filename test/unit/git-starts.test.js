@@ -46,7 +46,7 @@ const setKeys = (keys) => { clear(); for (const [key, value] of Object.entries(k
 // state of the keys → today's answer of currentMode (every one of them read-only: no write of its own)
 const READ_ONLY = [
   ["Normal: nothing set", {}, "Normal"],
-  ["Light: trickster.work", { work: "light" }, "Light"],
+  ["An old name in trickster.work reads as Normal", { work: "light" }, "Normal"],
   ["Normal by an old trickster.mode value", { mode: "normal" }, "Normal"],
   ["Night as a profile with Away off reads the default", { work: "night" }, "Normal"],
   ["Away with an end", { mode: "away", awayStarted: NOW(), awayUntil: IN(2) }, "Away"],
@@ -66,7 +66,7 @@ for (const [name, keys, answer] of READ_ONLY) {
 test("the profile of a clone with only an old trickster.mode value is one git start", { timeout: 120000 }, () => {
   setKeys({ mode: "turbo" });
   const { value, starts } = counted(() => lib("lib", "workflow-mode").profileOf(main, config));
-  assert.equal(value.name, "turbo");
+  assert.equal(value.name, "normal");
   assert.equal(starts.length, 1);
 });
 

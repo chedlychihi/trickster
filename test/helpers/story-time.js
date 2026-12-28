@@ -7,7 +7,7 @@ const path = require("node:path");
 const H = require("./new-story-window");
 
 const MIN = 60; // seconds
-const TOKENS = { work: { profiles: Object.fromEntries(["light", "normal", "turbo", "night"].map((name) => [name, { runTokens: "on" }])) } };
+const TOKENS = { work: { profiles: Object.fromEntries(["normal", "night"].map((name) => [name, { runTokens: "on" }])) } };
 const append = (where, row) => fs.appendFileSync(path.join(where.dir, "runs.jsonl"), `${JSON.stringify(row)}\n`);
 /** One agent stretch that started `from` minutes ago and ran `seconds`; `written`: the record's cumulative output */
 function run(where, role, seconds, from, { story = 1, id = `${role}-${from}`, written = null, ...more } = {}) {

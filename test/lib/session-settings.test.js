@@ -9,7 +9,7 @@ const { CLI } = require("../helpers/story-mgmt");
 const { gitIn } = require("../helpers/project");
 const { settingsProject } = require("../helpers/session-settings");
 
-const COMMITTED = { heavySlots: 2, work: { profiles: { normal: { codexNever: ["screen"], stories: 5 }, turbo: { stories: 7 } } } };
+const COMMITTED = { heavySlots: 2, work: { profiles: { normal: { codexNever: ["screen"], stories: 5 }, night: { stories: 7 } } } };
 const out = (done) => `${done.stdout}${done.stderr}`;
 const NEVER = "work.profiles.normal.codexNever";
 
@@ -37,14 +37,14 @@ test("another clone keeps the committed values", { timeout: 180000 }, (t) => {
 
 test("set parses a value as JSON, else a bare word; work.<knob> means the clone's current profile", { timeout: 180000 }, (t) => {
   const p = settingsProject(t, COMMITTED);
-  gitIn(p.main, "config", "trickster.work", "turbo");
+  gitIn(p.main, "config", "trickster.work", "night");
   for (const args of [["work.stories", "4"], ["heavySlots", "3"], ["work.profiles.normal.priority", "low"], ["work.profiles.normal.codexReviews", '["card"]']]) {
     const done = p.set(args);
     assert.equal(done.status, 0, `${args.join(" ")}: ${out(done)}`);
   }
   const saved = p.saved();
-  assert.deepEqual(Object.keys(saved).sort(), ["heavySlots", "work.profiles.normal.codexReviews", "work.profiles.normal.priority", "work.profiles.turbo.stories"]);
-  assert.equal(saved["work.profiles.turbo.stories"].value, 4);
+  assert.deepEqual(Object.keys(saved).sort(), ["heavySlots", "work.profiles.night.stories", "work.profiles.normal.codexReviews", "work.profiles.normal.priority"]);
+  assert.equal(saved["work.profiles.night.stories"].value, 4);
   assert.equal(saved.heavySlots.value, 3);
   assert.equal(saved["work.profiles.normal.priority"].value, "low");
   assert.deepEqual(saved["work.profiles.normal.codexReviews"].value, ["card"]);
@@ -91,7 +91,7 @@ test("settings prints every tunable key with its effective value and source; a c
   const done = p.settings();
   assert.equal(done.status, 0, out(done));
   assert.match(done.stdout, /^work\.profiles\.normal\.stories 4 \(clone\).*\bset \d{4}-\d{2}-\d{2}/m);
-  assert.match(done.stdout, /^work\.profiles\.turbo\.stories 7 \(config\)$/m);
+  assert.match(done.stdout, /^work\.profiles\.night\.stories 7 \(config\)$/m);
   assert.match(done.stdout, /^work\.profiles\.normal\.builders 2 \(default\)$/m);
   assert.match(done.stdout, /^heavySlots 2 \(config\)$/m);
   assert.doesNotMatch(done.stdout.replace(/^end check:.*$/m, ""), /prGate|branches\./, "only tunable keys"); // #1260: the place line names prGate.ci
@@ -122,9 +122,9 @@ test("two sets racing leave valid JSON holding both entries", { timeout: 180000 
     let text = ""; child.stderr.on("data", (x) => { text += x; }); child.stdout.on("data", (x) => { text += x; });
     child.on("error", reject); child.on("close", (status) => resolve({ status, text }));
   });
-  const done = await Promise.all([run(["work.profiles.normal.stories", "4"]), run(["heavySlots", "3"]), run(["work.profiles.turbo.stories", "9"])]);
+  const done = await Promise.all([run(["work.profiles.normal.stories", "4"]), run(["heavySlots", "3"]), run(["work.profiles.night.stories", "9"])]);
   for (const one of done) assert.equal(one.status, 0, one.text);
-  assert.deepEqual(Object.keys(p.saved()).sort(), [NEVER, "heavySlots", "work.profiles.normal.stories", "work.profiles.turbo.stories"].sort());
+  assert.deepEqual(Object.keys(p.saved()).sort(), [NEVER, "heavySlots", "work.profiles.normal.stories", "work.profiles.night.stories"].sort());
 });
 
 test("work --checks writes through the layer: git config stays empty, the profile counts as set, the print says clone", { timeout: 180000 }, (t) => {

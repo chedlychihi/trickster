@@ -21,7 +21,7 @@ async function batchDone(ctx, { limitMs: bound, slot } = {}) {
     return chosen;
   });
   const acquire = slot || (() => require("../lib/heavy-slot").acquireHeavy({
-    mode: require("../lib/workflow-mode").currentMode(ctx.root, ctx.config), job: "tests why", story: "-", root: ctx.root, heavySlots: ctx.config.heavySlots,
+    job: "tests why", story: "-", root: ctx.root, heavySlots: ctx.config.heavySlots,
   }));
   for (const one of found) {
     let held, result;

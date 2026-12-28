@@ -12,9 +12,9 @@ test("config: cleanup reads on, local or off per profile; any other value is ref
   const { validateConfig, withDefaults } = lib("config");
   assert.equal(withDefaults(valid()).work.profiles.night.cleanup, "on");
   for (const value of ["on", "local", "off"]) {
-    const raw = valid({ work: { profiles: { turbo: { cleanup: value } } } });
+    const raw = valid({ work: { profiles: { normal: { cleanup: value } } } });
     assert.deepEqual(validateConfig(raw), [], value);
-    assert.equal(withDefaults(raw).work.profiles.turbo.cleanup, value);
+    assert.equal(withDefaults(raw).work.profiles.normal.cleanup, value);
   }
   const found = validateConfig(valid({ work: { profiles: { normal: { cleanup: "sometimes" } } } }));
   assert.ok(found.some((line) => line.startsWith("work.profiles.normal.cleanup: ")), found.join(" | "));

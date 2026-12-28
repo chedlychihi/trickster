@@ -1,20 +1,18 @@
-// The work profile and away (#813; the older modes Light / Normal / Turbo / Away, Night being
+// The work profile and away (#813; the modes Normal / Away, Night being
 // Away's old name) and the owner (spec "Who can do what": the playbook's owner part is the owner's clone only, owner named in
 // the config's `project.owner`). The profile is this clone's `git config trickster.work`, else an old `trickster.mode` value
-// (light, normal, turbo, night), else the config's `work.default`; `currentMode` still answers "Away" or the profile's old
-// name. Away is `trickster.mode=away` (an older pinned copy reads it) and ends at `trickster.awayUntil` (an
+// (normal, night), else normal; `currentMode` answers "Away" or "Normal". Away is `trickster.mode=away` (an older pinned copy reads it) and ends at `trickster.awayUntil` (an
 // ISO time: past or unreadable it reads as the default and the keys are unset); with no
 // awayUntil it is open-ended up to min(`trickster.awayStarted`, now) + 24 h (value 4).
 // Tests: test/lib/phase2-config.test.js, test/unit/attended-away.test.js, test/lib/attended-away-rules.test.js, test/lib/one-away-mode.test.js.
 const { execFileSync } = require("node:child_process");
 const { MODES } = require("./config");
 
-const PROFILES = ["light", "normal", "turbo", "night"];
-const cap = (name) => name[0].toUpperCase() + name.slice(1);
+const PROFILES = ["normal", "night"];
 const named = (value) => (String(value || "").trim().toLowerCase() === "night" ? "Away" : MODES.find((mode) => mode.toLowerCase() === String(value || "").trim().toLowerCase()));
 
-/** Pure: configured = this clone's setting (any case), else the config's default */
-const resolveMode = ({ configured = "", config }) => named(configured) || cap(config.work.default);
+/** Pure: configured = this clone's setting (any case), else Normal */
+const resolveMode = ({ configured = "" }) => named(configured) || "Normal";
 
 const git = (root, ...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim();
 /** A fresh settings reader, refreshable after a write. NUL ends a record; only its first newline divides key/value. */
@@ -70,18 +68,18 @@ const setKey = (root, key, value, settings) => {
 /** setKey that never throws: a locked config is written by a later read */
 const trySet = (root, key, value, settings) => { try { setKey(root, key, value, settings); return true; } catch { return false; } };
 
-/** Ends Away: the keys go, the mode reads as the config's default again */
+/** Ends Away: the keys go, the mode reads as Normal again */
 const endAway = (root, settings = settingsOf(root)) => {
   unset(root, "trickster.mode", settings); unset(root, "trickster.awayUntil", settings); unset(root, "trickster.awayStarted", settings);
-  if (settings.read("trickster.work").trim().toLowerCase() === "night") unset(root, "trickster.work", settings); // night is away: back returns to work.default
+  if (settings.read("trickster.work").trim().toLowerCase() === "night") unset(root, "trickster.work", settings); // night is away: back returns to normal
   unset(root, "trickster.awayCap", settings); // a night's cap and the answers bound to its end lapse with it (#1072)
   try { require("./switches").dropUntil(root); } catch { /* an unreadable switches.json: its readers say so; an expired entry reads as the default anyway */ }
 };
 
-/** The profile name of this clone: trickster.work, else an old trickster.mode value, else work.default */
+/** The profile name of this clone: trickster.work, else an old trickster.mode value, else normal */
 function profileName(root, config, settings = settingsOf(root)) {
   const pick = (value) => PROFILES.find((name) => name === String(value || "").trim().toLowerCase());
-  return pick(settings.read("trickster.work")) || pick(settings.read("trickster.mode")) || config.work.default;
+  return pick(settings.read("trickster.work")) || pick(settings.read("trickster.mode")) || "normal";
 }
 /** The profile's knobs: { name, builders, heavy, priority, stories } */
 const profileOf = (root, config, settings) => { const name = profileName(root, config, settings); return { name, runTokens: "off", ...config.work.profiles[name] }; };
@@ -147,8 +145,7 @@ function currentMode(root, config, now = Date.now(), settings = settingsOf(root)
   }
   if (named(configured) !== "Away") {
     if (settings.read("trickster.awayStarted")) unset(root, "trickster.awayStarted", settings); // a leftover never ends a later away at once
-    const profile = profileName(root, config, settings);
-    return cap(profile === "night" ? config.work.default : profile);
+    return "Normal";
   }
   const until = awayEnd(root, configured, config, now, settings);
   // set by hand with an end only: the first read is the start the return's summary counts from (#692)
@@ -156,7 +153,7 @@ function currentMode(root, config, now = Date.now(), settings = settingsOf(root)
   if (until > now) return "Away";
   if (!recordEnded(root, until, settings)) return "Away"; // Away ends only once the marker is written
   endAway(root, settings);
-  return cap(config.work.default);
+  return "Normal";
 }
 
 /** When the Away that is on ends by itself (awayUntil, else the 24 h ceiling), or null */
@@ -215,9 +212,9 @@ function setProfileFromChat(root, name) {
 
 /** The clone's own profile goes, the project's counts again (#1211); away and night stay. Throws when git cannot write */
 function clearProfile(root) {
-  const settings = settingsOf(root);
-  if (settings.present("trickster.work")) git(root, "config", "--local", "--unset", "trickster.work");
-  if (["light", "normal", "turbo"].includes(settings.read("trickster.mode").toLowerCase())) git(root, "config", "--local", "--unset", "trickster.mode");
+  const drop = (key) => { try { git(root, "config", "--local", "--unset", key); } catch (error) { if (error.status !== 5) throw error; } }; // 5: no such key; a locked config still throws
+  drop("trickster.work");
+  if (!["away", "night"].includes(read(root, "trickster.mode").toLowerCase())) drop("trickster.mode");
 }
 
 /** Away on, until `until` (a Date) or open-ended (24 h ceiling); the profile of an old trickster.mode value is kept in trickster.work first.

@@ -36,13 +36,13 @@ test("\"night run until 12:00\" sets the nightRun switch only: work stays normal
   assert.match(status, /^night run: until 12:00$/m);
 });
 
-test("a night run keeps the clone's own profile: a turbo clone stays turbo", { timeout: 120000 }, (t) => {
+test("a night run keeps the clone's own profile: a clone on night stays on night", { timeout: 120000 }, (t) => {
   const p = chatProject(t);
-  ok(p, "turbo");
+  ok(p, "night");
   p.say("night run until 12:00");
-  assert.equal(key(p, "work"), "turbo");
-  noAway(p, "turbo");
-  assert.match(ok(p), /^work: turbo$/m);
+  assert.equal(key(p, "work"), "night");
+  noAway(p, "the clone's own profile");
+  assert.match(ok(p), /^work: night$/m);
 });
 
 test("the phrase in plain Away sets the switch and leaves that Away as it is: no night profile, the same end", { timeout: 120000 }, (t) => {

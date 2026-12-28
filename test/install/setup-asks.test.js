@@ -40,9 +40,9 @@ test("the Balanced line and the recommended answers follow the project and the s
 
 test("doctor --setup and `work <profile>` say the profile and the number of own values that apply to it", { timeout: 120000 }, (t) => {
   const p = settingsProject(t);
-  for (const [key, value] of [["work.profiles.turbo.messageLines", "3"], ["modes.usageCap", "75"], ["work.profiles.normal.recap", "ask"]]) ok(p.set([key, value]));
-  const LINE = "works as: turbo, 2 values of your own (change it: /trickster:settings)";
-  const work = ok(cli(["work", "turbo"], p.wt, { TRICKSTER_AGENT: "" }));
+  for (const [key, value] of [["work.profiles.night.messageLines", "3"], ["modes.usageCap", "75"], ["work.profiles.normal.recap", "ask"]]) ok(p.set([key, value]));
+  const LINE = "works as: normal, 2 values of your own (change it: /trickster:settings)";
+  const work = ok(cli(["work", "normal"], p.wt, { TRICKSTER_AGENT: "" }));
   assert.ok(work.split(/\r?\n/).includes(LINE), work);
   const doctor = cli(["doctor", "--setup"], p.wt).stdout;
   assert.ok(doctor.split(/\r?\n/).includes(`ok   ${LINE}`), doctor);
@@ -71,7 +71,7 @@ test("the change list of the spec's example, word for word", { timeout: 120000 }
   const p = settingsProject(t, { ui: { lookStep: true } });
   assert.deepEqual(ok(p.settings(["--ready", "fast", "lines=12"])).trim().split(/\r?\n/), [
     "After this: Fast, with your own message length",
-    "jobs at once / stories: 2 / 6 -> 3 / 8 (work profile turbo)",
+    "jobs at once / stories: 2 / 6 -> 3 / 8",
     "better versions of a screen: 3 -> 1",
     "message length: 6 -> 12 lines",
     "7 answers stay as they are",
@@ -104,7 +104,7 @@ test("#1260: where agents test is asked while nothing is set and the base checks
   assert.match(ok(p.set(["--ready", "balanced", "place=pc"])), /where agents test: not chosen -> pc: in effect/);
   assert.equal(p.values()["work.profiles.normal.builderCheckOn"], "pc");
   ok(p.set(["--ready", "fast"]));
-  assert.equal(p.values()["work.profiles.turbo.builderCheckOn"], "pc", "a later set keeps the answer");
+  assert.equal(p.values()["work.profiles.normal.builderCheckOn"], "pc", "a later set keeps the answer");
   assert.equal(placeOf(p).place, undefined);
 
   assert.equal(placeOf(settingsProject(t, { prGate: { ci: "local" } })).place, undefined, "no GitHub checks");

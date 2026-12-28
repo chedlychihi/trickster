@@ -30,7 +30,7 @@ function setup(t, { kind = "chore", profile } = {}) {
   return p;
 }
 
-for (const profile of ["normal", "light"]) {
+for (const profile of ["normal", "night"]) {
   test(`card-gaps: the full card saves, shows and is briefed on profile ${profile}`, T, (t) => {
     const p = setup(t, { profile });
     const saved = p.save(cardText(), "--for", "builder");
@@ -55,8 +55,8 @@ const GAPS = [
   ["an unknown Know this row", { know: knowWith("Notes", "x") }, /Notes/],
 ];
 
-test("card-gaps: save names each gap and writes nothing; the fixed card saves (profile light)", T, (t) => {
-  const p = setup(t, { profile: "light" });
+test("card-gaps: save names each gap and writes nothing; the fixed card saves (profile night)", T, (t) => {
+  const p = setup(t, { profile: "night" });
   const full = p.cli("card", "check", p.file(cardText()));
   assert.equal(full.status, 0, `${full.stdout}${full.stderr}`);
   for (const [name, parts, named] of GAPS) {

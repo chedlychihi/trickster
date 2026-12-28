@@ -27,7 +27,7 @@ test("hand-off folder: the default is .trickster/handoffs in the repo", T, (t) =
 test("hand-off folder: the current work profile's setting moves it; another profile's setting does not", T, (t) => {
   const where = owned(t);
   const current = lib("lib", "workflow-mode.js").profileName(where.main, where.config);
-  const other = current === "light" ? "turbo" : "light";
+  const other = current === "night" ? "normal" : "night";
   const at = (config) => path.resolve(lib("story", "handoff-folder.js").handoffDir(where.main, config));
   assert.equal(at(moved(where.config, current, "out/Ünï reports")), path.resolve(where.main, "out", "Ünï reports"), "the current profile's key moves the folder");
   assert.equal(at(moved(where.config, other, "elsewhere")), path.resolve(where.main, ".trickster", "handoffs"), "a profile that is not current leaves it");

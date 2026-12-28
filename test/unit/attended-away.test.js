@@ -109,11 +109,11 @@ test("away plan: the estimates are summed in list order against the length; an u
 test("away: past awayUntil the mode reads as the default and the keys are unset; a future one stays Away", (t) => {
   const p = owned(t);
   const { currentMode } = lib("workflow-mode");
-  const config = lib("config").withDefaults({ version: 1, trickster: "0.0.0", work: { default: "light" } });
+  const config = lib("config").withDefaults({ version: 1, trickster: "0.0.0" });
   goAway(p, new Date(Date.now() + 3600e3));
   assert.equal(currentMode(p.main, config), "Away");
   goAway(p, new Date(Date.now() - 1000));
-  assert.equal(currentMode(p.main, config), "Light");
+  assert.equal(currentMode(p.main, config), "Normal");
   assert.equal(gitGet(p, "trickster.mode"), null);
   assert.equal(gitGet(p, "trickster.awayUntil"), null);
 });
@@ -132,14 +132,14 @@ test("away: `night` reads as Away until the night knob `until` (12:00 local, the
   assert.ok(until > new Date() && until - Date.now() <= 24 * 3600e3 + 60e3, `awayUntil ${until.toISOString()} is within the next 24 h`);
 });
 
-test("away: a whole-message back ends it (anything else keeps it, #415), restores work.default and tells what changed", { timeout: 180000 }, (t) => {
-  const p = owned(t, { work: { default: "light" } });
+test("away: a whole-message back ends it (anything else keeps it, #415), restores Normal and tells what changed", { timeout: 180000 }, (t) => {
+  const p = owned(t);
   goAway(p);
   const run = hook("guided-collab", p, { prompt: "back" });
   assert.equal(run.status, 0, run.stderr);
   assert.equal(gitGet(p, "trickster.mode"), null, "the mode is unset");
   assert.equal(gitGet(p, "trickster.awayUntil"), null);
-  assert.equal(lib("workflow-mode").currentMode(p.main, lib("config").loadConfig(p.main)), "Light");
+  assert.equal(lib("workflow-mode").currentMode(p.main, lib("config").loadConfig(p.main)), "Normal");
   assert.match(contextOf(run), /Nothing happened while you were away/);
 });
 
@@ -150,7 +150,7 @@ const HANDBACKS = {
 };
 for (const [kind, prompt] of Object.entries(HANDBACKS)) {
   test(`away: ${kind} keeps Away and adds only the news line`, (t) => {
-    const p = owned(t, { work: { default: "light" } });
+    const p = owned(t);
     goAway(p);
     const until = gitGet(p, "trickster.awayUntil");
     const run = hook("guided-collab", p, { prompt });
@@ -163,7 +163,7 @@ for (const [kind, prompt] of Object.entries(HANDBACKS)) {
 }
 
 test("away: a plain typed request keeps it (#415; the #325 hand-back guard is above)", (t) => {
-  const p = owned(t, { work: { default: "light" } });
+  const p = owned(t);
   goAway(p);
   const until = gitGet(p, "trickster.awayUntil");
   assert.equal(hook("guided-collab", p, { prompt: "Another thought: please add a search box" }).status, 0);

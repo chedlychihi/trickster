@@ -149,7 +149,9 @@ function textOf(store, { item, story, row, who, missing }, facts, session) {
     case "tests-written": return `tests written: save its job card (trickster story card save ${id} <file>)`;
     case "card-saved": {
       if (who === "main") return `card saved: build it (trickster story card show ${id})`;
-      const codex = story.testsWritten && !require("../codex/kinds").kindOf(Cards.readCard(store.dir, id).text, store.config, store.root).never;
+      const saved = Cards.readCard(store.dir, id);
+      const codex = story.testsWritten && saved.for !== "builder" && require("../codex/settings").settings(store.config).enabled
+        && !require("../codex/kinds").kindOf(saved.text, store.config, store.root).never;
       return codex ? `card saved: trickster codex run ${id}` : `card saved. ${start("builder", card())}`;
     }
     case "built": return who === "trickster" ? `built: trickster ships it` : who === "main" ? `built: ship it (trickster ship --story ${id})` : `built. ${review()}`;
