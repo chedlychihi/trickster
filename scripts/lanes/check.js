@@ -90,7 +90,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const profile = opts.light && !opts.shown ? require("../ship/profile-gate").printAt(ctx, { base: opts.base, story: opts.story, files: () => files }) : null; // #677 P9 (ship prints its own)
     if (isEndCheck(opts) && !(await staticGreen(ctx, opts))) { reason = "static checks"; return { code, sha: before.sha, lanes: names }; } // #904
     const configLanes = configChanges(ctx.root, base, ctx.config);
-    const plan = checkPlan(ctx.config, files, { ...opts, configLanes, baseConfig: baseForPlan(ctx.root, base, ctx.config), reach: require("./helper-reach").helperReach(ctx.root, allLanes(ctx.config)),
+    const plan = checkPlan(ctx.config, files, { ...opts, configLanes, versionOnly: (file) => require("./readers").versionOnly(ctx.root, base, file), baseConfig: baseForPlan(ctx.root, base, ctx.config), reach: require("./helper-reach").helperReach(ctx.root, allLanes(ctx.config)),
       readers: files.length && require("./readers").readersOf(ctx.root, allLanes(ctx.config), { base }) }); reachLines(plan).forEach((line) => console.log(line));
     if (plan.unread) require("./readers").readerRuns(ctx.root, plan, []);
     // on GitHub there are no records of earlier runs
