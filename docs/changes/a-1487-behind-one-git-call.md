@@ -1,0 +1,1 @@
+- Fixed: a merge no longer says there is no green run on main when there is one. The check asked git once per earlier merge and ran out of time; it now asks once.
