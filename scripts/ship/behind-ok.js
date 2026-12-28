@@ -64,4 +64,11 @@ function behindOk(ctx, { base, head }, { read = lastGreen } = {}) {
   } catch (error) { return { ok: false, why: `not read: ${String(error.message).split("\n")[0].slice(0, 160)}` }; }
 }
 
-module.exports = { behindOk, STREAK };
+/** #1232: a merge puts the base into a story's branch of this clone only; the story's link decides, never its title */
+function ownerMerges(ctx, config, pr, base, why) {
+  const items = require("../story/store").openStore(ctx.root, { config }).read().items;
+  if (items.some((one) => one.link?.pr === pr.number || one.link?.branch === pr.headRefName)) return;
+  throw new Error(`behind ${base}: the branch's owner merges the base in${why ? ` (${require("./pr-checks").clean(why).slice(0, 200)})` : ""}`);
+}
+
+module.exports = { ownerMerges, behindOk, STREAK };

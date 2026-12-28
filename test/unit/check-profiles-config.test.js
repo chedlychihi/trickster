@@ -8,9 +8,9 @@ const { validateConfig, withDefaults, parseConfig } = require("../../scripts/lib
 
 const TABLE = {
   default: "standard",
-  quick: { proof: "ci", local: "none", ci: { runs: ["linux"], required: ["linux"], parallel: false }, review: "none" },
-  standard: { proof: "ci", local: "affected", ci: { runs: ["linux", "windows"], required: ["linux"], parallel: true }, review: "one" },
-  strict: { proof: "ci", local: "full", ci: { runs: ["linux", "windows"], required: ["linux", "windows"], parallel: true }, review: "risky" }, // #677 C2: both systems
+  quick: { local: "none", ci: { runs: ["linux"], required: ["linux"], parallel: false }, review: "none" },
+  standard: { local: "affected", ci: { runs: ["linux", "windows"], required: ["linux"], parallel: true }, review: "one" },
+  strict: { local: "full", ci: { runs: ["linux", "windows"], required: ["linux", "windows"], parallel: true }, review: "risky" }, // #677 C2: both systems
 };
 const config = (profiles) => ({ version: 9, trickster: "1.0.0", prGate: { profiles } });
 const errorsOf = (profiles) => validateConfig(config(profiles)).join("\n");
@@ -35,8 +35,8 @@ test("strict: a stored ci.required of both systems stays valid and an update lea
   const raw = { version: 9, trickster: "1.0.0", prGate: { profiles: both } };
   const after = [...MIGRATIONS, ...REPAIRS].reduce((next, step) => (typeof step.config === "function" ? step.config(next) : next), structuredClone(raw));
   assert.deepEqual(after.prGate.profiles, {
-    quick: { proof: "ci", ci: { parallel: false } }, standard: { proof: "ci", ci: { parallel: true } },
-    strict: { proof: "ci", ci: { required: ["linux", "windows"], parallel: true } },
+    quick: { ci: { parallel: false } }, standard: { ci: { parallel: true } },
+    strict: { ci: { required: ["linux", "windows"], parallel: true } },
   }); // #870 adds only the proof and shape; the entire stored profile block is still checked
 });
 

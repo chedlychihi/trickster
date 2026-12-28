@@ -104,8 +104,7 @@ test("ask: profile and clone setting sentences name the old and new value", { ti
   assert.equal(asked(p.main, "trickster profile strict"), 'Change how strictly work is checked, in this copy of the project, from standard to strict? Your code stays. Undo: tell Claude "check profile standard".');
   assert.match(asked(p.main, "trickster profile quick --story 5"), /checked, for task 5, from standard to quick\?/);
   assert.match(asked(p.main, "trickster profile --clear"), /, in this copy of the project\? It is already standard/);
-  assert.match(asked(p.main, "trickster profile --proof local"), /^Change how tests prove a change on this PC \(.+\)\? Your code stays\. Undo: tell Claude "set it back to .+"\.$/);
-  assert.match(asked(p.main, "trickster profile --ci-parallel off"), /^Change how tests prove a change on this PC \(.+\)\?/);
+  assert.match(asked(p.main, "trickster profile --ci-parallel off"), /^Change how tests prove a change on this PC \(.+\)\? Your code stays\. Undo: tell Claude "set it back to .+"\.$/);
   assert.match(asked(p.main, "trickster profile --ci linux"), /^Change which systems GitHub tests on, for everyone in this project \(.+\)\? Code stays\.$/);
   assert.match(asked(p.main, "trickster set work.builderCheckOn github"), /^Change .+ from pc to github, only in this copy of the project\? The team's settings stay\. Undo: tell Claude "set it back to pc"\.$/);
   for (const command of ["trickster set --unset work.builderCheckOn", "trickster unset work.builderCheckOn"]) {
@@ -118,11 +117,11 @@ test("ask: profile and clone setting sentences name the old and new value", { ti
 // #1328 (docs/features/screen-work.md)
 test("ask: a profile --clear that drops choices and has an undo says the undo does not bring them back", { timeout: 120000 }, (t) => {
   const p = repo(t);
-  const back = "The undo brings back the profile only, not your proof and parallel-run choices.";
+  const back = "The undo brings back the profile only, not your parallel-run choice.";
   const set = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "profile", "strict"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, CLAUDECODE: "" } });
   assert.equal(set.status, 0, set.stderr);
   assert.ok(asked(p.main, "trickster profile --clear").includes(back), asked(p.main, "trickster profile --clear"));
-  assert.ok(!asked(p.main, "trickster profile --clear --proof").includes(back));
+  assert.ok(!asked(p.main, "trickster profile --clear --ci-parallel").includes(back));
 });
 
 // #1328 value 2

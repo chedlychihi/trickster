@@ -131,7 +131,7 @@ const SHIP_GONE = [
   ...["syncMax", "syncScope", "syncTimeoutSeconds"].map((name) => [`merge.${name}`, undefined, "the catch-up after a merge is gone"]),
   ["merge.behindOk", undefined, "a behind PR with no shared file now merges (also where it was off)"],
   ["work.awayMerge", undefined, "away merging follows autoMerge alone (also where it was none or train)"],
-  ...["quick", "standard", "strict"].map((name) => [`prGate.profiles.${name}.proof`, "train", "the merge train is gone"]),
+  ...["quick", "standard", "strict"].map((name) => [`prGate.profiles.${name}.proof`, undefined, "the proof follows prGate.ci alone"]),
 ];
 const at = (raw, parts) => parts.reduce((node, part) => node?.[part], raw);
 // an empty `merge` block goes too: the format allowed it

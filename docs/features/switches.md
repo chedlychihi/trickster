@@ -6,7 +6,7 @@ A clone's owner switches, and how long jobs share this machine.
 
 `trickster switch` lists the owner's switches for this clone (`localGate: on (default on)`, a `*` when not default, and
 `heavySlots` as a read-only config key); `trickster switch <name> <value>` sets one, `--clear` returns it to the default.
-They live in `<trustDir>/switches.json`, never in the repo; the proof, the ask and deny rules and the guards are those of
+They live in `<trustDir>/switches.json`, never in the repo; the merge gates, the ask and deny rules and the guards are those of
 the check profile command (an agent may only print). `localGate off` (default `on`) is still printed; the profile's effective
 proof chooses the merge reader. A config, workflow or risky edit still forces strict.
 An unreadable diff, the workflow check, the secret scan, the review gate and the dev version commit stay. Every reader prints

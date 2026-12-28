@@ -158,12 +158,12 @@ async function main(args, cwd = process.cwd(), cause) {
     const own = gate.config; // #1288: main is judged by the base's own checks, without the PR's strict adds
     const got = ready(ctx, gate, repo, pr, { ...route, wait, show: true, approved: away || auto }), { checks, story, store } = got;
     if (auto) require("./auto-merge").mayMerge(ctx, gate, pr, got); // #978: config and workflow PRs always, a risky PR by day wait
-    require("./proof").prepare(gate, route, got);
+    require("./proof").prepare(gate, route);
     gate = requiring(gate, added = got.added);
     cause.story = story?.id;
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
     if (broken) throw new Error(broken);
-    if (github && wait && gate.proof === "ci" && !CS.older(ctx.root, base)) await Full.ensure(ctx, repo, pr, gate.config.prGate.requiredChecks, { minutes: gate.config.prGate.ciWaitMinutes });
+    if (github && wait && !CS.older(ctx.root, base)) await Full.ensure(ctx, repo, pr, gate.config.prGate.requiredChecks, { minutes: gate.config.prGate.ciWaitMinutes });
     const dev = publishes(ctx.root, gate.config, base);
     let built; // dev channel, local gate: the one gate runs inside devHead, on the Version commit (#733)
     try {
@@ -177,7 +177,7 @@ async function main(args, cwd = process.cwd(), cause) {
     const { head, version, carried } = built || (dev ? await devHead(ctx, gate, repo, pr, checks, { wait }) : { head: pr.headRefOid });
     const required = gate.config.prGate.requiredChecks;
     let demanded = required;
-    if (github && gate.proof === "ci") {
+    if (github) {
       const current = { ...pr, headRefOid: head };
       // publish already waited for a new version head (not on the fallback); a rerun with the version already present waits here again.
       if (wait && (route.fallback || head === pr.headRefOid)) {
@@ -195,7 +195,6 @@ async function main(args, cwd = process.cwd(), cause) {
       results(ctx, repo, CI.finalChecks(ctx, gate, repo, current, { ...route, fallback: false, carry: carried ? required : [] }) /* strict's whole CI list, also beside the base's lanes */, gate.config.prGate.requiredChecks, head);
     } else require("./proof").finalLocal(ctx, gate, repo, pr, head, judged, checks);
     if (story) settleAtHead(ctx, store, story, pr, got.carry); // for the record: nothing reads it here
-    require("./proof").mark(ctx, pr.number, gate.proof, gate.proofSha || head);
     if (auto) require("./auto-merge").mayMerge(ctx, gate, { ...pr, headRefOid: head }, got); // #978: the night run may have lapsed during the CI wait; #756: at the head certified (the merge's own Version commit moves it), a head someone else moved still refuses
     if (pr.isDraft) {
       Object.assign(pr, require("./opens-green").open({ ...ctx, config: gate.config }, repo, { ...pr, headRefOid: head }, { required: route.fallback ? demanded : gate.config.prGate.requiredChecks }));

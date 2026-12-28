@@ -81,7 +81,6 @@ function factsOf(list, prs, known, clone, behindDir, { linkedOnly = false } = {}
     if (seen.has(`${story}:${kind}:${pr.number}`)) continue;
     seen.add(`${story}:${kind}:${pr.number}`);
     const data = kind === "merged" ? { pr: pr.number, base: pr.baseRefName || null, sha: pr.mergeCommit?.oid || null, at: pr.mergedAt || null, title: pr.title, branch: pr.headRefName || null, ...(require("./behind-marks").marked(behindDir, pr.number) ? { behind: true } : {}) } : { pr: pr.number }; // #866
-    if (kind === "merged" && behindDir) Object.assign(data, require("../ship/proof").recorded(behindDir, pr.number));
     facts.push({ story, kind, by: "watcher", data, own: Boolean(own) });
   }
   return { facts, foreign };
