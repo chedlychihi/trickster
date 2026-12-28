@@ -19,7 +19,6 @@ const USAGE = `trickster ${VERSION}
                                       --all is the release run (every lane, no cache with releaseRunsAll)
   ship --title <title> --body <file> [--story <id>] [--base <branch>] [--part <x>]  sync, check, push and PR; prints its checks
   merge <pr> [--no-wait]              enforce the local status, required PR checks (waited for on GitHub CI), template, tests-first, Look OK and the local merge gate
-  merge --train [--max <n>]           merge every ready, approved PR in order after one gate run; a red train splits in halves
   map parts [<folder>] | uses <file or name> | touches [<files>] | unused [--json]  who uses a part, what a change touches,
                                       what exists, code files nothing names
                                       already; reads the files at the question, writes nothing

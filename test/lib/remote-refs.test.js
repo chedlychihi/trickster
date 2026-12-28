@@ -2,7 +2,7 @@
 // branch, so every site names the branch in full through one helper; `trickster doctor` warns about such a tag.
 // The helper the spec fixes: scripts/lib/branches.js exports remoteBase(base) -> "refs/remotes/origin/<base>".
 // Each fixture: a project (temp folder with spaces and accents) with a bare origin, and a tag `origin/main` on a
-// commit that is not origin's main. The journeys of train, merge gate and dev merge: test/merge/merge-train-journey.test.js,
+// commit that is not origin's main. The journeys of merge gate and dev merge:
 // test/merge/ship-merge-fixes.test.js, test/merge/dev-pin-merge.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

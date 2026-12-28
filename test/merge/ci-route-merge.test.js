@@ -92,12 +92,13 @@ test("merge on github: a conflicting PR is refused first, before any wait", slow
 
 test("merge on github: a base or a head that moves during the wait stops the merge", slow, async (t) => {
   const cases = {
-    base: [(n, tools) => { tools.moveBase(); tools.green(); },
-      /base moved during the wait: merge it in, CI runs again/],
+    base: [(n, tools) => { inRemote("update-ref", "refs/heads/main", inRemote("rev-parse", "refs/heads/later")); tools.green(); }, // #1483: only a move that no longer fits
+      /base moved during the wait: run merge again/],
     head: [(n, tools) => tools.moveHead(), /PR head moved during the wait; run merge again/],
   };
   for (const [name, [on, line]] of Object.entries(cases)) await t.test(name, slow, (t) => {
-    const p = hosted(t, { checks: both("pending"), on });
+    const p = hosted(t, { checks: both("pending"), on }); gitIn(p.main, "switch", "-q", "-c", "later"); fs.appendFileSync(path.join(p.main, "trickster.config.json"), "\n"); // a file that no PR may be behind on
+    gitIn(p.main, "commit", "-qam", "later"); gitIn(p.main, "push", "-q", "origin", "later"); gitIn(p.main, "switch", "-q", "main");
     refused(p, p.merge(), line);
   });
 });
@@ -223,7 +224,7 @@ test("dev merge on github: the version commit carries the PR head's green: pushe
 // the old head's green still never counts for a version commit that changed more than the number: main bumped the version
 // files and changed package.json in a second place, so the merge-in is no version-only change (it waits for its own checks)
 test("dev merge on github: the old head's green does not count for a version commit that changes a version file in a second place", slow, (t) => {
-  const p = dev(t, undefined, {}, { behind: true, merge: { behindOk: "clean" } });
+  const p = dev(t, undefined, {}, { behind: true });
   put(p.main, "package.json", `${JSON.stringify({ name: "shop", version: "0.1.3-dev.1", description: "changed on main" }, null, 2)}\n`);
   p.git("add", "-A"); p.git("commit", "-qm", "base: package.json"); p.git("push", "-q", "origin", "main");
   const result = p.merge();

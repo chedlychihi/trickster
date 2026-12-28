@@ -130,23 +130,22 @@ const mergeRows = async (dashboard) => (await stateOf(dashboard)).status.needsLi
 const inMerge = (w, number, fields) => { const id = w.add(`pr ${number}`, fields); w.move(id, "merge", { branch: `feature/${number}`, pr: number }); return id; };
 const green = [["unit", "SUCCESS"]];
 
-test("part 5: merging is true under a live lock, in its queue or in a running train, and Needs you asks only for the other; a dead lock or a queue without one does not count", { timeout: 120000 }, async (t) => {
+test("part 5: merging is true under a live lock, in its queue, and Needs you asks only for the other; a dead lock or a queue without one does not count", { timeout: 120000 }, async (t) => {
   const w = world(t);
-  const [queued, locked, trained, waiting] = [51, 52, 53, 54].map((number) => inMerge(w, number));
+  const [queued, locked, waiting] = [51, 52, 54].map((number) => inMerge(w, number));
   const folder = path.join(w.main, ".git", "trickster");
   const lock = (pid) => { fs.mkdirSync(folder, { recursive: true }); fs.writeFileSync(path.join(folder, "merge"), JSON.stringify({ pid, prs: "#52", startedAt: ago(1) })); };
   lock(process.pid);
   fs.mkdirSync(path.join(folder, "merge-queue"), { recursive: true });
   fs.writeFileSync(path.join(folder, "merge-queue", "000000000000001-51.json"), JSON.stringify({ args: ["51"], by: null }));
-  w.check("train", { kind: "train", prs: [53], pid: process.pid, at: ago(0), lanes: [{ name: "train", status: "running", seconds: 0 }] });
   const dashboard = await w.server();
-  const merging = async () => { const record = await views(dashboard); return [queued, locked, trained, waiting].map((id) => Boolean(record[id].merging)); };
-  assert.deepEqual(await merging(), [true, true, true, false]);
+  const merging = async () => { const record = await views(dashboard); return [queued, locked, waiting].map((id) => Boolean(record[id].merging)); };
+  assert.deepEqual(await merging(), [true, true, false]);
   assert.deepEqual(await mergeRows(dashboard), [waiting]);
   lock(NO_PID);
-  await poll(async () => (await merging()).join() === "false,false,true,false", "a dead lock and its queue to stop counting");
+  await poll(async () => (await merging()).join() === "false,false,false", "a dead lock and its queue to stop counting");
   fs.rmSync(path.join(folder, "merge"));
-  assert.deepEqual(await merging(), [false, false, true, false], "a queue with no lock");
+  assert.deepEqual(await merging(), [false, false, false], "a queue with no lock");
 });
 
 test("part 5: in Merge, open steps are counted and take the Needs-you row away; a pull request of only specs is judged by its files", { timeout: 120000 }, async (t) => {

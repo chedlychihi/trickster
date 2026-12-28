@@ -34,10 +34,9 @@ const noShort = (profiles) => Object.fromEntries(Object.entries(profiles).map(([
 
 // --- config ------------------------------------------------------------------------------------------------------
 
-test("config: the four built-in profiles, work.default normal and work.awayMerge any are the defaults", { timeout: 120000 }, () => {
+test("config: the four built-in profiles, work.default normal are the defaults", { timeout: 120000 }, () => {
   const { work: got } = lib("config").withDefaults(valid());
   assert.equal(got?.default, "normal");
-  assert.equal(got.awayMerge, "any");
   // #1072 value 8: the night profile also carries its end (until); its rules are in test/lib/night-run-rules.test.js
   const { until, ...nightKnobs } = got.profiles.night;
   assert.equal(until, "12:00");

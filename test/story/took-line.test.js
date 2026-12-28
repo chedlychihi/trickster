@@ -9,7 +9,7 @@ const { ROOT, project, minimalConfig } = require("../helpers/project");
 const C = require("../helpers/cost");
 
 const HOOK = path.join(ROOT, "scripts", "hooks", "agents-status.js");
-const MERGED = /merged, \d+ min after the start/;
+const MERGED = /merged, \d+\smin after the start: /;
 const TOKENS = { work: { profiles: Object.fromEntries(["light", "normal", "turbo", "night"].map((name) => [name, { runTokens: "on" }])) } };
 
 /** the lines queued for the main conversation, per session */
@@ -105,7 +105,7 @@ function shipping(t, count, extra = {}) {
 test("merged: merge says the time from the story's first row, without tokens by default", { timeout: 120000 }, (t) => {
   const { merge } = shipping(t, 1);
   const line = merge([]).stdout.split("\n").find((one) => MERGED.test(one)) || "";
-  assert.match(line, /merged, 4[5-9] min after the start/);
+  assert.match(line, /merged, 4[5-9]\smin after the start: /);
   assert.doesNotMatch(line, /token/i);
 });
 
@@ -115,21 +115,6 @@ test("merged with runTokens on: the line shows the tokens too", { timeout: 12000
   const line = run.stdout.split("\n").find((one) => MERGED.test(one)) || "";
   assert.match(line, /token/i, say(run));
   assert.match(line, /(?<!\d)(111|222|333)(?!\d)/);
-});
-
-test("merged by a train: a line for each story, none for one older than the kept rows", { timeout: 120000 }, (t) => {
-  const { p, say } = shipping(t, 3);
-  const old = new Date(Date.now() - 40 * 24 * 60 * C.MIN).toISOString();
-  const list = path.join(p.state, "stories.json");
-  const stories = JSON.parse(fs.readFileSync(list, "utf8"));
-  stories.items.find((one) => one.id === 2).addedAt = old;
-  fs.writeFileSync(list, JSON.stringify(stories));
-  const facts = path.join(p.state, "facts.jsonl");
-  fs.writeFileSync(facts, fs.readFileSync(facts, "utf8").split("\n").filter(Boolean).map(JSON.parse)
-    .map((fact) => `${JSON.stringify(fact.kind === "added" && /(^|-)2$/.test(String(fact.story)) ? { ...fact, ts: old } : fact)}\n`).join(""));
-  const run = p.train();
-  assert.equal(run.status, 0, say(run));
-  assert.equal(run.stdout.split("\n").filter((one) => MERGED.test(one)).length, 2, say(run));
 });
 
 test("an unattended merge queues the line once for the story's session", { timeout: 120000 }, (t) => {
@@ -150,5 +135,5 @@ test("merged: a main row and a check before the first agent run do not start the
   const ago = (min) => new Date(Date.now() - min * C.MIN).toISOString();
   C.addRows(p.state, { kind: "main", story: 1, at: ago(200), startedAt: ago(201), seconds: 60, tokens: null, answers: 1, missingTokens: 1, missingSeconds: 0 },
     { kind: "check", story: 1, at: ago(150), seconds: 60, status: "green" });
-  assert.match(merge([]).stdout, /merged, 4[5-9] min after the start/);
+  assert.match(merge([]).stdout, /merged, 4[5-9]\smin after the start: /);
 });

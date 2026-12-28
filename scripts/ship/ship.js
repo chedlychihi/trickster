@@ -16,7 +16,7 @@ const { gh, ghJson } = require("../lib/gh");
 const { readChecks, report } = require("./pr-checks");
 const { results } = require("./ci-result");
 const { refOf, prTitle, ruledTitle } = require("../story/clone");
-const { isProtected, isStoryBranch } = require("../lib/branches");
+const { isProtected } = require("../lib/branches");
 const { acquireHeavy, waiting } = require("../lib/heavy-slot");
 const { currentMode } = require("../lib/workflow-mode");
 const { cheapGates } = require("../checks/cheap-gates");
@@ -54,7 +54,6 @@ async function ship(ctx, opts) {
     return rows.length ? stop(5, unapprovedText(rows, ctx.root)) : null;
   };
   try {
-    if (isStoryBranch(ctx.branch)) return stop(2, `Never ship a story branch (${ctx.branch}); ship a part branch through the merge gate`);
     if (!ctx.branch || isProtected(ctx.config, ctx.branch)) return stop(2, `Never ship ${ctx.branch || "a detached HEAD"}; use a work branch`);
     const dirty = source(ctx.root).dirty;
     if (dirty) {
@@ -96,9 +95,9 @@ async function ship(ctx, opts) {
     const early = unapproved(base);
     if (early) return early;
     const BO = require("./behind-ok"); // #866: a head behind cleanly keeps its CI run and reviews: no merge-in
-    const keep = BO.enabled(ctx.root, ctx.config) && BO.behindOk(ctx, { base, head: "HEAD" });
-    if (keep?.ok) console.log(`behind ${base}: kept as is (clean merge, ${keep.files} files of this branch, base ${keep.since.slice(0, 7)})`);
-    const sync = keep?.ok ? { behind: 0 } : syncBase(ctx.root, base);
+    const keep = BO.behindOk(ctx, { base, head: "HEAD" });
+    if (keep.ok && keep.behind) console.log(`behind ${base}: kept as is (clean merge, ${keep.files} files of this branch, base ${keep.since.slice(0, 7)})`);
+    const sync = keep.ok ? { behind: 0 } : syncBase(ctx.root, base);
     sha = source(ctx.root).sha;
     if (sync.conflicts) require("../story/retro-record").recordFor(ctx, [{ signal: "merge-conflict", subject: base, cause: `ship stopped: conflict with origin/${base}`, evidence: sync.conflicts.join(", "), by: "ship" }], { story: opts.story });
     if (sync.conflicts) return stop(3, `Conflict with origin/${base}: ${sync.conflicts.join(", ")}. Resolve the merge, then ship again`);

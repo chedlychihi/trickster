@@ -65,13 +65,6 @@ test("a merge without a lane is refused with the way out, over a green status of
   assert.equal(p.merged(), false);
 });
 
-test("the merge train merges nothing without a lane", slow, (t) => {
-  const p = train(t, [{}], { ...NONE, template: tpls });
-  const ran = p.train();
-  assert.match(p.say(ran), LINE);
-  assert.deepEqual(p.states(), { 1: "OPEN" });
-});
-
 test("the PR that adds the first lane is proven by its own lane and env.pass: refused unapproved, red when the lane is red, merged when green", slow, (t) => {
   const p = unlaned(t);
   const lane = laneOf("first", "src", ["src/**"]);

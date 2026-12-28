@@ -54,46 +54,6 @@ test("#715 row 32: the merge's gate refuses (no green status): no approved fact,
   assert.equal(read(p.file)[0].state, "OPEN");
 });
 
-test("#715 row 33: train: a forced approved and no APPROVED verdict is not ready; the released one merges", T, (t) => {
-  const p = train(t, [{ story: { approved: false } }, {}]);
-  forced(p, 1);
-  const done = p.train();
-  assert.equal(done.status, 0, say(done));
-  assert.match(say(done), /PR #1 not ready/);
-  assert.deepEqual(p.states(), { 1: "OPEN", 2: "MERGED" });
-});
-
-test("#715 row 34: train, local route: a held approval, then the check's green releases it and the train takes the PR", T, (t) => {
-  const p = train(t, [{ story: { approved: false } }]);
-  builtAs(p, 1, "feature/pr1", p.heads[0]); said(p, 1, p.heads[0]);
-  gitIn(p.wt, "checkout", "-q", "feature/pr1");
-  const check = p.run("check", ["--light", "--story", "1"]);
-  assert.equal(check.status, 0, say(check));
-  assert.deepEqual(approvals(p).map((one) => [one.by, one.data.sha]), [["check", p.heads[0]]]);
-  const done = p.train();
-  assert.equal(done.status, 0, say(done));
-  assert.deepEqual(p.states(), { 1: "MERGED" });
-});
-
-test("#715 row 35: train: the PR status is green with no checks.json entry here: `ready` settles (by merge) and the train takes it", T, (t) => {
-  const p = train(t, [{ story: { approved: false } }]);
-  builtAs(p, 1, "feature/pr1", p.heads[0]); said(p, 1, p.heads[0]);
-  assert.equal(fs.existsSync(path.join(p.trust, "checks.json")), false);
-  const done = p.train();
-  assert.equal(done.status, 0, say(done));
-  assert.deepEqual(approvals(p).map((one) => [one.by, one.data.sha]), [["merge", p.heads[0]]]);
-  assert.deepEqual(p.states(), { 1: "MERGED" });
-});
-
-test("#715 row 35: train: with a CHANGES at the head instead the PR is not ready and no approved is written", T, (t) => {
-  const p = train(t, [{ story: { approved: false } }]);
-  builtAs(p, 1, "feature/pr1", p.heads[0]); said(p, 1, p.heads[0], "CHANGES");
-  const done = p.train();
-  assert.match(say(done), /PR #1 not ready/);
-  assert.equal(approvals(p).length, 0);
-  assert.deepEqual(p.states(), { 1: "OPEN" });
-});
-
 test("#715 row 36: readChecks and finalChecks read, print and refuse as before (no timeout asked)", T, (t) => {
   const p = gating(t);
   p.publish();

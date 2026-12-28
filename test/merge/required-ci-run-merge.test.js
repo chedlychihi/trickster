@@ -1,7 +1,6 @@
 // #673 Part A (spec required-ci-run), the merge journeys through the CLI: Test plan A-3 to A-9, A-13, A-15 to A-20,
 // A-27. Fake gh, a bare remote, gate-lane.js lanes, the wait's clock faked in the CLI process (test/helpers/ci-clock.js).
-// Choice of these tests: the A11 note joins a list with ", " (`from <a> to <b>`); a train on github is refused as a whole
-// (scripts/ship/train.js:212, pinned by test/merge/ci-route-review.test.js), so A-19 runs on a local base only.
+// Choice of these tests: the A11 note joins a list with ", " (`from <a> to <b>`); A-19 runs on a local base only.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -190,17 +189,17 @@ test("A-18: the switch needs no bypass: PR 1 on a local base, the window, PR 2 o
   });
 });
 
-// --- A-19, A-20: the train and the dev channel -------------------------------------------------------------------
+// --- A-19, A-20: a local base and the dev channel -------------------------------------------------------------------
 const listed = (bucket) => [lint(bucket), run(LINUX), run(WINDOWS, "fail")];
-test("A-19: a train on a local base: a red non-required run leaves no PR out; a red required one does", slow, (t) => {
+test("A-19: a local base: a red non-required run merges; a red required one refuses", slow, (t) => {
   const green = train(t, [{}], { prGate: { requiredChecks: ["lint"] } });
   put(green.dir, "github.json.checks", JSON.stringify({ 1: listed("pass") }));
-  const result = green.train();
+  const result = green.run("merge", ["1"]);
   assert.equal(result.status, 0, green.say(result));
   assert.deepEqual(green.states(), { 1: "MERGED" });
   const red = train(t, [{}], { prGate: { requiredChecks: ["lint"] } });
   put(red.dir, "github.json.checks", JSON.stringify({ 1: listed("fail") }));
-  assert.match(red.say(red.train()), /PR #1 not ready: required PR checks not green:[\s\S]*lint/); // requiredChecks is named: a local proof still reads it (#870)
+  assert.match(red.say(red.run("merge", ["1"])), /required PR checks not green:[\s\S]*lint/); // requiredChecks is named: a local proof still reads it (#870)
   assert.deepEqual(red.states(), { 1: "OPEN" });
 });
 

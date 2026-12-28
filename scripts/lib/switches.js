@@ -20,11 +20,6 @@ const SWITCHES = [{
   line: (value) => `approval carry: ${value}`,
   looser: "an approval no longer carries over a clean merge of the base, so every new head needs fresh reviews", stricter: true,
 }, {
-  name: "behindOk", type: "onoff", default: "on", owner: true,
-  reader: ["scripts/ship/ci-merge.js"],
-  line: (value) => `behind ok: ${value}`,
-  looser: "a PR behind its base is no longer merged when the merge is clean and shares no file: the base is merged into it first, CI runs again", stricter: true,
-}, {
   name: "dashboardStart", type: "onoff", default: "on", owner: true, awayOk: true, // no safety check (#1417)
   reader: ["scripts/hooks/setup-check.js"], silent: "a session start says nothing when it is off; trickster doctor prints the switch",
   line: (value) => `dashboard start: ${value}`,
@@ -106,7 +101,7 @@ function readState(root) {
     raw = JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, ""));
   } catch (error) { return error.code === "ENOENT" ? none : { ...none, why: clean(error.message) }; }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ...none, why: "it must hold an object" };
-  const state = { ...none, entries: {}, bad: {}, unknown: Object.keys(raw).find((key) => !SWITCHES.some((row) => row.name === key)) };
+  const state = { ...none, entries: {}, bad: {}, unknown: Object.keys(raw).find((key) => key !== "behindOk" && !SWITCHES.some((row) => row.name === key)) };
   for (const row of SWITCHES) {
     if (!Object.hasOwn(raw, row.name)) continue;
     const entry = raw[row.name];

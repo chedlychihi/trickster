@@ -1,5 +1,5 @@
-// The start check, the ship check and the catch-up's scope (story #742). Tests: test/story/overlap-refuse.test.js,
-// test/story/overlap-inflight.test.js, test/ship/ship-undeclared-touches.test.js, test/story/catch-up.test.js.
+// The start check and the ship check (story #742). Tests: test/story/overlap-refuse.test.js,
+// test/story/overlap-inflight.test.js, test/ship/ship-undeclared-touches.test.js.
 const fs = require("node:fs");
 const Cards = require("./cards");
 const { isOpen } = require("./planner");
@@ -70,8 +70,8 @@ const claimOf = (sources) => (sources.some((one) => one.key.startsWith("card:") 
  * `kept`: add the files of earlier cards (a parted spec only, specs.js). `branch`: the story's own, without origin/.
  * `later`: the files of the story's own parted spec, which count only once a card names them (none without card files).
  */
-function scan(store, id, files, { git, items = store.read().items, env = process.env, prs, prsUnread = false, declaredOnly = false, exact = false, kept = false } = {}) {
-  let cache = prsUnread ? null : prs; // one gh call a scan; undefined: not asked yet
+function scan(store, id, files, { git, items = store.read().items, env = process.env, prs, declaredOnly = false, exact = false, kept = false } = {}) {
+  let cache = prs; // one gh call a scan; undefined: not asked yet
   const prMap = (origin = true) => (!origin ? (cache = new Map()) : cache === undefined ? (cache = require("../lib/gh").prsByBranch(store.root, env, { unread: true })) : cache);
   const planner = store.config?.planner || {}, shared = planner.sharedFiles || [], folder = planner.overlapGranularity === "folder";
   const self = items.find((item) => item.id === id);

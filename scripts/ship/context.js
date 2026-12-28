@@ -68,7 +68,7 @@ function baseGate(root, base, { fetch = true, timeout } = {}) {
 }
 
 /**
- * The base and live names merge, the train and ship's secret scan trust (#671): origin's config of the base the main
+ * The base and live names merge and ship's secret scan trust (#671): origin's config of the base the main
  * checkout names, never this checkout's and never a PR's base. Throws saying why when unreadable.
  */
 function trustedBranches(root, options) {

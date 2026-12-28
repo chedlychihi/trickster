@@ -16,7 +16,7 @@
 //   The wait's times: env TRICKSTER_CHECK_GITHUB_TIMES, JSON seconds { wait: 540, start: 120, poll: 15 } by default (journey).
 //   `trickster work --checks github|pc|default`: git config `trickster.builderCheckOn` of the clone (`default` unsets it); the plain
 //     print adds the line `checks: <value> (<clone|profile <name>|default>)` and, when github is off for lack of prGate.ci, a line naming prGate.ci.
-//   scripts/ship/train.js pick() skips a PR with isDraft; scripts/dashboard/prs.js createPrs().list() entries carry draft: true for one.
+//   scripts/dashboard/prs.js createPrs().list() entries carry draft: true for one.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -91,11 +91,6 @@ test("the check refuses a protected branch, a branch that is not the story's and
   assert.match(G().workBranchProblem({ ...ok, branch: "main", storyBranch: "main" }), /protected/);
   assert.match(G().workBranchProblem({ ...ok, branch: "feature/other" }), /story/);
   assert.match(G().workBranchProblem({ ...ok, dirty: true }), /clean|commit/);
-});
-
-test("the train skips a draft", () => {
-  const prs = [{ number: 1, createdAt: "2026-12-14T08:00:00Z", isDraft: true }, { number: 2, createdAt: "2026-12-14T09:00:00Z" }];
-  assert.deepEqual(lib("scripts", "ship", "train.js").pick(prs, { max: 5, batch: [] }), [2]);
 });
 
 test("builderCheckOn accepts pc or github, no profile holds a default, and rejects other values", () => {

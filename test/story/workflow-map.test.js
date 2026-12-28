@@ -3,7 +3,7 @@
 //
 // THE INTERFACE THESE TESTS ASSUME (the builder is bound to it; everything else is the builder's choice)
 //  scripts/story/workflow-map.js  exports { ENTRIES }: plain data, an array of entries
-//    { id, kind, name, line, ... }  kind: step | mode | profile | route | proof; `line` is one plain-words line, `name` a short verb or noun
+//    { id, kind, name, line, ... }  kind: step | mode | profile | route; `line` is one plain-words line, `name` a short verb or noun
 //    step (id = a state word of scripts/story/status-state.js): actor ("the builder or Codex"), skill or agent (optional),
 //      command (optional, "<id>" is replaced by the story's number), yours (the owner's part now, or null: nothing),
 //      after (the id of the step that follows), settings (config keys, most important first; "<profile>" stands for the clone's
@@ -11,7 +11,7 @@
 //      { tiny|normal|risky: { after?, yours? } } overrides of the route), typed (never needed by the tests)
 //    a part that is not workflow: { id, kind: "skill" | "agent", name, line, part: false, reason }
 //    mode ids: the lower-case names of MODES (scripts/lib/config.js); profile ids: work profiles (config-work NAMES);
-//    route ids: "local", "github" (config-ci SCHEMA.ci) and "train"; proof ids: scripts/ship/proof MODES
+//    route ids: "local", "github" (config-ci SCHEMA.ci)
 //  scripts/story/next.js  exports main(args, cwd) (the command) and linesFor(story, { entries = ENTRIES }) -> string[]
 //    where story = { id, title, state: { id, text } }: the lines of the text below, for a state that may have no entry
 //  bin/trickster.js: `trickster next [<ref>] [--json]`, a help line; <ref> is `7`, `#7` or a clone's `a-7`
@@ -124,21 +124,14 @@ test("2. a held story, an open question and a ref with the clone's letter each g
   assert.equal(W.nextOk(p, ref), W.nextOk(p, "#2"));
 });
 
-test("3. two PRs ready with the train off: the settings are named with the value read, never more than two", { timeout: 180000 }, (t) => {
-  const items = [1, 2].map((id) => story(id, { link: { pr: 100 + id, branch: `feature/s${id}` } }));
-  const p = project(t, items, { work: { awayMerge: "none" }, merge: { behindOk: "clean", trainMax: 3 } });
-  p.view({ prs: { 101: { state: "OPEN", branch: "feature/s1" }, 102: { state: "OPEN", branch: "feature/s2" } }, branches: {} });
-  p.record(1, "approved"); p.record(2, "approved");
-  const { one, step } = read(p, 1, "waiting-merge");
-  for (const key of ["work.awayMerge", "merge.behindOk"]) assert.ok(step.settings.includes(key), `the map lists ${key} for a PR that waits to merge`);
-  const set = { "work.awayMerge": "none", "merge.behindOk": "clean", "merge.trainMax": "3" };
-  const shown = step.settings.filter((key) => set[key]).slice(0, 2);
-  const line = one.lines.find((entry) => entry.startsWith("Settings:"));
+test("3. a story being built with three settings off their default: each named with the value read, never more than two", { timeout: 180000 }, (t) => {
+  const p = project(t, [story(1)], { work: { profiles: { normal: { builders: 3, builderCheck: "all", heavy: 3 } } } });
+  p.record(1, "fixes");
+  const line = read(p, 1, "building").one.lines.find((entry) => entry.startsWith("Settings:"));
   assert.ok(line, "a Settings line");
-  for (const key of shown) assert.match(line, new RegExp(`${key.replace(/\./g, "\\.")}\\D*${set[key]}`), `${key} with its value`);
-  const named = step.settings.filter((key) => line.includes(key));
-  assert.ok(named.length <= 2, `more than two settings: ${named}`);
-  assert.deepEqual(named, shown, "the first two that are not at their default");
+  assert.match(line, /work\.profiles\.normal\.builders\D*3/);
+  assert.match(line, /work\.profiles\.normal\.builderCheck\b[^;]*all/);
+  assert.doesNotMatch(line, /work\.profiles\.normal\.heavy/, "the first two only");
 });
 
 test("3b. another clone's profile shows that clone's value and the key it comes from", { timeout: 180000 }, (t) => {
@@ -217,11 +210,10 @@ test("8. the merge step names `trickster merge <pr>` with the story's PR, none w
   assert.equal(lines(2).some((line) => /^run: trickster merge/.test(line)), false);
 });
 
-test("9. a setting that keeps a named part off says so: `merging while Away: off here, work.awayMerge is none`, at most 2 settings", { timeout: 180000 }, (t) => {
-  const p = project(t, [story(1, { link: { pr: 101, branch: "feature/s1" } }), story(2)], { work: { awayMerge: "none" }, merge: { behindOk: "clean" }, codex: { enabled: false } });
+test("9. a setting that keeps a named part off says so: `Codex: off here, codex.enabled is false`", { timeout: 180000 }, (t) => {
+  const p = project(t, [story(1, { link: { pr: 101, branch: "feature/s1" } }), story(2)], { codex: { enabled: false } });
   p.view({ prs: { 101: { state: "OPEN", branch: "feature/s1" } } });
   p.record(1, "approved"); p.record(2, "fixes"); // story 2 is being built: the Codex part is that step's
-  assert.match(W.stories(p, "#1")[0].lines.find((line) => line.startsWith("Settings:")), /merging while Away: off here, work\.awayMerge is none; merge\.behindOk is clean/);
   assert.match(W.stories(p, "#2")[0].lines.find((line) => line.startsWith("Settings:")), /Codex: off here, codex\.enabled is false/);
 });
 

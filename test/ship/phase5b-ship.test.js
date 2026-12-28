@@ -89,7 +89,7 @@ test("dirty work and a changed HEAD during a lane never certify; errors posting 
 
 test("ship syncs base by merge, pushes, creates one PR, posts after push and records a pr fact", (t) => {
   const p = shipping(t); p.commit("A/input.txt", "two");
-  put(p.main, "base.txt", "new base"); p.git("add", "-A"); p.git("commit", "-qm", "base moved"); p.git("push", "-q", "origin", "main");
+  put(p.main, "base.txt", "new base"); require("node:fs").appendFileSync(path.join(p.main, "trickster.config.json"), "\n"); p.git("add", "-A"); p.git("commit", "-qm", "base moved"); p.git("push", "-q", "origin", "main"); // #1483: the config change forces the merge-in
   const base = p.git("rev-parse", "HEAD").trim();
   const run = p.run("ship", p.args);
   assert.equal(run.status, 0, run.stderr); assert.match(run.stdout, /https:\/\/example.test\/pr\/1/);

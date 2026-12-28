@@ -3,7 +3,7 @@
 // security-reviewer's APPROVED at the PR head; auto-ship skips a worktree an agent still works in, or a dirty one.
 // Reviewers report through the real agents-status hook (test/helpers/review-hook.js); fake gh; a spawn that cannot
 // start stands in for the ship (TRICKSTER_AUTO_SHIP_EXEC), so an auto-ship attempt is one log line and no ship runs.
-// New file: test/ship/ship-gates.test.js and test/merge/merge-train-journey.test.js would pass their 260-line limit.
+// New file: test/ship/ship-gates.test.js would pass its 260-line limit.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -122,23 +122,6 @@ function riskyTrain(t) {
   p.refusal = () => `PR #1 not ready: risky route needs the security-reviewer's APPROVED at ${p.heads[0].slice(0, 7)}`;
   return p;
 }
-
-test("train: a risky PR without the security-reviewer's APPROVED at its head is not ready, named; the normal PR merges", TRAIN, (t) => {
-  const p = riskyTrain(t);
-  const run = p.train();
-  assert.equal(run.status, 0, say(run));
-  assert.ok(run.stdout.includes(p.refusal()), say(run));
-  assert.deepEqual(p.states(), { 1: "OPEN", 2: "MERGED" });
-});
-
-test("train: the security-reviewer's APPROVED at the risky PR's head makes it ready: both merge", TRAIN, (t) => {
-  const p = riskyTrain(t);
-  p.security("APPROVED");
-  const run = p.train();
-  assert.equal(run.status, 0, say(run));
-  assert.ok(!run.stdout.includes("not ready"), say(run));
-  assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" });
-});
 
 test("merge <pr>: a risky PR whose security-reviewer's latest verdict at its head is CHANGES is refused, never merged; APPROVED after it merges", TRAIN, (t) => {
   const p = riskyTrain(t);

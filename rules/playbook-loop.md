@@ -23,7 +23,19 @@ append its existing Workflow block).
 - Lesson home: the first row of rule `playbook-homes` that fits. The orchestrator proposes the home, the owner says yes, it lands in the fix's PR.
 - A refusal that repeats (`trickster story lessons`, at a night's end): when `[told: trap …]` shows, agents already read it, so the fix is a story for the check (the refusal prints the exact command to run, or the check does it itself), never more text; else its home by rule `playbook-homes`.
 - Every new story or behaviour change, an owner-dictated rule included, gets one Q&A round before its test-writer.
-- A finding class seen twice in verdicts, or an important finding, goes to the lesson home above.
+- An important finding goes to the lesson home above.
+- A cause seen in two stories (`trickster story lessons`, at a session's and a night's end; `lessonMin` sets the number):
+  for each `ask`, read those stories' reviewer hand-offs and propose one line with its home, the first that fits: a script
+  can catch it: the team playbook until the check merges (rule `playbook-homes`, row 2); about a screen:
+  `docs/rules/taste.md`; its files can be named (preferred): `.claude/rules/<area>.md` with `paths:`; else the team
+  playbook. Causes that mean the same are one proposal.
+  - Yes: one physical line that ends `(lesson: <cause>, <yyyy-mm-dd>)`, with one cause's name, and ships like any rule change. "Make it
+    a check": write the marked line at once; the check's story removes it at its merge.
+  - No (the main conversation only, once for each name): `trickster story log <id> --kind decision --source "<the user's
+    words>" "no lesson: <cause>"`, on one of its stories. A newer finding opens the cause again.
+  - `came back`: the line was broken. Never add a second line: make it better at the same size with a new date, or make it
+    a check. A no is recorded the same way.
+  - Unattended: the proposal goes into the return report; nothing is written or recorded.
 - A lesson (a `correction` entry, `<id>.r<n>`) that got its home is closed: `trickster story retro close <id>.r<n>
   --home "<file or #story>"`, or `--reason "<text>"`. An open one keeps its story out of the archive.
 - A mistake two agents made → its home by rule `playbook-homes`. Only trickster's own repository also adds an agent-traps

@@ -1,6 +1,6 @@
-// `trickster merge <pr> --auto` and `merge --train --auto` (#978): the one answer to "may this PR merge itself
+// `trickster merge <pr> --auto` (#978): the one answer to "may this PR merge itself
 // now". It needs the owner's autoMerge switch on; a PR that changes the config, a workflow or the
-// permission rules (away-merge.js FORBIDDEN) is the owner's (#1265 value 7: an ordinary settings change is not, outside Away and a train); a risky PR (the story's route, or the profile's risky review) waits by day and merges in a
+// permission rules (away-merge.js FORBIDDEN) is the owner's (#1265 value 7: an ordinary settings change is not, outside Away); a risky PR (the story's route, or the profile's risky review) waits by day and merges in a
 // night run (the nightRun switch, which lapses by itself) or, by day outside Away, with the riskyMerge switch (value 8). It only adds refusals: the approved fact and every other gate still run.
 // A plain `merge <pr>` never calls it. Tests: test/merge/auto-merge-switch.test.js.
 const Switches = require("../lib/switches");
@@ -25,14 +25,14 @@ const riskyNote = (ctx, name, to) => (name === "autoMerge" && to === "on" && ris
   ? 'Risky PRs still wait for you: type "risky merge on" to allow those too.' : null);
 
 /** Throws when this PR waits for the owner: it changes the config or a workflow (or its diff is unread), by day and by night; or it is risky and neither a night run nor riskyMerge lets it (`got` is what `ready` returned) */
-function mayMerge(ctx, gate, pr, got, { train = false } = {}) {
+function mayMerge(ctx, gate, pr, got) {
   enabled(ctx); // #1256: asked again at every ask, the owner may turn the switch off while a merge waits
   let files;
   try { files = require("./ci-merge").diffOf(ctx, gate, pr); } catch (error) { throw require("./away-merge").owners(`PR #${pr.number}: its diff was not read, so --auto leaves it for the owner (${String(error.message).split("\n")[0]})`); }
   const AM = require("./away-merge"), SD = require("./settings-diff");
   let bad = files.filter(AM.FORBIDDEN);
   // #1265 value 7: the one exception to FORBIDDEN sits here
-  if (!train && !AM.away(ctx) && bad.includes(SD.FILE) && require("../story/route").riskyHit([SD.FILE], gate.config, ctx.root, { settings: true }) === null
+  if (!AM.away(ctx) && bad.includes(SD.FILE) && require("../story/route").riskyHit([SD.FILE], gate.config, ctx.root, { settings: true }) === null
     && SD.sinceFork(ctx.root, require("../lib/branches").remoteBase(pr.baseRefName || gate.config.branches.base), String(pr.headRefOid))) bad = bad.filter((file) => file !== SD.FILE);
   if (bad.length) throw AM.owners(`PR #${pr.number} changes ${bad.join(", ")}: --auto never merges a config or workflow change, only the owner does: with their yes, trickster merge ${pr.number}${got.story?.repair && require("./main-red").repairOf(got.store, got.story, String(pr.headRefOid), pr.number) === "new" ? "; main is held for it" : ""}`);
   const risky = got.story?.route?.path === "risky" || got.profile?.knobs?.review === "risky";

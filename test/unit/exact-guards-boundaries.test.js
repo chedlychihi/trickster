@@ -128,3 +128,49 @@ test("a failed sleep cleanup keeps a refusal", { timeout: 120000 }, () => {
     assert.equal(trapFor("echo fine"), null);
   } finally { Object.assign(clock, previous); }
 });
+
+// G15 (#408, the ref guard that outlived the story branches, #1483): an agent's gh writes to refs, merges, branches and
+// contents are refused. Only comments, reviews, new issues and the listed GraphQL mutations pass.
+const { refusesAll, allowsAll } = require("../helpers/git-flags");
+const mutation = (name) => `gh api graphql -f query='mutation { ${name}(input: {}) { clientMutationId } }'`;
+const refsAt = (path) => `gh api -X POST ${path} -f sha=1`;
+const REFUSED = [
+  refsAt("repos/acme/shop/git/refs"), refsAt("/repos/acme/shop/git/refs"), refsAt("https://api.github.com/repos/acme/shop/git/refs"),
+  refsAt("repos/{owner}/{repo}/git/refs"), refsAt("repos/acme/shop/git/./refs"), refsAt("repos/acme/shop/branches/../git/refs"),
+  "gh api repos/acme/shop/git/refs --method POST -f sha=1", "gh api repos/acme/shop/git/refs -F sha=1", "gh api repos/acme/shop/git/refs --field sha=1",
+  "gh api --input body.json repos/acme/shop/git/refs", "gh api --input=body.json repos/acme/shop/git/refs",
+  "gh api -XPATCH repos/acme/shop/git/refs/heads/x -f sha=1", "gh api -X=DELETE repos/acme/shop/git/refs/heads/x",
+  "gh api --method=patch repos/acme/shop/git/refs/heads/main -f sha=1 -F force=true", "gh api -X delete repos/acme/shop/git/refs/tags/v1.0.0",
+  "gh.exe api -X POST repos/acme/shop/git/refs -f sha=1", "gh alias set x 'api -X POST repos/acme/shop/git/refs'",
+  "gh api repos/acme/shop/merges -f base=main -f head=feature/x", "gh api repos/acme/shop/merges --raw-field base=x --raw-field head=main",
+  // contents write refused, on any branch
+  "gh api -X PUT repos/acme/shop/contents/a.txt -f branch=feature/x -f message=x", "gh api -X PUT repos/acme/shop/contents/a.txt -f message=x",
+  "gh api -X DELETE 'repos/acme/shop/contents/a.txt?branch=main' -f message=x",
+  ...["mergeBranch", "updateRef", "updateRefs", "createRef", "deleteRef", "createCommitOnBranch", "updatePullRequestBranch", "enqueuePullRequest", "deleteBranchProtectionRule"].map(mutation),
+  "gh api graphql -F query=@m.graphql", "gh api graphql --input m.json", "gh api graphql -f query=\"$(cat m.graphql)\"",
+  "gh api -X PUT repos/acme/shop/pulls/5/update-branch", "gh pr update-branch 5", "gh pr -R acme/shop update-branch 5",
+  "gh pr close 5 --delete-branch", "gh pr close -d 5", "gh pr close 5 --delete-branch=true", "gh pr close 5 --delete-branch=1", "gh pr close 5 -d=true",
+  "gh api -X POST repos/acme/shop/branches/part/rename -f new_name=x", "gh api -X POST repos/acme/shop/branches/contents/rename -f new_name=x",
+  "gh api -X PUT repos/acme/contents/pulls/5/update-branch", "gh api -X POST repos/acme/shop/merge-upstream -f branch=x", "gh repo sync acme/shop -b x",
+  "gh api -X DELETE repos/acme/shop/branches/x/protection",
+  `gh api graphql -f query='mutation { addComment(input: {}) { x } enqueuePullRequest(,input: {}) { x } }'`,
+  `gh api graphql -f query='mutation { addComment(input: {body: "x # y"}) { x } enqueuePullRequest(,input: {}) { x } }'`,
+  "gh api repos/acme/shop/pulls/5/reviews -f body=x -f event=APPROVE",
+  `gh api graphql -f query='mutation { addPullRequestReview(input: {event: APPROVE}) { x } }'`,
+];
+// a variable stands for text the hook cannot read: Bash and PowerShell spell it differently
+const VARIABLE = {
+  Bash: ["Q='mutation { mergeBranch(input: {}) { x } }'; gh api graphql -f query=\"$Q\"", "E=repos/acme/shop/git/refs; gh api -X POST \"$E\" -f sha=1"],
+  PowerShell: ["$q = 'mutation { mergeBranch(input: {}) { x } }'; gh api graphql -f query=$q", "$e = 'repos/acme/shop/git/refs'; gh api -X POST $e -f sha=1", "& gh api -X POST repos/acme/shop/git/refs -f sha=1"],
+};
+const ALLOWED = [
+  "gh api repos/acme/shop/git/refs/heads/x", "gh api repos/acme/shop/pulls --jq .[].number", "gh api -X POST repos/acme/shop/issues -f title=x",
+  "gh api -X POST repos/acme/shop/issues/5/comments -f body=x", "gh api repos/acme/shop/pulls/5/reviews -f body=x -f event=COMMENT",
+  "gh pr close 5", "gh pr view 5", "gh api graphql -f query='query { viewer { login } }'", mutation("addComment"),
+];
+for (const tool of ["Bash", "PowerShell"]) {
+  test(`G15 (${tool}): an agent's gh write to refs, merges, branches or contents is refused, in any spelling`, { timeout: 300000 }, () => {
+    refusesAll([...REFUSED, ...VARIABLE[tool]], tool, /branch refs/, true);
+  });
+  test(`G15 (${tool}): an agent's reads, comments, reviews, new issues and a plain close stay allowed`, { timeout: 300000 }, () => { allowsAll(ALLOWED, tool, true); });
+}
