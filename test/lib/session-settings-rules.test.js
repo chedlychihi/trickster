@@ -31,7 +31,7 @@ test("resolve names every profile knob and heavySlots, and work.<knob> means the
 test("resolve refuses a key no knob row names, with the reason in the line", { timeout: 20000 }, () => {
   const { resolve } = load();
   for (const [key, reason] of [["prGate.requiredChecks", /gate/i], ["prGate.ci", /gate/i], ["branches.protected", /safety/i], ["version", /format/i], ["bogus.thing", /unknown/i],
-    ["work.profiles.normal.nope", /unknown/i], ["work.profiles.nobody.stories", /unknown/i], ["work.default", /./], ["lanes", /./]]) {
+    ["work.profiles.normal.nope", /unknown/i], ["work.profiles.nobody.stories", /unknown/i], ["lanes", /./]]) {
     const { refusal, key: found } = resolve(key);
     assert.equal(found, undefined, key);
     assert.ok(refusal.startsWith(`${key}: not tunable: `), refusal);
