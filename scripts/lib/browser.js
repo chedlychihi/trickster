@@ -4,7 +4,7 @@
 // page's height over DevTools (--remote-debugging-pipe, no dependency), the picture's window gets it, capped at
 // MAX_HEIGHT; --height forces one. The screenshot lane's shoot.js uses the same takeShot.
 // TRICKSTER_BROWSER names a fake browser script run with node (the tests' seam, like TRICKSTER_GH).
-// A page with steps (click, key, wait; browser-steps.js) is pictured in one DevTools session: steps, measure, capture.
+// A page with steps (click, key, wait, type, drag, reload; browser-steps.js) is pictured in one DevTools session: steps, measure, capture.
 // Tests: test/unit/shot.test.js, test/unit/ui-look.test.js, test/unit/picture-steps-shot.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
@@ -60,8 +60,10 @@ const sizeOf = (file) => fs.statSync(file, { throwIfNoEntry: false })?.size ?? -
 async function withBrowser(browser, args, { env, stdio = "ignore" }, work) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-browser-"));
   const state = { exited: false, failed: null };
+  const home = os.userInfo().homedir; // a caller's temporary home or temp folders (a test script's) hang a real Chrome
+  const own = require("./own-temp").putBack({ ...env, HOME: home, USERPROFILE: home });
   const child = spawn(browser.file, [...browser.args, "--headless=new", `--user-data-dir=${profile}`, ...args],
-    { env, shell: false, windowsHide: true, stdio });
+    { env: own, shell: false, windowsHide: true, stdio });
   state.gone = new Promise((resolve) => {
     child.on("exit", () => { state.exited = true; resolve(); });
     child.on("error", (error) => { state.failed = state.failed || error; state.exited = true; resolve(); });
@@ -99,9 +101,9 @@ function devtoolsHeight(child, state, url, width, waitMs, shoot) {
     waiting.set(id, (message) => (message.error ? reject(new Error(`${method}: ${message.error.message}`)) : resolve(message.result)));
     child.stdio[3].write(`${JSON.stringify({ id, method, params, ...(sessionId && { sessionId }) })}\0`);
   });
-  let timer;
+  let timer, last; // last: the step that was running, for a page that froze
   const stop = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`no answer within ${waitMs / 1000}s`)), waitMs);
+    timer = setTimeout(() => reject(new Error(`no answer within ${waitMs / 1000}s${last ? ` after ${last}` : ""}`)), waitMs);
     state.gone.then(() => reject(new Error("the browser exited")));
   });
   const steps = (async () => {
@@ -118,7 +120,8 @@ function devtoolsHeight(child, state, url, width, waitMs, shoot) {
     let open;
     const close = async () => { if (open) jumps.push({ ...open, after: await evaluate(align().headExpression(open.selector)) }); open = null; };
     const beforeClick = async (selector) => { await close(); const before = await evaluate(align().headExpression(selector)); if (before) open = { kind: "jumps", selector, before }; };
-    if (shoot) await runSteps(send, sessionId, shoot.steps, shoot.breaks ? beforeClick : undefined);
+    const reload = async (act) => { const next = new Promise((resolve) => { loaded = resolve; }); await act(); await next; };
+    if (shoot) await runSteps(send, sessionId, shoot.steps, { beforeClick: shoot.breaks ? beforeClick : undefined, reload, onStep: (step) => { last = step; } });
     await close();
     const { result } = await send("Runtime.evaluate", { expression: HEIGHT_JS, returnByValue: true }, sessionId);
     if (!(Number(result?.value) > 0)) throw new Error(`no height (${JSON.stringify(result?.value)})`);

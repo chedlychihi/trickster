@@ -122,6 +122,15 @@ test("a page that freezes: the time-out names the last step", { timeout: 60000 }
   await stopped(fake);
 });
 
+// #1518: a script that loaded the test helpers has a temporary home and temp folders
+test("the browser starts with the real home, not the caller's temporary one", { timeout: 60000 }, async (t) => {
+  const { work, env, fake } = setup(t);
+  const { takeShot } = require("../../scripts/lib/browser");
+  await takeShot({ file: process.execPath, args: [fake.file] }, URL, path.join(work, "board.png"), { env: { ...env, HOME: work, USERPROFILE: work }, steps: [{ waitMs: 0 }] });
+  const [call] = fake.calls();
+  assert.deepEqual(call.home, [os.userInfo().homedir, os.userInfo().homedir]);
+});
+
 test("shot --still: a run that fails leaves no old picture to be taken for the new one", (t) => {
   const { work, env } = setup(t, { elements: "missing" });
   fs.writeFileSync(path.join(work, "board.png"), PNG);

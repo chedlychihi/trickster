@@ -23,7 +23,7 @@ const args = process.argv.slice(2);
 const flag = (name) => args.find((one) => one.startsWith("--" + name + "="))?.slice(name.length + 3);
 const shot = flag("screenshot"), profile = flag("user-data-dir");
 const url = args.filter((one) => !one.startsWith("--")).pop();
-fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ args, pid: process.pid, env: Object.keys(process.env) }) + "\\n");
+fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ args, pid: process.pid, env: Object.keys(process.env), home: [process.env.HOME, process.env.USERPROFILE] }) + "\\n");
 if (args.includes("--remote-debugging-pipe")) {
   const out = fs.createWriteStream(null, { fd: 4 });
   const send = (message) => out.write(JSON.stringify(message) + "\\0");
