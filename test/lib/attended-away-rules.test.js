@@ -107,12 +107,12 @@ test("modes: an old default of Away or Night reads as normal;with no awayUntil t
   }
 });
 
-test("modes: night is an alias of away; an unknown mode names the four", (t) => {
+test("modes: night is an alias of away; an unknown mode names Normal and Away", (t) => {
   const { resolveMode, setMode } = lib("workflow-mode");
   const config = lib("config").withDefaults(valid());
   assert.equal(resolveMode({ config, configured: "night" }), "Away");
   assert.equal(resolveMode({ config, configured: "AWAY" }), "Away");
-  assert.throws(() => setMode(project(t).wt, "Fast"), /Light \| Normal \| Turbo \| Away/);
+  assert.throws(() => setMode(project(t).wt, "Fast"), /Normal \| Away/);
 });
 
 test("modes: a bad or past awayUntil reads as the default and unsets the keys; two sessions sharing the setting never fail", (t) => {
@@ -252,7 +252,7 @@ test("skills: notice.md and modes.md name one limit and the day estimate, the jo
   for (const skill of [notice, modes]) for (const name of [/modes\.usageCap/, /day estimate/i, /weekly stop/i]) assert.match(skill, name);
   const both = `${notice}\n${modes}`;
   assert.doesNotMatch(both, /paused at <n>% weekly usage|night cap/i, "the old names");
-  for (const part of [/story orchestrate --limits/, /trickster:builder/, /trickster:test-writer/, /Codex/, /\bLight\b/, /running (agents|work) finish/i]) assert.match(notice, part);
+  for (const part of [/story orchestrate --limits/, /trickster:builder/, /trickster:test-writer/, /Codex/, /running (agents|work) finish/i]) assert.match(notice, part);
   assert.deepEqual([...new Set(both.match(/paused: [^"\n]*/g))], ["paused: weekly stop N% reached"]);
   for (const part of [/day estimate[^\n]*never stops/i, /12\.5\D+25\D+37\.5\D+50\D+62\.5\D+75\D+87\.5\D+100/ /* its worked table */]) assert.match(both, part);
   assert.match(notice, /no usage tool[^.]*(says so once|once)/i, "the no-tool case: said once, then goes on");

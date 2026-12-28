@@ -9,7 +9,6 @@ const { project, minimalConfig, PIN, ROOT, DEV_CHANNEL } = require("../helpers/p
 const { sourceRepo } = require("../helpers/source");
 
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
-const key = (p, name) => spawnSync("git", ["config", "--local", "--get", `trickster.${name}`], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000 }).stdout.trim();
 
 /** a format-25 project; `clone`: this clone's trickster.work, `saved`: its own settings, both there before the update */
 function scene(t, src, { work, clone, saved } = {}) {
@@ -48,11 +47,17 @@ for (const [from, numbers] of [["light", { builders: 1, heavy: 1, priority: "low
   });
 }
 
-test("a clone on light keeps its own number in normal, loses the old keys, and night stays as it is", { timeout: 300000 }, (t) => {
+test("a clone on light keeps its own number in normal, loses the old settings keys, and night stays as it is", { timeout: 300000 }, (t) => {
   const night = { builders: 4 };
   const p = scene(t, sourceRepo(t), { work: { profiles: { night } }, clone: "light", saved: { "work.profiles.light.builders": 2, "work.profiles.night.stories": 5 } });
   p.update();
   assert.deepEqual(p.saved(), { "work.profiles.normal.builders": 2, "work.profiles.normal.heavy": 1, "work.profiles.normal.priority": "low", "work.profiles.night.stories": 5 });
-  assert.equal(key(p, "work"), "");
   assert.deepEqual(read(p.config).work.profiles.night, night);
+});
+
+test("a clone naming no profile, in a project on light with builders 3, stays at 3 and gets none of light's start numbers in its own settings", { timeout: 300000 }, (t) => {
+  const p = scene(t, sourceRepo(t), { work: { default: "light", profiles: { light: { builders: 3 } } } });
+  p.update();
+  assert.deepEqual(read(p.config).work.profiles.normal, { builders: 3, heavy: 1, priority: "low" });
+  assert.deepEqual(p.saved(), {});
 });
