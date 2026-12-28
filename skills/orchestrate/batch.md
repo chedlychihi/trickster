@@ -48,7 +48,8 @@ time, a manual step the user keeps doing, a rule an agent missed. At the night's
 ideas offered with the next stretch. New tooling only for a failure seen twice. Before this list, run
 learn as in skill `session-end` (step 6, agent `trickster:prompt-reader`): its ideas count in the same 3 and show in the same line.
 Then run `trickster story lessons`: each repeated refusal it lists counts in the same 3, the most frequent first among them, with
-its count as evidence and its fix chosen as in rule `playbook-loop`. Unattended, they go to the return report with the other ideas.
+its count as evidence and its fix chosen as in rule `playbook-loop`. So does each cause it marks `ask`: propose its line, or the
+better one for a `came back`, as that rule says. Unattended, they go to the return report with the other ideas.
 
 ## Usage limit
 

@@ -76,7 +76,7 @@ Still in the product; the removal story takes them out and deletes this list.
 | `builderCheck`, `builderCheckOn` | the builder's check before done, and where it runs ([checks](../checks.md)) |
 | `specReady`, `staleSpecs`, `specCases`, `refinement` | how strict the spec gates are |
 | `agents.<kind>`, `codexNever`, `codexReviews`, `codexPromptPaths` | model, effort and number per agent; what Codex takes |
-| `lessonMin` | repeats before `story lessons` shows a refusal (0 off, 2 to 20) |
+| `lessonMin` | repeats before `story lessons` shows a refusal, and stories before it asks about a cause (0 off, 2 to 20) |
 | `handoffDir` | where hand-offs go; a folder inside the repository |
 | `uxFindings`, `recap`, `waitDays`, `cleanup` | design proposals, the recap, held stories, clean-up |
 

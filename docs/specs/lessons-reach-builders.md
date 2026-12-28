@@ -168,3 +168,4 @@ Critic read 627b3e0c0, 8 findings
 ## Status
 - 28-12: rewritten as one simple loop (the user's answer), critic findings taken. Decided as recommended: red checks not yet; proposals at the session's end and the night's end. Next: the user's yes.
 - 28-12: agreed by the user, as written; the open question answered (`.claude/rules` for lines about certain files).
+- 28-12: built (causes counted and handed over, texts, change note).
