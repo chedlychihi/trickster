@@ -101,7 +101,7 @@ test("text from a story, an agent or an answer never becomes an element anywhere
   const { where } = sample(t);
   patch(where, 1, { short: EVIL, details: `${EVIL} is the first sentence.` });
   patch(where, 3, { title: EVIL });
-  fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify([{ role: "builder", job: `#3 ${EVIL}`, since: ago(10 * 60000) }]));
+  fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify([{ role: "builder", job: `#3 ${EVIL}`, agentId: "a3", since: ago(10 * 60000) }]));
   patch(where, 4, { title: EVIL, doneAt: ago(60000) });
   const page = await board(t, await serve(t, where.main));
   for (const strip of ["plan", "checks", "agents"]) page.$(`[data-strip="${strip}"] summary`).click();
