@@ -1,10 +1,10 @@
 // #408 story branches, part 1 (docs/specs/story-branches.md Test plan: rules 1, 2 and 7 of the story part; the gate
 // rules are in test/ship/story-branch-gates.test.js, the opening journey in test/story/story-branches-journey.test.js).
-// The rule (`storyBranchOf(story, cards, config)` in scripts/story/extras.js, pure), the owner's switch
+// The rule (`storyBranchOf(story)` in scripts/story/extras.js, pure), the owner's switch
 // (`story set --story-branch on|off|auto`), `story show`'s line, the freeze at the first merge, and the `story/` name
 // test `isStoryBranch` (scripts/lib/branches.js).
-// Choices of this file (not fixed by the spec): `storyBranchOf` returns { on, why } with why "owner" or
-// "screen files"; `cards` is the list of the story's saved card texts; the rule's result is kept at each card save.
+// Only the owner's switch opens one (docs/specs/tidy-once.md, value 5).
+// Choices of this file (not fixed by the spec): `storyBranchOf` returns { on, why } with why "owner" or "linked"; the rule's result is kept at each card save.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -22,22 +22,16 @@ const UI = { ui: { files: ["**/*.html"] } };
 
 // --- the rule ---------------------------------------------------------------------------------------------------
 
-test("rule: a card that names a screen file is on, by its screen files", () => {
+test("rule: screen files alone open nothing, and neither does no card", () => {
   const { storyBranchOf } = lib("story", "extras.js");
-  const result = storyBranchOf({ id: 1, kind: "feature" }, [cardOf(["src/a.js", "web/index.html"])], UI);
-  assert.deepEqual([result.on, result.why], [true, "screen files"]);
+  for (const [cards, config] of [[[cardOf(["src/a.js", "web/index.html"])], UI], [[cardOf(["web/app.css"])], { ui: {} }], [[], UI]]) {
+    assert.equal(storyBranchOf({ id: 1, kind: "feature" }, cards, config).on, false);
+  }
 });
 
-test("rule: no screen file is off, and so is no card; without ui a .html file is no screen", () => {
+test("rule: a branch already linked stays on without the switch", () => {
   const { storyBranchOf } = lib("story", "extras.js");
-  assert.equal(storyBranchOf({ id: 1, kind: "feature" }, [cardOf(["src/a.js"])], UI).on, false);
-  assert.equal(storyBranchOf({ id: 3, kind: "feature" }, [], UI).on, false);
-  assert.equal(storyBranchOf({ id: 1, kind: "feature" }, [cardOf(["web/index.html"])], {}).on, false);
-});
-
-test("rule: with ui and no files list the default screen patterns match (a css file)", () => {
-  const { storyBranchOf } = lib("story", "extras.js");
-  assert.equal(storyBranchOf({ id: 1, kind: "feature" }, [cardOf(["web/app.css"])], { ui: {} }).on, true);
+  assert.equal(storyBranchOf({ id: 1, kind: "feature", link: { storyBranch: "story/a-1-x" } }, [], {}).on, true);
 });
 
 test("rule: the owner's off beats the rule, the owner's on beats it too, and neither reads the card", () => {
@@ -130,13 +124,13 @@ test("switch: an agent's --story-branch is a proposal, the field untouched", T, 
   assert.ok(p.item(1).log.some((entry) => entry.type === "proposal" && /story branch/i.test(entry.text)), "a proposal for the owner");
 });
 
-test("show: a story on by its screen files prints its branch name and that rule", T, (t) => {
+test("show: a story whose card names a screen file prints no story branch", T, (t) => {
   const p = setup(t, UI);
   p.card(["web/index.html"]);
-  assert.match(p.ok("show", "1"), /story branch: story\/a-1-redesign-cart \(on by rule: screen files\)/);
+  assert.doesNotMatch(p.ok("show", "1"), /story branch: story\//);
 });
 
-test("show: the owner's on prints the owner, the owner's off prints off (owner), the rule's off prints no branch", T, (t) => {
+test("show: the owner's on prints the owner, the owner's off prints off (owner), no switch prints no branch", T, (t) => {
   const p = setup(t);
   assert.doesNotMatch(p.ok("show", "1"), /story branch: story\//);
   p.ok("set", "1", "--story-branch", "on");
@@ -147,12 +141,11 @@ test("show: the owner's on prints the owner, the owner's off prints off (owner),
 
 // --- frozen at the first part's merge ----------------------------------------------------------------------------
 
-test("frozen: the rule is read again at a card save before any merge (a screen file, then: on)", T, (t) => {
+test("frozen: before any merge a later card save with a screen file opens nothing", T, (t) => {
   const p = setup(t, UI);
   p.card(["src/a.js"]);
-  assert.doesNotMatch(p.ok("show", "1"), /story branch: story\//);
   p.card(["web/index.html"]);
-  assert.match(p.ok("show", "1"), /story branch: story\/a-1-redesign-cart \(on by rule: screen files\)/);
+  assert.doesNotMatch(p.ok("show", "1"), /story branch: story\//);
 });
 
 test("frozen: after a merged fact a new card changes nothing (off stays off)", T, (t) => {
@@ -163,10 +156,11 @@ test("frozen: after a merged fact a new card changes nothing (off stays off)", T
   assert.doesNotMatch(p.ok("show", "1"), /story branch: story\//, "the rule was off at the first merge");
 });
 
-test("frozen: after a merged fact a card without screen files leaves a story that was on, on", T, (t) => {
+test("frozen: after a merged fact a new card leaves a story that was on, on", T, (t) => {
   const p = setup(t, UI);
+  p.ok("set", "1", "--story-branch", "on");
   p.card(["web/index.html"]);
   p.merged(5);
   p.card(["src/a.js"]);
-  assert.match(p.ok("show", "1"), /story branch: story\/a-1-redesign-cart \(on by rule: screen files\)/);
+  assert.match(p.ok("show", "1"), /story branch: story\/a-1-redesign-cart \(on by rule: owner\)/);
 });

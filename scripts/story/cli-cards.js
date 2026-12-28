@@ -62,7 +62,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
         const { route, who: forWho } = checked;
         const items = Route.buildItems(text), big = items > Route.NIGHT_ITEMS && !require("./spec-parts").partSteps(found.item).length; // #438 Fix 9c: the mark rides on the route, which each save replaces
         const { tooBig: _, ...plain } = route;
-        const stored = store.change((list) => withItem(list, id, (item) => { const { freed, ...own } = item; return { item: { ...own, route: big ? { ...plain, tooBig: true } : plain, storyBranchRule: Branch.ruleOf(store, item, text) } }; }, { now: store.now() }));
+        const stored = store.change((list) => withItem(list, id, (item) => { const { freed, ...own } = item; return { item: { ...own, route: big ? { ...plain, tooBig: true } : plain, storyBranchRule: Branch.ruleOf(store, item) } }; }, { now: store.now() }));
         if (stored.error) return fail(stored.error);
         Cards.saveCard(store.dir, id, text, { for: forWho, now: store.now() });
         if (forWho !== who) err(`note: #${id} is on the tiny route: saved --for builder (its builder writes the test)`);
