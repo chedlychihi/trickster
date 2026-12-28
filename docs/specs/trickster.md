@@ -44,7 +44,7 @@ Flow:
      `.claude/settings.json` lacks `trickster@trickster` in `enabledPlugins`, naming the fix: `claude plugin install
      trickster@trickster --scope project`, run in the main checkout.
   2. Walkthrough (end of /trickster:setup, again with `/where` and `/skills`): the daily loop, where to look (dashboard, retro, the
-     playbook), the orchestration modes (Light / Normal / Turbo / Away) and Codex. No guided first story.
+     playbook), the orchestration modes (Normal / Away) and Codex. No guided first story.
   3. Skill-gap suggestions: setup and the orchestrator name needs no installed skill covers (e.g. a project that develops
      and writes a research paper at the same time: research and writing skills, rules adapted to that work). Each
      story has a kind and a work tag; 3 stories with the same tag and no skill covering it, or a
@@ -191,7 +191,7 @@ The owner's answers (24-11), worded for any project:
   review, ship + fix, tracker/retro/docs; Codex jobs = core but optional (on when the installer finds Codex)."
 - Round 2: "branches configurable, dev->main by default (a single main allowed); rules in the framework: process rules
   (feature-spec, no-shortcuts, agent-reports, doc templates, collaborating), the playbook system as a mechanism
-  (content per project), git safety hooks, orchestration modes (Light/Normal/Turbo/Away); results = GitHub commit
+  (content per project), git safety hooks, orchestration modes (Light/Normal/Turbo/Away; Light and Turbo merged into Normal, #1078); results = GitHub commit
   status + dashboard; personal tools (rtk, caveman, ponytail, graphify, ui-ux-pro-max, humanizer) suggested by the
   installer, rules never depend on them."
 - Round 3: "package = a Claude Code plugin (agents, skills, hooks, rules; /plugin install and update) + an npm package
@@ -413,7 +413,7 @@ approves its summary. Every key has a default; the values below are an example w
 
   "codex": { "enabled": "auto", "worktreeRoot": "<home>/codex-wt", "timeoutMinutes": 45 },   // optional, on when init finds Codex
 
-  "modes": { "default": "Normal" },   // Light / Normal / Turbo / Away
+  "modes": { "default": "Normal" },   // Normal / Away
 
   "playbook": { "team": "docs/rules/team-playbook.md", "owner": "docs/rules/owner-playbook.md" },
 

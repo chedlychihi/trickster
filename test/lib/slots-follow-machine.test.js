@@ -110,7 +110,7 @@ function ask(t, f, over = {}) {
   t.mock.method(console, "log", (...parts) => { lines.push(parts.join(" ")); });
   job.run = (more = {}) => {
     const one = { got: false };
-    one.slot = heavy().acquireHeavy({ mode: "Normal", job: "ship check", story: 7, heavySlots: 3, root: f.root, onWait: (line) => lines.push(line), ...over, ...more })
+    one.slot = heavy().acquireHeavy({ job: "ship check", story: 7, heavySlots: 3, root: f.root, onWait: (line) => lines.push(line), ...over, ...more })
       .then((slot) => { one.got = true; return slot; });
     t.after(async () => { try { await (await one.slot).release(); } catch { /* never got it */ } });
     return one;
@@ -200,10 +200,10 @@ test("the cap lifts while waiting: the waiter prints the free line once and take
   assert.equal(job.lines.filter((line) => /^machine free: 20 of 20 CPUs usable, 10% busy, 3 slots$/.test(line)).length, 1, job.lines.join("\n"));
 });
 
-test("Light mode on a free machine takes a slot beside another session's holder", { timeout: 60000 }, async (t) => {
+test("a busy session on a free machine takes a slot beside another session's holder", { timeout: 60000 }, async (t) => {
   const f = sm.locks(t); sm.fakeOs(t, { usable: 20, total: 20, busy: 10 });
   f.put(); f.holder(2);
-  const job = ask(t, f, { mode: "Light", heavySlots: 5 });
+  const job = ask(t, f, { heavySlots: 5 });
   const one = job.run();
   await waited(job, one);
   assert.equal(one.got, true, "the holder is another session's: its job does not stop this one");

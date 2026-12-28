@@ -94,7 +94,7 @@ Still in the product; the removal story takes them out and deletes this list.
 ## This PC
 
 - Heavy jobs of every project share `heavySlots` (default 2), only one while the machine is loaded (`load` keys);
-  Light holds one per session: [switches and slots](features/switches.md).
+  `heavy` 1 holds one per session: [switches and slots](features/switches.md).
 - All agents' test runs together stay under `maxMemory` (percent, default 40). A run stopped for memory or time is not
   a failing test, and is never saved as green. The user's own run is never stopped for its size.
 - On a CPU-capped machine lanes get `TRICKSTER_LOAD_FACTOR=3`, and timeouts written with it follow.

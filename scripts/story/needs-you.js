@@ -60,7 +60,7 @@ function awayPlan({ stories = [], line: drawn, config, ctx = {} }) {
   const hours = Math.max(...config.modes.awayLengths);
   const ids = [];
   const stale = require("./stale-specs").pending(ctx.store, stories);
-  const mode = ctx.store ? require("./spec-ready").modeOf(ctx.store, "staleSpecs") : config.work?.profiles?.[config.work?.default]?.staleSpecs;
+  const mode = ctx.store ? require("./spec-ready").modeOf(ctx.store, "staleSpecs") : config.work?.profiles?.normal?.staleSpecs;
   const skipped = mode === "warn" ? [] : stale;
   const above = new Set(require("./one-list").aboveLine({ items: stories, line: drawn }).map((item) => item.id));
   const path = require("./planner").rankPath({ items: stories }, { ...ctx, config }).all.filter((entry) => above.has(entry.id));

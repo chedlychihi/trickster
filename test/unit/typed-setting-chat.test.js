@@ -13,13 +13,13 @@ const { DONE, typed, refused, passes } = require("../helpers/typed-setting");
 const SHIPS = "Trickster now also ships by itself.";
 
 test("applies builders 0 to 1 at night, after an agent call, and says trickster now ships by itself", { timeout: 120000 }, (t) => {
-  const p = typed(t, {}, "light");
+  const p = typed(t, { work: { profiles: { normal: { builders: 0 } } } });
   p.night();
   p.agentCalled(5);
   const reply = p.said("set work.builders 1");
   assert.match(reply, /builders.*: 0 -> 1\. Done by the hook: run nothing\./);
   assert.ok(reply.includes(SHIPS), reply);
-  const entry = p.settings()["work.profiles.light.builders"];
+  const entry = p.settings()["work.profiles.normal.builders"];
   assert.deepEqual([entry?.value, entry?.by], [1, "owner"]);
   assert.ok(!Number.isNaN(Date.parse(entry.at)), "the entry has its time");
   assert.equal(p.setFacts().length, 1, "a typed setting writes no switch fact: only the night run's");
@@ -56,10 +56,10 @@ test("refuses a looser value, an unknown key and a looser switch at night; says 
   assert.match(p.said("night run off"), /night run: off/);
 });
 
-test("refuses work light from Normal at night, naming the loosening knobs and what passes instead", { timeout: 120000 }, (t) => {
-  const p = typed(t);
+test("refuses work night from Normal at night, naming the loosening knobs and what passes instead", { timeout: 120000 }, (t) => {
+  const p = typed(t, { work: { profiles: { night: { specCases: "warn", specReady: "warn", heavy: 1 } } } });
   p.night();
-  const reply = p.said("work light");
+  const reply = p.said("work night");
   assert.match(reply, /^Not set: /);
   for (const text of ["specCases", "specReady", "set work.heavy 1", "loosens a check during a night run"]) assert.ok(reply.includes(text), `${text} in ${reply}`);
   assert.equal(p.profile(), "");
@@ -68,18 +68,18 @@ test("refuses work light from Normal at night, naming the loosening knobs and wh
 });
 
 test("switches to a profile that loosens nothing at night", { timeout: 120000 }, (t) => {
-  const p = typed(t, {}, "light");
+  const p = typed(t, { work: { profiles: { night: { builderCheck: "new", refinement: "ask", shortLines: 150 } } } }, "night");
   p.night();
-  assert.match(p.said("work normal"), /light -> normal\. Done by the hook: run nothing\./);
+  assert.match(p.said("work normal"), /night -> normal\. Done by the hook: run nothing\./);
   assert.equal(p.profile(), "normal");
-  passes(p, "Work Turbo!");
-  assert.equal(p.profile(), "turbo");
+  passes(p, "Work Night!");
+  assert.equal(p.profile(), "night");
 });
 
-test("refuses work turbo at night where the two profiles differ in codexNever", { timeout: 120000 }, (t) => {
-  const p = typed(t, { work: { profiles: { normal: { codexNever: ["screen"] }, turbo: { codexNever: ["screen", "prompts"] } } } });
+test("refuses work night at night where the two profiles differ in codexNever", { timeout: 120000 }, (t) => {
+  const p = typed(t, { work: { profiles: { normal: { codexNever: ["screen"] }, night: { codexNever: ["screen", "prompts"], builderCheck: "new", refinement: "ask" } } } });
   p.night();
-  const reply = p.said("work turbo");
+  const reply = p.said("work night");
   assert.match(reply, /^Not set: /);
   assert.ok(reply.includes("codexNever"), reply);
   assert.equal(p.profile(), "");
@@ -89,7 +89,7 @@ test("by day applies a stricter line and leaves a looser one to the command, wit
   const p = typed(t);
   passes(p, "set work.builderCheck all");
   const before = JSON.stringify(p.settings());
-  for (const line of ["set work.builderCheck none", "set work.specCases warn", "work light"]) assert.equal(p.said(line), "", line);
+  for (const line of ["set work.builderCheck none", "set work.specCases warn", "work night"]) assert.equal(p.said(line), "", line);
   assert.equal(JSON.stringify(p.settings()), before);
   assert.equal(p.profile(), "");
 });
@@ -103,23 +103,23 @@ test("applies the looser line's refusal only while the night lasts", { timeout: 
 });
 
 test("refuses a looser line while Away with the Away text, also with a night run on, and passes a stricter one", { timeout: 120000 }, (t) => {
-  const p = typed(t);
+  const p = typed(t, { work: { profiles: { night: { heavy: 1 } } } });
   p.night();
   p.away();
   refused(p, "set work.specCases warn", /^Not set: .+ loosens a check while you are Away\. Type "back", then send it again\.$/s);
   passes(p, "set work.builderCheck all");
-  assert.match(p.said("work light"), /These pass: .*set work\.heavy 1/);
+  assert.match(p.said("work night"), /These pass: .*set work\.heavy 1/);
 });
 
 test("refuses a looser line once when Away's time has just ended", { timeout: 120000 }, (t) => {
-  const p = typed(t);
+  const p = typed(t, { work: { profiles: { night: { heavy: 1 } } } });
   p.git("config", "--local", "trickster.awayEndedAt", new Date().toISOString());
   refused(p, "set work.specCases warn", /^Not set: .+ loosens a check and Away has just ended\. Send the line again\.$/s);
-  assert.match(p.said("work light"), /just ended.+These pass: .*set work\.heavy 1/s);
+  assert.match(p.said("work night"), /just ended.+These pass: .*set work\.heavy 1/s);
 });
 
 test("ignores a subagent's frame, another sender and a longer message", { timeout: 120000 }, (t) => {
-  const p = typed(t, {}, "light");
+  const p = typed(t);
   p.night();
   const line = "set work.builders 1";
   for (const extra of [{ agent_id: "builder-1" }, { source: "scheduled" }]) assert.equal(p.said(line, extra), "", JSON.stringify(extra));
@@ -137,7 +137,7 @@ test("refuses a script that calls a chat writer", { timeout: 120000 }, (t) => {
 const [root, which] = process.argv.slice(2);
 try {
   if (which === "setting") require(lib + "/settings").changeFromChat(root, { key: "work.builders", value: 1 });
-  else require(lib + "/workflow-mode").setProfileFromChat(root, "light");
+  else require(lib + "/workflow-mode").setProfileFromChat(root, "night");
   process.stdout.write("written");
 } catch (error) { process.stdout.write(error.message); }
 `);
@@ -150,7 +150,7 @@ try {
 });
 
 test("answers busy while the lock is held, waiting at most 3 s, and applies the line sent again", { timeout: 120000 }, (t) => {
-  const p = typed(t, {}, "light");
+  const p = typed(t, { work: { profiles: { night: { builderCheck: "new", refinement: "ask", shortLines: 150 } } } }, "night");
   p.night();
   const lock = `${p.file}.lock`;
   fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }));
@@ -169,7 +169,7 @@ artifacts.withLock = (file, fn, options) => { if (file.endsWith("switches.json")
   assert.equal(work.stdout && JSON.parse(work.stdout).hookSpecificOutput.additionalContext, "Not set: busy. Say it again.", work.stderr);
   assert.deepEqual(fs.readFileSync(waits, "utf8").trim().split("\n"), ["3000", "3000"]);
   assert.deepEqual(p.settings(), {});
-  assert.equal(p.profile(), "light");
+  assert.equal(p.profile(), "night");
   fs.rmSync(lock, { force: true });
   passes(p, "set work.builders 1");
 });

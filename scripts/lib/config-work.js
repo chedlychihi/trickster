@@ -1,4 +1,4 @@
-// Work profiles (#813): the knobs of light, normal, turbo and night, and `work.default`. Optional keys, merged down to each profile's four knobs. Tests: test/unit/work-profiles*.test.js.
+// Work profiles (#813): the knobs of normal and night. Optional keys, merged down to each profile's four knobs. Tests: test/unit/work-profiles*.test.js.
 // #1101 (docs/specs/agents-per-profile.md): the kinds of trickster's agents with their shipped model and effort (equal to
 // the agents' files, a test) and the setting `agents.<kind>`; here, not a file of its own, for the hooks' module budget
 const MODELS = ["haiku", "sonnet", "opus", "fable"];
@@ -24,18 +24,14 @@ function startLines(agents, only) {
     .map(([kind, set]) => `start ${kind} with ${[set.model && `model: ${set.model}`, set.effort && `effort: ${set.effort}`].filter(Boolean).join(", ")}`);
 }
 
-const NAMES = ["light", "normal", "turbo", "night"];
+const NAMES = ["normal", "night"];
 const PLAN_DEFAULTS = { cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, partLines: 150, quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto", maxMemory: 40 };
 const DEFAULTS = {
-  default: "normal",
   profiles: {
-    light: { shortLines: 150, builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "new", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 } },
     normal: { shortLines: 150, builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 } },
-    turbo: { shortLines: 150, builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "new", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 } },
     night: { shortLines: 0, builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "never", uxFindings: { proposals: 3, rounds: 1 }, until: "12:00" },
   },
 };
-DEFAULTS.profiles.light.staleSpecs = "block"; // #1189 value 5: a stale spec is refused in Light too
 for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS, { codexReviews: [], wideRun: "refuse" });
 // #910, #906: `docs: { growth, sizes, fold }` (sizes in KB); read through docsOf, so no profile table changes
 const DOC_SIZES = { spec: 15, rule: 6, skill: 6, agent: 6, doc: 15 };
@@ -76,7 +72,6 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
   handoffDir: { type: "string", test: (value) => require("../story/handoff-folder").validFolder(value), says: "must be a relative path inside the repository" },
 } }; // #863, #873
 const SCHEMA = { type: "object", required: [], keys: {
-  default: { type: "enum", values: ["light", "normal", "turbo"] }, // night is away: never a default
   profiles: { type: "object", required: [], keys: Object.fromEntries(NAMES.map((name) => [name, knobs])) },
 } };
 
@@ -223,19 +218,18 @@ const UX_FINDINGS = {
 /** The table with every default; `storiesSet` names the profiles whose `stories` the file sets (the cap's precedence, value 13) */
 function withDefaults(raw = {}) {
   const work = structuredClone(DEFAULTS);
-  work.default = raw.default ?? work.default;
   for (const name of NAMES) work.profiles[name] = { ...work.profiles[name], ...structuredClone(raw.profiles?.[name]), uxFindings: { ...work.profiles[name].uxFindings, ...raw.profiles?.[name]?.uxFindings } };
   work.storiesSet = NAMES.filter((name) => raw.profiles?.[name]?.stories !== undefined);
   work.builderCheckOnSet = NAMES.filter((name) => raw.profiles?.[name]?.builderCheckOn !== undefined);
   return work;
 }
 
-/** The spec-use-case strictness of the committed `work.default` profile (the cheap gates: a local green is a CI green, #896) */
-const specCasesOf = (work) => work?.profiles?.[work.default]?.specCases ?? DEFAULTS.profiles[work?.default ?? DEFAULTS.default]?.specCases ?? "block";
+/** The spec-use-case strictness of the committed `normal` profile (the cheap gates: a local green is a CI green, #896) */
+const specCasesOf = (work) => work?.profiles?.normal?.specCases ?? DEFAULTS.profiles.normal.specCases;
 
-/** The docs settings of the committed `work.default` profile, defaults filled in (#910, #906) */
+/** The docs settings of the committed `normal` profile, defaults filled in (#910, #906) */
 const docsOf = (work) => {
-  const own = work?.profiles?.[work.default ?? DEFAULTS.default]?.docs;
+  const own = work?.profiles?.normal?.docs;
   return { growth: own?.growth ?? "block", sizes: { ...DOC_SIZES, ...own?.sizes }, fold: own?.fold ?? "on" };
 };
 

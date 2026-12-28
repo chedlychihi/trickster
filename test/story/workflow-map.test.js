@@ -135,14 +135,14 @@ test("3. a story being built with three settings off their default: each named w
 });
 
 test("3b. another clone's profile shows that clone's value and the key it comes from", { timeout: 180000 }, (t) => {
-  const p = project(t, [story(1)], { work: { profiles: { light: { builders: 3 } } } });
+  const p = project(t, [story(1)], { work: { profiles: { night: { builders: 3 } } } });
   p.record(1, "fixes");
   const step = W.stepOf("building");
   assert.ok(step.settings.includes("work.profiles.<profile>.builders"), "the map lists the profile's builders for a story being built");
   const settings = (id) => read(p, id, "building").one.lines.filter((line) => line.startsWith("Settings:")).join("");
-  assert.doesNotMatch(settings(1), /work\.profiles\.light\.builders/, "a clone on the default profile has nothing off its default");
-  p.git("config", "--local", "trickster.work", "light");
-  assert.match(settings(1), /work\.profiles\.light\.builders\D*3/, "a clone on light: its key and value");
+  assert.doesNotMatch(settings(1), /work\.profiles\.night\.builders/, "a clone on the default profile has nothing off its default");
+  p.git("config", "--local", "trickster.work", "night");
+  assert.match(settings(1), /work\.profiles\.night\.builders\D*3/, "a clone on night: its key and value");
 });
 
 test("4. a part this clone never used says so; after its first fact the line is gone", { timeout: 180000 }, (t) => {

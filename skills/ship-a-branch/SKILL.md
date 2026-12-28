@@ -6,7 +6,7 @@ user-invocable: false
 
 # Ship a branch
 
-Outside Light, trickster starts the ship itself: at a built head on the GitHub route, at an approved, green one on the
+With `builders` above 0, trickster starts the ship itself: at a built head on the GitHub route, at an approved, green one on the
 local route. It opens the PR then, a feature's too; reviewers start on the shipped head. `trickster:pr-shipper` takes a
 stopped ship, a conflict or a red check. The steps below are what it does, and what you do when you start one yourself. On GitHub a PR opens green: it stays a draft until its pushed commit has a green GitHub check; the ship never waits for it, and reviews start on the shipped draft.
 

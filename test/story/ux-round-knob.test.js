@@ -15,7 +15,7 @@ const knobExists = () => assert.deepEqual(errors({ profiles: { normal: { uxFindi
 
 test("defaults: 3 proposals and 1 round in all four profiles", { timeout: 120000 }, () => {
   const { profiles } = lib("config").withDefaults(valid()).work;
-  for (const name of ["light", "normal", "turbo", "night"]) assert.deepEqual(profiles[name].uxFindings, { proposals: 3, rounds: 1 }, name);
+  for (const name of ["normal", "night"]) assert.deepEqual(profiles[name].uxFindings, { proposals: 3, rounds: 1 }, name);
 });
 
 test("the ends of both ranges pass", { timeout: 120000 }, () => {
@@ -42,12 +42,10 @@ test("an unknown key inside the knob, and a knob that is no object, are refused 
 
 test("a clone's own value wins over the profile's default, in the profile the clone chose; other profiles keep theirs", { timeout: 120000 }, (t) => {
   const p = project(t, { config: minimalConfig({ project: { name: "x", owner: "t" }, branches: { base: "main" } }) });
-  const config = lib("config").withDefaults(valid({ work: { profiles: { turbo: { uxFindings: { proposals: 7, rounds: 2 } } } } }));
+  const config = lib("config").withDefaults(valid({ work: { profiles: { night: { uxFindings: { proposals: 7, rounds: 2 } } } } }));
   const { profileOf } = lib("workflow-mode.js");
-  p.git("config", "--local", "trickster.work", "turbo");
+  p.git("config", "--local", "trickster.work", "night");
   assert.deepEqual(profileOf(p.main, config).uxFindings, { proposals: 7, rounds: 2 });
-  p.git("config", "--local", "trickster.work", "light");
-  assert.deepEqual(profileOf(p.main, config).uxFindings, { proposals: 3, rounds: 1 });
   p.git("config", "--local", "trickster.work", "normal");
   assert.deepEqual(profileOf(p.main, config).uxFindings, { proposals: 3, rounds: 1 });
 });

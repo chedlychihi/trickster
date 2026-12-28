@@ -33,20 +33,20 @@ test("ask: every written form of the program is the same change", { timeout: 120
 
 test("ask: a change that is not alone is refused with the command to run alone", { timeout: 120000 }, (t) => {
   const p = repo(t);
-  const change = "trickster work light";
-  const alone = /Run it alone: trickster work light\s*(\n|$)/;
+  const change = "trickster work night";
+  const alone = /Run it alone: trickster work night\s*(\n|$)/;
   const glued = {
     Bash: [`${change} 2>&1 | grep x`, `x; ${change}`, `true && ${change}`, `${change} || true`, `true\n${change}`, `${change} &`, `echo $(${change})`, `echo \`${change}\``, `(x; ${change})`,
       `${change} > out.txt`, `bash -c "${change}"`, `sh -c '${change}'`, `bash <<'EOF'\n${change}\nEOF`, `rtk ${change}`],
     PowerShell: [`x; ${change}`, `${change} | Out-String`, `${change} > out.txt`, `$x = ${change}`, `Write-Output $(${change})`, `pwsh -Command "${change}"`, `powershell -c '${change}'`, `cmd /c "${change}"`, `& { x; ${change} }`],
   };
   for (const [tool, commands] of Object.entries(glued)) for (const command of commands) refused(p.main, command, alone, { tool });
-  for (const tool of ["Bash", "PowerShell"]) refused(p.main, `cd sub && ${change}`, /Go to sub first, as its own command\. Then run alone: trickster work light/, { tool });
+  for (const tool of ["Bash", "PowerShell"]) refused(p.main, `cd sub && ${change}`, /Go to sub first, as its own command\. Then run alone: trickster work night/, { tool });
 });
 
 test("ask: a lone change in brackets or behind the call operator never runs without a question", { timeout: 120000 }, (t) => {
   const p = repo(t);
-  for (const [tool, command] of [["Bash", "(trickster work light)"], ["Bash", "{ trickster work light; }"], ["PowerShell", "(trickster work light)"], ["PowerShell", "& trickster work light"]]) {
+  for (const [tool, command] of [["Bash", "(trickster work night)"], ["Bash", "{ trickster work night; }"], ["PowerShell", "(trickster work night)"], ["PowerShell", "& trickster work night"]]) {
     const got = judge(p.main, command, { tool });
     assert.ok(got.code === 2 || got.said.permissionDecision === "ask", `${command}: passed without a question`);
   }
@@ -54,8 +54,8 @@ test("ask: a lone change in brackets or behind the call operator never runs with
 
 test("ask: text that only names a command gets no answer", { timeout: 120000 }, (t) => {
   const p = repo(t);
-  for (const command of ['git commit -m "trickster switch x on"', 'echo "trickster work light"', "cat > notes.md <<'EOF'\ntrickster switch autoMerge on\nEOF", 'grep -rn "trickster approve" docs', "trickster show", "trickster show --detect", "trickster status"]) silent(p.main, command);
-  silent(p.main, "@'\ntrickster work light\n'@ | Set-Content a.md", { tool: "PowerShell" });
+  for (const command of ['git commit -m "trickster switch x on"', 'echo "trickster work night"', "cat > notes.md <<'EOF'\ntrickster switch autoMerge on\nEOF", 'grep -rn "trickster approve" docs', "trickster show", "trickster show --detect", "trickster status"]) silent(p.main, command);
+  silent(p.main, "@'\ntrickster work night\n'@ | Set-Content a.md", { tool: "PowerShell" });
 });
 
 test("ask: a read that would ask is refused with the free form", { timeout: 120000 }, (t) => {
@@ -82,12 +82,12 @@ test("ask: switch sentences name the value and what undoes it", { timeout: 12000
 
 test("ask: work sentences name the speed, the time away and where agents test", { timeout: 120000 }, (t) => {
   const p = repo(t);
-  const speed = 'Change the work speed from normal to light? This sets how much runs at once, how plans are checked and which tests run while building. The required tests and reviews before a merge stay. Undo: tell Claude "work speed normal".';
+  const speed = 'Change the work speed from normal to night? This sets how much runs at once, how plans are checked and which tests run while building. The required tests and reviews before a merge stay. Undo: tell Claude "work speed normal".';
   const away = (until) => `Set trickster to away until ${until}? It works without asking you; some changes wait for you. Undo: type "back".`;
-  assert.equal(asked(p.main, "trickster work light"), speed);
+  assert.equal(asked(p.main, "trickster work night"), speed);
   assert.equal(asked(p.main, "trickster work --away 18:00"), away("18:00"));
   assert.equal(asked(p.main, "trickster work --away open"), away("you type back (24 hours at most)"));
-  assert.equal(asked(p.main, "trickster work light --away 18:00"), `${speed} ${away("18:00")}`);
+  assert.equal(asked(p.main, "trickster work night --away 18:00"), `${speed} ${away("18:00")}`);
   assert.equal(asked(p.main, "trickster work --away off"), "End away? Trickster asks you questions again.");
   for (const [value, place] of [["pc", "on this PC"], ["default", "where the project says"]]) {
     assert.match(asked(p.main, `trickster work --checks ${value}`), literal(`Let agents test their finished work ${place}? The checks before a merge stay where they are.`));
@@ -189,7 +189,7 @@ test("ask: with the ship question ship and merge ask, run alone, and wait in a n
 });
 
 const WAIT = (word) => literal(`Not run: put it in the morning report and go on with other work; do not try again. If the user is here, they type "${word}", then ask again.`);
-const CHANGES = ["switch autoMerge on", "switch nightRun 12:00", "work light", "work --away 18:00", "profile strict", "set --reset", "approve unit", "setup --allow", "first-push", "audit --stories"];
+const CHANGES = ["switch autoMerge on", "switch nightRun 12:00", "work night", "work --away 18:00", "profile strict", "set --reset", "approve unit", "setup --allow", "first-push", "audit --stories"];
 
 test("ask: in a night run or Away a change waits, only the way out still asks", { timeout: 120000 }, (t) => {
   for (const [word, start] of [["night run off", (p) => nightOn(p.main)], ["back", awayOn]]) {
@@ -219,7 +219,7 @@ test("rules: every asking verb, switch, work and check profile and writing setup
   fs.writeFileSync(path.join(p.main, "a.json"), "{}");
   // `hook switch-chat` and `hook lane-ok` rules have no table row (spec value 5 names verbs of the command line)
   const verbs = new Set([...ASK, ...SWITCH_ASK, ...RULES].map((rule) => / (?:trickster(?:\.cmd)?|\*trickster\*) ([\w-]+)|\((?:trickster(?:\.cmd)?) ([\w-]+)/.exec(rule)).map((found) => found?.[1] || found?.[2]).filter((verb) => verb && verb !== "hook"));
-  const sample = { approve: "approve unit", setup: "setup --allow", profile: "profile quick", work: "work turbo", "first-push": "first-push", audit: "audit --stories", switch: "switch autoMerge on", set: "set --reset", unset: "unset work.builderCheckOn", ship: "ship", merge: "merge 5" };
+  const sample = { approve: "approve unit", setup: "setup --allow", profile: "profile quick", work: "work night", "first-push": "first-push", audit: "audit --stories", switch: "switch autoMerge on", set: "set --reset", unset: "unset work.builderCheckOn", ship: "ship", merge: "merge 5" };
   assert.deepEqual([...verbs].filter((verb) => !sample[verb]), [], "an asking verb without a sample here needs a sentence row too");
   let help = "";
   require("../../scripts/install/setup").main([], { cwd: p.main, out: () => {}, err: (text) => { help += text; } });

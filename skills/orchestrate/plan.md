@@ -40,7 +40,7 @@ In this order:
 - Goal: one line (your judgment).
 - Path: "#id (short name) · <estimate> min · unblocks #a, #b · because <reason>" (or "every ship").
 - Parallel now: up to 3 lines, one per role, each one path story: you (spec Q&A, look, merge), agents (build, ship;
-  the command counts Normal's 2 slots, Turbo 3, Light 0), test-writer (failing tests for an agreed spec).
+  the command counts `work.builders`), test-writer (failing tests for an agreed spec).
 - Waiting: every line with a printed reason, "#id (short name): <reason>". Never silent. Two that
   share a file are settled out loud: order the pair (`story set <id> --after <other>`) or accept that the later one rebases on the earlier.
 - Specs the base has moved under: compare them in one go (`spec-ready <id> --changes`), one round for those affected. Away: an affected story is skipped and named.

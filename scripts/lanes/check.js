@@ -188,7 +188,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
         { root: ctx.root, keys, reusedFrom, complete: !narrowed && !ctx.redOnBase?.length, affected: narrowed ? { profile: profile?.name, lanes: only } : undefined });
       certified = true;
       holdSource(ctx.root, false);
-      try { // Light mode: a green check on committed code is the built fact
+      try { // 0 builders: a green check on committed code is the built fact
         const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
         if (story) recordBuilt(ctx.root, store, story, { branch: ctx.branch, base: opts.base || ctx.config.branches.base, part: opts.part });
         // #715: a held APPROVED at this sha counts now (settle never throws; it writes only with its verdicts there)
@@ -229,7 +229,7 @@ async function withSlot(ctx, opts, work) {
   const { acquireHeavy, holdsSlot } = require("../lib/heavy-slot");
   // A verified heavy holder or Codex runner covers this check; an unrelated live PID grants no exemption.
   if (await holdsSlot(Number(process.env.TRICKSTER_HEAVY_HELD))) return work();
-  const slot = await acquireHeavy({ mode: require("../lib/workflow-mode").currentMode(ctx.root, ctx.config), job: "check", story: opts.story ?? "-", heavySlots: ctx.config.heavySlots, root: ctx.root });
+  const slot = await acquireHeavy({ job: "check", story: opts.story ?? "-", heavySlots: ctx.config.heavySlots, root: ctx.root });
   try { return await work(); } finally { await slot.release(); }
 }
 

@@ -26,7 +26,7 @@ test("the question tool line reads no labels and leaves a titled number out", { 
 
 test("chatTitles is off in every profile when the config does not name it (#1139)", { timeout: 120000 }, () => {
   const { profiles } = lib("config").withDefaults(valid()).work;
-  for (const name of ["light", "normal", "turbo", "night"]) assert.equal(profiles[name].chatTitles, "off", name);
+  for (const name of ["normal", "night"]) assert.equal(profiles[name].chatTitles, "off", name);
 });
 
 test("chatTitles takes on and off and refuses anything else by key", { timeout: 120000 }, () => {
