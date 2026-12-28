@@ -14,6 +14,7 @@ The Board shows what needs your answer, what is running, what comes next and wha
 | Plan | Now, Needs you and Drift, Done and Detours, Next and Tracks; its goal and full lists load when opened | `dashboard-src/board/plan/PlanStrip.jsx`; `scripts/dashboard/status-band.js` |
 | Done | Merged and closed stories since your previous visit, earlier days, and work still unfinished | `scripts/dashboard/done.js` |
 | Stage columns | To do, Spec, Tests, Building, Checks, Look and Merge, plus configured extension stages | `scripts/dashboard/new/state.js`; `dashboard-src/board/data.js` |
+| Edit layout | View menu: place and size the sections; Done or Esc keeps it, Undo goes a step back, Standard layout resets | `dashboard-src/board/Board.jsx` |
 
 ## Agreed values
 
@@ -28,6 +29,7 @@ These are the behaviours implemented today, for future builders and reviewers to
 | Next | Eligible planned To do stories get places; the first six form Next; task counts omit moved or dropped tasks and agent reports, and parts have their own list | `scripts/dashboard/story-view.js` |
 | Other columns | Failed stories come first, then quiet agents, working stories, still stories and holds; ties follow story order, then number | `dashboard-src/board/data.js` |
 | Cards | Show title, track, plan place, workers, checks, steps or parts, hold reason and pictures when present; Merge can show open steps and unanswered lows | `dashboard-src/board/card-model.js`; `scripts/dashboard/story-view.js` |
+| Tiles | A grid of 12: 4 to 12 wide, three in a row at most, the columns always full; a hidden section's room goes to the last of its row; under 900 px one column and no editing; the layout is stored at your first change | `dashboard-src/board/layout.js`; `sizes.js` |
 | Stable reading | Columns retain their order while the pointer is inside; a column that had cards stays visible while an answer waits; cards load 20 at a time | `dashboard-src/board/columns/Columns.jsx`; `dashboard-src/board/Board.jsx` |
 | Waiting list | Held, finished and inbox stories do not ask for answers; a story contributes its first applicable need, with red checks and drift added afterwards; known waits sort oldest first and drift sorts last | `scripts/dashboard/needs.js` |
 | Start checks | No spec draft starts before the first round (your answers on the story); unattended, builds wait too (#1406) | `scripts/hooks/start-list.js`; `scripts/story/spec-ready.js` |
@@ -61,7 +63,7 @@ These are the behaviours implemented today, for future builders and reviewers to
 | Project stage extensions | Adds columns, including stages after Merge; can keep stories on the Board after the normal finish | `scripts/dashboard/new/state.js`; `scripts/dashboard/data.js` |
 | Active profile's `quietMinutes` | Time without activity before an agent is marked quiet; fallback is ten minutes; waiting and cloud agents do not acquire a quiet timer here | `scripts/dashboard/numbers.js` |
 | `state.retentionDays` | Limits the completed agent runs included in a story's detailed read; fallback is 30 days | `scripts/dashboard/story-time.js` |
-| Browser section choices | Open sections and check rows survive reload; section heights (`trickster-layout:<project>`) and split widths (`trickster-size:<project>`) are kept per project when browser storage works | `dashboard-src/board/Section.jsx`; `dashboard-src/board/sizes.js`; `dashboard-src/board/checks/ChecksStrip.jsx` |
+| Browser section choices | Open sections and check rows survive reload; the sections' order, widths and heights (`trickster-layout:<project>`) and split widths (`trickster-size:<project>`) are kept per project when browser storage works | `dashboard-src/board/Section.jsx`; `dashboard-src/board/sizes.js`; `dashboard-src/board/checks/ChecksStrip.jsx` |
 | Panel sizes | Most lists start at five rows, Agents at seven, Plan's Next at eight; a section's lower edge sets its height in px, from 102 to its content's height, arrows 16 px, Enter or a double-click none; the wheel scrolls the list under the pointer; the Plan split is 30% through 70% | `dashboard-src/board/sizes.js`; `dashboard-src/board/plan/PlanStrip.jsx`; `dashboard-src/board/agents/Strips.jsx` |
 | Visit | Browser storage keeps the last visit and activity per project; opening directly on a story delays recording activity until that story closes | `dashboard-src/board/seen.js` |
 
@@ -96,6 +98,7 @@ These existing tests cover the main contracts; they are the reading list for a B
 
 | Contract | Test files |
 |---|---|
+| Tiles | `test/unit/board-layout.test.js`, `test/dashboard/board-tiles.test.js` |
 | Shared record and card placement | `test/dashboard/board-one-record.test.js`, `test/unit/board-row-stays.test.js` |
 | Board answers and view | `test/dashboard/new-board-answers.test.js`, `test/dashboard/new-board-view.test.js` |
 | Finished stories | `test/dashboard/done-section.test.js`, `test/dashboard/done-section-list.test.js` |
