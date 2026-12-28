@@ -85,7 +85,7 @@ test("github route: an error answer after GitHub took the merge is read again (#
   assert.match(run.stdout, /^Cleaned up #1:/m);
 });
 
-test("github route: the cleanup makes two more GitHub calls and at most 9 more git starts than the knob off, which starts no git for a worktree or a branch", { timeout: 120000 }, (t) => {
+test("github route: the cleanup makes three more GitHub calls and at most 9 more git starts than the knob off, which starts no git for a worktree or a branch", { timeout: 120000 }, (t) => {
   const on = cleaning(t, { github: true, template: tpls }), off = cleaning(t, { github: true, template: tpls, config: { work: { profiles: { normal: { cleanup: "off" } } } } });
   on.countGit(); off.countGit();
   const [ran, quietRun] = [on.run("merge", ["1"]), off.run("merge", ["1"])];
@@ -93,7 +93,8 @@ test("github route: the cleanup makes two more GitHub calls and at most 9 more g
   assert.equal(quietRun.status, 0, off.say(quietRun));
   assert.match(ran.stdout, /^Cleaned up #1:/m);
   quiet(off, quietRun);
-  assert.equal(on.calls().length - off.calls().length, 2, `GitHub calls: ${J(on.calls().map((a) => a.slice(0, 2).join(" ")))} against ${J(off.calls().map((a) => a.slice(0, 2).join(" ")))}`);
+  assert.equal(on.calls().length - off.calls().length, 3, // #1512: the login, before a branch goes
+    `GitHub calls: ${J(on.calls().map((a) => a.slice(0, 2).join(" ")))} against ${J(off.calls().map((a) => a.slice(0, 2).join(" ")))}`);
   const worked = off.starts().filter((args) => args.includes("worktree") && args.includes("remove") && args.some((one) => /story/.test(one)) || args.includes("update-ref") && args.some((one) => /refs\/heads\/feature\/pr1$/.test(one)) || args.some((one) => one.startsWith("--force-with-lease=")));
   assert.deepEqual(worked, [], "the knob off: no worktree or branch work");
   // measured: 9 starts for a story with a folder and both branches (fetch, ls-remote, for-each-ref, worktree list, merge-base, status, worktree remove, update-ref, push)

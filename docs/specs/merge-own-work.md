@@ -45,7 +45,7 @@ Leaving and off: none: there is no switch to turn off
 |---|---|---|
 | A | Own story: `linkedStory` with a PR number takes the story whose `link.pr` it is; else the one whose `link.branch` is the head branch, when the PR is from this repository and the story records no other PR (a specs-only PR does not count) | 1 |
 | B | No story: the merge makes one and saves the PR as open; the `!story` texts go | 1 |
-| C | Pushes (base and Version commit): only when the PR's author is the login `gh` is signed in with | 1 |
+| C | Pushes (base and Version commit) and branch removal (after a merge and in the sweep): only when the PR's author is the login `gh` is signed in with; else the branch stays and one line says why | 1 |
 | D | Queue: the entry keeps `head`; another head refuses before any push | 1 |
 | E | Pick-up: `moveOwn` keeps a hand-named branch that holds no spec of the story | 1 |
 | F | Test cost: first list the failing files, then fix the fixture setup | 1 |

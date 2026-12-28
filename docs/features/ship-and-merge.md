@@ -122,6 +122,7 @@ Every blocker is named in one refusal.
 
 - Dev channel: only your own PR takes a Version commit (another author's is merged on GitHub).
 - Dev channel: one `Version <v>` commit on the PR before the merge (checks of the head carry to it where they can), then the tag and the main checkout's update (`dev-release.js`). A red gate pushes nothing. GitHub answers with an error: the PR is read again (merged at our head counts as our merge), the tag is tried 3 times.
+- A branch goes, local or on GitHub, only when the pull request's author is the login `gh` uses; else it stays with one line (the sweep too).
 - The story's worktree, local branch and GitHub branch go, each only at the merged commit and never by force; hand-offs are moved first; what stays is named with its reason (`scripts/story/worktree-do.js`, setting `cleanup`: `on`, `local`, `off`).
 - What could not be removed is recorded and tried again. Older leftovers go once, after a dry-run list and the user's yes (`scripts/story/cleanup.js`).
 - The watcher moves the story (`scripts/story/watcher.js`); auto-merge is offered once (`scripts/lib/offers.js`).
