@@ -1,6 +1,6 @@
 # Feature spec: agree on behaviour before code
 
-Every new feature or behaviour change starts with a short spec, built **with the user in a Q&A session** (question tool, never a wall of text) and approved **before any code**; a bug fix gets a short spec and one Q&A round.
+Every new feature or behaviour change starts with a short spec, built **with the user in a Q&A session** (question tool, never a wall of text) and approved **before any code**; which bug fix needs one: skill `orchestrate`, `notice.md`, "Small fix".
 
 ## Q&A rules
 
@@ -40,9 +40,9 @@ Every new feature or behaviour change starts with a short spec, built **with the
    the security spec review.
 3. **Tests first**: before any feature code the Test plan becomes failing journeys and rule tests, the branch's
    **first commit** ("Tests first: <feature> (failing)": the subject, or a body line under a project's subject form; refused: BLOCKED).
-   On the normal route the builder writes the failing tests first; risky routes keep `trickster:test-writer`.
-   The hook records its last line `fact: tests-written …` with the failing count; normal and tiny-route cards open before it.
-   In Light mode the main conversation builds; `check --light` and ship record `tests-written` and `built`, no forced fact.
+   On the normal route (and a tiny-route card) the builder writes the failing tests first; risky routes keep `trickster:test-writer`.
+   Git order is the gate's proof; the test-writer's `fact: tests-written …` line still opens its card and Codex job.
+   In Light mode the main conversation builds; `check --light` and ship record `built`, no forced fact.
    Codex jobs keep the test-writer.
    A visual-only value is screenshot-checked and measured against its target, never unit-tested by reading CSS;
    behaviour still gets tests first.

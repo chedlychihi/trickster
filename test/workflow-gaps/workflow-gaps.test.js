@@ -121,18 +121,6 @@ test("R3: story refact of the main story records the part's evidence line once i
   assert.equal(done.status, 0, say(done));
   assert.deepEqual(p.factsOf("tests-written", 3).map((one) => [one.via, one.data.commit]), [["refact", shas[2]]]);
 });
-test("R3: the merge gate counts that commit for its story, and not a code commit", { timeout: 300000 }, (t) => {
-  const { branchCommits, checkFeatureTests } = require("../../scripts/checks/feature-tests");
-  const check = (p, sha) => {
-    const store = require("../../scripts/story/store").openStore(p.main);
-    return checkFeatureTests({ story: { id: 3, kind: "feature" }, config: store.config, commits: branchCommits(p.main, store, "feature/s"),
-      fact: { data: { branch: "feature/s", commit: sha } }, factCommit: sha, branch: "feature/s" });
-  };
-  const good = parts(t);
-  assert.deepEqual(check(good, good.shas[2]), []);
-  const bad = parts(t, [["src/sneak.js", "Tests first: part 12 (failing)"]]);
-  assert.notDeepEqual(check(bad, bad.shas[2]), []);
-});
 
 // ---------- R4: a verdict call that arrives ----------
 const log = (p, row) => fs.appendFileSync(path.join(p.state, "hook-calls.jsonl"), `${JSON.stringify({ cwd: p.main, cmd: null, ...row })}\n`);

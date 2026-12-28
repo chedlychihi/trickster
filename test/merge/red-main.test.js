@@ -196,7 +196,7 @@ test("old work under the mark is refused without tests once main is green again"
   runs(p, { id: 11 }, { red: RED });
   const done = p.merge(2);
   assert.equal(done.status, 1, p.say(done));
-  assert.match(p.say(done), /tests-written/);
+  assert.match(p.say(done), /before its first code commit/);
   assert.equal(merges(p).length, 0);
 });
 
