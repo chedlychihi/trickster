@@ -148,7 +148,7 @@ function checksData(state, params) {
   for (const one of [...triesOfPc(state), ...triesOfGithub(state, got)].sort((a, b) => atOf(a.at) - atOf(b.at))) {
     const item = one.main ? undefined : itemOf(one);
     // a pull request from a fork's branch named like main stands under its pull request
-    const key = one.main ? "main:github" : item ? item.id : one.source === "github" && one.branch === base ? `#${one.pr || one.branch}` : one.branch || (one.kind === "train" ? "train" : one.id);
+    const key = one.main ? "main:github" : item ? item.id : one.source === "github" && one.branch === base ? `#${one.pr || one.branch}` : one.branch || one.id;
     if (!byKey.has(key)) byKey.set(key, []);
     byKey.get(key).push(one);
   }

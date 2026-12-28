@@ -231,9 +231,6 @@ test("journey draft: the built story saves and ships past a draft, the draft the
   assert.equal(ship.stderr.split(/\r?\n/).filter((line) => shown(d, "docs/b.md").test(line)).length, 1, p.say(ship));
   assert.doesNotMatch(p.say(ship), /Warning: Warning:|outside #\d+'s declared Touches/);
 
-  const sync = p.catchUp(p.land({ "src/a.js": "landed\n" }));
-  assert.equal(sync.status, 0, p.say(sync));
-  assert.equal(fs.readFileSync(path.join(p.trees[d], "src", "a.js"), "utf8").trim(), "landed", p.say(sync));
 
   const two = [draft(["src/c.js"]), draft(["src/c.js"])];
   const runs = await Promise.all(two.map((id) => {

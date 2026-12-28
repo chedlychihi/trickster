@@ -28,7 +28,7 @@ function resolve(key, { profile = "normal" } = {}) {
   const reason = kind && !Object.hasOwn(Work.SHIPPED, kind) ? `unknown agent kind; the kinds are ${Object.keys(Work.SHIPPED).join(", ")}`
     : /^(version|trickster|minVersion|pin|channel)(\.|$)/.test(key) ? "format key"
     : /^(branches|runtime|state|env)(\.|$)/.test(key) ? "safety key"
-      : /^(prGate|lanes|fallbackLane|releaseRunsAll|work\.(default|awayMerge))(\.|$)/.test(key) ? "gate reads it" : "unknown key";
+      : /^(prGate|lanes|fallbackLane|releaseRunsAll|work\.default)(\.|$)/.test(key) ? "gate reads it" : "unknown key";
   return { refusal: `${key}: not tunable: ${reason}` };
 }
 
@@ -42,6 +42,7 @@ function errors(key, value) {
 function inspect(entries) {
   const good = {}, bad = [];
   for (let [key, entry] of Object.entries(Store.object(entries) ? entries : {})) {
+    if (Work.goneShip(key)) continue; // #1483: a removed key is skipped, never a bad one
     const found = resolve(key);
     if (key.endsWith(".codexReviews") && Store.object(entry) && Object.hasOwn(entry, "value")) entry = { ...entry, value: Work.dropKind(entry.value) };
     // Files always hold full keys, never aliases whose meaning could change with the active profile.

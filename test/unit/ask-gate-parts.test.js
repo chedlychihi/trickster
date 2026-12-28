@@ -16,18 +16,17 @@ const SAME = (value) => `It is already ${value}, so that does not change.`;
 
 test("parts: a profile call with a name, knobs or a task says every one of them", { timeout: 120000 }, (t) => {
   const p = repo(t);
-  const both = asked(p.main, "trickster profile quick --proof local");
+  const both = asked(p.main, "trickster profile quick --ci-parallel off");
   assert.match(both, /Change how strictly work is checked, in this copy of the project, from standard to quick\?/);
-  assert.match(both, /Change how tests prove a change on this PC \(proof: local\)\?/);
+  assert.match(both, /Change how tests prove a change on this PC \(parallel runs: off\)\?/);
   const task = asked(p.main, "trickster profile quick --story 5 --ci-parallel off");
   assert.match(task, /checked, for task 5, from standard to quick\?/);
   assert.match(task, /on this PC for task 5 \(parallel runs: off\)\?/);
-  assert.match(asked(p.main, "trickster profile --proof local --story 5"), /on this PC for task 5 \(proof: local\)\?/);
   const clear = asked(p.main, "trickster profile --clear");
   assert.ok(clear.includes(SAME("standard")), clear);
-  assert.ok(clear.includes("It also drops your own proof and parallel-run choices."), clear);
-  const knobs = asked(p.main, "trickster profile --clear --proof");
-  assert.match(knobs, /\(proof: the profile's own\)/);
+  assert.ok(clear.includes("It also drops your own parallel-run choice."), clear);
+  const knobs = asked(p.main, "trickster profile --clear --ci-parallel");
+  assert.match(knobs, /\(parallel runs: the profile's own\)/);
   assert.doesNotMatch(knobs, /how strictly|drops/);
 });
 
@@ -49,7 +48,6 @@ test("parts: set --ready says from and to; a setup call the command refuses gets
 test("parts: ship --queue only reads, also in a night run", { timeout: 120000 }, (t) => {
   const p = repo(t);
   shipAsk(p.main);
-  assert.match(asked(p.main, "trickster merge --train --max 2"), /^Add up to 2 ready pull requests to/);
   for (const tool of ["Bash", "PowerShell"]) silent(p.main, "trickster ship --queue", { tool });
   nightOn(p.main);
   silent(p.main, "trickster ship --queue");

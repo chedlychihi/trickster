@@ -81,7 +81,6 @@ function factsOf(list, prs, known, clone, behindDir, { linkedOnly = false } = {}
     if (seen.has(`${story}:${kind}:${pr.number}`)) continue;
     seen.add(`${story}:${kind}:${pr.number}`);
     const data = kind === "merged" ? { pr: pr.number, base: pr.baseRefName || null, sha: pr.mergeCommit?.oid || null, at: pr.mergedAt || null, title: pr.title, branch: pr.headRefName || null, ...(require("./behind-marks").marked(behindDir, pr.number) ? { behind: true } : {}) } : { pr: pr.number }; // #866
-    if (kind === "merged" && behindDir) Object.assign(data, require("../ship/proof").recorded(behindDir, pr.number));
     facts.push({ story, kind, by: "watcher", data, own: Boolean(own) });
   }
   return { facts, foreign };
@@ -97,8 +96,6 @@ function recordPrs(store, prs, options) {
     const here = Facts.commitsHere(store.root, found.facts.map((one) => one.data.sha));
     for (const one of found.facts) {
       const { own, ...fact } = one;
-      if (own && fact.kind === "merged") items = items.map((item) => item.id === parseRef(fact.story).id
-        ? { ...item, storyBranchRule: require("./branch-setting").ruleOf(store, item) } : item);
       const written = Facts.withFiles(store.root, fact, fact.kind === "merged" ? { kind: own ? list.items.find((item) => item.id === parseRef(fact.story).id)?.kind : undefined, own: known.filter((all) => all.story === fact.story), here } : {});
       one.data = written.data;
       Facts.appendFact(store.factsFile, Facts.stamp(written), store.now());

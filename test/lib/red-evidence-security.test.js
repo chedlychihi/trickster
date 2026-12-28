@@ -1,5 +1,5 @@
 // Story #703 security round 1: the red-evidence writers stay cheap and inert on hostile text.
-// Targets: scripts/lib/causes.js (saveRedLanes, withCause), scripts/lanes/file-fails.js (readFails), scripts/ship/train-red.js (redPr),
+// Targets: scripts/lib/causes.js (saveRedLanes, withCause), scripts/lanes/file-fails.js (readFails),
 // scripts/lib/config.js (prGate.redLogBytes). Choices of this test: a CI print line starts with "| "; `printBytes` is the cap in bytes.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -71,24 +71,6 @@ test("readFails reads only a regular file, never a link", (t) => {
   try { fs.symlinkSync(real, link); } catch { return t.skip("links cannot be created here"); }
   assert.deepEqual(readFails({ failsFile: link }, dir), []);
   assert.equal(readFails({ failsFile: real }, dir).length, 1);
-});
-
-test("the train's PR comment and Needs-you line use scrubbed lane and test names", (t) => {
-  const gh = load("lib", "gh.js"), retro = load("story", "retro-log.js");
-  const bodies = [], saved = { gh: gh.gh, rp: retro.recordProblems };
-  gh.gh = (args) => { bodies.push(fs.readFileSync(args[args.indexOf("--body-file") + 1], "utf8")); };
-  retro.recordProblems = () => ({ ok: true });
-  delete require.cache[require.resolve(path.join(ROOT, "scripts", "ship", "train-red.js"))];
-  const { redPr } = load("ship", "train-red.js");
-  const logs = [], log = console.log;
-  console.log = (text) => logs.push(String(text));
-  t.after(() => { console.log = log; gh.gh = saved.gh; retro.recordProblems = saved.rp; delete require.cache[require.resolve(path.join(ROOT, "scripts", "ship", "train-red.js"))]; });
-  redPr({ base: "main", repo: "o/r", ctx: { root: ROOT, state: ROOT } }, { number: 7, store: {} },
-    { lane: "L https://u:hunter2pw@h.example/x", tests: ["t https://u:hunter2pw@h.example/y"] }, null);
-  console.log = log;
-  const all = `${logs.join("\n")}\n${bodies.join("\n")}`;
-  assert.ok(bodies.length === 1 && logs.length, all);
-  assert.doesNotMatch(all, /hunter2pw/);
 });
 
 // security round 2

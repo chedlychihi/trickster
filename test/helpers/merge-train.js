@@ -1,7 +1,7 @@
-// The fixture of the merge train's journeys (spec merge-train, Test plan): the merge gate's project (fake gh,
+// The merge journeys' fixture: the merge gate's project (fake gh,
 // a bare remote, gate-lane.js lanes docs/A/B) with N open PRs, PR #i on branch feature/pr<i> from the base, each linked
 // to story #i ("other": no tests-first, also with code, #973) with its `approved` fact and a green local-checks status. The fake gh makes real
-// merge commits on the remote's base (FAKE_GH_MERGE_COMMIT), so the train's tree check and merge order are real.
+// merge commits on the remote's base (FAKE_GH_MERGE_COMMIT), so tree checks and merge order are real.
 const { logCall, storyText } = require("../../scripts/story/call-log");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -89,7 +89,7 @@ function beforeProtected(p, extra, run) {
 const say = (run) => `${run.stdout}\n${run.stderr}`;
 const baseHas = (p, file) => p.remoteGit("ls-tree", "-r", "--name-only", "refs/heads/main").split("\n").includes(file);
 
-/** helpers every train fixture has: facts, PR states, the merges on the remote's base, gate runs, comments */
+/** helpers every merge fixture has: facts, PR states, the merges on the remote's base, gate runs, comments */
 function helpers(p) {
   const facts = path.join(p.state, "facts.jsonl");
   p.fact = (story, kind, by, data = {}) => fs.appendFileSync(facts, `${JSON.stringify({ ts: new Date().toISOString(), story, kind, by, data })}\n`);
@@ -100,15 +100,8 @@ function helpers(p) {
     .split("\n").filter(Boolean).map((line) => { const [sha, , head] = line.split(" "); return { sha, head }; });
   p.gates = (lane = "A") => p.ran().filter((name) => name === lane).length;
   p.comments = () => (fs.existsSync(`${p.file}.comments`) ? fs.readFileSync(`${p.file}.comments`, "utf8").split("\n").filter(Boolean).map(JSON.parse) : []);
-  // a train gates several groups (a split reruns lanes per half): on a loaded machine it outlasts p.run's 120 s kill, which
-  // left the PRs after the kill OPEN (#439); the budget leaves about 60 s for fixture setup under the journeys' 300 s test timeout; callers with a shorter test
-  // timeout (load-safe 120 s, train-skips-green-lanes subtests 200 s) hit their own timeout first, as before
   // the main conversation's own shell call, logged as the live hook does before the CLI runs: in Claude Code a merge --auto without it is refused (#934)
   p.asked = (words) => logCall(p.state, { agent: null, cwd: p.main, cmd: storyText(`trickster merge ${words}`) });
-  p.train = (args = [], env = {}) => {
-    if (!("TRICKSTER_AGENT" in env)) p.asked(["--train", ...args].join(" "));
-    return p.run("merge", ["--train", ...args], { env: { ...p.env, ...env }, timeout: 240000 });
-  };
   /** the remote's tip of a branch, null once it is gone (#877: a merged story's branch goes with the merge's cleanup) */
   p.tipOf = (branch) => { try { return p.remoteGit("rev-parse", "--verify", "--quiet", `refs/heads/${branch}`); } catch (error) { return null; } };
   p.lockFile = () => path.join(p.main, ".git", "trickster", "merge");

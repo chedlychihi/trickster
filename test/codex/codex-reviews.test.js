@@ -231,7 +231,7 @@ test("Codex approvals settle on green and merge output names their provenance", 
   require("../../scripts/ship/status").save({ trust: path.join(p.main, ".git/trickster"), config: p.store.config }, p.head(), p.store.config.lanes);
   require("../../scripts/hooks/review-gate").settle({ root: p.main, store: p.store, now: Date.now() }, 1, p.head(), "check");
   assert.equal(p.facts("approved").length, 1);
-  const line = require("../../scripts/ship/merge").codexVerdicts(p.store, { id: 1 }, p.head());
+  const line = Facts.codexVerdicts(p.store, { id: 1 }, p.head());
   assert.match(line, /Codex.*card-reviewer/);
 });
 

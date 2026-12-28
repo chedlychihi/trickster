@@ -186,7 +186,7 @@ for (const command of GH_MERGES) {
   });
 }
 for (const command of ["gh pr view 5", "gh pr list --state open", "gh pr create --title x --body-file C:/Users/x/body.md", "gh pr checks 5",
-  "gh api repos/o/r/pulls/5/merge", "gh api repos/o/r/pulls/5", "trickster merge 5", "trickster merge --train",
+  "gh api repos/o/r/pulls/5/merge", "gh api repos/o/r/pulls/5", "trickster merge 5",
   'git commit -m "use trickster merge, never gh pr merge"', 'gh pr create --title t --body "do not run gh pr merge 5"',
   'echo "gh pr merge 5"', "cat notes/gh-pr-merge.md"]) {
   test(`git-flags lets a gh call or text that merges nothing through: ${command}`, { timeout: 10000 }, () => {

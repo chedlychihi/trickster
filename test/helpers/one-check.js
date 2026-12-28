@@ -14,7 +14,6 @@ const { GITHUB } = require("./ci-hosted");
 const BRANCH = "refs/heads/feature/pr1";
 const TIP = `inRemote("rev-parse", "${BRANCH}")`;
 const GREEN_TIP = `fs.appendFileSync(file + ".green", ${TIP} + "\\n");`; // the branch's tip counts as green from now on
-const clean = { behindOk: "clean" };
 const lines = (text) => Array.from({ length: 20 }, (_, at) => `${text} ${at + 1}`).join("\n") + "\n";
 const MAIN_IN = ", main merged in \\(no shared file\\)";
 
@@ -24,8 +23,8 @@ const hook = (steps = {}) => new Function("n", "tools", `fs.appendFileSync(file 
 
 /** A dev project on the github route, PR #1 on feature/pr1: green at its head (`prPending`: not yet); the checks of any
  * other head of the branch are pending (`.vlist` overrides), the head's own list can be set in `.plist`; `.green` lists green heads */
-function dev(t, tpls, { steps, behind = false, merge, prPending = false, prFiles, base = {} } = {}) {
-  const p = train(t, [prFiles ? { files: prFiles } : {}], { dev: true, behind, prGate: GITHUB, base: { ...flowFiles(), ...base }, template: tpls, ...(merge ? { merge } : {}) });
+function dev(t, tpls, { steps, behind = false, prPending = false, prFiles, base = {} } = {}) {
+  const p = train(t, [prFiles ? { files: prFiles } : {}], { dev: true, behind, prGate: GITHUB, base: { ...flowFiles(), ...base }, template: tpls });
   savedPin(p.main);
   Object.assign(p.env, publicEnv());
   put(p.dir, "github.json.statuses", "{}");
@@ -81,4 +80,4 @@ function stopped(p) {
   fs.rmSync(`${p.file}.waits`, { force: true }); fs.rmSync(`${p.file}.tips`, { force: true });
   return version;
 }
-module.exports = { BRANCH, TIP, GREEN_TIP, clean, lines, MAIN_IN, dev, moveMain, carriedLine, refusedAt, merged, noPush, stopped };
+module.exports = { BRANCH, TIP, GREEN_TIP, lines, MAIN_IN, dev, moveMain, carriedLine, refusedAt, merged, noPush, stopped };

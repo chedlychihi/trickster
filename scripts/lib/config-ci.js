@@ -14,8 +14,7 @@ const NAMES = ["check (ubuntu-latest)", "check (windows-latest)"];
 function errors(prGate) {
   const empty = Object.entries(prGate?.ciSystems || {}).filter(([, list]) => !list.length).map(([key]) => `prGate.ciSystems.${key}: name linux, windows or both`);
   if (empty.length) return empty;
-  const proofs = Object.values(require("./config-profiles").withDefaults(prGate?.profiles)).filter((one) => one && typeof one === "object").map((one) => one.proof);
-  if (prGate?.ci !== "github" || NAMES.some((name) => (prGate.requiredChecks || []).includes(name)) || proofs.every((proof) => proof !== "ci")) return [];
+  if (prGate?.ci !== "github" || NAMES.some((name) => (prGate.requiredChecks || []).includes(name))) return [];
   return [`prGate.requiredChecks: prGate.ci "github" needs one of ${NAMES.map((name) => JSON.stringify(name)).join(", ")}`];
 }
 

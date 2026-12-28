@@ -103,8 +103,8 @@ test("shell additions: each form is the main conversation's own call, and an age
   }
 });
 
-test("the latest call with exactly these words decides, by its time and not its place in the log; the train the same", (t) => {
-  for (const words of ["1 --auto", "--train --auto"]) {
+test("the latest call with exactly these words decides, by its time and not its place in the log", (t) => {
+  for (const words of ["1 --auto"]) {
     const call = `trickster merge ${words}`;
     assert.equal(who(t, [[null, call, 20], ["builder", call, 5]], words), "builder", `${words}: an agent asked last`);
     assert.equal(who(t, [["builder", call, 20], [null, call, 5]], words), null, `${words}: the main conversation asked last`);
@@ -152,7 +152,7 @@ test("an agent's quoted or wrapped call never leaves the main conversation's old
   const p = riskyNight(t), had = process.env.CLAUDECODE;
   t.after(() => { if (had === undefined) delete process.env.CLAUDECODE; else process.env.CLAUDECODE = had; });
   process.env.CLAUDECODE = "1";
-  for (const [typed, args] of [["merge 1 --auto", ["merge", "1", "--auto"]], ["merge --train --auto", ["merge", "--train", "--auto"]], ["switch autoMerge off", ["switch", "autoMerge", "off"]]]) {
+  for (const [typed, args] of [["merge 1 --auto", ["merge", "1", "--auto"]], ["switch autoMerge off", ["switch", "autoMerge", "off"]]]) {
     for (const wrap of WRAPPED) {
       const command = wrap(`trickster ${typed}`);
       fs.rmSync(path.join(p.state, "hook-calls.jsonl"), { force: true });

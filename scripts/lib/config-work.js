@@ -1,5 +1,4 @@
-// Work profiles (#813): the knobs of light, normal, turbo and night, `work.default` and
-// `work.awayMerge`. Optional keys, merged down to each profile's four knobs. Tests: test/unit/work-profiles*.test.js.
+// Work profiles (#813): the knobs of light, normal, turbo and night, and `work.default`. Optional keys, merged down to each profile's four knobs. Tests: test/unit/work-profiles*.test.js.
 // #1101 (docs/specs/agents-per-profile.md): the kinds of trickster's agents with their shipped model and effort (equal to
 // the agents' files, a test) and the setting `agents.<kind>`; here, not a file of its own, for the hooks' module budget
 const MODELS = ["haiku", "sonnet", "opus", "fable"];
@@ -28,7 +27,7 @@ function startLines(agents, only) {
 const NAMES = ["light", "normal", "turbo", "night"];
 const PLAN_DEFAULTS = { cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, partLines: 150, quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto", maxMemory: 40 };
 const DEFAULTS = {
-  default: "normal", awayMerge: "any",
+  default: "normal",
   profiles: {
     light: { shortLines: 150, builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "new", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 } },
     normal: { shortLines: 150, builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 } },
@@ -78,7 +77,6 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
 } }; // #863, #873
 const SCHEMA = { type: "object", required: [], keys: {
   default: { type: "enum", values: ["light", "normal", "turbo"] }, // night is away: never a default
-  awayMerge: { type: "string" }, // any | train | none; an unknown value holds as none (read where merges decide)
   profiles: { type: "object", required: [], keys: Object.fromEntries(NAMES.map((name) => [name, knobs])) },
 } };
 
@@ -127,8 +125,55 @@ function dropGone(raw) {
   return next;
 }
 
+// #1483 (docs/specs/ship-simpler.md): the merge choices that went, as [config key, the value that goes (unset: any), what changes]
+const SHIP_GONE = [
+  ...["trainMax", "trainWaitMinutes", "trainRebuilds"].map((name) => [`merge.${name}`, undefined, "the merge train is gone"]),
+  ...["syncMax", "syncScope", "syncTimeoutSeconds"].map((name) => [`merge.${name}`, undefined, "the catch-up after a merge is gone"]),
+  ["merge.behindOk", undefined, "a behind PR with no shared file now merges (also where it was off)"],
+  ["work.awayMerge", undefined, "away merging follows autoMerge alone (also where it was none or train)"],
+  ...["quick", "standard", "strict"].map((name) => [`prGate.profiles.${name}.proof`, undefined, "the proof follows prGate.ci alone"]),
+];
+const at = (raw, parts) => parts.reduce((node, part) => node?.[part], raw);
+// an empty `merge` block goes too: the format allowed it
+const heldShip = (raw) => [...SHIP_GONE, ...(raw?.merge && !Object.keys(raw.merge).length ? [["merge", undefined, "the merge settings are gone"]] : [])]
+  .filter(([key, value]) => { const held = at(raw, key.split(".")); return held !== undefined && (value === undefined || held === value); });
+/** A config's raw value without them, the same object when there is nothing to drop; an emptied `merge` goes */
+function dropShip(raw) {
+  const held = heldShip(raw);
+  if (!held.length) return raw;
+  const next = structuredClone(raw);
+  for (const [key] of held) { const parts = key.split("."), last = parts.pop(); delete at(next, parts)[last]; }
+  if (next.merge && !Object.keys(next.merge).length) delete next.merge;
+  return next;
+}
+/** A clone setting of a removed key: skipped when read, deleted by update */
+const goneShip = (key) => SHIP_GONE.some(([gone, value]) => gone === key && value === undefined);
+
 /** Keys of removed parts, dropped at every read: a branch or worktree keeps its old config until the update's PR merges */
-const dropOld = (raw) => dropGone(dropIsolation(raw));
+const dropOld = (raw) => dropShip(dropGone(dropIsolation(raw)));
+
+/** REPAIRS step (migrations.js): the removed merge choices go from the config and the clone's settings, a notice per key */
+const REPAIR_SHIP = {
+  notice: (raw) => heldShip(raw).map(([key, , why]) => `removed ${key}: ${why}`).join("; ") || null,
+  config: (raw) => dropShip(raw),
+  state: (dir) => {
+    const Store = require("./main-checkout").cloneSettings;
+    const state = Store.readState(dir);
+    if (state.why) return `${state.why}: left as it is`;
+    const keys = Object.keys(state.entries).filter(goneShip);
+    if (!keys.length) return null;
+    try { Store.update(dir, (entries) => { for (const key of keys) delete entries[key]; }); } catch (error) { return `settings.json not repaired (${error.message})`; }
+    return `removed from this clone's settings.json: ${keys.join(", ")}`;
+  },
+};
+
+/** REPAIRS step (migrations.js): the deny rules of the story branches, which would still refuse such a push */
+const REPAIR_STORY_DENY = {
+  settings: (raw) => {
+    const deny = raw.permissions?.deny, kept = deny?.filter((rule) => !/^(?:Bash|PowerShell)\(git push \*[Ss]tory\/\*\)$/.test(rule));
+    return !deny || kept.length === deny.length ? raw : { ...raw, permissions: { ...raw.permissions, deny: kept } };
+  },
+};
 
 /** REPAIRS step (migrations.js): the trap queue's key and the tracker agent go from the config and the clone's settings */
 const REPAIR_GONE = {
@@ -179,7 +224,6 @@ const UX_FINDINGS = {
 function withDefaults(raw = {}) {
   const work = structuredClone(DEFAULTS);
   work.default = raw.default ?? work.default;
-  work.awayMerge = raw.awayMerge ?? work.awayMerge;
   for (const name of NAMES) work.profiles[name] = { ...work.profiles[name], ...structuredClone(raw.profiles?.[name]), uxFindings: { ...work.profiles[name].uxFindings, ...raw.profiles?.[name]?.uxFindings } };
   work.storiesSet = NAMES.filter((name) => raw.profiles?.[name]?.stories !== undefined);
   work.builderCheckOnSet = NAMES.filter((name) => raw.profiles?.[name]?.builderCheckOn !== undefined);
@@ -195,4 +239,4 @@ const docsOf = (work) => {
   return { growth: own?.growth ?? "block", sizes: { ...DOC_SIZES, ...own?.sizes }, fold: own?.fold ?? "on" };
 };
 
-module.exports = { loosens, MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropOld, REPAIR_ISOLATION, REPAIR_GONE, UX_FINDINGS };
+module.exports = { loosens, MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropOld, goneShip, REPAIR_ISOLATION, REPAIR_GONE, REPAIR_SHIP, REPAIR_STORY_DENY, UX_FINDINGS };

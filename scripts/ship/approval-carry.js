@@ -1,6 +1,6 @@
 // #611 Part 1 (values 2-7): a reviewer's APPROVED at head H carries to the PR head H2 over clean
 // merges of the base and #1089's subject-preserving edits, proved from git by every consumer. `carryOf` is the rule
-// 2a-2e and 2g (#1142, the approval gate's own files) of one role; `atGate` is the one call merge.js (and so the train) makes: the switch, the facts (2f), the printed lines.
+// 2a-2e and 2g (#1142, the approval gate's own files) of one role; `atGate` is the one call merge.js makes: the switch, the facts (2f), the printed lines.
 // Fail closed: a git fact that is unreadable, a bound of 8 s that runs out or a merge-tree exit other than 0/1 is "not carried".
 // Tests: test/unit/approval-carry.test.js, test/ship/approval-carry-merge.test.js.
 const { spawnSync } = require("node:child_process");
@@ -160,7 +160,7 @@ function endedBy(story, list, refs, role, shas) {
 }
 
 /**
- * The gate's one call (merge.js `ready`, so the train too): for each required role of the story with no verdict at the PR head, the
+ * The gate's one call (merge.js `ready`): for each required role of the story with no verdict at the PR head, the
  * carry from its approved head. Prints the switch line, one line per role and returns { roles: { card?: from, security?: from }, fact, lines }
  * (opts.carry of `settle`) or null; never throws. Rule 2f lives here: no later non-APPROVED verdict, no round-cap question, not Done.
  */
@@ -223,10 +223,10 @@ function approvedAt(ctx, gate, store, story, pr, { unread = false } = {}) {
   return { counts: shas.toReversed().some((sha) => { const c = carryOf(ctx, { root: ctx.root, config: gate.config, base, headSha: head, pr, role: "card", verdictShas: { card: sha }, local: !pr.number }); return c.carried && !endedBy(story, list, refs, "card", [c.from, ...c.chain]); }), from };
 }
 
-/** #730: throws the one-line refusal of an approval left behind (the approved sha, the head, the reviewer to run); `approved`: a train asks */
+/** #730: throws the one-line refusal of an approval left behind (the approved sha, the head, the reviewer to run); `approved`: an unattended merge asks */
 function staleRefusal(ctx, gate, store, story, pr, { approved, carry, unread }) {
   const head = String(pr.headRefOid).toLowerCase(), list = Facts.readFacts(store.factsFile).facts, refs = [String(story.id), refOf(story.id, store.clone())];
-  // `merge <pr>`: a forced accept is the owner's, a verdict held at the head or carried releases it; a train needs an approved fact that counts
+  // `merge <pr>`: a forced accept is the owner's, a verdict held at the head or carried releases it; an unattended merge needs an approved fact that counts
   if (forcedAccept(list, refs, ctx.root, head, { config: gate.config, pr }) && (!approved || latestAccept(list, refs).by === "orchestrator")) return;
   if (!approved && (carry?.roles.card || Facts.verdictAt(require("../story/steps-ship").sinceBuilt(story, list.filter((one) => refs.includes(String(one.story)))), refs, "card-reviewer", head) === "APPROVED")) return;
   const at = approvedAt(ctx, gate, store, story, pr, { unread });

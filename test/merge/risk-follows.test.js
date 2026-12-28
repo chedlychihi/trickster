@@ -32,7 +32,7 @@ const tpl = template();
 test.after(tpl.dispose);
 const SECOND = ["scripts/story/facts.js", "scripts/story/round-cap.js", "scripts/story/verdict.js", "scripts/story/verdict-record.js", "scripts/story/verdict-lows.js",
   "scripts/story/verdict-lens.js", "scripts/story/fact-lines.js", "scripts/story/call-log.js", "scripts/story/clone.js", "scripts/lib/config.js", "scripts/lib/config-check.js",
-  "scripts/lib/config-merge.js", "scripts/lib/config-base.js", "scripts/lib/branches.js", "scripts/lib/source.js", "scripts/lib/main-checkout.js",
+  "scripts/lib/config-base.js", "scripts/lib/branches.js", "scripts/lib/source.js", "scripts/lib/main-checkout.js",
   "scripts/lanes/runner.js", "scripts/lanes/approve-cli.js", "bin/trickster.js"];
 
 /** The branch holds a risky file and a second-list file, approved at A. `heads(rows)` writes one commit per row on top of A with

@@ -11,7 +11,6 @@ const { put, read } = require("./ship");
 const { GITHUB } = require("./ci-hosted");
 const { savedPin, publicEnv, flowFiles } = require("./ci-flow");
 const { fastClock, both } = require("./ci-clock");
-const { gtrain } = require("./github-train");
 
 const FAKE = path.join(__dirname, "fake-gh.js");
 const J = JSON.stringify;
@@ -30,17 +29,15 @@ function age(dir) {
 
 /**
  * `config`: more config keys; `worktree: false` makes no folder for the story; `prs`: the PRs (each a story with its
- * folder, `p.treeOf(n)`); `github`: the GitHub route (prGate.ci "github", saved pin, green runs); `dev`: the dev channel (with `github`: on its route), so the merge puts a Version commit on the PR's branch; `train`: the GitHub merge train's fixture
+ * folder, `p.treeOf(n)`); `github`: the GitHub route (prGate.ci "github", saved pin, green runs); `dev`: the dev channel (with `github`: on its route), so the merge puts a Version commit on the PR's branch
  */
-function cleaning(t, { config = {}, worktree = true, prs = 1, github = false, dev = false, ghTrain = false, template } = {}) {
-  const hub = github || ghTrain;
+function cleaning(t, { config = {}, worktree = true, prs = 1, github = false, dev = false, template } = {}) {
+  const hub = github;
   const extra = { devEnv: { linkDirs: ["node_modules"], worktreeRoot: "../trees é" }, ...(template ? { template } : {}), ...config };
   const list = Array.isArray(prs) ? prs : Array.from({ length: prs }, () => ({}));
   prs = list.length;
-  let p;
-  if (ghTrain) p = gtrain(t, list, { dev, ...extra });
-  else p = train(t, list, { dev, ...(hub ? { prGate: GITHUB, base: flowFiles() } : {}), ...extra });
-  if (hub && !ghTrain) {
+  const p = train(t, list, { dev, ...(hub ? { prGate: GITHUB, base: flowFiles() } : {}), ...extra });
+  if (hub) {
     savedPin(p.main);
     Object.assign(p.env, publicEnv());
     put(p.dir, "github.json.statuses", "{}");
