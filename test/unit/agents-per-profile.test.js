@@ -30,9 +30,9 @@ test("every agent file carries the shipped model and effort, none above medium",
   }
 });
 
-test("a profile takes a model, effort and number for every kind of agent; Light ships with no builder", { timeout: 120000 }, () => {
+test("a profile takes a model, effort and number for every kind of agent; the profiles are normal and night", { timeout: 120000 }, () => {
   for (const kind of Object.keys(SHIPPED)) assert.deepEqual(errors({ [kind]: { model: "fable", effort: "low", ...(kind === "builder" ? {} : { most: 2 }) } }), [], kind);
-  assert.equal(withDefaults({ version: FORMAT, trickster: PIN }).work.profiles.light.builders, 0);
+  assert.deepEqual(Object.keys(withDefaults({ version: FORMAT, trickster: PIN }).work.profiles).sort(), ["night", "normal"]);
 });
 
 test("an unknown kind, model or effort is refused with the list; builder.most is refused for the builders knob", { timeout: 120000 }, () => {
@@ -55,7 +55,8 @@ test("a profile with no builder gets no idle slot, also when Away", { timeout: 1
   assert.deepEqual(lines(0), []);
 });
 
-test("the workflow map says Light starts no builder agent", { timeout: 120000 }, () => {
+test("the workflow map names no Light or Turbo profile", { timeout: 120000 }, () => {
   const text = fs.readFileSync(path.join(ROOT, "scripts", "story", "workflow-map-kinds.js"), "utf8");
-  assert.match(text, /name: "light", line: "no builder agent/);
+  assert.match(text, /name: "night", line: "/);
+  assert.doesNotMatch(text, /name: "(?:light|turbo)"/i);
 });

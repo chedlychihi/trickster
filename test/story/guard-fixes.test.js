@@ -135,7 +135,7 @@ test("the profile's handoffDir is allowed only strictly below the state folder, 
     [".trickster", [".trickster/other.md"], [".trickster/handoffs/a.md"]],
     [".trickster/backups", [".trickster/backups/new.md"], [".trickster/handoffs/a.md"]],
   ]) {
-    const p = world(t, { config: minimalConfig({ work: { default: "normal", profiles: { normal: { handoffDir } } } }) });
+    const p = world(t, { config: minimalConfig({ work: { profiles: { normal: { handoffDir } } } }) });
     const at = (names) => files(names.map((name) => path.join(p.main, name)));
     assert.deepEqual(await judge(p, at(refused), at(passed)), [], handoffDir);
   }

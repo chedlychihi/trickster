@@ -51,7 +51,7 @@ test("a checked hold that stood 28 days with no end is asked; a date 60 days ahe
 });
 
 test("waitDays 0 asks nothing and a checked hold still ends", { timeout: 120000 }, (t) => {
-  const p = waitsProject(t, 3, { work: { default: "normal", profiles: { normal: { waitDays: 0 } } } });
+  const p = waitsProject(t, 3, { work: { profiles: { normal: { waitDays: 0 } } } });
   p.okAt(DAY0, "hold", "2", "two weeks of real use", "--ask");
   p.okAt(DAY0, "hold", "3", "needs the first", "--after", "1");
   p.finish(plus(DAY0, 1), 1);

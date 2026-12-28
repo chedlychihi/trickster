@@ -49,7 +49,7 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
 4. **Tests first**, before any feature code: `trickster:test-writer` writes the failing journey and rule tests, commits
    "Tests first: <feature> (failing)" (a project's commit rule: the form in rule feature-spec) and ends its report with the `fact: tests-written …` line (the stop hook records it, never `story fact`). No card or `trickster:builder` start without that fact (tests-first gate).
 5. **The build**: the job card (skill `orchestrate`, `job-card.md`), then `trickster:builder`; or the main conversation
-   itself in Light mode. Never the full suite or `npm test`.
+   itself at `builders` 0. Never the full suite or `npm test`.
    Tiny route: owner rounds stay with that builder; one card-reviewer review on the whole branch at the end.
 6. **Self-preview**: before asking anyone to look, read every screen or output as its user; fix faults as refine
    round 1, each with its test.

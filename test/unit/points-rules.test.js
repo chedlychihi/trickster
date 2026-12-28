@@ -31,9 +31,9 @@ test("Part lines of an agreed story, ideas, ended stories and session stories ar
 
 test("pointsDays is 0 or 7 to 90", T, () => {
   const { validateConfig, FORMAT } = require(path.join(ROOT, "scripts", "lib", "config"));
-  const errors = (pointsDays) => validateConfig({ version: FORMAT, trickster: PIN, work: { profiles: { turbo: { pointsDays } } } });
+  const errors = (pointsDays) => validateConfig({ version: FORMAT, trickster: PIN, work: { profiles: { normal: { pointsDays } } } });
   for (const value of [0, 7, 90]) assert.deepEqual(errors(value), [], `pointsDays ${value}`);
-  for (const value of [6, 91, -1, 7.5]) assert.ok(errors(value).some((line) => line.startsWith("work.profiles.turbo.pointsDays: pointsDays ")), `pointsDays ${value}: ${errors(value)}`);
+  for (const value of [6, 91, -1, 7.5]) assert.ok(errors(value).some((line) => line.startsWith("work.profiles.normal.pointsDays: pointsDays ")), `pointsDays ${value}: ${errors(value)}`);
 });
 
 test("rule story-writing: a problem is compared with what is built before it is filed", T, () => {

@@ -1,7 +1,7 @@
 // Auto-ship (#228, #1256 value 1): a head that waits for its ship (steps-ship.js: built on the GitHub route, approved on
 // the local one) with no ship row starts a detached `trickster ship --story <id>` in its branch's worktree; the ship queue
 // orders it (queue.js). Asked at every agent end, approval, collect, refact and by the watch, so no event is lost. Not
-// started: in Light; no worktree or PR text (the story log names the pr-shipper call) or concerns; another agent on the story; a dirty or other worktree; a live ship of the branch; after two starts at the head that died without a row.
+// started: with 0 builders; no worktree or PR text (the story log names the pr-shipper call) or concerns; another agent on the story; a dirty or other worktree; a live ship of the branch; after two starts at the head that died without a row.
 // A line goes to the story log only when it changes. Tests: test/ship/ship-gates.test.js, test/ship/risky-approval.test.js,
 // test/ship/next-step-{github,local}.test.js.
 const fs = require("node:fs");
@@ -57,7 +57,7 @@ function decide(root, store, id, except, dry = false) {
     const file = path.join(require("../story/handoff-folder").handoffDir(mainCheckout(root), store.config), `${id}-pr-body.md`);
     if (fs.existsSync(file)) body = file;
   } catch { body = ""; } // no usable handoffDir: the call below
-  // never a ship command: the main conversation starts the pr-shipper (in Light nothing gets here: builders 0 above)
+  // never a ship command: the main conversation starts the pr-shipper (with 0 builders nothing gets here)
   const call = (why) => require("../story/steps-start").shipperCall(id, branch, `: ${why}`);
   const worktree = own?.worktree && fs.existsSync(own.worktree) ? own.worktree : branch && worktreeOf(root, branch);
   if (due.concerns) return `auto-ship: ${branch} skipped: built with concerns; the main conversation reads them first`;

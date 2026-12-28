@@ -13,7 +13,7 @@ const { mainCheckout } = require("../lib/main-checkout");
 const { loadConfig } = require("../lib/config");
 const { FINISHED } = require("../lib/finished");
 const { linkedStory } = require("../ship/story");
-const { light } = require("./tool-facts");
+const { mainBuilds } = require("./tool-facts");
 
 /** #671: a base that is neither the configured one nor live never narrows the secret scan; origin's config unread (the install PR): the main checkout's names */
 function scanBase(root, base) {
@@ -31,9 +31,9 @@ function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base } =
     const problems = inspectFeatureTests(root, { ...store, config: { ...config, branches: { ...config.branches, base } } },
       { ...story, link: { ...story.link, branch: "HEAD" } });
     if (problems.length) { problems.forEach((line) => console.error(`#${story.id}: ${line}`)); return false; }
-    // Light starts no agent, so no start says it: the check warns, never blocks (#857 value 8)
+    // With 0 builders no agent starts, so no start says it: the check warns, never blocks (#857 value 8)
     try {
-      const unready = light(root, store.config) && require("../story/spec-ready").notReady(store, story, { route: story.route?.path });
+      const unready = mainBuilds(root, store.config) && require("../story/spec-ready").notReady(store, story, { route: story.route?.path });
       if (unready) console.log(`warning: ${unready}`);
     } catch (error) { console.error(`spec ready not read: ${error.message}`); }
   }

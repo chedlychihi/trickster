@@ -136,11 +136,11 @@ test("the verb with a terminal sets despite a logged agent call; a TRICKSTER_AGE
 test("the terminal rule lives in callerAgent: trickster work also works in a terminal and refuses without one", { timeout: 180000 }, (t) => {
   const p = chatProject(t);
   p.agentCalled(5);
-  const refused = verb("work", ["turbo"], { cwd: p.wt, isTTY: false });
+  const refused = verb("work", ["night"], { cwd: p.wt, isTTY: false });
   assert.equal(refused.status, 1, refused.out); assert.match(refused.err, /a subagent may only print/);
-  const own = verb("work", ["turbo"], { cwd: p.wt, isTTY: true });
+  const own = verb("work", ["night"], { cwd: p.wt, isTTY: true });
   assert.equal(own.status, 0, own.err);
-  assert.match(own.out, /work: turbo/);
+  assert.match(own.out, /work: night/);
 });
 
 test("the terminal rule also covers profile --ci: refused for an agent call without a terminal, past the owner check with one", { timeout: 180000 }, (t) => {
@@ -155,7 +155,7 @@ test("the terminal rule also covers profile --ci: refused for an agent call with
 test("the terminal is read from the process alone: an isTTY option on change or a verb's main sets nothing while an agent call is logged", { timeout: 180000 }, (t) => {
   const p = chatProject(t);
   p.agentCalled(5);
-  for (const [module, args] of [["switch", ["autoMerge", "on"]], ["work", ["turbo"]]]) {
+  for (const [module, args] of [["switch", ["autoMerge", "on"]], ["work", ["night"]]]) {
     const done = verb(module, args, { cwd: p.wt, isTTY: false, forge: true });
     assert.equal(done.status, 1, `${module}: ${done.out}`);
   }

@@ -25,7 +25,7 @@ test("a minimal config gets every default", () => {
   const config = lib("config").withDefaults(valid());
   assert.deepEqual(config.branches, { base: "dev", live: "main", protected: ["main", "dev"], prefixes: ["feature", "fix", "chore", "docs"] });
   assert.deepEqual(config.state, { dir: ".trickster", retentionDays: 30 });
-  assert.equal(config.work?.default, "normal");
+  assert.equal(config.work?.default, undefined);
   assert.equal(config.dashboard.port, null); // #1065: the port is derived per clone
   assert.equal(config.prGate.status, "local checks");
   assert.deepEqual(config.lanes, []);
@@ -44,7 +44,7 @@ test("the spec's example config is valid", () => {
 test("loadConfig reads a BOM and CRLF config from the project root; no config: null", (t) => {
   const { loadConfig } = lib("config");
   const p = project(t, { config: `\uFEFF{\r\n  "version": 1,\r\n  "trickster": "${PIN}",\r\n  "modes": { "default": "Night" }\r\n}\r\n` });
-  assert.equal(loadConfig(p.main).work?.default, "normal", "Away is time-boxed, never a default: Night reads as normal");
+  assert.equal(loadConfig(p.main).work?.default, undefined, "a format-1 file with a Night default reads; no profile default is left");
   const bare = project(t, { config: null });
   assert.equal(loadConfig(bare.main), null);
 });
@@ -68,7 +68,6 @@ test("bad types are refused, naming the key and what it must be", () => {
   assert.match(one(valid({ state: { retentionDays: 0 } }), "state.retentionDays"), /integer/);
   assert.match(one(valid({ lanes: {} }), "lanes"), /list/);
   assert.match(one(valid({ releaseRunsAll: "yes" }), "releaseRunsAll"), /true or false/);
-  assert.match(one(valid({ work: { default: "Fast" } }), "work.default"), /light.+normal.+turbo/);
   assert.match(one(valid({ codex: { enabled: "maybe" } }), "codex.enabled"), /auto/);
   assert.match(one(valid({ project: "shop" }), "project"), /object/);
   assert.match(one(valid({ env: { pass: ["DATABASE URL"] } }), "env.pass[0]"), /variable name/);
@@ -164,15 +163,14 @@ test("branches: the base and live branch stay guarded even when `protected` leav
 
 // --- modes and the owner -----------------------------------------------------------------------------------------
 
-test("modes: this clone's git setting, else the config's work.default", () => {
+test("modes: Normal unless this clone's git setting says Away; an old name reads as Normal", () => {
   const { withDefaults } = lib("config");
   const { resolveMode, MODES } = lib("workflow-mode");
-  assert.deepEqual(MODES, ["Light", "Normal", "Turbo", "Away"]);
-  assert.equal(resolveMode({ config: withDefaults(valid()) }), "Normal");
-  const light = withDefaults(valid({ work: { default: "light" } }));
-  assert.equal(resolveMode({ config: light }), "Light");
-  assert.equal(resolveMode({ config: light, configured: "turbo" }), "Turbo");
-  assert.equal(resolveMode({ config: light, configured: "fast" }), "Light", "an unknown setting: the default");
+  assert.deepEqual(MODES, ["Normal", "Away"]);
+  const config = withDefaults(valid());
+  assert.equal(resolveMode({ config }), "Normal");
+  for (const configured of ["light", "turbo", "fast"]) assert.equal(resolveMode({ config, configured }), "Normal", configured);
+  assert.equal(resolveMode({ config, configured: "away" }), "Away");
 });
 
 test("setMode stores the mode in this clone only; an unknown mode is refused", (t) => {
@@ -181,9 +179,9 @@ test("setMode stores the mode in this clone only; an unknown mode is refused", (
   const p = project(t);
   const config = withDefaults(valid());
   assert.equal(currentMode(p.wt, config), "Normal");
-  setMode(p.wt, "Light");
-  assert.equal(currentMode(p.main, config), "Light", "worktrees share the clone's setting");
-  assert.throws(() => setMode(p.wt, "Fast"), /Light \| Normal \| Turbo \| Away/);
+  setMode(p.wt, "Away");
+  assert.equal(currentMode(p.main, config), "Away", "worktrees share the clone's setting");
+  assert.throws(() => setMode(p.wt, "Light"), /Normal \| Away/);
 });
 
 test("the owner: the playbook's owner part on the owner's clone only (project.owner, any case)", () => {

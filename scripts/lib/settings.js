@@ -28,7 +28,7 @@ function resolve(key, { profile = "normal" } = {}) {
   const reason = kind && !Object.hasOwn(Work.SHIPPED, kind) ? `unknown agent kind; the kinds are ${Object.keys(Work.SHIPPED).join(", ")}`
     : /^(version|trickster|minVersion|pin|channel)(\.|$)/.test(key) ? "format key"
     : /^(branches|runtime|state|env)(\.|$)/.test(key) ? "safety key"
-      : /^(prGate|lanes|fallbackLane|releaseRunsAll|work\.default)(\.|$)/.test(key) ? "gate reads it" : "unknown key";
+      : /^(prGate|lanes|fallbackLane|releaseRunsAll)(\.|$)/.test(key) ? "gate reads it" : "unknown key";
   return { refusal: `${key}: not tunable: ${reason}` };
 }
 
@@ -113,7 +113,7 @@ function teamOf(root) {
 function valueOf(config, key) {
   let value = get(config, key);
   if (value !== undefined) return value;
-  const [, , name, ...parts] = key.split("."), knob = parts.join(".");
+  const [, , , ...parts] = key.split("."), knob = parts.join(".");
   if (knob === "codexNever" || knob === "codexPromptPaths") {
     const kinds = require("../codex/kinds");
     return knob === "codexNever" ? kinds.DEFAULT_NEVER : kinds.DEFAULT_PROMPTS;
@@ -122,7 +122,7 @@ function valueOf(config, key) {
   if (knob === "runTokens") return "off";
   if (knob === "lessonMin") return 2;
   if (knob === "handoffDir") return ".trickster/handoffs";
-  if (knob.startsWith("docs")) return get({ docs: Work.docsOf({ default: name, profiles: config.work.profiles }) }, knob);
+  if (knob.startsWith("docs")) return get({ docs: Work.docsOf(config.work) }, knob);
   return null;
 }
 

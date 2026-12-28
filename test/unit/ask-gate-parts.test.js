@@ -63,7 +63,7 @@ test("parts: a Git Bash path to the answers file is read", { timeout: 120000, sk
 
 test("parts: PowerShell's call operator keeps a lone change asking and stays in the proposed command", { timeout: 120000 }, (t) => {
   const p = repo(t);
-  const program = "& 'C:\\a b\\trickster.cmd' work light";
-  assert.match(asked(p.main, program, { tool: "PowerShell" }), /^Change the work speed from normal to light\?/);
-  refused(p.main, `x; ${program}`, /Run it alone: & 'C:\\a b\\trickster\.cmd' work light\s*$/, { tool: "PowerShell" });
+  const program = "& 'C:\\a b\\trickster.cmd' work night";
+  assert.match(asked(p.main, program, { tool: "PowerShell" }), /^Change the work speed from normal to night\?/);
+  refused(p.main, `x; ${program}`, /Run it alone: & 'C:\\a b\\trickster\.cmd' work night\s*$/, { tool: "PowerShell" });
 });

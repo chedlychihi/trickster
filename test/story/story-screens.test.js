@@ -29,7 +29,7 @@ function screened(t, { work, base, ui = { files: ["**/*.html"] } } = {}) {
   const p = gating(t);
   const file = path.join(p.main, "trickster.config.json");
   const config = JSON.parse(fs.readFileSync(file, "utf8"));
-  fs.writeFileSync(file, JSON.stringify({ ...config, ui, ...(work ? { work: { default: work, profiles: { light: { builderCheck: "related", builders: 1 } } } } : {}), ...(base ? { branches: { ...config.branches, base } } : {}) }, null, 2));
+  fs.writeFileSync(file, JSON.stringify({ ...config, ui, ...(work ? { work: { profiles: { normal: { builderCheck: "related", builders: 1 } } } } : {}), ...(base ? { branches: { ...config.branches, base } } : {}) }, null, 2));
   p.png = (name = "shot é.png") => { const one = path.join(p.dir, name); fs.writeFileSync(one, PNG); return one; };
   p.pic = (label) => { const run = p.story(["picture", "1", p.png(), "--label", label]); assert.equal(run.status, 0, run.stderr); };
   p.pictures = () => JSON.parse(fs.readFileSync(path.join(p.state, "stories.json"), "utf8")).items.find((one) => one.id === 1).pictures || [];
@@ -140,11 +140,12 @@ test("a story with no screen file is not asked, even with an agreed drawing", { 
   accepted(p);
 });
 
-test("the light profile (builderCheck related) is not asked", { timeout: 120000 }, (t) => {
-  const p = screened(t, { work: "light" });
+test("a clone still on light is asked for its After picture like any other (#1078)", { timeout: 120000 }, (t) => {
+  const p = screened(t, { work: true });
+  p.git("config", "trickster.work", "light");
   p.pic(`${BOARD}: final`);
   built(p);
-  accepted(p);
+  refused(p, [BOARD]);
 });
 
 test("a base that cannot be read never refuses", { timeout: 120000 }, (t) => {

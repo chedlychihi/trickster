@@ -2,7 +2,7 @@
 // UserPromptSubmit (#998, #1417): the owner's whole message sets one switch, setting or work profile.
 const TIME = "(?:[01]\\d|2[0-3]):[0-5]\\d";
 const PHRASES = [[/^auto merge (on|off)$/i, (m) => ["autoMerge", m[1]]], [new RegExp(`^night run (?:until (${TIME})(?:(?:\\s*,\\s*|\\s+)cap(.*))?|(off))$`, "i"), (m) => ["nightRun", m[1] || m[3], m[2]]],
-  [/^(?:trickster\s+)?work (light|normal|turbo|night)$/i, (m) => ["typed work", m[1]]],
+  [/^(?:trickster\s+)?work (normal|night)$/i, (m) => ["typed work", m[1]]],
   [/^(?:trickster\s+)?set (\S+) (\S+)$/i, (m) => ["typed set", m[1], m[2]]], // the space: no `switch <name>` can spell these
   [/^risky merge (on|off)$/i, (m) => ["riskyMerge", m[1]]],
   [/^auto look (on|off)$/i, (m) => ["autoLook", m[1]]],

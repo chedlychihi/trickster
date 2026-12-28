@@ -18,7 +18,6 @@ const { results } = require("./ci-result");
 const { refOf, prTitle, ruledTitle } = require("../story/clone");
 const { isProtected } = require("../lib/branches");
 const { acquireHeavy, waiting } = require("../lib/heavy-slot");
-const { currentMode } = require("../lib/workflow-mode");
 const { cheapGates } = require("../checks/cheap-gates");
 
 function options(args) {
@@ -153,7 +152,7 @@ async function ship(ctx, opts) {
       if (github) {
         checked = { code: cheapGates(ctx, changedFiles(ctx.root, base), { story: opts.story, base }) ? 0 : 1, lanes: [] };
       } else {
-        const slot = await acquireHeavy({ mode: currentMode(ctx.root, ctx.config), job: "ship-check", story: story?.id ?? opts.story ?? "-",
+        const slot = await acquireHeavy({ job: "ship-check", story: story?.id ?? opts.story ?? "-",
           clone: ctx.trust, branch: ctx.branch, rank: shipRank(store, story), heavySlots: ctx.config.heavySlots, root: ctx.root });
         process.env.TRICKSTER_HEAVY_HELD = String(process.pid); // a `trickster check` the lanes start takes no second slot
         try { checked = await runCheck(ctx, { light: true, shown: true, story: opts.story, base, failFast: true }, { post: false }); }

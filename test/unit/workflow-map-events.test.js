@@ -93,13 +93,13 @@ test("each part state has its own rows, on the local and the GitHub route", { ti
   assert.deepEqual(got, PARTS.map(([what, , want]) => [what, want]));
 });
 
-test("in Light (builders 0) every agent call and the ship go to the main conversation", () => {
+test("with builders 0 every agent call and the ship go to the main conversation", () => {
   const rowsOf = rows();
-  const light = (state, row) => found(rowsOf, { builders: 0, ...state }, row)?.who;
-  assert.equal(light({ card: true }, "card-saved"), "main");
-  assert.equal(light({ built }, "built"), "main");
-  assert.equal(light({ built, ship: ship("red") }, "ship-stopped"), "main");
-  assert.equal(light({ ...shipped, run: run("red"), review: "APPROVED" }, "run-red"), "main");
+  const none = (state, row) => found(rowsOf, { builders: 0, ...state }, row)?.who;
+  assert.equal(none({ card: true }, "card-saved"), "main");
+  assert.equal(none({ built }, "built"), "main");
+  assert.equal(none({ built, ship: ship("red") }, "ship-stopped"), "main");
+  assert.equal(none({ ...shipped, run: run("red"), review: "APPROVED" }, "run-red"), "main");
 });
 
 test("an approved row names what waits on the user; autoMerge off and an unattended yes go to the main conversation", () => {

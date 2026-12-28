@@ -42,7 +42,7 @@ Every new feature or behaviour change starts with a short spec, built **with the
    **first commit** ("Tests first: <feature> (failing)": the subject, or a body line under a project's subject form; refused: BLOCKED).
    On the normal route (and a tiny-route card) the builder writes the failing tests first; risky routes keep `trickster:test-writer`.
    Git order is the gate's proof; the test-writer's `fact: tests-written …` line still opens its card and Codex job.
-   In Light mode the main conversation builds; `check --light` and ship record `built`, no forced fact.
+   At `builders` 0 the main conversation builds; `check --light` and ship record `built`, no forced fact.
    Codex jobs keep the test-writer.
    A visual-only value is screenshot-checked and measured against its target, never unit-tested by reading CSS;
    behaviour still gets tests first.
@@ -89,7 +89,7 @@ First and daily:
 Failure and recovery: <journeys, or none: <reason of at least 4 words>>
 Another person or machine: <journeys, or none: same as First and daily above>
 Leaving and off: <journeys, or none: <reason>>
-(at most 30 lines, 600 characters a label; `work.profiles.<name>.specCases` `block` | `warn`: light warns)
+(at most 30 lines, 600 characters a label; `work.profiles.<name>.specCases` `block` | `warn`)
 
 ## Parts   (`| Part | One concern | Build items |`; over 8 items the spec may suggest part PRs)
 
