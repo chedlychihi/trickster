@@ -93,8 +93,8 @@
 .tiles>.s4:has(.tile-corner[data-dragging]){border-bottom-color:var(--accent)}
 .s4:has(.tile-corner[data-dragging])>.op-body>.split:is(*,:hover)::before,.s4:has(.tile-corner[data-dragging])>.op-body>.split>i{background:var(--accent)}
 /* the words stand on the far side of the line from the pointer */
-.tiles>.split[data-lit]{z-index:3}
-.split[data-lit=right]>.split-say{right:auto;left:16px}
+.tiles>.split[data-lit-side]{z-index:3}
+.split[data-lit-side=right]>.split-say{right:auto;left:16px}
 .split:is(:hover,:focus-visible,[data-dragging])::before,.split:is(:hover,:focus-visible,[data-dragging])>i{background:var(--accent)}
 /* a narrow tile (frames 24 to 29): a closed head keeps its name and answer, the story beside them only where it fits */
 @container (max-width:520px){.s4>summary{grid-template-columns:16px 16px minmax(0,1fr)}.s4>summary>.h-mid,.s4>summary>.h-lead{display:none}}

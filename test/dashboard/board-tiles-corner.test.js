@@ -43,6 +43,7 @@ test("a dragged corner says the two widths and lights the width line; Esc or a l
     fire(page, corner(), "pointerdown", { clientX: 800, clientY: 500 });
     fire(page, corner(), "pointermove", { clientX: 1070, clientY: 560 });
     await when(page, () => h.words(line()).includes("8 and 4 of 12") && line().hasAttribute("data-dragging"), "the line lit, with the two widths");
+    assert.ok(!page.$(".split[data-dragging][data-lit]"), "the dragged line is not Quick look's lit row");
     lose();
     await placed(page, "needs", [1, 1, 6]);
     await when(page, () => !line().hasAttribute("data-dragging") && !h.words(line()), "the line at rest");

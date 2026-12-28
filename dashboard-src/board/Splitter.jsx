@@ -58,7 +58,7 @@ export function Splitter({ size, vertical, step = 1, unit = 1, label, say, more,
   };
   const at = (event) => (vertical ? event.clientX : event.clientY);
   return <div {...more} class="split" role="separator" tabindex="0" aria-label={label} aria-valuetext={say} aria-orientation={vertical ? "vertical" : "horizontal"}
-    aria-valuemin={min} aria-valuemax={max} aria-valuenow={value} data-dragging={dragging || lit ? "" : undefined} data-lit={lit} onKeyDown={key} onDblClick={size.reset}
+    aria-valuemin={min} aria-valuemax={max} aria-valuenow={value} data-dragging={dragging || lit ? "" : undefined} data-lit-side={lit} onKeyDown={key} onDblClick={size.reset}
     onPointerDown={(event) => { event.preventDefault(); event.currentTarget.focus(); event.currentTarget.setPointerCapture?.(event.pointerId); drag.current = { from: at(event), value, at: value, unit: typeof unit === "function" ? unit(event.currentTarget) : unit }; setDragging(true); }}
     onPointerMove={(event) => { if (!drag.current) return; drag.current.at = Math.min(max, Math.max(min, Math.round(drag.current.value + (at(event) - drag.current.from) / drag.current.unit))); size.set(drag.current.at, false); }}
     onPointerUp={() => end(true)} onPointerCancel={() => end(false)}>
