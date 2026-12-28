@@ -85,8 +85,10 @@ function lanePlan(config, files, { all = false, lane, light = false, configLanes
   if (light && files.length && files.every((file) => isDocs(file, config))) return { lanes: [], noCache: false, docsOnly: true };
   const selected = new Set(), forced = new Set(), skipped = [], kept = [];
   const out = fullOnly(config, baseConfig, fallback), leftOut = new Set();
+  const unlisted = [];
   for (const file of files) {
     let covered = available.filter((item) => matches(file, item.files));
+    if (!covered.length && file !== "trickster.config.json") unlisted.push(file);
     const hit = reach?.(file); // #710: a helper edit selects only the lanes whose tests reach it
     if (hit?.lanes.length) {
       skipped.push({ file, opaque: hit.opaque, lanes: covered.filter((item) => !hit.lanes.includes(item.name)).map((item) => item.name) });
@@ -110,7 +112,7 @@ function lanePlan(config, files, { all = false, lane, light = false, configLanes
   // #228: the fallback lane (the full suite) runs last, so a red area lane stops the ship before it
   const lanes = available.filter((item) => selected.has(item.name));
   return { lanes: [...lanes.filter((item) => item.name !== config.fallbackLane), ...lanes.filter((item) => item.name === config.fallbackLane)],
-    noCache: false, forced: [...forced], empty, kept, leftOut: [...leftOut],
+    noCache: false, forced: [...forced], empty, unlisted, kept, leftOut: [...leftOut],
     notSelected: skipped.map((row) => ({ file: row.file, opaque: row.opaque, lanes: row.lanes.filter((name) => !selected.has(name)) })).filter((row) => row.lanes.length) };
 }
 
@@ -127,11 +129,14 @@ function makePlan(config, files, { readers = null, ...opts } = {}) {
     .filter(([name]) => !plan.lanes.some((lane) => lane.name === name))) };
 }
 
-// An affected-lane CI check runs every lane when no glob matches, rather than only the configured fallback.
+// An affected-lane CI check runs every lane when one changed file matches no glob, rather than only the configured fallback.
 function checkPlan(config, files, opts) {
   const plan = makePlan(opts.noPost ? { ...config, fallbackLane: "" } : config, files, { ...opts, fallback: config.fallbackLane });
+  // #1456: a matched file must not hide an unlisted one
+  const unlisted = plan.unlisted?.some((file) => !opts.versionOnly?.(file));
   // #1274: without a fallback a config edit that only adds a `files: []` group plans nothing locally either
-  if ((opts.noPost || (plan.leftOut?.length && !config.fallbackLane)) && !opts.all && !opts.lane && !plan.lanes.length) {
+  const nothing = !plan.lanes.length;
+  if ((opts.noPost ? unlisted || nothing : nothing && plan.leftOut?.length && !config.fallbackLane) && !opts.all && !opts.lane) {
     const full = makePlan(config, files, { all: true });
     const out = fullOnly(config, opts.baseConfig), lanes = full.lanes.filter((lane) => !out.has(lane.name));
     return { ...(plan.readers ? { readers: plan.readers, readLines: plan.readLines, unread: plan.unread, outside: plan.outside } : {}), lanes, leftOut: [...out], noCache: false, forced: lanes.map((lane) => lane.name) };
