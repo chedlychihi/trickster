@@ -30,8 +30,9 @@ function legacyMove(store, id, stage, fields = {}, { by = "claude", at = new Dat
   if (item.link?.branch && stage !== "merge" && stage !== "look") next.branches[item.link.branch] = { head: "a".repeat(40), ahead: 1 };
   if (item.link?.pr && (stage === "merge" || stage === "look")) next.prs[item.link.pr] = { state: "OPEN", branch: item.link.branch || null };
   writeView(store.dir, next);
-  const kind = FACT[stage];
-  if (kind) appendFact(store.factsFile, stamp({ story: refOf(Number(id), store.clone()), kind, by: "hook", via: "hook", ts: at.toISOString(), data: kind === "look-asked" ? { pr: item.link?.pr } : {} }), at.getTime());
+  // in Building means work began: without a work fact such a branch is only prepared (#1415)
+  const kinds = [...(stage === "building" ? ["tests-written"] : []), ...(FACT[stage] ? [FACT[stage]] : [])];
+  for (const kind of kinds) appendFact(store.factsFile, stamp({ story: refOf(Number(id), store.clone()), kind, by: "hook", via: "hook", ts: at.toISOString(), data: kind === "look-asked" ? { pr: item.link?.pr } : {} }), at.getTime());
   return result;
 }
 
