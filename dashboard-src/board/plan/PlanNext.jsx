@@ -17,8 +17,8 @@ function Progress({ steps, parts }) {
     <Bar segments={segmentsOf(steps.done, steps.all, false, Math.min(steps.all, 10))} label={`${steps.done} of ${steps.all} steps`} />{words}</span>;
 }
 
-export const PlanNext = ({ rows, size, empty }) => <Group name="Next" list="next" count={rows.length && `${rows.length} ${rows.length === 1 ? "story" : "stories"}`} empty={empty}>
-  <CutList count={rows.length} rows={size}>{rows.map(({ row, record, after }, at) => <div class="prow next-row" key={row.id}>
+export const PlanNext = ({ rows, sized, empty }) => <Group name="Next" list="next" count={rows.length && `${rows.length} ${rows.length === 1 ? "story" : "stories"}`} empty={empty}>
+  <CutList count={rows.length} rows={8} sized={sized}>{rows.map(({ row, record, after }, at) => <div class="prow next-row" key={row.id}>
     <StoryLine copy id={row.id} title={titleOf(row)} full={row.title} lead={<span class="p-sign"><Glyph stage="todo" /></span>}
       facts={[<span class="now-facts">#{row.id}<Progress steps={record.steps} parts={record.parts} /></span>, ...after.map((id) => `after #${id}`)]}
       end={at === 0 && <span class="next-chip">Next</span>} />

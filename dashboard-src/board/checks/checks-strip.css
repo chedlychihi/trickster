@@ -49,3 +49,5 @@
   .k-checks .pn ul{margin-right:0}
   .term{margin:6px 0 0;padding-left:54px}
 }
+/* frames 24, 26: sign, title, arrow */
+@container (max-width:480px){.k-checks .c-ck>summary{grid-template-columns:minmax(0,1fr) 14px;column-gap:8px;padding-left:8px}.k-checks .src{display:none}.term{padding-left:0}}

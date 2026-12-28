@@ -140,16 +140,33 @@ test("A2: each Done half keeps its own seven rows; the taller one does not stret
   await high(page, layout, list("right"), 590, "the right half");
   await page.until(() => { page.resize(); return /^18 more new$/.test(foot(page, `${S} [data-half="left"]`)) && /^15 more days$/.test(foot(page, `${S} [data-half="right"]`)); },
     6000, `the feet: ${foot(page, `${S} [data-half="left"]`)} / ${foot(page, `${S} [data-half="right"]`)}`);
-  const grip = () => need(page, `${S} [role="separator"][aria-orientation="horizontal"]`);
-  await page.until(() => grip().getAttribute("aria-valuemax") === "20", 6000, `the grip to stop at 20 rows, not ${grip().getAttribute("aria-valuemax")}`);
 });
 
-test("A2: the Done grip says its rows, not a height of 51 px rows", { timeout: 120000 }, async (t) => {
+test("A2: the Done edge is px like the others: it says no rows, and Home holds the body at 102 px with both halves", { timeout: 120000 }, async (t) => {
   const { page } = await done(t, { results: 25, opened: 1 });
   const grip = () => need(page, `${S} [role="separator"][aria-orientation="horizontal"]`);
-  grip().dispatchEvent(new page.doc.defaultView.Event("pointerdown"));
-  await page.until(() => words(grip()), 6000, "the grip to say its size");
-  assert.equal(words(grip()), "7 rows");
+  const send = (type, more) => grip().dispatchEvent(Object.assign(new page.doc.defaultView.Event(type, { bubbles: true, cancelable: true }), more));
+  send("pointerdown");
+  await page.until(() => true);
+  assert.equal(words(grip()), "");
+  send("pointercancel");
+  send("keydown", { key: "Home" });
+  await page.until(() => { page.resize(); return need(page, `${S} .s-body`).style.maxHeight === "102px"; }, 6000, "the Done body at 102 px");
+  assert.equal(grip().getAttribute("aria-valuemin"), "102");
+  assert.equal(page.$$(`${S} [data-half] [data-done-scroll]`).length, 2);
+});
+
+test("A2: a Done made smaller grows again, past its height at rest: what its halves scroll counts for the largest", { timeout: 120000 }, async (t) => {
+  const { page } = await done(t, { results: 25, opened: 1 });
+  const grip = () => need(page, `${S} [role="separator"][aria-orientation="horizontal"]`);
+  const at = () => { page.resize(); return Number(grip().getAttribute("aria-valuenow")); };
+  const key = (name) => grip().dispatchEvent(Object.assign(new page.doc.defaultView.Event("keydown", { bubbles: true, cancelable: true }), { key: name }));
+  await page.until(() => at() > 102, 6000, "the drawn height");
+  const rest = at();
+  key("Home");
+  await page.until(() => at() === 102, 6000, "the smallest");
+  key("End");
+  await page.until(() => at() > rest, 6000, `more than the ${rest} px at rest`);
 });
 
 test("D1: a resting Done half that holds more carries data-more-below, for its fade", { timeout: 120000 }, async (t) => {

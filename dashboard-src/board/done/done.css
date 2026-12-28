@@ -76,8 +76,13 @@
 .went-b .done-open>svg{position:static;flex:none;width:16px;margin:0}
 .went-list{max-height:204px;padding:0 8px 0 0}
 .went-list .done-r .b>:first-child{font-weight:500}
-/* under 1000 px: one column, one scroll, one footer */
-@container s4 (max-width:1000px){.done-cols,.done-went{display:block}.done-pair{display:block;max-height:var(--high);overflow-y:auto;scrollbar-gutter:stable}.done-cols>.split,.done-half>.lf{display:none}.done-half>.scroll{max-height:none;overflow:visible;scrollbar-gutter:auto}.done-one-foot{display:block}.done-cols .wide{display:none}.done-cols .slim{display:inline}}
+/* a set height: the halves take what the strip above leaves and scroll inside */
+.s4[data-set] .s-body.k-done{display:flex;flex-direction:column}
+.s4[data-set] .done-cols{flex:0 1 auto;min-height:0;grid-template-rows:auto minmax(51px,1fr)}
+.s4[data-set] .done-half{min-height:0}
+.s4[data-set] .done-half>.scroll{flex:0 1 auto;min-height:0;max-height:none}
+/* under 786 px: one column, one scroll, one footer */
+@container s4 (max-width:786px){.s4[data-set] .done-cols{display:flex;flex-direction:column}.s4[data-set] .done-pair{flex:0 1 auto;min-height:51px;max-height:none}.s4[data-set] .done-half{flex:none}.s4[data-set] .done-half>.scroll{flex:none}.done-cols,.done-went{display:block}.done-pair{display:block;max-height:var(--high);overflow-y:auto;scrollbar-gutter:stable}.done-cols>.split,.done-half>.lf{display:none}.done-half>.scroll{max-height:none;overflow:visible;scrollbar-gutter:auto}.done-one-foot{display:block}.done-cols .wide{display:none}.done-cols .slim{display:inline}}
 
 .done-open>[data-chevron]{position:absolute;left:1px;top:50%;margin-top:-7px}
 .done-open>[data-chevron] svg{width:14px}

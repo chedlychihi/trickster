@@ -45,13 +45,13 @@ export function Clip({ open, height, boxRef, children }) {
 }
 
 /** `as="div"` uses the same opener where the existing row is not a native details. */
-export function Opener({ as: Tag = "details", head, open: controlled, defaultOpen = false, onOpen, boxRef, fold, headClass, headProps = {}, sign = true, endSign, inert, keep, afterHead, contentKey = "", children, ...attrs }) {
+export function Opener({ as: Tag = "details", head, open: controlled, defaultOpen = false, onOpen, boxRef, fold, headClass, headProps = {}, sign = true, endSign, inert, locked, keep, afterHead, contentKey = "", children, ...attrs }) {
   const [own, setOwn] = useState(() => controlled ?? restored(fold,defaultOpen)), [present, setPresent] = useState(() => controlled ?? restored(fold,defaultOpen));
   const open = controlled ?? own, state = useRef(open), sync = useRef(false), body = useRef(null);
   const close = () => { if (ref.current && !state.current) { if (Tag === "details") ref.current.open = false; setPresent(false); } };
   const ref = useOpen(`${open}:${contentKey}`, close, () => ref.current.getBoundingClientRect().height - (open ? 0 : body.current?.getBoundingClientRect().height || 0), open);
   const change = (value) => {
-    if (inert || state.current === value) return;
+    if (inert || locked || state.current === value) return; // locked: stays as it is, without saying disabled
     state.current = value;
     if (value && Tag === "details") ref.current.open = true;
     setOwn(value); onOpen?.(value);
@@ -82,7 +82,7 @@ export function Opener({ as: Tag = "details", head, open: controlled, defaultOpe
       const next = body.current?.getBoundingClientRect().height;
       const late = body.current && arrived(body.current, grey);
       grey = Boolean(body.current) && greyIn(body.current);
-      if (!late && state.current && before !== next && allowed() && ref.current.animate) {
+      if (!late && state.current && before !== next && allowed() && ref.current.animate && !ref.current.querySelector("[data-dragging]")) { // no glide under a drag
         const box=ref.current, current=box.getBoundingClientRect().height;
         glide(box,flights.has(box) ? current : current-next+before);
       }
