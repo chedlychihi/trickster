@@ -168,8 +168,7 @@ test("a version file whose only change is the version has no readers; another ch
   assert.match(first.out, /test\/lib\/reads\.test\.js/);
   assert.doesNotMatch(first.out, /test\/lib\/other\.test\.js/);
   p.change({ "package.json": manifest("b", "1.0.1") });
-  const second = p.plan();
-  assert.match(second.out, /test\/lib\/other\.test\.js/);
+  assert.deepEqual(p.plan().lanes, ["docs", "lib", "rest"]); // #1456: in no lane, so every lane
 });
 test("a reader lane this clone has not approved stops the check before any lane runs", T, (t) => {
   const p = project(t);
