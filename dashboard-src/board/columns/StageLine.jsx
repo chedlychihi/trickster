@@ -20,7 +20,7 @@ function viewOf(row) {
   return `${whole[0] ?? -1}:${whole.at(-1) ?? -1}:${cut(left)}:${cut(right)}`;
 }
 
-export function StageLine({ columns, row, onPick, tools }) {
+export function StageLine({ columns, row, onPick, tools, grip }) {
   const [view, setView] = useState(""), drag = useRef(null), way = useRef(null);
   const look = () => {
     // a name that would be cut drops the number beside its sign first; measured with the number there
@@ -52,6 +52,7 @@ export function StageLine({ columns, row, onPick, tools }) {
   };
   return (
     <div class="wayrow">
+      {grip}
       <nav class="way" ref={way} aria-label="Stages" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}
         onpointerdown={(event) => { drag.current = frame ? { x: event.clientX, left: row.current.scrollLeft } : null; }} onpointermove={move}>
         {columns.map((column) => {

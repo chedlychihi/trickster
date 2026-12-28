@@ -23,6 +23,17 @@ export const Tiles = createContext(null);
 /** A tile's place, as CSS variables of the board's grid */
 export const placed = (at) => at && { "--row": at.row, "--col": at.col, "--span": at.span };
 
+const NAMES = { needs: "Needs you", checks: "Checks", agents: "Agents and reports", plan: "Plan", done: "Done", columns: "Columns" };
+export const nameOf = (id) => NAMES[id];
+/** The six dots, there only while editing: they take the focus, the arrow keys move the tile */
+export function Grip({ id }) {
+  const tiles = useContext(Tiles);
+  if (!tiles?.editing) return null;
+  return <button type="button" class="tile-grip" data-tile-move={id} aria-label={`Move ${nameOf(id)}`} onKeyDown={(event) => tiles.key(id, event)}>
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">{[4, 8, 12].flatMap((y) => [6, 10].map((x) => <circle key={`${x}:${y}`} cx={x} cy={y} r="1.3" />))}</svg>
+  </button>;
+}
+
 /** The sign at a head's right: one part, one size, one axis (#1316) */
 export const HeadSign = ({ children, ...attrs }) => <span class="h-kind h-sign" {...attrs}>{children}</span>;
 
@@ -35,7 +46,7 @@ export function Segments({ tones }) {
 /** `strip` keeps the name an open state was kept under before the sections; `size` draws the lower edge's grip */
 export function Section({ name, title, answer, bar, caption, lead, red, inert, strip, size, onOpen, foldRef, children, ...attrs }) {
   const [open, setOpen] = useState(false), [drawn, setDrawn] = useState({ now: 0, max: 0 });
-  const body = useRef(null), h = size?.h ?? null, at = useContext(Tiles)?.at[name];
+  const body = useRef(null), h = size?.h ?? null, tiles = useContext(Tiles), at = tiles?.at[name];
   useLayoutEffect(() => {
     const box = body.current;
     if (!box || !size) return undefined;
@@ -53,8 +64,9 @@ export function Section({ name, title, answer, bar, caption, lead, red, inert, s
   const edge = { value: limit(h ?? drawn.now), min: LOW, max: drawn.max, reset: size?.reset,
     set: (next, keep) => size.set(next === null ? null : limit(next), keep) };
   return <Opener {...attrs} keep class="s4" style={placed(at)} data-section={name} data-strip={strip ? name : undefined} fold={`${strip ? "strip" : "section"}-${name}`}
-    data-set={h !== null ? "" : undefined} data-red={red ? "" : undefined} data-inert={inert ? "" : undefined} boxRef={foldRef} inert={inert} headClass="section-head"
+    data-set={h !== null ? "" : undefined} data-red={red ? "" : undefined} data-inert={inert ? "" : undefined} boxRef={foldRef} inert={inert} headClass="section-head" sign={!tiles?.editing} locked={tiles?.editing}
     onOpen={(value) => { setOpen(value); onOpen?.(value); }} head={<>
+      <Grip id={name} />
       <span class="h-i"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{SIGNS[name]}</svg></span>
       <span class="b h-id"><span>{title}</span><span>{answer}</span></span>
       <span class="h-mid">{bar}{caption && <span>{caption}</span>}</span>

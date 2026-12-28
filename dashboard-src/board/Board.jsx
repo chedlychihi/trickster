@@ -24,14 +24,22 @@ import { keyOf as docKey, readKept, keep } from "./agents/Reports.jsx";
 import { ReportWindow } from "../shared/Reader.jsx";
 import { FILTERS, columnsOf, driftOf, factsOf, needsOf, rowsOf } from "./data.js";
 import { openAt } from "../shared/Opener.jsx";
-import { Tiles } from "./Section.jsx";
-import { inRows, placeLayout } from "./layout.js";
+import { Tiles, nameOf } from "./Section.jsx";
+import { inRows, moveTile, placeLayout, widen } from "./layout.js";
 import { over } from "../shared/wheel.js";
 import { watch } from "../shared/measured.js";
-import { useLayout } from "./sizes.js";
+import { keepLayout, savedLayout, useLayout } from "./sizes.js";
 import { plural } from "../shared/words.js";
 
 // the report window of the Reports section and its kept list of opened reports, for the Done section
+const WAYS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+/** The drawn places by id, each with the ids it shares a line with */
+const around = (places) => Object.fromEntries(places.map((one, i) => [one.id, { ...one,
+  left: places[i - 1]?.row === one.row ? places[i - 1].id : null, right: places[i + 1]?.row === one.row ? places[i + 1].id : null }]));
+/** "Checks, row 2, left, 6 of 12" */
+const whereOf = ({ id, row, span, left, right }) => [nameOf(id), `row ${row}`, left ? (right ? "middle" : "right") : right && "left", `${span} of 12`].filter(Boolean).join(", ");
+/** `id` `by` columns wider, out of the neighbour at its right, else at its left */
+const wider = (tiles, { id, left, right }, by) => (right ? widen(tiles, id, by) : left ? widen(tiles, left, -by) : tiles);
 const REPORTS = { Window: ReportWindow, unread: (doc) => !(readKept() || []).includes(docKey(doc)), read: (doc) => keep([...(readKept() || []), docKey(doc)]) };
 const ON = { needs: (row, facts) => facts.needs.has(row.id), failed: (row, facts) => facts.failed.has(row.id), risky: (row, facts) => facts.risky.has(row.id), codex: (row, facts) => facts.codex.has(row.id) };
 const said = (open) => (open === 0 ? "Nothing needs you" : `${plural(open, "thing")} ${open === 1 ? "needs" : "need"} you`);
@@ -64,7 +72,19 @@ export function Board({ state, store, queue, seen, windowId }) {
   useLayoutEffect(() => { if (editing && !wide) layout.done(); }, [editing, wide]);
   const hidden = new Set(items.length || editing ? [] : ["needs"]);
   const places = placeLayout(wide ? layout.tiles : inRows(layout.tiles).map((one) => ({ ...one, w: 12 })), hidden);
-  const at = Object.fromEntries(places.map((one) => [one.id, one]));
+  const at = around(places);
+  const [told, setTold] = useState({ text: "" });
+  const key = (id, event) => {
+    const way = WAYS[event.key];
+    if (!way || (event.shiftKey && (way === "up" || way === "down"))) return;
+    event.preventDefault();
+    const tiles = savedLayout();
+    const made = event.shiftKey ? { tiles: wider(tiles, at[id], way === "right" ? 1 : -1) } : moveTile(tiles, id, way);
+    if (made.refused) return setTold({ text: made.refused, refused: true });
+    if (made.tiles === tiles) return;
+    keepLayout(made.tiles);
+    setTold({ text: whereOf(around(placeLayout(made.tiles))[id]) });
+  };
   useLayoutEffect(() => {
     if (editing) grid.current.querySelector(places[0].id === "columns" ? ".kboard" : `[data-section="${places[0].id}"]`)?.scrollIntoView({ block: "start" });
   }, [editing]);
@@ -100,11 +120,12 @@ export function Board({ state, store, queue, seen, windowId }) {
       tools={<Search rows={rows.filter((row) => row.stage !== "done" || meta.views?.[row.id]?.stage)} meta={meta} facts={facts} query={route.q} onQuery={(q) => update({ q })} />}>
       {state.ready && <>
         <MotionNotice />
-        <Tiles.Provider value={{ at }}>
+        <Tiles.Provider value={{ at, editing, key }}>
         {editing && <div class="layout-bar" data-layout-bar>
           <span>Drag a section by its head. Drag the lines to size it.</span>
+          <span class={told.refused ? "layout-say" : "vh"} aria-live="polite">{told.text}</span>
           <span class="layout-acts">
-            <button type="button" class="btn" data-kind="primary" onClick={layout.done}>Done</button>
+            <button type="button" class="btn" data-kind="primary" onClick={() => { setTold({ text: "" }); layout.done(); }}>Done</button>
             <button type="button" class="btn" disabled={!layout.canUndo} onClick={layout.undo}>Undo</button>
             <button type="button" class="btn" disabled={!layout.changed} onClick={layout.standard}>Standard layout</button>
           </span>

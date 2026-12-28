@@ -2,7 +2,7 @@
 // first holds To do and the ideas (board-follow-ups-cards.md, "The joined column"). A column draws 20 and 20 more near its end, and keeps its order while the pointer is in it. Which story stands where is
 // data.js, from the server's record. A column that held cards while an answer waits stays one ("Nothing here now").
 import { useContext, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { placed, Tiles } from "../Section.jsx";
+import { Grip, placed, Tiles } from "../Section.jsx";
 import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { AGES } from "../data.js";
 import { useMoves, useValue } from "../../shared/motion.js";
@@ -138,7 +138,8 @@ function Column({ column, now, held, line }) {
 
 export function Columns({ columns, now, frozen, line, filter, filterName, onClear, tools }) {
   const row = useRef(null), opened = useRef(false);
-  const place = placed(useContext(Tiles)?.at.columns);
+  const tiles = useContext(Tiles), place = placed(tiles?.at.columns);
+  const whole = Boolean(tiles?.editing); // while editing the tile holds the stage line too: the grip stands there
   const box = useOpen(filter); // the columns come back with a new height: it glides (the cards still leave at once)
   // Place and Mark: a column's keys are its story numbers in order; ideas are lines, not cards
   const moves = useMoves(Object.fromEntries(columns.map((column) => [column.id, column.rows.filter((one) => !AGES.has(column.groups.get(one.id))).map((one) => one.id)])));
@@ -158,11 +159,11 @@ export function Columns({ columns, now, frozen, line, filter, filterName, onClea
     if (last) show(last.id, "end");
   }, []);
   return (
-    <div class="kboard" ref={moves} style={place}>
-      <StageLine columns={columns} row={row} onPick={show} tools={tools} />
+    <div class="kboard" ref={moves} style={place} data-columns={whole ? "" : undefined}>
+      <StageLine columns={columns} row={row} onPick={show} tools={tools} grip={<Grip id="columns" />} />
       <div ref={box}>{!all && filter
-        ? <div class="cols" data-columns data-empty="true" style={place}><div class="empty"><b>No story matches {filterName}</b><p>Nothing on the Board fits this filter.</p><button type="button" class="btn" data-filter="clear" onClick={onClear}>Show every story</button></div></div>
-        : <div class="krow" data-columns ref={row} style={place}>{columns.map((column) => <Column key={`${column.id}:${filter}`} column={column} now={now} held={frozen?.has(column.id)} line={line} />)}</div>}</div>
+        ? <div class="cols" data-columns={whole ? undefined : ""} data-empty="true" style={place}><div class="empty"><b>No story matches {filterName}</b><p>Nothing on the Board fits this filter.</p><button type="button" class="btn" data-filter="clear" onClick={onClear}>Show every story</button></div></div>
+        : <div class="krow" data-columns={whole ? undefined : ""} ref={row} style={place}>{columns.map((column) => <Column key={`${column.id}:${filter}`} column={column} now={now} held={frozen?.has(column.id)} line={line} />)}</div>}</div>
     </div>
   );
 }
