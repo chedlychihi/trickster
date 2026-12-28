@@ -94,6 +94,20 @@ test("a subagent never claims the pictures were shown: the command and its hook 
   assert.equal(guard({}).status, 0, "the main conversation's own call passes");
 });
 
+// #1228 Part 5
+test("a shell call that would feed the Look OK hook is refused, its test file run is not", { timeout: 120000 }, (t) => {
+  const p = lookProject(t);
+  const guard = (command) => spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "fact-guard.js")], {
+    input: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command } }),
+    cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, CLAUDE_PROJECT_DIR: p.main },
+  });
+  const fed = guard('echo "{}" | node scripts/hooks/look-ok-chat.js');
+  assert.equal(fed.status, 2, fed.stdout + fed.stderr);
+  assert.match(fed.stderr, /look-ok-chat/);
+  const run = guard("trickster tests run test/unit/look-ok-chat-guards.test.js");
+  assert.equal(run.status, 0, run.stderr);
+});
+
 test("an old pinned copy without the hook: merge says run trickster update and gives the typed fallback, which still records", { timeout: 60000 }, (t) => {
   const p = asked(t);
   fs.rmSync(pinned(p), { force: true });

@@ -113,6 +113,15 @@ test("shot --steps: a click on a missing element exits 1 naming the step, writes
   assert.deepEqual(fs.readdirSync(tmp), []);
 });
 
+// #1228 Part 2
+test("a page that freezes: the time-out names the last step", { timeout: 60000 }, async (t) => {
+  const { work, env, fake } = setup(t, { freeze: true });
+  const { takeShot } = require("../../scripts/lib/browser");
+  const run = await takeShot({ file: process.execPath, args: [fake.file] }, URL, path.join(work, "board.png"), { env, waitMs: 8000, steps: [{ waitMs: 0 }, { click: "#save" }] });
+  assert.match(run.error || "", /step 2 \(click "#save"\)/);
+  await stopped(fake);
+});
+
 test("shot --still: a run that fails leaves no old picture to be taken for the new one", (t) => {
   const { work, env } = setup(t, { elements: "missing" });
   fs.writeFileSync(path.join(work, "board.png"), PNG);

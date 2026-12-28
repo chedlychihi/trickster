@@ -6,7 +6,7 @@
 //     APPROVED is recorded before the build, so it never counts;
 //   - the refusal is exit 2 and its text names the picture check and the ux-reviewer (the next step);
 //   - the screen file is web/page.html (`ui.files` **/*.html); the spec is docs/specs/screen.md on the branch, `Targets:` over one picture;
-//   - `uxFindings` is off at `rounds: 0` (#1181); the unreadable diff is a base branch that does not exist.
+//   - `rounds: 0` and the tiny route are held too (#1228); the unreadable diff is a base branch that does not exist.
 //   - #1181: the screen files decide, so a spec without Targets and a story without a spec are held too.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -137,14 +137,18 @@ const OFF = {
   "the diff is no screen change": { file: "notes/page.txt" },
   "the project has no ui rows": { ui: null },
   "ui.uxReviewer is off": { ui: { files: ["**/*.html"], uxReviewer: false } },
-  "uxFindings.rounds is 0 in the profile": { work: { default: "light", profiles: { light: { builders: 1, uxFindings: { proposals: 3, rounds: 0 } } } } },
-  "the route is tiny": { route: "tiny" },
   "the diff cannot be read (the base branch is gone)": { base: "no-such-base" },
 };
 for (const [why, options] of Object.entries(OFF)) {
   test(`no hold when ${why}: the card-reviewer starts as today`, { timeout: 180000 }, (t) => {
     const p = screen(t, options);
     assert.equal(p.start("card-reviewer").status, 0);
+  });
+}
+
+for (const [why, options] of [["uxFindings.rounds is 0 (#1228 Part 5)", { work: { default: "light", profiles: { light: { builders: 1, uxFindings: { proposals: 3, rounds: 0 } } } } }], ["the route is tiny (#1228 Part 5)", { route: "tiny" }]]) {
+  test(`a screen change is held also when ${why}`, { timeout: 180000 }, (t) => {
+    refused(screen(t, options).start("card-reviewer"));
   });
 }
 

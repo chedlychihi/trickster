@@ -254,4 +254,4 @@ None.
 - Done: drafted; critic's eight findings taken.
 - Already closed, not specced: words proof by heading (`cards.js`, `design-gate.js`), binary file (`ui-targets.js`), config version 25.
 - Agreed by the user 28-12: "Yes, as written".
-- Next: failing tests.
+- Tests first: the branch's `Tests first:` commit. Next: the build, part by part.

@@ -62,12 +62,11 @@ test("night status: until when and since when, then four rows that say nothing w
   assert.ok(!fs.existsSync(path.join(p.state, "status.md")), "status.md was written");
 });
 
-// #1328 (docs/features/screen-work.md)
-test("night status: what merged on your standing yes since the night began, with its pictures", { timeout: 120000 }, (t) => {
-  const p = night(t, [linked(1, "Board"), linked(2, "Older")]);
-  const standing = (id, hours) => p.fact(id, "look-standing", { pr: id, sha: "a".repeat(40), pictures: ["After: Board 1440"] }, hours);
-  standing(1, 0.2); standing(2, 30);
-  assert.deepEqual(section(p.table(), "Your standing yes"), ["Board (#1): After: Board 1440"]); // story status prints a story as title (#id)
+// #1228 Part 1: the standing yes is gone; a look-standing fact an older version wrote is still read
+test("night status: an old standing merge breaks nothing and has no row of its own", { timeout: 120000 }, (t) => {
+  const p = night(t, [linked(1, "Board")]);
+  p.fact(1, "look-standing", { pr: 1, sha: "a".repeat(40), pictures: ["After: Board 1440"] }, 0.2);
+  assert.doesNotMatch(p.table(), /standing yes/i);
 });
 
 test("night status: merged since the start, newest first, three named then +n, older merges left out", { timeout: 120000 }, (t) => {

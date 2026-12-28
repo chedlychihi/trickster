@@ -72,4 +72,39 @@ const ENDLESS = page(`@keyframes grow{to{width:100px}}.bar,.toast{height:4px;wid
 const MANY = page("li{display:flex;gap:8px;height:20px}", `<ul>${Array.from({ length: 8000 }, (_, at) =>
   `<li>${at === 5000 ? svg(20, "margin:0 -2px") : svg(16)}<span>Name</span><a>open</a></li>`).join("")}</ul>`);
 
-module.exports = { FAULTS, CLEAN, JUMPS, CLICKS, ENDLESS, MANY };
+// #1228 Part 4: left edges under each other, off by 1 to 40 px, and what only looks so
+const lines = (id, offs) => `<div id="${id}">${offs.map((off) => `<p style="margin-left:${off}px">Row</p>`).join("")}</div>`;
+const boxes = (id, css, widths, more = "") => `<div id="${id}" style="width:300px;${more}">${widths.map((w) => `<div><span style="display:inline-block;width:${w}px;${css}">12</span></div>`).join("")}</div>`;
+const EDGES = page("", [
+  lines("e0", [0, 0]), lines("e1", [0, 1]), lines("e6", [0, 6]), lines("e7", [0, 0, 0, 7]), lines("e40", [0, 0, 0, 40]), lines("several", [0, 0, 3, 3]),
+  '<div id="stack"><h3>Title</h3><p style="margin-left:3px">Text</p></div>',
+  '<div id="bars"><div style="height:6px;width:100px;background:#000"></div><div style="height:6px;width:100px;background:#000;margin:4px 0 0 3px"></div></div>',
+  '<div id="meant"><p>Row</p><p style="margin-left:3px" data-intended="an indented reply">Row</p></div>',
+  boxes("numbers", "", [40, 43], "text-align:right"), boxes("centred", "", [40, 46], "text-align:center"),
+].join(""));
+
+/** `shot <page> --breaks` in one temp folder, removed after the file's tests; env: the real one, a real Chrome needs it
+ * → { lines (finds and the count), stdout, stderr }; html null: a page that is not there */
+function shooter(realEnv) {
+  const test = require("node:test"), fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+  const { execFile } = require("node:child_process"), { pathToFileURL } = require("node:url");
+  let work;
+  test.after(() => { if (work) try { fs.rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
+  return (name, html, { steps, known } = {}) => {
+    if (!work) work = fs.mkdtempSync(path.join(os.tmpdir(), "trickster align é "));
+    const file = (ext, text) => { const at = path.join(work, `${name}.${ext}`); if (text !== null) fs.writeFileSync(at, text); return at; };
+    const args = [path.join(__dirname, "..", "..", "bin", "trickster.js"), "shot", pathToFileURL(file("html", html)).href, `${name}.png`, "--breaks"];
+    if (steps) args.push("--steps", file("json", JSON.stringify(steps)));
+    if (known) args.push("--known", file("txt", known.join("\n")));
+    const env = { ...realEnv, TEMP: work, TMP: work, TMPDIR: work };
+    delete env.TRICKSTER_BROWSER;
+    return new Promise((resolve) => {
+      const child = execFile(process.execPath, args, { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 90000 }, (error, stdout, stderr) => {
+        child.kill();
+        resolve({ stdout, stderr, lines: stdout.split(/\r?\n/).filter((line) => /^(break|note|old|breaks):/.test(line)) });
+      });
+    });
+  };
+}
+
+module.exports = { FAULTS, CLEAN, JUMPS, CLICKS, ENDLESS, MANY, EDGES, shooter };

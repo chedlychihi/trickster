@@ -81,19 +81,20 @@ test("four times nothing found is recorded and asks nothing", T, (t) => {
   assert.deepEqual(asked(p), []);
 });
 
-test("once the round is used up a new proposal is refused, a check with nothing found is recorded", T, (t) => {
+// #1228 Part 3: a late proposal is kept as an idea (try-out.test.js), no longer refused
+test("once the round is used up a new proposal asks no second question, a check with nothing found is recorded", T, (t) => {
   const p = screen(t);
   assert.equal(verdict(p, all({ Look: PROPOSAL })).status, 0);
   p.ship("<p>fixed é</p>");
   const again = verdict(p, all({ Task: "small add button: beside the total, because one look shows both" }));
-  assert.notEqual(again.status, 0, again.text);
-  assert.match(again.text, /round/i);
+  assert.equal(again.status, 0, again.text);
   assert.equal(asked(p).length, 1);
   const check = verdict(p, all());
   assert.equal(check.status, 0, check.text);
 });
 
-test("lenses are asked only on a built screen while rounds is above 0; at 0 nothing is asked or held", T, (t) => {
+// #1228 Part 5: rounds limits proposals only
+test("lenses are asked only on a built screen; at rounds 0 the check still holds and no proposal is asked", T, (t) => {
   const draft = screen(t, { built: false });
   assert.equal(verdict(draft, {}).status, 0, "a draft read needs no lens");
   draft.ship();
@@ -101,7 +102,9 @@ test("lenses are asked only on a built screen while rounds is above 0; at 0 noth
   assert.notEqual(bare.status, 0, `a built screen needs every lens: ${bare.text}`);
 
   const off = screen(t, { work: { profiles: { normal: { uxFindings: { proposals: 3, rounds: 0 } } } } });
-  assert.equal(off.start("card-reviewer").status, 0, "rounds 0 holds no reviewer");
-  assert.equal(verdict(off, {}).status, 0, "rounds 0 asks no lens");
+  assert.equal(off.start("card-reviewer").status, 2, "rounds 0 still holds the reviewers");
+  const checked = verdict(off, all());
+  assert.equal(checked.status, 0, checked.text);
+  assert.equal(off.start("card-reviewer").status, 0, "checked");
   assert.deepEqual(asked(off), []);
 });

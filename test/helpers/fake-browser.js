@@ -6,14 +6,14 @@
 // `height` (the page's measured height) and, for a click's lookup (an expression with getBoundingClientRect), the
 // centre of an element (elements: "found", the default), null ("missing") or a SyntaxError's exceptionDetails ("invalid");
 // Page.captureScreenshot answers a base64 "png" (the png signature, then "captured <url> h=<last metrics height>");
-// every message is logged. Never a real browser.
+// every message is logged. freeze: after a click's mouseReleased it answers nothing more. Never a real browser.
 const fs = require("node:fs");
 const path = require("node:path");
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 /** Writes the fake into dir: { file, calls() (one { args, pid, env } per run), messages(), flag(call, name), kill() } */
-function fakeBrowser(dir, { hang = false, height = 1500, picture = true, elements = "found" } = {}) {
+function fakeBrowser(dir, { hang = false, height = 1500, picture = true, elements = "found", freeze = false } = {}) {
   const file = path.join(dir, "fake-browser.js");
   const log = path.join(dir, "fake-browser-calls.jsonl");
   const cdp = path.join(dir, "fake-browser-messages.jsonl");
@@ -29,7 +29,7 @@ if (args.includes("--remote-debugging-pipe")) {
   const send = (message) => out.write(JSON.stringify(message) + "\\0");
   const results = { "Target.createTarget": { targetId: "page-1" }, "Target.attachToTarget": { sessionId: "session-1" } };
   const elements = ${JSON.stringify(elements)};
-  let buffer = "", navigated = "", metricsHeight = 0;
+  let buffer = "", navigated = "", metricsHeight = 0, frozen = false;
   const answer = (message) => {
     const { method, params } = message;
     if (method === "Page.navigate") navigated = params.url;
@@ -46,7 +46,9 @@ if (args.includes("--remote-debugging-pipe")) {
       const message = JSON.parse(buffer.slice(0, at));
       buffer = buffer.slice(at + 1);
       fs.appendFileSync(${JSON.stringify(cdp)}, JSON.stringify(message) + "\\n");
+      if (frozen) continue;
       send({ id: message.id, sessionId: message.sessionId, result: answer(message) });
+      frozen = ${Boolean(freeze)} && message.params?.type === "mouseReleased";
       if (message.method === "Page.navigate") send({ method: "Page.loadEventFired", sessionId: message.sessionId, params: {} });
     }
   });

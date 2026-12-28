@@ -183,3 +183,31 @@ for (const [name, step] of WRONG_TYPES) {
     assert.ok(errorsOf([{ path: "/", steps: [step] }]).some((error) => error.startsWith(`${PAGES}[0].steps[0]`)));
   });
 }
+
+// ---------- #1228 Part 2: type, drag, reload
+
+test("validateSteps and the config check take type, drag and reload, and refuse a bad one of each", { timeout: 120000 }, () => {
+  const { validateSteps } = lib("lib", "browser-steps");
+  const good = [{ type: "é ab" }, { drag: "#card", by: [40, -10] }, { reload: true }];
+  assert.deepEqual(validateSteps(good, "steps"), []);
+  assert.deepEqual(errorsOf([{ path: "/", steps: good }]), []);
+  const bad = [{ type: 5 }, { drag: "#card" }, { drag: "#card", by: [1] }, { drag: "#card", by: ["1", 2] }, { drag: 5, by: [1, 2] }, { reload: "yes" }, { type: "a", reload: true }];
+  for (const step of bad) assert.equal(validateSteps([step], "steps").length, 1, JSON.stringify(step));
+});
+
+test("runSteps: type sends the text, drag presses on the element and releases `by` away, reload reloads the page", { timeout: 120000 }, async () => {
+  const { runSteps } = lib("lib", "browser-steps");
+  const keys = recorder();
+  await runSteps(keys.send, "s1", [{ type: "é ab" }]);
+  const typed = keys.calls.filter((call) => call.method === "Input.insertText" || (call.method === "Input.dispatchKeyEvent" && call.params.type !== "keyUp"));
+  assert.equal(typed.map((call) => call.params.text || "").join(""), "é ab");
+  const drag = recorder();
+  await runSteps(drag.send, "s1", [{ drag: "#card", by: [40, -10] }]);
+  const mouse = drag.calls.filter((call) => call.method === "Input.dispatchMouseEvent").map((call) => call.params);
+  const down = mouse.findIndex((one) => one.type === "mousePressed"), up = mouse.findIndex((one) => one.type === "mouseReleased");
+  assert.deepEqual([mouse[down]?.x, mouse[down]?.y, mouse[up]?.x, mouse[up]?.y], [40, 60, 80, 50]);
+  assert.ok(mouse.slice(down + 1, up).some((one) => one.type === "mouseMoved"), "the pointer moves while pressed");
+  const reload = recorder();
+  await runSteps(reload.send, "s1", [{ reload: true }]);
+  assert.ok(methods(reload.calls).includes("Page.reload"), methods(reload.calls).join());
+});

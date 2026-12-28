@@ -124,12 +124,13 @@ test("ask: a profile --clear that drops choices and has an undo says the undo do
   assert.ok(!asked(p.main, "trickster profile --clear --ci-parallel").includes(back));
 });
 
-// #1328 value 2
-test("ask: the auto look switch asks in its own sentences", { timeout: 120000 }, (t) => {
+// #1228 Part 1
+test("ask: the gone auto look switch has no sentence about screen work", { timeout: 120000 }, (t) => {
   const p = repo(t);
-  assert.equal(asked(p.main, "trickster switch autoLook on"), 'Let trickster add screen work without waiting for your Look OK, when the picture check matched it to the drawing? You get the pictures afterwards. Undo: type "auto look off".');
-  const off = 'Make screen work wait for your Look OK again? Work already added stays. Undo: type "auto look on".';
-  for (const value of ["off", "--clear"]) assert.equal(asked(p.main, `trickster switch autoLook ${value}`), off, value);
+  for (const value of ["on", "off"]) {
+    const got = judge(p.main, `trickster switch autoLook ${value}`);
+    assert.doesNotMatch(`${got.out}${got.err}`, /screen work|Look OK/, value);
+  }
 });
 
 test("ask: approve holds the exact command and the secret names; --all is refused", { timeout: 120000 }, (t) => {

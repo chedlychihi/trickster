@@ -20,7 +20,7 @@ const TONES = {
 // role: [icon, shown name]
 const ROLES = {
   builder: ["tool", "Builder"], researcher: ["find", "Researcher"], "test-writer": ["test", "Test writer"], "spec-reviewer": ["eye", "Spec critic"], "spec-writer": ["doc", "Spec writer"],
-  "module-reviewer": ["eye", "Module reviewer"], "screens-checker": ["screen", "Screens checker"], "ux-reviewer": ["screen", "UX reviewer"],
+  "module-reviewer": ["eye", "Module reviewer"], "ux-reviewer": ["screen", "UX reviewer"],
   "security-reviewer": ["shield", "Security reviewer"], retro: ["loop", "Retro"],
   "pr-shipper": ["ship", "Shipper"], "ci-fixer": ["tool", "Check fixer"], "qa-runner": ["test", "Test runner"],
   "card-reviewer": ["eye", "Card reviewer"], "docs-checker": ["doc", "Docs checker"], "explore-cheap": ["find", "Explorer"], "prompt-reader": ["doc", "Prompt reader"],
