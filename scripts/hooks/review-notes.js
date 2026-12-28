@@ -1,6 +1,6 @@
 // #1386 (docs/specs/review-notes.md, Spec values 1 and 2), for agents-status.js: which hand-back is a review's, where it is
-// saved and what the next review's start is told. A failure is a hook-failed fact, never a verdict, hand-back or stop.
-// Tests: test/story/review-notes.test.js.
+// saved and what the next review's start is told, the counted causes and lesson lines too (#982). A failure is a hook-failed
+// fact, never a verdict, hand-back or stop. Tests: test/story/review-notes.test.js, test/story/lessons-causes.test.js.
 const { failed } = require("./agents-status-lib");
 const { briefOf, briefFields } = require("./agents-status-recover");
 
@@ -29,19 +29,42 @@ function save(ctx, input, { id, role, mine, text, overwrite, via }) {
   } catch (error) { failed(ctx, error); }
 }
 
-/** SubagentStart of a reviewer or critic: the line naming the earlier notes, on stdout */
-function tell(ctx, input) {
+/** The sentence naming the story's earlier notes, or null */
+function earlier(ctx, input, role) {
   try {
-    const role = input.agent_type, brief = briefOf(input, ctx);
-    if (typeof brief !== "string" || !reviews(ctx, role)) return;
+    const brief = briefOf(input, ctx);
+    if (typeof brief !== "string") return null;
     const story = require("./agent-gates").storyIn(brief, ctx.store.read().items, { done: true }).story;
-    if (!story) return;
+    if (!story) return null;
     // nothing from before the story's last merge or reopen
     const merged = factsOf(ctx).findLast((one) => one.kind === "merged" && one.data?.files !== "specs" && Number(String(one.story).replace(/^[a-z]-/, "")) === story.id);
     const since = Math.max(Date.parse(merged?.ts) || 0, Date.parse(story.reopenedAt) || 0);
     const note = require("../story/handoffs").earlierNote(folderOf(ctx), { id: story.id, role, ...fieldsOf(ctx, input, story.id), since });
-    if (note) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SubagentStart",
-      additionalContext: `Earlier notes ${note.file}: ${note.verdict} at ${note.sha.slice(0, 9)}, ${note.date}. Check whether each is fixed, then review the whole diff as usual.` } }));
+    return note && `Earlier notes ${note.file}: ${note.verdict} at ${note.sha.slice(0, 9)}, ${note.date}. Check whether each is fixed, then review the whole diff as usual.`;
+  } catch (error) { failed(ctx, error); return null; }
+}
+
+/** The sentence holding every counted cause and lesson line (#982), or null; lessonMin 0: none */
+function causesLine(ctx) {
+  try {
+    const lessons = require("../story/lessons");
+    const { lessonMin } = lessons.lessonMinOf(ctx.store);
+    if (lessonMin === 0) return null;
+    const all = lessons.causesOf(ctx.store, lessonMin);
+    const named = all.filter((one) => one.stories.length).map((one) => one.cause);
+    const lines = all.filter((one) => one.line).map((one) => `${one.line.file}: ${one.line.text}`);
+    return [named.length && `Causes named before (reuse one that fits in --classes): ${named.join("; ")}.`,
+      lines.length && `Lesson lines (one broken again: record its cause): ${lines.join(" | ")}`].filter(Boolean).join(" ") || null;
+  } catch (error) { failed(ctx, error); return null; }
+}
+
+/** SubagentStart of a reviewer or critic: one line naming the earlier notes, the causes and the lesson lines, on stdout */
+function tell(ctx, input) {
+  try {
+    const role = input.agent_type;
+    if (!reviews(ctx, role)) return;
+    const additionalContext = [earlier(ctx, input, role), causesLine(ctx)].filter(Boolean).join(" ");
+    if (additionalContext) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SubagentStart", additionalContext } }));
   } catch (error) { failed(ctx, error); }
 }
 
