@@ -65,7 +65,7 @@ never in "all": it takes its own yes, by number. No row qualifies for "all": lea
 2. An "only its test uses it" row, on its own yes: remove the test only when the file is its one product import; file and
    test go in one commit with the line `Test dropped: <file>: <reason>`.
 3. Run the affected tests. Any other test that turns red: take the commit back (`git revert`); the row stays listed.
-4. Run `trickster audit --topics` for the count, also when the topic was named. Write `{ "topic": "dead weight", "items": <count on its --topics line>, "minutes": <run time>, "declined": ["dead weight: <path>", "dead weight: <path>: <part name>"], "stories": { "dead weight: <path>": <id> } }`
+4. Run `trickster audit --topics` for the count, also when the topic was named. Write `{ "topic": "dead weight", "items": <count on its --topics line>, "minutes": <run time>, "declined": ["dead weight: <path>", "dead weight: <path>: <part name>"], "stories": { "dead weight: <path>": <id>, "dead weight: <path>: <part name>": <id> } }`
    to a scratchpad file and run `trickster audit --record <file>` on the branch: it writes the ledger. Commit it.
    A run that only changes the ledger is one pull request on `chore/audit` too.
 

@@ -64,8 +64,8 @@ function published(root, files) {
   return (file) => patterns.some((pattern) => pattern.test(file));
 }
 
-// what hands a name on is no use of it
-const HANDED_ON = /(?:\bmodule\.exports\s*=|\bexport)\s*(?:default\s+)?\{[^}]*\}|\b(?:module\.)?exports\.[\w$]+\s*=\s*[\w$]+\s*;?/g;
+// what hands a name on is no use of it: a plain list of names, or one name; anything more (a call, an array) is code
+const HANDED_ON = /(?:\bmodule\.exports\s*=|\bexport)\s*(?:default\s+)?\{[\w$\s,:.]*\}|\b(?:module\.)?exports\.[\w$]+\s*=\s*[\w$]+[ \t]*(?:;|$)/gm;
 
 /** The exported parts of a used file that it does not use itself. A default or renamed export is left out: an importer holds another word.
  * shortcut: a comment naming the part counts as a use; strip comments if real dead parts hide behind them. */
