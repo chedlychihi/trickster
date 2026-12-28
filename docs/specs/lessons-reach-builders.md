@@ -105,7 +105,13 @@ None. Answered 28-12 (the user): a line about certain files goes into `.claude/r
 - `docs/features/how-trickster-learns.md` (the Lessons row), `docs/features/night-and-away.md:79` (what `lessonMin` covers), new `docs/changes/982-lessons-reach-builders.md`.
 
 **Gone or changed**: changed `trickster story lessons` output (more lines below the refusals); changed the meaning of a class (cause, not symptom); changed the text a reviewer gets at its start.
-**Old tests**: none. Kept: the words `test/codex/gate-lessons.test.js:203-206` pins (`story lessons` and "same 3" in `batch.md`, `playbook-loop.md`, `lessonMin` in `night-and-away.md`); `test/story/review-notes.test.js`.
+**Old tests**:
+
+| Test file | Do | What, or into which test | Part |
+|---|---|---|---|
+| test/codex/gate-lessons.test.js | keep | the words it pins in `batch.md`, `playbook-loop.md` and `night-and-away.md` stay | |
+| test/story/review-notes.test.js | keep | unchanged | |
+
 **Lanes**: codex, story, docs
 **Build items**: 3
 **Route**: risky (a hook, text that reaches reviewers): security review
