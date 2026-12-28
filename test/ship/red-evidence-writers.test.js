@@ -1,6 +1,6 @@
 // Story #703: the CLI writers leave one record per red lane run, with each failed test
-// file's own output: check (local and CI `--no-post`) and the merge gate. The writer's rules: test/lib/red-evidence.test.js; the train:
-// test/merge/red-evidence-train.test.js; the older record tests: test/ship/cause-records-writers.test.js.
+// file's own output: check (local and CI `--no-post`) and the merge gate. The writer's rules: test/lib/red-evidence.test.js;
+// the older record tests: test/ship/cause-records-writers.test.js.
 // Choices of this test (the spec leaves them open): the cause line is the last stderr line; the CI file section is the log's
 // `-- <file> --` header, printed on stderr before that line; a lane's real `node --test` file is `test/a.test.js`.
 const test = require("node:test");

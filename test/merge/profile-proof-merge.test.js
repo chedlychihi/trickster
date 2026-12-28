@@ -1,5 +1,5 @@
 // #870 (spec profile-proof, Test plan 6, 7, 8, 8b, 11; value 2): the merge reads exactly one proof. Fake gh and git
-// (the fixtures of test/merge/ci-route-merge.test.js and test/merge/merge-train-journey.test.js), the wait's clock faked in the CLI.
+// (the fixtures of test/merge/ci-route-merge.test.js and test/helpers/merge-train.js), the wait's clock faked in the CLI.
 // The choice is the owner's own `trickster profile --proof` (the Allow tap is the proof); the config names no generated
 // check in requiredChecks, so a local or train proof is accepted (value 3: any named check, even a custom one, keeps ci, O1).
 const test = require("node:test");
