@@ -16,7 +16,7 @@ Settings: `work.profiles.<name>.lessonMin` (exists, default 2, 0 off).
 Notifications: proposals count in the at most 3 improvements at a session's end or a night's end.
 Reuse: `trickster verdict --classes` and its verdict fact; `scripts/story/lessons.js:run` (extended); `scripts/hooks/review-notes.js:tell` (extended); `trickster story log --kind decision`; rule `playbook-homes`; knob `lessonMin`. New: no command, fact kind, file, setting or hook.
 Not included: causes of red checks, of spec critiques and of Codex reviews; counting over two clones (the lines are shared); limits per job; job kinds; renaming old classes.
-Open questions: see `## Open questions`.
+Open questions: none.
 
 ## Today
 Read on 28-12.
@@ -93,9 +93,7 @@ One part.
    - A no is recorded as in value 3.
 
 ## Open questions
-1. You said a project's own lines live in `docs/rules`. There, builders read only the team playbook and, for screens, `taste.md`. A file in `.claude/rules` is read by the helpers that build those files. Where should a line about some files go?
-   - **Into `.claude/rules` for those files (recommended).** Only builders on those files read it, and the helper that fixes red checks reads it too. Other lines stay in `docs/rules`.
-   - Always into `docs/rules`: one place, but every builder reads every line, and the helper that fixes red checks does not see it.
+None. Answered 28-12 (the user): a line about certain files goes into `.claude/rules` for those files; a line about no special file stays in `docs/rules` (Spec value 4).
 
 ## Touches
 **Files and callers**:
@@ -168,4 +166,5 @@ Critic read 627b3e0c0, 8 findings
 - 8 taken: facts, the knob's doc, the pinned words, `lessonMin` 0 → Spec value 3
 
 ## Status
-- 28-12: rewritten as one simple loop (the user's answer), critic findings taken. Decided as recommended: red checks not yet; proposals at the session's end and the night's end. Next: the open question, the user's yes.
+- 28-12: rewritten as one simple loop (the user's answer), critic findings taken. Decided as recommended: red checks not yet; proposals at the session's end and the night's end. Next: the user's yes.
+- 28-12: agreed by the user, as written; the open question answered (`.claude/rules` for lines about certain files).
