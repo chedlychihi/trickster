@@ -24,6 +24,9 @@ import { keyOf as docKey, readKept, keep } from "./agents/Reports.jsx";
 import { ReportWindow } from "../shared/Reader.jsx";
 import { FILTERS, columnsOf, driftOf, factsOf, needsOf, rowsOf } from "./data.js";
 import { openAt } from "../shared/Opener.jsx";
+import { Tiles } from "./Section.jsx";
+import { placeLayout } from "./layout.js";
+import { useLayout } from "./sizes.js";
 import { plural } from "../shared/words.js";
 
 // the report window of the Reports section and its kept list of opened reports, for the Done section
@@ -45,6 +48,9 @@ export function Board({ state, store, queue, seen, windowId }) {
     return { rows, facts, ...drawn, items: needsOf(meta, state), drift: driftOf(meta, state), now: nowRows(meta, rows) };
   }, [state.rows, meta]); // a meta read every minute moves the quiet times; a lost page stands still
   const { rows, facts, columns, items, drift, now } = data;
+  const layout = useLayout();
+  const hidden = new Set(items.length ? [] : ["needs"]);
+  const at = Object.fromEntries(placeLayout(layout.tiles, hidden).map((one) => [one.id, one]));
   const lost = Boolean(state.age), off = lost || !keyOf();
   const why = keyOf() ? "" : LOOK;
   const answered = (item) => ["held", "sending", "sent"].includes(queue.get(item.need.id)?.state); // its line is folded: it no longer waits
@@ -70,17 +76,19 @@ export function Board({ state, store, queue, seen, windowId }) {
       tools={<Search rows={rows.filter((row) => row.stage !== "done" || meta.views?.[row.id]?.stage)} meta={meta} facts={facts} query={route.q} onQuery={(q) => update({ q })} />}>
       {state.ready && <>
         <MotionNotice />
-        <div class="sections">
+        <Tiles.Provider value={{ at }}>
+        <div class="tiles">
           <Needs {...all} />
           <ChecksStrip {...all} />
           <AgentsStrip {...all} />
           <PlanStrip {...all} now={now} onDone={openDone} />
           <Done {...all} seen={seen} reports={REPORTS} />
-        </div>
         <CardData.Provider value={{ meta, rows: state.rows, askOf, onPicture }}>
         <Columns columns={kept} now={state.now} frozen={frozen.current} line={Boolean(meta.plan?.startedAt)} filter={route.f} filterName={FILTERS.find(([id]) => id === route.f)?.[1]} onClear={() => update({ f: "" })}
           tools={<FilterRow filter={route.f} counts={counts} onFilter={(f) => update({ f })} />} />
         </CardData.Provider>
+        </div>
+        </Tiles.Provider>
         <QuickLook open={look} onOpen={setLook} meta={meta} rows={state.rows} clock={state.now} askOf={askOf} onPicture={onPicture} />
         {shot && <PictureWindow {...shot} onClose={() => setShot(null)} />}
         {back && <Toast ok text="Connected again. The page is up to date." ms={4000} onDone={() => setBack(false)} />}

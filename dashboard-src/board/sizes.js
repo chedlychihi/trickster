@@ -1,14 +1,35 @@
 // Panel sizes, kept in this browser per project (docs/specs/board-tiles.md, "Saved layout"): a section's height in px in the saved
 // layout, the share of two halves beside it. A broken or foreign value counts as none; a size is clamped where drawn, never rewritten there.
 import { useState } from "preact/hooks";
+import { inRows, readLayout } from "./layout.js";
 
 const project = () => document.getElementById("app")?.getAttribute("data-project") ?? "";
 const refused = new Map(); // what storage would not take: it lasts until the page closes
-const read = (name) => {
+const textOf = (name) => {
   if (refused.has(name)) return refused.get(name);
-  try { const kept = JSON.parse(localStorage.getItem(`${name}:${project()}`) ?? "{}"); return kept && typeof kept === "object" && !Array.isArray(kept) ? kept : {}; } catch { return {}; }
+  try { return localStorage.getItem(`${name}:${project()}`); } catch { return null; }
 };
-const write = (name, value) => { try { localStorage.setItem(`${name}:${project()}`, JSON.stringify(value)); refused.delete(name); } catch { refused.set(name, value); } };
+const put = (name, text) => {
+  try { if (text === null) localStorage.removeItem(`${name}:${project()}`); else localStorage.setItem(`${name}:${project()}`, text); refused.delete(name); } catch { refused.set(name, text); }
+};
+const read = (name) => { try { const kept = JSON.parse(textOf(name) ?? "{}"); return kept && typeof kept === "object" && !Array.isArray(kept) ? kept : {}; } catch { return {}; } };
+const write = (name, value) => put(name, JSON.stringify(value));
+
+const LAYOUT = "trickster-layout";
+let told = () => {}; // the board draws again after a change of the layout
+export const savedLayout = () => readLayout(textOf(LAYOUT));
+const keepText = (text) => {
+  if (text === textOf(LAYOUT)) return;
+  put(LAYOUT, text);
+  told();
+};
+export const keepLayout = (tiles) => keepText(JSON.stringify({ v: 1, tiles: inRows(tiles) }));
+/** The board's side of the saved layout; nothing is written on open */
+export function useLayout() {
+  const [, turn] = useState(0);
+  told = () => turn((n) => n + 1);
+  return { tiles: savedLayout() };
+}
 
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, Math.round(value)));
 
@@ -25,20 +46,16 @@ export function useSize(name, start, min, max) {
     set: (next, keep = true) => (keep ? done(clamp(next, min, max)) : setDrawn(next === null ? undefined : clamp(next, min, max))), reset: () => done(null) };
 }
 
-const ORDER = ["needs", "checks", "agents", "plan", "done", "columns"];
-const layout = () => { const kept = read("trickster-layout"); return kept.v === 1 && Array.isArray(kept.tiles) ? kept.tiles.filter((one) => one && typeof one === "object") : []; };
-
 /** A section's set height in px, null: none. `set(px)` keeps it, `set(px, false)` only draws it (a drag), `set(null, false)` drops the draft */
 export function useHeight(id) {
   const [drawn, setDrawn] = useState(undefined), [, turn] = useState(0);
-  const kept = drawn ?? layout().find((one) => one.id === id)?.h;
+  const kept = drawn ?? savedLayout().find((one) => one.id === id).h;
   const redraw = () => { setDrawn(undefined); turn((n) => n + 1); }; // after the write: the page reads it back
   const done = (h) => {
-    let tiles = layout();
-    if (h === null && tiles.find((one) => one.id === id)?.h === undefined) return redraw(); // nothing kept: nothing to write
-    if (!tiles.length) tiles = ORDER.map((one) => ({ id: one, w: 12 }));
-    if (!tiles.some((one) => one.id === id)) tiles.splice(tiles.findIndex((one) => one.id === ORDER[ORDER.indexOf(id) - 1]) + 1, 0, { id, w: 12 });
-    write("trickster-layout", { v: 1, tiles: tiles.map((one) => { if (one.id !== id) return one; const { h: _gone, ...rest } = one; return h === null ? rest : { ...rest, h }; }) });
+    const tiles = savedLayout();
+    if (h !== null || tiles.find((one) => one.id === id).h !== undefined) { // nothing kept: nothing to write
+      keepLayout(tiles.map((one) => { if (one.id !== id) return one; const { h: _gone, ...rest } = one; return h === null ? rest : { ...rest, h }; }));
+    }
     redraw();
   };
   return { h: Number.isFinite(kept) ? kept : null,

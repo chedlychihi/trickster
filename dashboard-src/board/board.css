@@ -2,6 +2,10 @@
    Colours and sizes come by name from the page's palette (tokens.js); nothing lasts over 0.2 s. */
 /* sections (docs/specs/pictures/board-cards.css, "Board sections") */
 .sections{display:flex;flex-direction:column;gap:8px}
+/* the tiled board (docs/specs/board-tiles.md): twelve columns, each tile where layout.js puts it */
+.tiles{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;align-items:start}
+.tiles>*{grid-row:var(--row);grid-column:var(--col)/span var(--span);min-width:0}
+.tiles>.kboard{margin-top:12px} /* 20 px stay above the columns */
 .head .sub[data-waits]{color:var(--you);font-weight:600}
 .s4{container:s4/inline-size;position:relative;border:1px solid var(--line2);border-radius:10px;background:var(--panel);overflow:hidden}
 .s4>summary,.s4>.sk-sum{display:grid;grid-template-columns:16px 16px 252px 360px minmax(0,1fr);column-gap:10px;align-items:center;height:56px;padding:0 16px 0 14px;list-style:none;cursor:pointer;white-space:nowrap}

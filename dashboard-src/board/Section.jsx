@@ -1,6 +1,7 @@
 // One section of the board (docs/specs/board-look.md, "Section header"): name over answer, a bar with its caption, and the story behind
 // the first count; it opens in place and stays as it was left. A header leaves out what it has no data for.
-import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { createContext } from "preact";
+import { useContext, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Opener } from "../shared/Opener.jsx";
 import { Splitter } from "./Splitter.jsx";
 import { bodyHeights, watch } from "../shared/measured.js";
@@ -17,6 +18,11 @@ const SIGNS = {
   plan: <path d="M1.8 3.8 6 2.2l4 1.6 4.2-1.6v10L10 13.8 6 12.2l-4.2 1.6zM6 2.2v10M10 3.8v10" />,
 };
 
+/** The tiled board (docs/specs/board-tiles.md): where each tile stands. Outside the Board there is none */
+export const Tiles = createContext(null);
+/** A tile's place, as CSS variables of the board's grid */
+export const placed = (at) => at && { "--row": at.row, "--col": at.col, "--span": at.span };
+
 /** The sign at a head's right: one part, one size, one axis (#1316) */
 export const HeadSign = ({ children, ...attrs }) => <span class="h-kind h-sign" {...attrs}>{children}</span>;
 
@@ -29,7 +35,7 @@ export function Segments({ tones }) {
 /** `strip` keeps the name an open state was kept under before the sections; `size` draws the lower edge's grip */
 export function Section({ name, title, answer, bar, caption, lead, red, inert, strip, size, onOpen, foldRef, children, ...attrs }) {
   const [open, setOpen] = useState(false), [drawn, setDrawn] = useState({ now: 0, max: 0 });
-  const body = useRef(null), h = size?.h ?? null;
+  const body = useRef(null), h = size?.h ?? null, at = useContext(Tiles)?.at[name];
   useLayoutEffect(() => {
     const box = body.current;
     if (!box || !size) return undefined;
@@ -46,7 +52,7 @@ export function Section({ name, title, answer, bar, caption, lead, red, inert, s
   const limit = (px) => clamp(px, LOW, drawn.max || px);
   const edge = { value: limit(h ?? drawn.now), min: LOW, max: drawn.max, reset: size?.reset,
     set: (next, keep) => size.set(next === null ? null : limit(next), keep) };
-  return <Opener {...attrs} keep class="s4" data-section={name} data-strip={strip ? name : undefined} fold={`${strip ? "strip" : "section"}-${name}`}
+  return <Opener {...attrs} keep class="s4" style={placed(at)} data-section={name} data-strip={strip ? name : undefined} fold={`${strip ? "strip" : "section"}-${name}`}
     data-set={h !== null ? "" : undefined} data-red={red ? "" : undefined} data-inert={inert ? "" : undefined} boxRef={foldRef} inert={inert} headClass="section-head"
     onOpen={(value) => { setOpen(value); onOpen?.(value); }} head={<>
       <span class="h-i"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{SIGNS[name]}</svg></span>
