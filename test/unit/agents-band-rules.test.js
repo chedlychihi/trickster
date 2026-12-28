@@ -22,7 +22,7 @@ const ROLES = {
   builder: ["tool", "Builder"], researcher: ["find", "Researcher"], "test-writer": ["test", "Test writer"], "spec-reviewer": ["eye", "Spec critic"], "spec-writer": ["doc", "Spec writer"],
   "module-reviewer": ["eye", "Module reviewer"], "screens-checker": ["screen", "Screens checker"], "ux-reviewer": ["screen", "UX reviewer"],
   "security-reviewer": ["shield", "Security reviewer"], retro: ["loop", "Retro"],
-  "pr-shipper": ["ship", "Shipper"], "ci-fixer": ["tool", "Check fixer"], tracker: ["list", "Tracker"], "qa-runner": ["test", "Test runner"],
+  "pr-shipper": ["ship", "Shipper"], "ci-fixer": ["tool", "Check fixer"], "qa-runner": ["test", "Test runner"],
   "card-reviewer": ["eye", "Card reviewer"], "docs-checker": ["doc", "Docs checker"], "explore-cheap": ["find", "Explorer"], "prompt-reader": ["doc", "Prompt reader"],
 };
 const lum = (hex) => {
@@ -99,7 +99,7 @@ test("order: failed, taking long, standing by, working longest first, then stopp
   const runs = { builder: { runs: [5 * M, 5 * M, 5 * M], at: NOW } };
   const list = [ended("d", "trickster:docs-checker", 5, "completed", M), ended("s", "trickster:ux-reviewer", 5, "stopped", M),
     entry({ id: "short", role: "trickster:researcher", started: NOW - 2 * M }), entry({ id: "work", role: "trickster:qa-runner", started: NOW - 30 * M }),
-    entry({ id: "w", role: "trickster:tracker", status: "waiting" }), entry({ id: "long", started: NOW - 11 * M }), ended("f", "trickster:ci-fixer", 5, "failed", M)];
+    entry({ id: "w", role: "trickster:docs-checker", status: "waiting" }), entry({ id: "long", started: NOW - 11 * M }), ended("f", "trickster:ci-fixer", 5, "failed", M)];
   const ids = (at) => rowsOf(list, at, runs).map((r) => r.id);
   assert.deepEqual(ids(NOW), ["f", "long", "w", "work", "short", "s", "d"]);
   assert.deepEqual(ids(NOW + 30000), ids(NOW));
@@ -159,7 +159,7 @@ test("#955: a stale waiting agent is not counted in the head, is never shown don
 });
 
 const drawn = async (list, view) => (await load("draw.mjs")).render(list, NOW, { surface: "terminal", width: 115, ...view });
-const SEVEN = () => [ended("f", "trickster:ci-fixer", 5, "failed", M), ended("s", "trickster:ux-reviewer", 5, "stopped", M), entry({ id: "w", role: "trickster:tracker", status: "waiting" }),
+const SEVEN = () => [ended("f", "trickster:ci-fixer", 5, "failed", M), ended("s", "trickster:ux-reviewer", 5, "stopped", M), entry({ id: "w", role: "trickster:docs-checker", status: "waiting" }),
   entry({ id: "r1", started: NOW - 30 * M }), entry({ id: "r2", role: "trickster:researcher", started: NOW - 20 * M }), entry({ id: "r3", role: "trickster:qa-runner", started: NOW - 10 * M }), ended("d", "trickster:docs-checker", 5, "completed", M)];
 
 test("seven agents: four rows and a button that names the rest; the next page keeps the height and names the trouble behind", T, async () => {

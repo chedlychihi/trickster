@@ -9,15 +9,6 @@ const { ROOT, gitIn } = require("../helpers/project");
 
 const FAKE = path.join(ROOT, "test", "helpers", "fake-cpu.js");
 
-test("welcome: the orchestrate probe's timeout is 4 s, scaled by the load factor up to 11 s", { timeout: 20000 }, () => {
-  const { orchestrateTimeout } = require(path.join(ROOT, "scripts", "hooks", "welcome.js"));
-  assert.equal(typeof orchestrateTimeout, "function", "the welcome hook exports its probe timeout");
-  assert.equal(orchestrateTimeout({}), 4000);
-  assert.equal(orchestrateTimeout({ TRICKSTER_LOAD_FACTOR: "2" }), 8000);
-  assert.equal(orchestrateTimeout({ TRICKSTER_LOAD_FACTOR: "3" }), 11000);
-  assert.equal(orchestrateTimeout({ TRICKSTER_LOAD_FACTOR: "0.1" }), 4000, "below 1 is 1");
-});
-
 test("mergeability: TRICKSTER_MERGEABLE_WAIT_MS sets the wait, and the refusal names it", { timeout: 120000 }, (t) => {
   const { train } = require("../helpers/merge-train");
   const p = train(t, [{}, {}], { dev: true });

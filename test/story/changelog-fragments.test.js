@@ -1,7 +1,7 @@
 // #668 changelog fragments (docs/features/install-and-update.md, Test plan 1-8). Interfaces the tests fix:
 //   scripts/story/changelog.js: join(root, { version, config, out, err }) -> exit code; out/err are line writers
 //     (functions taking one string); config is a loaded config (withDefaults), its changelog.fragments the folder
-//   trickster changelog join [--version <text>]; scripts/story/cloud.js: statusOnly(file, folder); config key changelog.fragments
+//   trickster changelog join [--version <text>]; config key changelog.fragments
 // Temp git repos (spaces, non-ASCII), real git with a fixed author; nothing outlives its call.
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -61,7 +61,7 @@ Still in the product; the removal story takes them out and deletes this list.
 - On the local route each green lane on a clean checkout is saved in this clone. Check, ship and the merge gate reuse
   it while the lane entry, its files, the manifests, the config, `.github/**`, `env.pass`, Node major and platform match.
   A red lane voids the saved greens with its key. A version-only edit keeps them. Audit and lint are never reused.
-- Never reused: with `--all --no-post`, `--lane` or a dirty tree. A lane forced by an uncovered file runs, unless the tree is the
+- Never reused: with `--all --no-post`, `--lane` (a `cache: true` lane can still be skipped as cached) or a dirty tree. A lane forced by an uncovered file runs, unless the tree is the
   same but for version strings. Lanes without files, the local check and screenshots need the same tree.
 - Only a fully green check on a clean, committed head certifies it and posts `prGate.status` (default `local checks`).
   A run narrowed to some test files never does. GitHub runs save and reuse nothing.
@@ -128,7 +128,8 @@ A risky file or route, or an unread diff or base, forces `strict`. Definitions a
   `prGate.ciWaitMinutes` (30).
 - A red run prints each failed file's output, every line behind `| `.
 - A system that does not block can regress unseen, such as Windows-only code. A red scheduled run cannot yet be filed
-  as a repair (#1454). On GitHub, a changed hook file beside a listed file can skip guard tests (#1456).
+  as a repair (#1454). With `--no-post` (GitHub CI), one changed file that no lane lists runs every
+  lane but those with `files: []`; a version-only edit of `package.json` or `.claude-plugin/plugin.json` does not count.
 
 ## The local gate
 

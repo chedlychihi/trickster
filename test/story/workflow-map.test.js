@@ -111,17 +111,14 @@ test("1b. the tiny route skips the test-writer; a risky card asks the owner at a
   assert.match(read(p, 5, "look").one.lines.find((line) => line.startsWith("Yours:")), /look|picture|screen/i, "the screen route: the owner looks");
 });
 
-test("2. a held story, an open question, a second fix round and a ref with the clone's letter each get their line", { timeout: 180000 }, (t) => {
-  const p = project(t, [story(1, { hold: { reason: "owner away" } }), story(2, { needs: "Which colour?" }), story(3), story(4)]);
-  p.record(3, "fixes"); p.record(4, "fixes"); p.record(4, "fixes");
+test("2. a held story, an open question and a ref with the clone's letter each get their line", { timeout: 180000 }, (t) => {
+  const p = project(t, [story(1, { hold: { reason: "owner away" } }), story(2, { needs: "Which colour?" })]);
   const held = read(p, 1, "parked").one;
   assert.match(held.lines[0], /parked: owner away/);
   assert.notEqual(held.lines.find((line) => line.startsWith("Yours:")), "Yours: nothing", "a hold waits for the owner");
   const asked = W.stories(p, "#2")[0];
   assert.match(asked.lines.find((line) => line.startsWith("Yours:")), /answer|question/i, "an open question is the owner's");
   assert.doesNotMatch(asked.lines.join("\n"), /Which colour/, "the question's words are not copied");
-  assert.doesNotMatch(read(p, 3, "building").one.lines.join("\n"), /round 2/);
-  assert.match(read(p, 4, "building").one.lines.join("\n"), /fix round 2/i, "the second round says so");
   const ref = refOf(2, openStore(p.main).clone());
   assert.equal(W.nextOk(p, ref), W.nextOk(p, `#${ref}`), "the clone's letter, with or without #");
   assert.equal(W.nextOk(p, ref), W.nextOk(p, "#2"));

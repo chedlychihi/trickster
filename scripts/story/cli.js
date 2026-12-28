@@ -185,7 +185,6 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       if (bad) return fail(`trickster story fact: unknown flag ${bad}; a field goes in --data '{"${bad.slice(2)}":"${rest[rest.indexOf(bad) + 1] ?? ""}"}'`);
       let data = {};
       try { data = option("--data") ? JSON.parse(option("--data")) : {}; } catch (error) { return fail(`--data is not JSON: ${error.message}`); }
-      if (rest[1] === "first-use" && rest[2] && !rest[2].startsWith("--")) data = { ...data, value: rest[2] }; // fact <id> first-use waiting|done
       if (env.TRICKSTER_AGENT && ((rest[1] === "resolved" && data?.kind === "wont-do") || (rest[1] === "triaged" && data?.exit === "decline"))) {
         const target = local(rest[0]);
         if (target.error) return fail(target.error);

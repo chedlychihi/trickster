@@ -185,7 +185,6 @@ function main(argv) {
   if (command === "runs") return require("../scripts/lib/runs").main(rest);
   if (command === "changes") return require("../scripts/story/changes").main(rest);
   if (command === "shot") return require("../scripts/lib/browser").main(rest);
-  if (command === "traps") return require("../scripts/lib/traps").main(rest);
   if (command === "agents") return require("../scripts/story/agents-cli").main(rest);
   if (command === "rule") return rule(rest[0]);
   if (command === "dashboard") return require("../scripts/dashboard/launch").main(rest);

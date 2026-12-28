@@ -47,7 +47,7 @@ Flow:
      playbook), the orchestration modes (Light / Normal / Turbo / Away) and Codex. No guided first story.
   3. Skill-gap suggestions: setup and the orchestrator name needs no installed skill covers (e.g. a project that develops
      and writes a research paper at the same time: research and writing skills, rules adapted to that work). Each
-     story has a kind and a work tag the tracker agent sets; 3 stories with the same tag and no skill covering it, or a
+     story has a kind and a work tag; 3 stories with the same tag and no skill covering it, or a
      need named in the installer Q&A, trigger one suggestion. An accepted one becomes a story that builds the skill in
      the project's `.claude/skills/`; a refused one is not suggested again until 3 more stories carry that tag.
   4. Daily loop: a story is added → spec Q&A (feature) or short spec (fix) → test-writer's failing-tests commit and the
@@ -145,7 +145,7 @@ Order (phases; each adds its tests; fixture configs are written by hand until ph
      sync from merged PRs), estimates, the story check, hand-offs, the retro (lenses, page, intake of problems: `retro log`, gather, close, #395); the story-state hook; the
      work tag. Tests: `test/phase3-stories.test.js`, `test/journeys/two-clones.test.js`.
   4. Agents, skills, rules: agents explore-cheap, spec-reviewer, builder, card-reviewer, ci-fixer, docs-checker,
-     pr-shipper, retro, security-reviewer, test-writer, tracker, ux-reviewer; skills checkup, session-end, triage, where, windows-shell,
+     pr-shipper, retro, security-reviewer, test-writer, ux-reviewer; skills checkup, session-end, triage, where, windows-shell,
      ci-failure, docs-check, feature-build, hotfix, orchestrate (job card, completion notice), pr-format,
      project-cleanup, retro, reuse-first, ship-a-branch, skills, sync, worktree; process rules feature-spec,
      no-shortcuts, agent-reports, doc templates, the team and owner playbooks (the mechanism, empty content),

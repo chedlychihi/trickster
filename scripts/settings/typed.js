@@ -1,4 +1,4 @@
-// #1417 (docs/specs/typed-setting-at-night.md): the one judge of the user's typed `set <key> <value>` and `work <profile>`, and
+// #1417 (docs/features/night-and-away.md): the one judge of the user's typed `set <key> <value>` and `work <profile>`, and
 // the chat hook's answer to them. A line applies only when it loosens no safety check, day and night.
 // Tests: test/unit/typed-setting-chat.test.js.
 const Settings = require("../lib/settings");

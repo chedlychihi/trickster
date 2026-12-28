@@ -107,7 +107,6 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
   } else items = list.items.filter((item) => item.stage !== "done" && IN_FLIGHT_IDS.includes(model.states[item.id]?.id));
   const facts = require("./tracks").localFacts(store);
   const used = new Set(facts.map((fact) => fact.kind));
-  const rounds = (id) => facts.filter((fact) => fact.kind === "fixes" && parseRef(String(fact.story))?.id === id).length;
   const clone = require("../lib/workflow-mode").settingsOf(store.root); // one git read for the whole call
   const profile = require("../lib/workflow-mode").profileName(store.root, store.config, clone);
   const Switches = require("../lib/switches");
@@ -118,7 +117,7 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
     const part = partAt(store, item, facts, state);
     state = part.state;
     const own = (store.config.extensions || []).find((one) => one.kind === "stage" && `ext-${slug(one.name)}` === item.stage);
-    const story = { id: item.id, title: oneLine(item.title, 60), state, route: item.route?.path, asks: Boolean(item.needs), pr: item.link?.pr, autoMerge: switchOn && (risky.night || risky.day || item.route?.path !== "risky"), round: state.id === "building" ? rounds(item.id) : 0 };
+    const story = { id: item.id, title: oneLine(item.title, 60), state, route: item.route?.path, asks: Boolean(item.needs), pr: item.link?.pr, autoMerge: switchOn && (risky.night || risky.day || item.route?.path !== "risky") };
     const lines = part.text ? [`#${item.id} (${story.title}): ${part.text}`] : linesFor(story, { config: store.config, profile, used, stage: state.id === "stage" ? { name: oneLine(own?.name ?? item.stage, 40), line: own?.line && oneLine(own.line, 120) } : undefined });
     const stale = staleVerdicts(store, item, facts);
     const gaps = fixGaps(store, item, facts);
