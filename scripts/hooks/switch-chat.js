@@ -5,7 +5,6 @@ const PHRASES = [[/^auto merge (on|off)$/i, (m) => ["autoMerge", m[1]]], [new Re
   [/^(?:trickster\s+)?work (normal|night)$/i, (m) => ["typed work", m[1]]],
   [/^(?:trickster\s+)?set (\S+) (\S+)$/i, (m) => ["typed set", m[1], m[2]]], // the space: no `switch <name>` can spell these
   [/^risky merge (on|off)$/i, (m) => ["riskyMerge", m[1]]],
-  [/^auto look (on|off)$/i, (m) => ["autoLook", m[1]]],
   [/^end the session and the night run$/i, () => ["nightRun", "off"]], // #1197: End session's words while a night is on
   [/^switch (\S+) (\S+)$/i, (m) => [m[1], m[2]]]];
 

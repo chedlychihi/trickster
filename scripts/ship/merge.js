@@ -91,7 +91,7 @@ function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallb
   if (approved && story && !standing()) settleAtHead(ctx, store, story, pr, carry);
   if (approved && !standing() && !(mine && AC.forcedAccept(list, refs, ctx.root, head, { config: gate.config, pr })) && !(story && AC.approvedAt(ctx, gate, store, story, pr, { unread: Boolean(unread) }).counts)) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
   require("./main-red").gate(ctx, gate.config, { store, story, pr }); // #1288: last, so a PR with another blocker names that one
-  return { story, store, checks, added, carry, profile, changed: files || undefined, standing: look?.standing };
+  return { story, store, checks, added, carry, profile, changed: files || undefined };
 }
 
 /** #715: the approval of the story's verdicts at the PR head, written by the merge (its gates passed: the green is given); never refuses */
@@ -201,7 +201,7 @@ async function main(args, cwd = process.cwd(), cause) {
       if (pr.isDraft) throw new Error(`PR ${pr.number}: draft until its check is green; run merge again`);
     }
     require("./main-red").gate(ctx, own, { store, story, pr: { ...pr, headRefOid: head } }); // #1288: main may have turned red during the wait
-    mergePr(ctx, repo, pr, head, got); require("./look-gate").recordStanding(got, pr.number); CI.recordMerge(ctx, repo, pr); // #866, #1328
+    mergePr(ctx, repo, pr, head, got); CI.recordMerge(ctx, repo, pr); // #866
     require("../story/check-invariants").refresh(ctx.root, { repo }); // what the merge leaves is known, never blocks the next
     console.log(pr.url || `PR #${args[0]} merged`);
     if (version) released(ctx, repo, pr, version);
@@ -220,7 +220,7 @@ async function main(args, cwd = process.cwd(), cause) {
 
 /** gh pr merge with a merge commit, pinned to `head` (GitHub refuses a head that moved), the PR's body as the message */
 function mergePr(ctx, repo, pr, head, linked) {
-  Refusal.stillClear(linked?.store, linked?.story, linked?.changed, linked?.standing); // #1151, #1192: a low or a line may have arrived during the wait
+  Refusal.stillClear(linked?.store, linked?.story, linked?.changed); // #1151, #1192: a low or a line may have arrived during the wait
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-merge-"));
   try {
     const body = path.join(dir, "body.md");

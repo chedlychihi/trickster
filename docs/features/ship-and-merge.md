@@ -17,7 +17,6 @@ File names without a folder are in `scripts/ship/`. "GitHub route" is `prGate.ci
 Still in the product; the removal story takes them out and deletes this list.
 
 - The difference between Away and a night run: both become one way, with one rule for risky PRs and no separate night numbers.
-- Auto look (`autoLook`).
 - The check levels `quick`, `standard` and `strict`; a security review is asked for risky work only.
 
 ## The path
@@ -134,4 +133,3 @@ Every blocker is named in one refusal.
 | `nightRun` | off | until that time, risky ones too |
 | `approvalCarry` | on | off: every new head needs fresh reviews |
 | `localGate` | on | off: no local gate for config and workflow PRs on the GitHub route |
-| `autoLook` | off | on: a screen matching its drawing merges without a Look OK |

@@ -64,13 +64,6 @@ A screen change is a changed file that matches `ui.files`. Without `ui` in the c
 | `ui.tokens`, `ui.browser` | the token file; the browser to use |
 | `work.profiles.<name>.uxFindings` | proposals per screen (1-10) and rounds after the build (0-3) |
 
-## Agreed to go (28-12)
-
-Still in the product; the removal story takes them out and deletes this list.
-
-- Auto look (switch `autoLook`, its tip).
-- The `screens-checker` agent; the builder takes before and after pictures.
-
 ## Data
 
 | Where | Holds |
