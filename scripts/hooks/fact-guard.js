@@ -15,10 +15,10 @@
 //    $() / ${...}; the launcher is not matched. A leading echo is text, unless the part holds a backtick or a parenthesis.
 //    Limits: variables, splatting and command substitution inside a word (the call log covers them). A commit message
 //    quoting the words is refused too (accepted).
-//    Switch part D: a subagent's command naming awayEndedAt, `traps flush` (or `traps $var`), .git/config, a git config of
-//    trickster.mode, awayUntil or work (#813), `trickster work <anything>` but a bare print, or `--remove-section trickster`
-//    is refused, raw or normalised. Limits: a script file, `node -e` building the words, a key built at run time, another
-//    tool writing .git/config; `traps flush` also asks the call log (scripts/lib/traps.js).
+//    Switch part D: a subagent's command naming awayEndedAt, .git/config, a git config of trickster.mode, awayUntil or
+//    work (#813), `trickster work <anything>` but a bare print, or `--remove-section trickster` is refused, raw or
+//    normalised. Limits: a script file, `node -e` building the words, a key built at run time, another tool writing
+//    .git/config.
 //    #448: awayStarted joins the mode keys; on Write|Edit a subagent's file_path naming .git/config is refused.
 // #420 Part 1: a subagent's write to runs.jsonl or checks.json outside the state folder is refused too (agent-verbs.js); the merge
 //    gate re-runs the base's lanes.
@@ -62,7 +62,7 @@ function refusal(command, options) {
 
 /** An owner verb with a variable among its words */
 function holdsVariable(command, tool) {
-  const owner = /\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+(?:switch|profile|work|story\s+(?:set|sweep\s+apply|fact\b[^\n;&|]*--force)|traps\s+flush)\b[^\n;&|]*\$/i;
+  const owner = /\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+(?:switch|profile|work|story\s+(?:set|sweep\s+apply|fact\b[^\n;&|]*--force))\b[^\n;&|]*\$/i;
   try {
     for (const line of readings(command, tool)) if (owner.test(line.replace(/'[^']*'/g, "''"))) return true;
   } catch { process.stderr.write("fact-guard: the line past its redirects could not be read\n"); } // the typed line was judged first
@@ -76,10 +76,10 @@ function refusalOf(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
   // the key file by its own name only (not a spec, a test, a branch or a source that holds the words), after line continuations are joined
   const keyText = String(command || "").replace(/\\\r?\n|`\r?\n/g, "");
   if (/(?<![\w-])dashboard\.json|x-trickster-token|(?<![\w.-])dashboard-key(?![\w.-])|\bdashboard\b[^\n;&|]*--(?:link|new-key)\b/i.test(keyText)) return "the dashboard's start token is the owner's: a subagent never reads or sends it; ask the owner";
-  // raw and with quotes, escapes and empty $() / ${…} dropped (`traps "flush"`, `fl''ush`, `"trickster.away""EndedAt"`); a
-  // variable as the traps command (`traps $T`) is refused; the mode keys would dissolve the marker (switch part D, item 6)
+  // raw and with quotes, escapes and empty $() / ${…} dropped (`"trickster.away""EndedAt"`); the mode keys would dissolve
+  // the marker (switch part D, item 6)
   const text = String(command || "");
-  if ([text, text.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "")].some((one) => /awayEndedAt|traps\s+(?:flush|\$)|\.git[\\/]config|\bconfig\b.*\btrickster\.(?:mode|awayUntil|awayStarted|work|builderCheckOn)\b|--(?:remove|rename)-section\s+trickster\b/i.test(one))) return "Away's end marker, its mode keys, the traps flush and the git config are the owner's: a subagent never touches them (switch part D); ask the owner";
+  if ([text, text.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "")].some((one) => /awayEndedAt|\.git[\\/]config|\bconfig\b.*\btrickster\.(?:mode|awayUntil|awayStarted|work|builderCheckOn)\b|--(?:remove|rename)-section\s+trickster\b/i.test(one))) return "Away's end marker, its mode keys and the git config are the owner's: a subagent never touches them (switch part D); ask the owner";
   // a line continuation (\ or PowerShell's backtick, then a newline) joins the lines; CR separates statements in PowerShell
   const joined = String(command || "").replace(/\\\r?\n|`\r?\n/g, " ");
   // #749, #750: the owner's proof files and the trust folder: a call naming one needs a reader first (scripts/hooks/trust-guard.js)

@@ -8,7 +8,7 @@ const SHIPPED = Object.fromEntries([
   ["sonnet", "medium", ["builder", "test-writer", "card-reviewer", "ci-fixer", "pr-shipper", "screens-checker", "module-reviewer", "spec-writer"]],
   ["opus", "medium", ["security-reviewer", "spec-reviewer", "ux-reviewer"]],
   ["sonnet", "low", ["docs-checker", "researcher", "retro"]],
-  ["haiku", "low", ["explore-cheap", "prompt-reader", "qa-runner", "tracker"]],
+  ["haiku", "low", ["explore-cheap", "prompt-reader", "qa-runner"]],
 ].flatMap(([model, effort, kinds]) => kinds.map((kind) => [kind, { model, effort }])));
 
 // #1417: a knob's `direction` says which change loosens no safety check (loosens below)
@@ -119,6 +119,31 @@ const REPAIR_ISOLATION = {
   },
 };
 
+/** A config's raw value without the parts removed in #1438, the same object when there is nothing to drop */
+function dropGone(raw) {
+  if (raw?.traps === undefined && !Object.values(raw?.work?.profiles || {}).some((one) => one?.agents?.tracker !== undefined)) return raw;
+  const { traps, ...next } = structuredClone(raw);
+  for (const one of Object.values(next.work?.profiles || {})) delete one?.agents?.tracker;
+  return next;
+}
+
+/** REPAIRS step (migrations.js): the trap queue's key and the tracker agent go from the config and the clone's settings */
+const REPAIR_GONE = {
+  notice: (raw) => (dropGone(raw) === raw ? null : "removed traps and agents.tracker: those parts are gone"),
+  config: (raw) => dropGone(raw),
+  state: (dir) => {
+    const Store = require("./main-checkout").cloneSettings;
+    const gone = (key) => /^(traps|work\.profiles\.\w+\.agents\.tracker)(\.|$)/.test(key);
+    const state = Store.readState(dir);
+    if (state.why) return `${state.why}: left as it is`;
+    if (!Object.keys(state.entries).some(gone)) return null;
+    try {
+      Store.update(dir, (entries) => { for (const key of Object.keys(entries).filter(gone)) delete entries[key]; });
+    } catch (error) { return `settings.json not repaired (${error.message})`; }
+    return "removed the same keys from this clone's settings (settings.json)";
+  },
+};
+
 /** Format 21 (#1181): { big, small } counted faults, { proposals, rounds } replaces them; both 0 stays off. The same object when nothing to do */
 function uxKnob(value) {
   if (value?.big === undefined && value?.small === undefined) return value;
@@ -167,4 +192,4 @@ const docsOf = (work) => {
   return { growth: own?.growth ?? "block", sizes: { ...DOC_SIZES, ...own?.sizes }, fold: own?.fold ?? "on" };
 };
 
-module.exports = { loosens, MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropIsolation, REPAIR_ISOLATION, UX_FINDINGS };
+module.exports = { loosens, MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropIsolation, REPAIR_ISOLATION, REPAIR_GONE, UX_FINDINGS };

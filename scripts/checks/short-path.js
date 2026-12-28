@@ -59,7 +59,7 @@ function repoNames(root, file) {
 
 /** The lower-case names of the steering texts: the fixed places, the config's files, and all they import with @path at any of `revs` */
 function steeringSet(root, config, revs, files, run = git) {
-  const named = [config.playbook?.team, config.playbook?.owner, config.traps?.file, ...(config.extensions || []).filter((one) => one.kind === "override").map((one) => one.file)]
+  const named = [config.playbook?.team, config.playbook?.owner, ...(config.extensions || []).filter((one) => one.kind === "override").map((one) => one.file)]
     .filter(Boolean).flatMap((file) => repoNames(root, file)).map(lower);
   const direct = (file) => STEERING.test(file) || named.includes(file);
   const set = new Set(files.map(lower).filter(direct));

@@ -320,7 +320,7 @@ done, 29 partial, 43 missing (13 of them project-only, 1 dropped).
 | retro | .claude/agents/retro.md:1-22 | done agents/retro.md:1-21 | n/a | |
 | spec-reviewer | .claude/agents/spec-reviewer.md:1-27 | done agents/spec-reviewer.md:1-27 | n/a | |
 | test-writer | .claude/agents/test-writer.md:1-26 | done agents/test-writer.md:1-36 | n/a | |
-| tracker | .claude/agents/tracker.md:1-25 | done agents/tracker.md:1-25 | n/a | |
+| tracker | .claude/agents/tracker.md:1-25 | dropped: the agent is gone (#1438) | n/a | |
 | ux-reviewer | .claude/agents/ux-reviewer.md:1-29 | done agents/ux-reviewer.md:1-30 | n/a | |
 | isolation-reviewer (data, permissions, keys, abuse cases) | .claude/agents/isolation-reviewer.md:1-28 | done agents/isolation-reviewer.md:1-31 | #380 | |
 | release-captain | .claude/agents/release-captain.md:1-24 | missing | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
@@ -429,7 +429,7 @@ gaps.
 | Estimates and plans that fit a time | scripts/qa/story-estimate.js:1-233 | done story/estimates.js:1-118; cli-more.js:2-3 | n/a | |
 | Retro: numbers, report, page, picks | scripts/qa/retro.js:1-422, retro-lenses.js:1-202, retro-page.js:1-53 | done story/retro.js:1-178, retro-lenses.js:1-117 | n/a | |
 | Agent run log from transcripts | scripts/qa/run-log.js:1-453 | done scripts/lib/agent-runs.js (SubagentStop row in `<state>/runs.jsonl`); scripts/dashboard/checks.js `agentRunsSection` | n/a (built #378) | Tokens, time and outcome per agent; no money cost. |
-| Trap updates as their own PR | scripts/qa/traps-pr.js:1-165 | done scripts/lib/traps.js (`trickster traps add|flush`, branch docs/traps) | n/a (built #378) | The flush pushes the branch; `trickster ship` opens the PR and the merge gate merges it. |
+| Trap updates as their own PR | scripts/qa/traps-pr.js:1-165 | dropped: the queue is gone (#1438) | n/a | |
 | Orchestrator's check: stories the list no longer tells the truth about | scripts/qa/orchestrate-check.js:1-179 | done story/orchestrate.js:1-133 | n/a | |
 | Batch line for the status line | scripts/qa/batch-line.js:1-50 | done story/orchestrate.js:77 | n/a | |
 | Watcher of merged and closed PRs | scripts/qa/story-watcher.js:1-123 | done story/watcher.js:1-7 | n/a | |

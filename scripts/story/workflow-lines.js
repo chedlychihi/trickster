@@ -40,7 +40,7 @@ function linesFor(story, { entries = ENTRIES, config, profile, used, stage } = {
   const own = change?.yours !== undefined ? change.yours : step.yoursUnless && story[step.yoursUnless] ? null : step.yours;
   const yours = own || (story.asks ? "answer its open question (the question stays in the story)" : null); // an open question is the owner's at a step that asks nothing else
   const settings = settingsOf(step, { config, profile });
-  const lines = [first, story.round >= 2 ? `fix round ${story.round}: after it the owner is asked: more, accept, split or drop` : "", nextLine(story, { entries }), after?.command && (story.pr || !after.command.includes("<pr>")) ? `run: ${after.command.replace("<id>", story.id).replace("<pr>", story.pr)}` : "", `Yours: ${yours || "nothing"}`,
+  const lines = [first, nextLine(story, { entries }), after?.command && (story.pr || !after.command.includes("<pr>")) ? `run: ${after.command.replace("<id>", story.id).replace("<pr>", story.pr)}` : "", `Yours: ${yours || "nothing"}`,
     settings ? `Settings: ${settings} (trickster.config.json)` : "", stage ? `Stage: ${stage.line || `${stage.name} (trickster.config.json)`}` : "",
     after?.usedBy && used && !used.has(after.usedBy) ? `not yet used here: ${after.line}` : ""];
   return lines.filter(Boolean).slice(0, 6);

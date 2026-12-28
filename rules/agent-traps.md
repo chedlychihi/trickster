@@ -42,7 +42,12 @@ project keeps its own traps in an override of this rule (`trickster doctor` list
   the files you changed; the full suite runs once, in the ship check (where GitHub checks, a hook refuses a whole run here). Name a load-only failure as such; never edit
   the test or re-run it to green.
 - `new test file` (missing lane): a new test file goes into its area lane's `files` and `command` in the same commit,
-  or no split lane runs it and the merge gate's audit stops it.
+  or no split lane runs it and the merge gate's audit stops it. `git add` it before a check that reads git's files, else
+  that check is green while the file is in no lane.
+- `spec-only PR` (refused): a spec-only PR for a feature ships under its own docs story on a `docs/` branch: the
+  tests-first gate refuses a feature branch with no `Tests first` commit.
+- `job log` (refused): read a failed GitHub job's log with `gh run view --job <id> --log-failed`, once the run has
+  ended; a hook refuses agents the `gh api` call for it.
 - `json by sed`: edit a JSON file by parse and write, never sed: one pattern can hit a second key (a lane's `files`
   beside its `command`).
 - `dead pid` (flaky): a test needing a dead pid used an exited child's pid, which Windows reuses under load:

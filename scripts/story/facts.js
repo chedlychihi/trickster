@@ -10,12 +10,12 @@ const { readState } = require("../lib/state-read");
 // docs/specs/watch-and-learn.md) and learn-tried (#1190: a run of story learn) have no story
 const KINDS = ["added", "agent-started", "agent-resumed", "agent-stopped", "tests-written", "built", "fixes", "approved", "queued", "red", "pr", "shipped", "look-asked", "look-ok", "merged", "closed", "hold", "unhold", "forced", "removed", "merged-into"];
 KINDS.push("codex-started", "codex-done", "codex-red");
-KINDS.push("cloud-done"); // a cloud build pushed its Status update (the watcher, docs/specs/cloud-return.md)
+KINDS.push("cloud-done"); // old logs only: cloud builds are gone (#1438)
 KINDS.push("reverted"); // #1192: a later merged PR reverted the story's merge (the watcher)
 KINDS.push("resolved", "triaged", "main-added", "main-renamed", "main-merged", "main-retired");
 KINDS.push("capped"); // a start held by an in-flight cap (data.cap names it: inFlightPerMain | inFlight); the story stays in To do
 KINDS.push("verdict"); // a reviewer's verdict line as the agent-stop hook read it, on the full head sha (#392); never typed by hand
-KINDS.push("first-use"); // a story waiting for its first real use, then used (docs/specs/board-redesign.md "Waiting first use")
+KINDS.push("first-use"); // old logs only: the first-use wait is gone (#1438)
 KINDS.push("workflow-migrated"); // format 8: the migration's changes, with before-part backups retaining every old field
 KINDS.push("story-branch"); // origin's branch opened by the brief, through the refs API
 KINDS.push("profile-set"); // a clone or story's effective check profile changed (trickster profile)
@@ -57,7 +57,7 @@ function lineOf(fact) {
 // A project's own fact kinds: the config's `fact` extensions { name, requires } (requires: like REQUIRED)
 const extensionFacts = (config) => (config?.extensions || []).filter((one) => one.kind === "fact");
 
-/** #1192: a merge that is work (Done, count, tick, first use): every merged fact but one of only specs; no files known counts */
+/** #1192: a merge that is work (Done, count, tick): every merged fact but one of only specs; no files known counts */
 const isWork = (fact) => fact?.kind === "merged" && fact.data?.files !== "specs";
 
 /** Which changed files are work (#1192): not a change note, not a spec, not a version file; kind docs: all but the story's

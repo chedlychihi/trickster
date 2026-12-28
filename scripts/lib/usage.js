@@ -49,7 +49,6 @@ const USAGE = `trickster ${VERSION}
   profile [<name> | --clear] [--story <id>]  print or choose quick, standard, strict for this clone or story
   work [<profile>] [--away <hours|HH:MM|open|off>] [--checks github|pc|default]  work profile, away and builder's check
   agents [--session <id>] [--watch]   the running agents and background commands; --watch waits for a quiet one (exit 0 lines, 2 none, 3 off)
-  traps add "<line>" | flush [--batch]  queue an agent-trap line; flush the queue to the docs/traps branch (one docs PR a day, or now with --batch)
   hook <name>                         run one hook of this package (the plugin's hooks call it)
   dashboard [--port N] [--restart]    the local dashboard on 127.0.0.1: prints its address;
                                       --restart replaces the one running; --ensure starts one detached (session start);
