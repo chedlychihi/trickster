@@ -63,6 +63,8 @@ Leaving and off: `trickster update` drops the two removed keys and says so → t
 | `test/unit/issue-intake.test.js` | update | drop the probe timeout case | A |
 | `test/docs/fewer-tokens.test.js` | update | agent list and `traps` command | A |
 | `test/docs/gaps-23-12-texts.test.js` | keep | reads rule `agent-traps`, which stays | A |
+| `test/docs/fewer-tokens.test.js` | keep | names rule `agent-traps`, which stays | A |
+| `test/docs/phase4b-docs.test.js` | keep | reads rule `agent-traps`, which stays | A |
 | `test/docs/phase4b-docs.test.js` | update | agent and command lists; the `agent-traps` rule cases stay | A |
 | `test/docs/phase4b-docs-targets.test.js` | update | agent and command lists | A |
 | `test/story/changelog-fragments.test.js` | update | `statusOnly` goes with `cloud.js` | A |
