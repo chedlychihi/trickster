@@ -6,7 +6,7 @@ const path = require("node:path");
 function onBase(p, builderCheck, ci = "github", name = "normal") {
   const file = path.join(p.main, "trickster.config.json");
   const config = JSON.parse(fs.readFileSync(file, "utf8"));
-  fs.writeFileSync(file, JSON.stringify({ ...config, prGate: { ...config.prGate, ci, requiredChecks: ["check (ubuntu-latest)"] }, work: { default: name, profiles: { [name]: { builderCheck } } } }, null, 2));
+  fs.writeFileSync(file, JSON.stringify({ ...config, prGate: { ...config.prGate, ci, requiredChecks: ["check (ubuntu-latest)"] }, work: { profiles: { [name]: { builderCheck } } } }, null, 2));
   p.git("add", "trickster.config.json"); p.git("commit", "-qm", "profile");
   if (p.git("remote").trim()) p.git("push", "-q", "origin", "HEAD:main");
 }

@@ -26,16 +26,16 @@ function priorityOf(t, { profile, away, config = {} } = {}) {
   return Number(fs.readFileSync(read(path.join(p.store.dir, "codex/1.json")).report, "utf8"));
 }
 
-test("a Codex job of the light profile starts below normal", (t) => {
-  assert.equal(priorityOf(t, { profile: "light" }), LOW);
+test("a Codex job of a normal profile set to priority low starts below normal", (t) => {
+  assert.equal(priorityOf(t, { profile: "normal", config: { work: { profiles: { normal: { priority: "low" } } } } }), LOW);
 });
 
 test("a Codex job in Away with the normal profile keeps the runner's priority", (t) => {
   assert.equal(priorityOf(t, { profile: "normal", away: true }), RUNNER);
 });
 
-test("a Codex job of a light profile set to priority normal keeps the runner's priority", (t) => {
-  assert.equal(priorityOf(t, { profile: "light", away: true, config: { work: { profiles: { light: { priority: "normal" } } } } }), RUNNER);
+test("a Codex job of a night profile set to priority normal keeps the runner's priority", (t) => {
+  assert.equal(priorityOf(t, { profile: "night", away: true, config: { work: { profiles: { night: { priority: "normal" } } } } }), RUNNER);
 });
 
 test("a Codex job with nothing chosen starts at the runner's priority", (t) => {

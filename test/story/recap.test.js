@@ -234,11 +234,11 @@ for (const [name, columns, width] of [["the given width", 50, 50], ["80 columns 
 
 test("recap: the profile knob is auto by default, takes ask and refuses another value by its key", { timeout: 120000 }, () => {
   const { withDefaults, validateConfig } = require("../../scripts/lib/config");
-  const work = (value) => JSON.parse(minimalConfig({ work: { profiles: { light: { recap: value } } } }));
+  const work = (value) => JSON.parse(minimalConfig({ work: { profiles: { normal: { recap: value } } } }));
   assert.equal(withDefaults(JSON.parse(minimalConfig())).work.profiles.normal.recap, "auto");
   assert.deepEqual(validateConfig(work("ask")), []);
-  assert.equal(withDefaults(work("ask")).work.profiles.light.recap, "ask");
-  assert.ok(validateConfig(work("never")).some((line) => line.startsWith("work.profiles.light.recap: ")), validateConfig(work("never")).join("\n"));
+  assert.equal(withDefaults(work("ask")).work.profiles.normal.recap, "ask");
+  assert.ok(validateConfig(work("never")).some((line) => line.startsWith("work.profiles.normal.recap: ")), validateConfig(work("never")).join("\n"));
 });
 
 test("recap --next: a crash after the printing shows the recap again", { timeout: 120000 }, (t) => {

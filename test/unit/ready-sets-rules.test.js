@@ -10,7 +10,7 @@ const Work = require("../../scripts/lib/config-work");
 
 const template = templateSet();
 test.after(() => template.dispose());
-const PROFILES = ["light", "normal", "turbo"];
+const PROFILES = ["normal"];
 const SETS = ["balanced", "careful", "fast"];
 // every option of every question once, three commands
 const ANSWERS = [
@@ -51,7 +51,7 @@ const RANK = { never: 0, ask: 1, always: 2 };
 for (const [name, strict] of [["strict", { refinement: "always", shortLines: 0, cap: 60 }], ["stricter than shipped", { refinement: "ask", shortLines: 50, cap: 70 }]]) {
   test(`no set and no option is looser than a ${name} project`, { timeout: 120000 }, (t) => {
     const profile = { refinement: strict.refinement, shortLines: strict.shortLines };
-    const p = project(t, { modes: { usageCap: strict.cap }, work: { profiles: { light: profile, normal: profile, turbo: profile } } });
+    const p = project(t, { modes: { usageCap: strict.cap }, work: { profiles: { normal: profile } } });
     const holds = (after) => {
       const values = p.values();
       for (const one of PROFILES) {

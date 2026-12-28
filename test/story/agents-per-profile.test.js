@@ -43,16 +43,16 @@ function world(t, { stories = 1, profile } = {}) {
 
 test("a setting holds in its profile alone: a given or missing model that differs is refused, and clearing it lifts that", { timeout: 120000 }, (t) => {
   const p = world(t);
-  p.set("light.agents.card-reviewer.model", "haiku");
+  p.set("night.agents.card-reviewer.model", "haiku");
   p.passes("card-reviewer", { model: "opus" }).stop(); // normal has no setting
   const rows = p.cli("settings").stdout.split("\n").filter((line) => line.includes(".agents."));
   assert.equal(rows.length, 1, `only the set agent row: ${rows}`);
   assert.match(rows[0], /card-reviewer.*haiku/);
-  p.useProfile("light");
+  p.useProfile("night");
   assert.match(p.refused("card-reviewer", { model: "opus" }), /haiku/);
   assert.match(p.refused("card-reviewer"), /haiku/, "a missing model ends up as the agent file's sonnet");
   p.passes("card-reviewer", { model: "haiku" }).stop();
-  const cleared = p.cli("unset", "work.profiles.light.agents.card-reviewer.model");
+  const cleared = p.cli("unset", "work.profiles.night.agents.card-reviewer.model");
   assert.equal(cleared.status, 0, cleared.stderr);
   p.passes("card-reviewer", { model: "opus" });
 });
@@ -232,10 +232,10 @@ test("an agent list that cannot be read refuses nothing and says so", { timeout:
   assert.match(p.passes("builder", { claim: false }).said, /list/i);
 });
 
-test("in Light a builder is refused and the refusal names Light, not a wait for another builder", { timeout: 120000 }, (t) => {
-  const p = world(t, { profile: "light" });
+test("with builders 0 a builder is refused because the main conversation builds, not told to wait for another builder", { timeout: 120000 }, (t) => {
+  const p = world(t);
+  p.set("normal.builders", 0);
   const why = p.refused("builder");
-  assert.match(why, /light/i);
-  assert.match(why, /builder/i);
+  assert.match(why, /builders is 0\): the main conversation builds/);
   assert.doesNotMatch(why, /when one is done/, "there is none to wait for");
 });

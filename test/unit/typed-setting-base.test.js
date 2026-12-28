@@ -26,8 +26,8 @@ test("refuses a set line that loosens the base's config, though not the worktree
 });
 
 test("refuses a work line that loosens the base's config, though not the worktree's", { timeout: 120000 }, (t) => {
-  const p = looserWorktree(t, { specCases: "warn", specReady: "warn", shortLines: 500 });
-  refused(p, "work light", /^Not set: work light \(.*specReady.*\) loosens a check during a night run\./s);
+  const p = looserWorktree(t, { builderCheck: "related", refinement: "never" });
+  refused(p, "work night", /^Not set: work night \(.*builderCheck.*\) loosens a check during a night run\./s);
   assert.equal(p.profile(), "");
 });
 

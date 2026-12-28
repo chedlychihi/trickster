@@ -1,9 +1,8 @@
-// #1211: how a question's value is read, and the change list that names every write of `ready.js`, in all three day profiles.
+// #1211: how a question's value is read, and the change list that names every write of `ready.js`, in the day profile.
 const { isDeepStrictEqual } = require("node:util");
 const Work = require("../lib/config-work");
 const { SETS } = require("./ready-table");
 
-const DAY = ["light", "normal", "turbo"];
 const keyOf = (profile, knob) => (knob === "modes.usageCap" ? knob : `work.profiles.${profile}.${knob}`);
 const asked = (context) => context.questions.filter((one) => !one.hidden);
 
@@ -28,8 +27,8 @@ function shown(question, values) {
 }
 const moveText = (question, from, to) => `${question.label}: ${shown(question, from)} -> ${shown(question, to)}${question.id === "lines" ? " lines" : ""}`;
 
-/** The change list between two { entries, config }: the rows of the profile in use, then an `other` row for every difference in a
- * day profile those do not say; the first and last line; `unchanged` when not one own value differs */
+/** The change list between two { entries, config }: the rows of the profile in use, then an `other` row for every difference in
+ * normal those do not say; the first and last line; `unchanged` when not one own value differs */
 function changes(context, request, { now, view, night }, before, after) {
   const rows = [], others = [];
   const read = (side, profile, question) => valuesOf(side.config, context.root, profile, question);
@@ -37,7 +36,7 @@ function changes(context, request, { now, view, night }, before, after) {
   for (const question of context.questions) {
     const from = read(before, now, question), to = read(after, view, question), main = from.join() !== to.join();
     if (main) rows.push({ question, text: `${moveText(question, from, to)}${question.id === "pace" && now !== view ? ` (work profile ${view})` : ""}` });
-    for (const profile of question.id === "stop" ? [] : DAY) { // the weekly stop is one value for every profile
+    for (const profile of question.id === "stop" ? [] : ["normal"]) { // the weekly stop is one value for every profile
       const old = read(before, profile, question), next = read(after, profile, question);
       if (old.join() !== next.join()) {
         if (!(main && old.join() === from.join() && next.join() === to.join())) // a change the main line already says is not repeated
@@ -57,4 +56,4 @@ function changes(context, request, { now, view, night }, before, after) {
     unchanged: !rows.length && isDeepStrictEqual(values(before), values(after)) };
 }
 
-module.exports = { DAY, keyOf, valueOf, valuesOf, asked, shown, changes };
+module.exports = { keyOf, valueOf, valuesOf, asked, shown, changes };

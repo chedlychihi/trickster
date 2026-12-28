@@ -51,7 +51,7 @@ Rules every session of trickster's development follows, for every person, clone 
 - A new drawing-critic text (`agents/ux-reviewer.md`, `skills/orchestrate/ux-read.md`) is tested first: old and new each read 3+ logged drawings of this repository (retro subject `ux-round <n> …`), remarks hidden, at most 12 findings; the one that finds more is kept.
 - Check Codex's usage limit (newest `.trickster/codex/*.log`) before giving it work.
 - Custom agents only when the user asks.
-- trickster ships a built (local route: approved) branch by itself. Outside Light, `trickster:pr-shipper` ships a stopped one and `trickster:ci-fixer` fixes a red PR, never the main conversation by hand (owner 21-12, 23-12).
+- trickster ships a built (local route: approved) branch by itself. With `builders` above 0, `trickster:pr-shipper` ships a stopped one and `trickster:ci-fixer` fixes a red PR, never the main conversation by hand (owner 21-12, 23-12).
 - **Fix order**: a bug or workflow problem states its root cause first, read from the diff or the check that fired, never guessed (rule `playbook-loop`); then the Simplest general way; then its home: a product gap is fixed in this session on its own branch (owner 11-12, 21-12).
 
 ## Checks

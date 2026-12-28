@@ -233,7 +233,7 @@ test("short: the shapes of the seven merged text PRs", T, (t) => {
 test("config: shortLines is 150 by day and 0 at night, takes whole numbers from 0, and refuses others by key", { timeout: 120000 }, () => {
   const { validateConfig, withDefaults } = require("../../scripts/lib/config");
   const { profiles } = withDefaults(valid()).work;
-  assert.deepEqual(["light", "normal", "turbo", "night"].map((name) => profiles[name].shortLines), [150, 150, 150, 0]);
+  assert.deepEqual(["normal", "night"].map((name) => profiles[name].shortLines), [150, 0]);
   assert.deepEqual(validateConfig(valid({ work: { profiles: { normal: { shortLines: 0 } } } })), []);
   for (const bad of [-1, 1.5, "150"]) {
     const found = validateConfig(valid({ work: { profiles: { normal: { shortLines: bad } } } }));

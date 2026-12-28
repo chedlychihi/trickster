@@ -10,13 +10,13 @@ const valid = (extra = {}) => ({ version: lib("config").FORMAT, trickster: PIN, 
 test("config: partItems is a whole number per profile, 0 is off; a negative, fraction or word is refused naming its key", { timeout: 120000 }, () => {
   const { validateConfig, withDefaults } = lib("config");
   for (const value of [0, 1, 4, 6]) {
-    const raw = valid({ work: { profiles: { turbo: { partItems: value } } } });
+    const raw = valid({ work: { profiles: { normal: { partItems: value } } } });
     assert.deepEqual(validateConfig(raw), [], String(value));
-    assert.equal(withDefaults(raw).work.profiles.turbo.partItems, value);
+    assert.equal(withDefaults(raw).work.profiles.normal.partItems, value);
   }
   for (const bad of [-1, 1.5, "4"]) {
-    const found = validateConfig(valid({ work: { profiles: { turbo: { partItems: bad } } } }));
-    assert.ok(found.some((line) => line.startsWith("work.profiles.turbo.partItems: ")), `${bad}: ${found}`);
+    const found = validateConfig(valid({ work: { profiles: { normal: { partItems: bad } } } }));
+    assert.ok(found.some((line) => line.startsWith("work.profiles.normal.partItems: ")), `${bad}: ${found}`);
   }
 });
 

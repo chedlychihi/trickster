@@ -1,9 +1,9 @@
 # modes (read from the skill's steps)
 
 Two choices, per clone: the work profile (how much runs) and away (off, or on until a
-time). `trickster show` prints both and never asks (a change runs as its own command); `trickster work <profile>` sets the profile (unset: `work.default`, normal);
-`trickster work --away <hours|HH:MM|open|off>` sets away on top of any profile. Say both at start. Offer `light`
-to a busy user or after a usage limit. A profile changes parallelism, never checks.
+time). `trickster show` prints both and never asks (a change runs as its own command); `trickster work <profile>` sets the profile (unset: `normal`);
+`trickster work --away <hours|HH:MM|open|off>` sets away on top of any profile. Say both at start. Offer fewer builders
+(`trickster set work.builders 1`) to a busy user or after a usage limit. A profile changes parallelism, never checks.
 Every mode has one usage limit, day and night (`notice.md` "Slots").
 
 | Name | Rule |
@@ -19,14 +19,11 @@ At the weekly stop no new job starts; the hand-off says "paused: weekly stop N% 
 Each profile's knobs (`work.profiles.<name>`: `builders`, `heavy`, `priority`, `stories`, `uxFindings`, `agents`, `recap`) are config rows (`trickster settings`).
 Away or a night run: the UX round waits for no answer: breaks and `small` proposals are built, `big` ones drawn for the return report (`ux-round.md` "Away and night"). Under `autoLook` an approved screen merges with no Look and the return report carries its pictures (skill `ship-a-branch`).
 
-- **Light** (`light`): no builder agent (you build; one Codex job beside you), one heavy job, 2 stories in flight, agents' own work at low priority (never a check, ship
-  or merge lane). A tiny-route card: failing-test commit, fix commit, one review.
-- **Normal** (`normal`): the slots of `notice.md` (2 `trickster:builder` agents, up to 6 stories in flight); a stronger model for features and
-  shared code, a cheaper one for fixes, text rounds, tooling and docs.
-- **Turbo** (`turbo`): 3 builders, every slot proposed at once (still the user's pick), up to 8 stories in flight; the main conversation reads
-  only reports.
+- **Normal** (`normal`): the slots of `notice.md` (`work.builders` `trickster:builder` agents, 0 to 8, default 2; one Codex job beside them;
+  at 0 you build; up to 6 stories in flight); a stronger model for features and shared code, a cheaper one for fixes, text rounds,
+  tooling and docs. A tiny-route card: failing-test commit, fix commit, one review.
 - **Away**: the user is gone, gaming or asleep; a switch, not a pace (the profile decides how much runs). The owner's words:
-  - "I'm gaming, keep working": `trickster work light`, not away.
+  - "I'm gaming, keep working": set heavy 1 and priority low (`work.heavy`, `work.priority`), not away; "done gaming": set them back.
   - "away until 12": `trickster work --away 12:00` (the profile stays); "away for 3 hours": `--away 3`.
   - "away", "brb" or "continue until I'm back": `trickster work --away open`: open-ended, at most 24 h; no block, no new plan; the
     plan and slots go on (no plan in flight: ask for one, start nothing). Over 24 h is refused.
@@ -69,7 +66,7 @@ Away or a night run: the UX round waits for no answer: breaks and `small` propos
   lens pair (`batch.md`, "Line reached"); an Away block ends with the lens pair too. A night run or an Away block ends with one recap of it (skill `recap`), then skill `questions`, unasked, then what comes
   next. Nothing open: only what comes next. Also when "night run off" ended it.
 - Only a whole-message "back", "stop away" or "normal mode" ends Away (keys unset; profile `night` returns to
-  `work.default`): tell only what changed while away (the hook adds it and names the `story status --since` to show), never the
+  `normal`): tell only what changed while away (the hook adds it and names the `story status --since` to show), never the
   backlog; any other message keeps it.
 
 Short sessions: after 4-6 merges or ~3 hours, "/clear, then orchestrate".

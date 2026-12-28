@@ -1,5 +1,5 @@
 // Journey heavy-slot-sharing (#1107): a running Codex job holds no heavy slot and a
-// project runs one at a time; a Light session (a clone with all its worktrees) limits only itself; one queue across
+// project runs one at a time; a session with heavy 1 (a clone with all its worktrees) limits only itself; one queue across
 // clones whose wait line gives place, length, holder and minutes. Fake codex, fake machine readings, private lock folders.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -50,7 +50,7 @@ function jobs(t) {
   return (root, more = {}) => {
     const one = { lines: [], got: false, done: false, slot: null };
     one.release = async () => { if (one.slot && !one.done) { one.done = true; await one.slot.release(); } };
-    heavy().acquireHeavy({ mode: "Light", job: "ship-check", story: 7, heavySlots: 2, root, onWait: (line) => one.lines.push(line), ...more })
+    heavy().acquireHeavy({ job: "ship-check", story: 7, heavySlots: 2, root, onWait: (line) => one.lines.push(line), ...more })
       .then((slot) => { one.slot = slot; one.got = true; }, (error) => { one.done = true; one.error = error; });
     all.push(one);
     return one;
@@ -61,17 +61,17 @@ async function waits(one, what) {
   await until(() => one.lines.length > 0 || one.got, `${what}: the waiting line`, 20000);
   assert.equal(one.got, false, `${what}: it waits`);
 }
-function repo(t, mode, extra) {
-  const p = repos.copy(t, { config: minimalConfig(extra) });
-  p.git("config", "trickster.mode", mode);
+/** `busy`: this clone's profile has heavy 1, so its session takes one slot */
+function repo(t, busy, extra) {
+  const p = repos.copy(t, { config: minimalConfig({ ...extra, ...(busy ? { work: { profiles: { normal: { heavy: 1 } } } } : {}) }) });
   p.clone = path.join(p.main, ".git", "trickster"); // a ship's `clone`
   return p;
 }
 
-test("a Light session takes a second slot beside another session's job, never beside its own", { timeout: 90000 }, async (t) => {
+test("a busy session takes a second slot beside another session's job, never beside its own", { timeout: 90000 }, async (t) => {
   const f = sm.locks(t); const machine = sm.fakeOs(t, { usable: 20, total: 20, busy: 10 }); f.put();
   const ask = jobs(t);
-  const A = repo(t, "light"), B = repo(t, "light"), C = repo(t, "normal");
+  const A = repo(t, true), B = repo(t, true), C = repo(t, false);
   const other = ask(B.main); await got(other, "B's job");
   const mine = ask(A.main); await got(mine, "A takes a second slot beside B's job");
   await mine.release();
@@ -83,10 +83,10 @@ test("a Light session takes a second slot beside another session's job, never be
   const later = ask(B.main); await got(later, "B's later job passes A's waiter by");
   assert.equal(second.got, false);
 
-  const third = ask(C.main, { mode: "Normal" });
+  const third = ask(C.main);
   await waits(third, "both of 2 slots held");
   await later.release();
-  await got(third, "a Normal job beside the Light one");
+  await got(third, "a job of a session that is not busy, beside the busy one");
   await third.release();
   await first.release();
   await got(second, "A's second job once its first ended");
@@ -100,10 +100,10 @@ test("a Light session takes a second slot beside another session's job, never be
   await got(next, "the slot once it is free");
 });
 
-test("two jobs of one Light session asking at once: one starts, one waits", { timeout: 60000 }, async (t) => {
+test("two jobs of one busy session asking at once: one starts, one waits", { timeout: 60000 }, async (t) => {
   const f = sm.locks(t); sm.fakeOs(t, { usable: 20, total: 20, busy: 10 }); f.put();
   const ask = jobs(t);
-  const A = repo(t, "light", { heavySlots: 3 });
+  const A = repo(t, true, { heavySlots: 3 });
   f.holder(1); // another session's job (an old row, without a session)
   const a = ask(A.main), b = ask(A.wt);
   await until(() => (a.got || b.got) && (a.lines.length > 0 || b.lines.length > 0), "one winner and one waiting line", 20000);
@@ -111,11 +111,11 @@ test("two jobs of one Light session asking at once: one starts, one waits", { ti
 });
 
 test("one queue across clones and projects: the wait line gives place, length, holder and minutes", { timeout: 180000 }, async (t) => {
-  const p = lanes.fixture(t); lanes.seed(p);
+  const p = lanes.fixture(t, { work: { profiles: { normal: { heavy: 1 } } } }); lanes.seed(p);
   const f = sm.locks(t); sm.fakeOs(t, { usable: 2, total: 20, busy: 10 });
   const ask = jobs(t);
-  p.git("config", "trickster.mode", "light"); lanes.put(p.wt, "A/input.txt", "two");
-  const A = repo(t, "light"), B = repo(t, "light");
+  lanes.put(p.wt, "A/input.txt", "two");
+  const A = repo(t, true), B = repo(t, true);
   const holder = f.holder(1, { job: "check", story: 1092, startedAt: new Date(Date.now() - 12 * 60000 - 2000).toISOString() });
   const line = (place) => `waiting for a heavy-job slot: ${place}, held by check #1092 for 12 min`;
 
@@ -143,7 +143,7 @@ test("one queue across clones and projects: the wait line gives place, length, h
 test("inside one clone ship rank reorders only that clone's own places", { timeout: 90000 }, async (t) => {
   const f = sm.locks(t); sm.fakeOs(t, { usable: 2, total: 20, busy: 10 });
   const ask = jobs(t);
-  const A = repo(t, "light"), B = repo(t, "light");
+  const A = repo(t, true), B = repo(t, true);
   const holder = f.holder(1);
   const order = [];
   const all = [];
@@ -163,7 +163,7 @@ test("inside one clone ship rank reorders only that clone's own places", { timeo
 test("a dead waiter's row and an unreadable wait file are skipped, never first", { timeout: 60000 }, async (t) => {
   const f = sm.locks(t); sm.fakeOs(t, { usable: 2, total: 20, busy: 10 });
   const ask = jobs(t);
-  const A = repo(t, "light");
+  const A = repo(t, true);
   fs.mkdirSync(A.clone, { recursive: true }); // the store's folder, as a ship has it
   fs.writeFileSync(path.join(f.dir, "heavy-wait-dead.json"), JSON.stringify({ id: "dead", pid: 999999999, clone: fs.realpathSync.native(A.clone), branch: "feature/dead", story: 1, rank: 1, at: 0 }));
   fs.writeFileSync(path.join(f.dir, "heavy-wait-bad.json"), "{ not json");

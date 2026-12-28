@@ -15,7 +15,7 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
 ## Heavy-job slots
 
 Heavy jobs share `heavySlots` across every clone and project on this machine. A work profile's numeric `heavy` knob
-limits its own session (the clone and all its worktrees): Light runs one heavy job, and can start beside another
+limits its own session (the clone and all its worktrees): at 1 it runs one heavy job, and can start beside another
 session's job when the machine has room. Under load the total remains one. Checking the session and taking the slot
 happen under one shared lock. Checks, ships, merge gates and Codex collection join one queue by request time;
 ship rank rearranges only that clone's places. A waiter whose session is already at its limit is passed by, and dead

@@ -60,7 +60,7 @@ function rulesOf(ctx, args, role) {
   // which profile is on costs a git call: asked only when the profiles can differ for this role (the hooks' program budget)
   const { work } = ctx.store.config;
   const differs = role === "builder" || Object.values(work.profiles).some((one) => one.agents?.[role]);
-  const profile = differs ? require("../lib/workflow-mode").profileOf(ctx.root, ctx.store.config) : { name: work.default };
+  const profile = differs ? require("../lib/workflow-mode").profileOf(ctx.root, ctx.store.config) : { name: "normal" };
   const set = profile.agents?.[role] || {};
   return { profile: profile.name, most: role === "builder" ? profile.builders : set.most ?? SEVERAL[role] ?? 1, ...asked(args, role, set, profile.name) };
 }

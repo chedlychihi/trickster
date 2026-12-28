@@ -63,9 +63,9 @@ test("counts: a merge needs green checks AND an approved review", (t) => {
 
 test("config: modes gains awayLengths and morning, with their defaults; bad values name their key; awayPriority is gone (#813 value 14)", () => {
   const { withDefaults, MODES } = lib("config");
-  assert.deepEqual(MODES, ["Light", "Normal", "Turbo", "Away"]);
+  assert.deepEqual(MODES, ["Normal", "Away"]);
   const modes = withDefaults(valid()).modes;
-  assert.equal(withDefaults(valid()).work?.default, "normal");
+  assert.equal(withDefaults(valid()).work?.default, undefined);
   assert.deepEqual(modes.awayLengths, [1, 3, 5]);
   assert.equal(modes.morning, "08:00");
   assert.equal(modes.awayPriority, undefined);
@@ -78,20 +78,20 @@ test("config: modes gains awayLengths and morning, with their defaults; bad valu
   }
 });
 
-test("migration: a config whose modes.default is Night becomes work.default normal (Away is never a default), and a second run changes nothing", () => {
+test("migration: a config whose modes.default is Night ends as Normal (Away is never a default), and a second run changes nothing", () => {
   const { MIGRATIONS, REPAIRS } = lib("migrations");
   const steps = [...MIGRATIONS, ...REPAIRS].filter((step) => typeof step.config === "function");
   const run = (raw) => steps.reduce((next, step) => step.config(next), structuredClone(raw));
   const old = valid({ modes: { default: "Night" } });
   const fixed = run(old);
-  assert.deepEqual([fixed.work?.default, fixed.modes?.default], ["normal", undefined]);
+  assert.deepEqual([fixed.work?.default, fixed.modes?.default], [undefined, undefined]);
   assert.deepEqual(errorsOf(fixed), []);
   assert.deepEqual(run(fixed), fixed);
   const kept = run(valid());
   delete kept.prGate?.profiles; // format 9 writes prGate.profiles (#641)
   if (kept.prGate && !Object.keys(kept.prGate).length) delete kept.prGate;
   assert.deepEqual(kept, { version: 1, channel: "stable", minVersion: valid().trickster }, "a config without modes keeps only the #846 pin move");
-  assert.equal(run({ ...valid(), version: 11, modes: { default: "Light" } }).work?.default, "light");
+  assert.equal(run({ ...valid(), version: 11, modes: { default: "Light" } }).work?.profiles?.normal?.builders, 1);
 });
 
 test("modes: an old default of Away or Night reads as normal;with no awayUntil the mode is Normal and merge is not refused for Away", (t) => {
@@ -99,7 +99,7 @@ test("modes: an old default of Away or Night reads as normal;with no awayUntil t
   for (const word of ["Away", "Night"]) {
     const p = project(t, { config: minimalConfig({ project: { name: "x", owner: "t" }, branches: { base: "main" }, modes: { default: word } }) });
     const config = lib("config").loadConfig(p.main);
-    assert.equal(config.work?.default, "normal", `modes.default ${word}`);
+    assert.equal(config.work?.default, undefined, `modes.default ${word}`);
     assert.equal(currentMode(p.main, config), "Normal");
     fs.writeFileSync(path.join(p.dir, "gh.json"), "[]");
     const run = cli(p, ["merge", "5"]);
@@ -107,12 +107,12 @@ test("modes: an old default of Away or Night reads as normal;with no awayUntil t
   }
 });
 
-test("modes: night is an alias of away; an unknown mode names the four", (t) => {
+test("modes: night is an alias of away; an unknown mode names Normal and Away", (t) => {
   const { resolveMode, setMode } = lib("workflow-mode");
   const config = lib("config").withDefaults(valid());
   assert.equal(resolveMode({ config, configured: "night" }), "Away");
   assert.equal(resolveMode({ config, configured: "AWAY" }), "Away");
-  assert.throws(() => setMode(project(t).wt, "Fast"), /Light \| Normal \| Turbo \| Away/);
+  assert.throws(() => setMode(project(t).wt, "Fast"), /Normal \| Away/);
 });
 
 test("modes: a bad or past awayUntil reads as the default and unsets the keys; two sessions sharing the setting never fail", (t) => {
@@ -252,7 +252,7 @@ test("skills: notice.md and modes.md name one limit and the day estimate, the jo
   for (const skill of [notice, modes]) for (const name of [/modes\.usageCap/, /day estimate/i, /weekly stop/i]) assert.match(skill, name);
   const both = `${notice}\n${modes}`;
   assert.doesNotMatch(both, /paused at <n>% weekly usage|night cap/i, "the old names");
-  for (const part of [/story orchestrate --limits/, /trickster:builder/, /trickster:test-writer/, /Codex/, /\bLight\b/, /running (agents|work) finish/i]) assert.match(notice, part);
+  for (const part of [/story orchestrate --limits/, /trickster:builder/, /trickster:test-writer/, /Codex/, /running (agents|work) finish/i]) assert.match(notice, part);
   assert.deepEqual([...new Set(both.match(/paused: [^"\n]*/g))], ["paused: weekly stop N% reached"]);
   for (const part of [/day estimate[^\n]*never stops/i, /12\.5\D+25\D+37\.5\D+50\D+62\.5\D+75\D+87\.5\D+100/ /* its worked table */]) assert.match(both, part);
   assert.match(notice, /no usage tool[^.]*(says so once|once)/i, "the no-tool case: said once, then goes on");

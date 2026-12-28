@@ -5,7 +5,7 @@ description: "Start or continue the work with agents. Use when the user says \"o
 
 # Orchestrate
 
-The main conversation hands out work; it doesn't build (Light mode and the direct path in `notice.md`: it does). Agents can't start agents. Each detail
+The main conversation hands out work; it doesn't build (at `builders` 0 and on the direct path in `notice.md` it does). Agents can't start agents. Each detail
 file of this folder is read only at the step that names it (`trickster rule skill:orchestrate/notice` prints
 `notice.md`, and so on, the project's override first).
 
@@ -53,7 +53,7 @@ When the owner asks "what now": `trickster next`, one line for each story in fli
 
 ## Slots, modes, merging
 
-Slots per mode: `notice.md`; the modes (Light, Normal, Turbo, Away): `modes.md`. Merging, improvements and the
+Slots per mode: `notice.md`; the modes (Normal, Away): `modes.md`. Merging, improvements and the
 line reached: `batch.md`. After each merge: `notice.md`, step 3.
 
 ## The playbook loop
