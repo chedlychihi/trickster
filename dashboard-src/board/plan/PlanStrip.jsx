@@ -17,10 +17,10 @@ import { nextRows, planDate, stagesOf } from "./plan.js";
 
 const SHARES = [["done", "green"], ["waiting", "you"], ["working", "work"], ["toStart", "todo"]];
 
-/** Two halves with the line that drags between them; `half` is the left one's share */
-function Pair({ half, children: [left, right] }) {
+/** The lists in two halves, a left one before its right one, and the one line that drags between them; `half` is the left share */
+function Pairs({ half, children }) {
   return <div class="p-pair" style={{ "--left": `${half.value}fr`, "--right": `${100 - half.value}fr` }}>
-    {left}<Splitter vertical size={half} step={2} unit={halfUnit} label="Width of the two halves" />{right}
+    {children}<Splitter vertical size={half} step={2} unit={halfUnit} label="Width of the two halves" />
   </div>;
 }
 
@@ -29,7 +29,7 @@ function Pair({ half, children: [left, right] }) {
 function PlanWaiting({ plan, half }) {
   const rows = (total) => (total === undefined ? 0 : 1 + Math.min(total, shownOf(total, 5))); // 5: a list's small size (Foot.jsx)
   return <div class="p-pair" style={{ "--left": `${half.value}fr`, "--right": `${100 - half.value}fr` }} data-waiting data-plan-skeleton role="status" aria-label="Loading the plan">
-    <div>{waitRows(rows(plan?.doneTotal))}</div><i /><div>{waitRows(rows(plan?.detoursTotal))}</div>
+    <div>{waitRows(rows(plan?.doneTotal))}</div><div>{waitRows(rows(plan?.detoursTotal))}</div>
   </div>;
 }
 
@@ -90,16 +90,13 @@ export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, ope
     caption={started && <span data-plan-started title={started.exact}>started {started.relative}</span>} lead={{ closed: lead, open: goal }}>
     <div class="fold-body">
       <PlanNow rows={now} quietMinutes={meta.quietMinutes} stages={stagesOf(meta)} owner={meta.owner} clock={clock} />
-      <Pair half={half}>
+      <Pairs half={half}>
         <NeedsList items={items} open={waiting} queue={queue} />
         <DriftList gaps={drift} />
-      </Pair>
+        {Array.isArray(body?.done) && <><DoneList rows={body.done} total={body.done.length} clock={clock} /><DetourList rows={body.detours} /></>}
+      </Pairs>
       {status === "failed" && <p class="plan-error" role="alert">Could not load the plan · <button type="button" class="lk" data-retry onClick={() => load()}>Try again</button></p>}
       {status === "loading" && <PlanWaiting plan={plan} half={half} />}
-      {Array.isArray(body?.done) && <Pair half={half}>
-        <DoneList rows={body.done} total={body.done.length} clock={clock} />
-        <DetourList rows={body.detours} />
-      </Pair>}
       <div class="p-wide">{nextList}{trackList}</div>
     </div>
   </Section>;

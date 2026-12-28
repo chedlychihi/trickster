@@ -5,7 +5,10 @@
 .h-share i[data-tone=work]{background:var(--blue)}
 .h-share i[data-tone=todo]{background:var(--line2)}
 .p-pair{display:grid;grid-template-columns:minmax(360px,var(--left)) 32px minmax(360px,var(--right));align-items:stretch}
-.p-pair>.split[aria-orientation=vertical]{justify-self:center;width:24px;margin:24px 0 0}
+.p-pair>:nth-child(odd){grid-column:1}
+.p-pair>:nth-child(even){grid-column:3}
+/* one line beside both rows of lists */
+.p-pair>.split[aria-orientation=vertical]{grid-area:1/2/span 2/3;justify-self:center;width:24px;margin:24px 0 0}
 .p-pair>.split[aria-orientation=vertical]::before{left:11px;right:auto;top:0;bottom:0;width:2px;height:auto}
 .p-pair>.split[aria-orientation=vertical]>i{width:4px;height:32px}
 .p-wide>.grp [data-list-foot]{justify-content:flex-start}
@@ -52,7 +55,7 @@
 .kw{font-size:12.5px;color:var(--muted)}
 @container (max-width:520px){.plan-track-toggle .segs{width:120px}.kid .kx{display:none}}
 @container (max-width:480px){.p-btn{width:auto;height:24px;padding:0 8px;font-size:12px}}
-@container (max-width:786px){.p-pair{grid-template-columns:minmax(0,1fr)}.p-pair>.split{display:none}}
+@container (max-width:786px){.p-pair{grid-template-columns:minmax(0,1fr)}.p-pair>:nth-child(n){grid-column:1}.p-pair>.split[aria-orientation=vertical]{display:none}}
 .plan-skeleton{display:grid;gap:16px;padding:12px 24px}
 .plan-skeleton i{height:16px;border-radius:var(--r-4);background:var(--card)}
 .plan-skeleton i:nth-child(2){width:86%}

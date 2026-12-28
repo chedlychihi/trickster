@@ -125,6 +125,7 @@ test("part A: with less content the height is clamped where drawn, never rewritt
   for (const id of s.ids.slice(3)) s.w.finish(id);
   await page.untilAdvancing(() => page.$$('[data-section="needs"] [data-need]').length === 3, 40, "the live update");
   await when(page, () => now(page, EDGE) === "240", "the height clamped to three rows");
+  assert.equal(tall(page), "720px", "the drawn max-height never follows the content: rounding would turn the two into a loop (frozen page at 80 % zoom)");
   assert.deepEqual(sizes(), kept);
 });
 

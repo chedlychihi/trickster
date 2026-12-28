@@ -35,7 +35,7 @@ export function Section({ name, title, answer, bar, caption, lead, red, inert, s
     if (!box || !size) return undefined;
     const measure = () => {
       if (h !== null || box.hasAttribute("data-wheel")) mark(box); // a set height scrolls: the fade's mark and the Tab stop
-      const next = bodyHeights(box, h !== null);
+      const next = bodyHeights(box);
       setDrawn((was) => (was.now === next.now && was.max === next.max ? was : next));
     };
     measure();
@@ -54,7 +54,7 @@ export function Section({ name, title, answer, bar, caption, lead, red, inert, s
       <span class="h-mid">{bar}{caption && <span>{caption}</span>}</span>
       <span class="h-lead">{open ? lead?.open : lead?.closed}</span>
     </>}>
-    <div ref={body} class={`s-body k-${name}`} style={h === null ? undefined : { maxHeight: `${limit(h)}px` }}>{children}</div>
+    <div ref={body} class={`s-body k-${name}`} style={h === null ? undefined : { maxHeight: `${Math.max(LOW, h)}px` /* never cut to drawn.max: that is measured from this height, a loop */ }}>{children}</div>
     {size && drawn.max > LOW && <Splitter size={edge} step={STEP} label={`Height of ${title}`} />}
   </Opener>;
 }
