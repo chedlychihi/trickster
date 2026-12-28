@@ -51,7 +51,7 @@ function ended(row) {
 }
 const rowsOf = (dir, now = Date.now()) => alive(readJson(path.join(dir, FILE), [], { warn: () => {} }), now).filter((row) => !ended(row));
 
-/** Hide expired starts before the next list write; stopped agents stay while their commands run. */
+/** Hide expired starts before the next list write; an agent that stopped by itself stays while its commands run. */
 function listed(entry, rows, now = Date.now()) {
   if (!entry || entry.handed || expiredStart(entry, now) || now - (Date.parse(entry.since) || 0) >= 12 * 3600000) return false;
   return !entry.stoppedAt || rows.some((row) => row.agentId && row.agentId === entry.agentId);
@@ -67,7 +67,7 @@ function editRows(dir, change) {
   });
 }
 
-/** A tool use that starts a background command (Bash with run_in_background) or stops one (TaskStop); true when one started. Never throws */
+/** A tool use that starts a background command (Bash with run_in_background) or stops a command or an agent (TaskStop: Claude Code ends the agent's commands with it); true when one started. Never throws */
 function note(dir, input, now) {
   try {
     const args = input.tool_input || {};
@@ -77,7 +77,7 @@ function note(dir, input, now) {
     if (input.hook_event_name === "PostToolUseFailure") return false; // a failed stop (any agent, any id) ends nothing
     if (input.tool_name === "TaskStop" && args.task_id) {
       const id = String(args.task_id);
-      editRows(dir, (rows) => rows.filter((row) => row.id !== id));
+      editRows(dir, (rows) => rows.filter((row) => row.id !== id && row.agentId !== id));
       edit({ agentsFile: path.join(dir, "agents-active.json"), now }, (entries) => entries.filter((entry) => entry.agentId !== id));
       return false;
     }
