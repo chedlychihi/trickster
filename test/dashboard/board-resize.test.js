@@ -167,6 +167,8 @@ test("part 6: the line between two halves moves by keys, resets, and is kept aft
     return page;
   };
   const page = await board(), first = now(page, DIVIDER);
+  await page.until(() => page.$('[data-section="plan"] [data-list="done"]'), 6000, "the Plan's Done list");
+  assert.equal(page.$$(DIVIDER).length, 1, "one line for all the Plan's halves");
   key(page, DIVIDER, "ArrowRight");
   await page.until(() => Number(now(page, DIVIDER)) > Number(first), 4000, "the left half wider");
   const wider = now(page, DIVIDER);
