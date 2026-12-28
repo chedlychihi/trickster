@@ -205,3 +205,11 @@ test("the Improvements step runs the command and counts its groups in the same 3
   assert.match(read("rules", "playbook-loop.md"), /trickster story lessons|refusal.*repeat/i);
   assert.match(read("docs", "features", "night-and-away.md"), /lessonMin/);
 });
+
+test("the cause loop's texts: the reviewer's rule shows a cause, the session's end runs the command, the rule names the mark and the no", { timeout: 120000 }, () => {
+  const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
+  assert.match(read("rules", "agent-reports.md"), /text not searched for the old name/);
+  assert.match(read("skills", "session-end", "SKILL.md"), /trickster story lessons/);
+  const loop = read("rules", "playbook-loop.md");
+  for (const part of [/trickster story lessons/, /\(lesson: /, /no lesson: /]) assert.match(loop, part);
+});
