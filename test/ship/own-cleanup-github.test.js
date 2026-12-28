@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { templateSet } = require("../helpers/project");
-const { read } = require("../helpers/ship");
+const { put, read } = require("../helpers/ship");
 const { cleaning, J } = require("../helpers/own-cleanup");
 
 const tpls = templateSet();
@@ -99,3 +99,15 @@ test("github route: the cleanup makes two more GitHub calls and at most 9 more g
   // measured: 9 starts for a story with a folder and both branches (fetch, ls-remote, for-each-ref, worktree list, merge-base, status, worktree remove, update-ref, push)
   assert.ok(on.starts().length - off.starts().length <= 9, `git starts: ${on.starts().length} against ${off.starts().length}`);
 });
+
+// #1512: a branch is removed only when the PR's author is the login gh is signed in with
+for (const [what, author, env, why] of [["another author's", "alice", {}, "PR #1 is alice's"], ["with the login unread, the", "me", { FAKE_GH_LOGIN_DOWN: "1" }, "your GitHub login cannot be read"]]) {
+  test(`github route: ${what} branches stay after the merge and one line says why`, { timeout: 120000 }, (t) => {
+    const p = cleaning(t, { github: true, template: tpls });
+    put(p.dir, "github.json", J(read(p.file).map((pr) => ({ ...pr, author: { login: author } }))));
+    const run = p.run("merge", ["1"], { env: { ...p.env, ...env } });
+    assert.equal(run.status, 0, p.say(run));
+    assert.ok(p.branches().includes("feature/pr1") && p.remoteBranches().includes("feature/pr1"), p.say(run));
+    assert.ok(lines(run).includes(`Kept #1: branch, GitHub branch (${why})`), p.say(run));
+  });
+}
