@@ -211,11 +211,26 @@ async function publish(ctx, gate, repo, pr, { head, version, before }) {
   return head;
 }
 
+/** `work`, up to 3 tries 2 s apart (#1484); GitHub's own no (HTTP 4xx) is final */
+function again(work) {
+  for (let left = 2; ; left -= 1) {
+    try { return work(); } catch (error) { if (!left || /HTTP 4\d\d/.test(error.message)) throw error; }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000);
+  }
+}
+
 /** Tag v<version> on the PR's merge commit; never moved, never retried under another number */
 function tagMerge(ctx, repo, number, version) {
-  const sha = ghJson(["pr", "view", String(number), "--repo", repo, "--json", "mergeCommit"], { cwd: ctx.root })?.mergeCommit?.oid;
-  if (!sha) throw new Error(`PR #${number} merged, but GitHub names no merge commit: tag v${version} not created`);
-  try { gh(["api", `repos/${repo}/git/refs`, "--method", "POST", "-f", `ref=refs/tags/v${version}`, "-f", `sha=${sha}`], { cwd: ctx.root }); } catch (error) {
+  const at = { cwd: ctx.root }, ref = `refs/tags/v${version}`;
+  const sha = again(() => {
+    const oid = ghJson(["pr", "view", String(number), "--repo", repo, "--json", "mergeCommit"], at)?.mergeCommit?.oid;
+    if (!oid) throw new Error(`PR #${number} merged, but GitHub names no merge commit: tag v${version} not created`);
+    return oid;
+  });
+  const made = () => { try { return ghJson(["api", `repos/${repo}/git/matching-refs/tags/v${version}`], at).some((one) => one.ref === ref && one.object.sha === sha); } catch { return false; } };
+  try {
+    again(() => { try { gh(["api", `repos/${repo}/git/refs`, "--method", "POST", "-f", `ref=${ref}`, "-f", `sha=${sha}`], at); } catch (error) { if (!made()) throw error; } });
+  } catch (error) {
     throw new Error(`PR #${number} merged, but tag v${version} was not created: ${error.message}. The merge is kept; the next merge takes the next number`);
   }
   console.log(`Tagged v${version} on ${sha.slice(0, 7)}`);

@@ -65,6 +65,14 @@ test("merge: a failed repair keeps the dev channel's steps after it (the tag is 
   assert.match(say(merged), /trickster story watch --once/);
 });
 
+test("merge: GitHub merges but answers with an error (#1484): the PR is read again, the tag still follows", { timeout: 240000 }, (t) => {
+  const p = train(t, [{}], { dev: true, template: tpls });
+  const merged = p.run("merge", ["1"], { env: { ...p.env, FAKE_GH_MERGE_FAIL_AFTER: "1" } });
+  assert.equal(merged.status, 0, say(merged));
+  assert.equal(p.states()[1], "MERGED");
+  assert.match(say(merged), /Tagged v/);
+});
+
 test("merge: a refused merge keeps its exit code and refusal and prints no repair line", { timeout: 180000 }, (t) => {
   const p = train(t, [{}], { template: tpls });
   const refused = p.run("merge", ["1"], { env: { ...p.env, FAKE_GH_MERGE_REFUSE: "1" } }); // GitHub says CONFLICTING
