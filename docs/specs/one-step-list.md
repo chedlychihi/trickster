@@ -173,7 +173,7 @@ It keeps only how to do a step, one block per step id (`handoff: …`), with no 
 | `skills/orchestrate/batch.md` | line 49 "step 6" becomes step `learn` | the night's end | 2 |
 | `docs/features/planning.md` | a short "moments" section | none | 1 |
 
-**Gone or changed**: `changed \`trickster next\`` (1), `gone \`skill("session-end")\` row` (1), `changed \`skills/session-end/SKILL.md\`` (1, 2)
+**Gone or changed**: changed `trickster next` (1); gone `skill("session-end")` (1); changed `skills/session-end/SKILL.md` (1, 2)
 
 **Old tests**
 
@@ -195,7 +195,6 @@ It keeps only how to do a step, one block per step id (`handoff: …`), with no 
 |---|---|
 | Moments as data in the workflow map, printed by the hook (chosen) | one list, reused `offs`, `next` and the hook |
 | The skill runs a command that prints its steps | rejected alone: somebody must remember to load the skill |
-| Remember the open moment and name a cut-off one | cut: no case of harm known |
 | A stop hook that blocks until the steps are done | rejected: a gate, and most steps are judgement |
 
 ## Design probe
@@ -239,6 +238,17 @@ Test files: `test/story/moments.test.js`, `test/unit/workflow-map.test.js`
 ## Open questions
 
 None.
+
+## Critique
+
+- 1: the skill stays a second list → Spec value 2
+- 2: the remembered moment is overbuilt → Spec value 5
+- 3: the marker is wrong with two sessions → declined: the marker is gone
+- 4: settle hides while something runs → Spec value 4
+- 5: tidy hangs on the wrong setting → Spec value 4
+- 6: the phrase rule misses normal words → Spec value 1
+- 7: the End session button is not named → Spec value 1
+- 8: callers and code claims incomplete → Spec value 5
 
 ## Status
 
