@@ -118,7 +118,7 @@ test("from a subfolder the list is the same; without a config next says so in on
   fs.rmSync(path.join(p.wt, "trickster.config.json"));
   for (const args of [["session-end"], ["session-end", "--json"]]) {
     const done = W.next(p, ...args);
-    assert.deepEqual([done.status, done.stdout, done.stderr.trim()], [1, "", "trickster next: no trickster.config.json in this checkout"], args.join(" "));
+    assert.deepEqual([done.status, done.stdout, done.stderr.replace(/^trickster: not tested on .*\n/, "").trim()], [1, "", "trickster next: no trickster.config.json in this checkout"], args.join(" "));
   }
 });
 
