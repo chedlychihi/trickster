@@ -14,7 +14,7 @@
 //    route ids: "local", "github" (config-ci SCHEMA.ci)
 //  scripts/story/next.js  exports main(args, cwd) (the command) and linesFor(story, { entries = ENTRIES }) -> string[]
 //    where story = { id, title, state: { id, text } }: the lines of the text below, for a state that may have no entry
-//  bin/trickster.js: `trickster next [<ref>] [--json]`, a help line; <ref> is `7`, `#7` or a clone's `a-7`
+//  bin/trickster.js: `trickster next [<ref>] [--json]`, a help line; <ref> is `7`, `#7` or a clone's `a-7` (a moment's id: moments.test.js)
 //  The text with a ref, at most 6 lines, each only when it applies, in this order (the first line has the title cleaned by oneLine;
 //  no other line holds the title):
 //    #<ref> (<title>): <state text>               the status state text of the story

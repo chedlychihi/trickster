@@ -36,7 +36,7 @@ const USAGE = `trickster ${VERSION}
                                       remove: its links first, then the folder; refused for changed files, a running agent, an unmerged PR
   cleanup [--dry-run]                 the sweep: merged stories' folders and branches, saved versions, old agents, runs, temp folders;
                                       --dry-run prints what would go and what stays, removes nothing; also run when the line is reached
-  next [<story>] [--json]             where a story is and what comes next, who does it, the command, what is yours (the workflow map)
+  next [<story>|session-end] [--json] where a story is and what comes next, who does it, the command, what is yours; session-end: its steps
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
   story status [--json] [--no-file] [--since <ISO>]  the plan as one view (local data only), also written to <state>/status.md; --night: the night run as one short table
   story track add|set|retire|list    tracks of the plan view; story line, story move: the order and its line; story status need add|done: notes
