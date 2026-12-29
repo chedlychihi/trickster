@@ -181,6 +181,7 @@ It keeps only how to do a step, one block per step id (`handoff: …`), with no 
 |---|---|---|---|
 | `test/unit/workflow-map.test.js` | update | kind `moment`; its steps' skills and `offs` keys are checked too | 1 |
 | `test/docs/session-checkpoint-skills.test.js` | update | it slices "5. **Hand-off.**" to "6. **Learn**": read the `handoff` block | 2 |
+| `test/docs/session-checkpoint-skills.test.js` | keep | its `skill("session-end")` reads the skill's file, not the map row that goes | 1 |
 | `test/lib/attended-away-rules.test.js` | update | "Away after Hand-off": the `away` block and the printed order | 2 |
 | `test/docs/card-texts.test.js` | keep | their words stay in the step blocks | 2 |
 | `test/docs/gaps-23-12-texts.test.js` | keep | their words stay in the step blocks | 2 |
