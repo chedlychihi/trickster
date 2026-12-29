@@ -19,8 +19,8 @@ Part of `reviews-simpler.md`.
 | 13 green check for a part (#1509) | true: later parts' tests are red | commit a part's tests when it starts; G |
 | 14 risky by what it does (#1428) | reversed by you 29-12 | drop |
 | 16 half instructions (#1238) | hotfix says `gh pr create`, "phase 5"; `PARTIAL`, `NEEDS_CONTEXT` unrouted | hotfix steps, a line per status; G |
-| 17 cap after approval | true: only a merge closes it | the user said yes 29-12; closed as no ruling, so the round count is not reset; I |
-| 18 finding keeps its file | true: `verdict-lows.js` passes none | `files`, `gap` to `Inbox.idea`; I |
+| 17 cap after approval | true: only a merge closes it | the user said yes 29-12; closed as no ruling, so the round count is not reset; H |
+| 18 finding keeps its file | true: `verdict-lows.js` passes none | `files`, `gap` to `Inbox.idea`; H |
 
 | Note | Root cause | Smallest fix (part E) |
 |---|---|---|
