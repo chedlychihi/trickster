@@ -25,7 +25,7 @@ test("a test process removes the test folders older than a day, read-only files 
   const target = make("target", 2);
   link(target, path.join(old[0], "link"));
   fs.utimesSync(old[0], new Date(0), new Date(0));
-  const kept = [make("trickster é ü d4E5f6", 0.5), make("trickster-merge-123-AbCd12", 2), make("trickster notes", 2), make("résumé Backup", 2), target];
+  const kept = [make("trickster é ü d4E5f6", 0.5), make("trickster-merge-123-AbCd12", 2), make("trickster notes", 2), make("trickster résumé Backup", 2), target];
   // as under `trickster tests run`: TEMP is the run's own folder, the system's one is in TRICKSTER_SYSTEM_TEMP
   const run = spawnSync(process.execPath, ["-e", "require(process.argv[1])", path.join(ROOT, "test", "helpers", "project.js")],
     { env: { ...process.env, TRICKSTER_SYSTEM_TEMP: JSON.stringify({ TEMP: temp, TMP: temp, TMPDIR: temp }) }, encoding: "utf8", windowsHide: true, timeout: 50000 });
