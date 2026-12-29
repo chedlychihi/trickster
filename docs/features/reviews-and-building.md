@@ -20,14 +20,15 @@ Still in the product; the removal story takes them out and deletes this list.
 
 - The second spec read (`Pass: builder`, the `refinement` knob) and the security reviewer's spec pass.
 - The tiny route, the direct path and the short path, as three separate ways.
-- Risky by folder or file name (#1428).
 - The two lens reviews and `trickster:module-reviewer`.
 - The recorded `tests-written` line as a gate.
 - Round-cap answers `split` and `drop`; `review.fixRounds`.
 - The `probe:` report lines and `designProbe.kinds`.
 - `specReady`, `staleSpecs`, `specCases`; `codexPromptPaths`.
 - Instead: one spec reader, who also lists the attacks (the security review of the built code stays); one small-change
-  rule (small or text-only and not risky: no spec, one reader); risky judged by what the change does.
+  rule (small or text-only and not risky: no spec, one reader).
+- Not going (29-12): the risky list stays, with the same files, and moves to one place; the code reviewer may still call
+  the security reviewer.
 
 ## Spec before build
 
