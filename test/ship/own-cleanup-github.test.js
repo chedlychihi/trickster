@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { templateSet } = require("../helpers/project");
-const { read } = require("../helpers/ship");
+const { put, read } = require("../helpers/ship");
 const { cleaning, J } = require("../helpers/own-cleanup");
 
 const tpls = templateSet();
@@ -85,7 +85,7 @@ test("github route: an error answer after GitHub took the merge is read again (#
   assert.match(run.stdout, /^Cleaned up #1:/m);
 });
 
-test("github route: the cleanup makes two more GitHub calls and at most 9 more git starts than the knob off, which starts no git for a worktree or a branch", { timeout: 120000 }, (t) => {
+test("github route: the cleanup makes three more GitHub calls and at most 9 more git starts than the knob off, which starts no git for a worktree or a branch", { timeout: 120000 }, (t) => {
   const on = cleaning(t, { github: true, template: tpls }), off = cleaning(t, { github: true, template: tpls, config: { work: { profiles: { normal: { cleanup: "off" } } } } });
   on.countGit(); off.countGit();
   const [ran, quietRun] = [on.run("merge", ["1"]), off.run("merge", ["1"])];
@@ -93,9 +93,22 @@ test("github route: the cleanup makes two more GitHub calls and at most 9 more g
   assert.equal(quietRun.status, 0, off.say(quietRun));
   assert.match(ran.stdout, /^Cleaned up #1:/m);
   quiet(off, quietRun);
-  assert.equal(on.calls().length - off.calls().length, 2, `GitHub calls: ${J(on.calls().map((a) => a.slice(0, 2).join(" ")))} against ${J(off.calls().map((a) => a.slice(0, 2).join(" ")))}`);
+  assert.equal(on.calls().length - off.calls().length, 3, // #1512: the login, before a branch goes
+    `GitHub calls: ${J(on.calls().map((a) => a.slice(0, 2).join(" ")))} against ${J(off.calls().map((a) => a.slice(0, 2).join(" ")))}`);
   const worked = off.starts().filter((args) => args.includes("worktree") && args.includes("remove") && args.some((one) => /story/.test(one)) || args.includes("update-ref") && args.some((one) => /refs\/heads\/feature\/pr1$/.test(one)) || args.some((one) => one.startsWith("--force-with-lease=")));
   assert.deepEqual(worked, [], "the knob off: no worktree or branch work");
   // measured: 9 starts for a story with a folder and both branches (fetch, ls-remote, for-each-ref, worktree list, merge-base, status, worktree remove, update-ref, push)
   assert.ok(on.starts().length - off.starts().length <= 9, `git starts: ${on.starts().length} against ${off.starts().length}`);
 });
+
+// #1512: a branch is removed only when the PR's author is the login gh is signed in with
+for (const [what, author, env, why] of [["another author's", "alice", {}, "PR #1 is alice's"], ["with the login unread, the", "me", { FAKE_GH_LOGIN_DOWN: "1" }, "your GitHub login cannot be read"]]) {
+  test(`github route: ${what} branches stay after the merge and one line says why`, { timeout: 120000 }, (t) => {
+    const p = cleaning(t, { github: true, template: tpls });
+    put(p.dir, "github.json", J(read(p.file).map((pr) => ({ ...pr, author: { login: author } }))));
+    const run = p.run("merge", ["1"], { env: { ...p.env, ...env } });
+    assert.equal(run.status, 0, p.say(run));
+    assert.ok(p.branches().includes("feature/pr1") && p.remoteBranches().includes("feature/pr1"), p.say(run));
+    assert.ok(lines(run).includes(`Kept #1: branch, GitHub branch (${why})`), p.say(run));
+  });
+}

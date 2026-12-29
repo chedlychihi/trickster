@@ -51,6 +51,12 @@ function other() {
   if (args[0] === "run" && args[1] === "view") { R.headView(c); return; }
   if (args[0] === "api" && /^repos\/[^/]+\/[^/]+\/git\/(?:matching-)?refs\b/.test(args[1])) { refs(); return; }
   // #957: a repository with no variables, as GitHub answers for one; fake-gh-vars.js holds them
+  // #1512: the login gh is signed in with, also the author of every PR that names none; FAKE_GH_LOGIN_DOWN: it cannot be read
+  if (args[0] === "api" && args[1] === "user") {
+    if (process.env.FAKE_GH_LOGIN_DOWN) { process.stderr.write("gh: Bad credentials (HTTP 401)\n"); process.exitCode = 1; return; }
+    if (args.includes("-q") || args.includes("--jq")) process.stdout.write("me\n"); else answer({ login: "me" });
+    return;
+  }
   if (args[0] === "api" && /actions\/variables\//.test(args[1])) { process.stderr.write("gh: Not Found (HTTP 404)\n"); process.exitCode = 1; return; }
   if (args[0] === "api") {
     const sha = args[1].match(/(?:statuses|commits)\/([a-f0-9]+)/)?.[1];
@@ -111,7 +117,7 @@ function other() {
       mergeable = list[Math.min(seen, list.length - 1)];
     }
     // as gh, labels only when --json asks for them (#957)
-    answer({ isCrossRepository: false, ...pr, mergeable, labels: option("--json")?.split(",").includes("labels") ? pr.labels : undefined }); return;
+    answer({ isCrossRepository: false, author: { login: "me" }, ...pr, mergeable, labels: option("--json")?.split(",").includes("labels") ? pr.labels : undefined }); return;
   }
   // gh pr checks --json: FAKE_GH_FILE.checks maps a PR number to its checks; like gh, exit 1 when one failed or none
   // exist, 8 when one is pending (the JSON still printed)

@@ -58,7 +58,7 @@ Every blocker is named in one refusal.
 | Card review | APPROVED at the head, unless the profile's review is `none` and nothing else asks | `review-refusal.js` |
 | Security review | APPROVED at the head for a risky route or file, a text that steers agents, or a card reviewer's call | `review-refusal.js` |
 | Open points | no unanswered CHANGES, low or checklist line | `review-refusal.js` |
-| No story | a PR nobody reviewed on this project's own work branch needs a story | `review-refusal.js` |
+| Own story | the story that records the PR, else the unfinished one on its branch that records no PR; a PR no story records gets one, kind `other` (never an approval); refused: a title naming a story that does not record it, or a branch whose unfinished story records another PR | `story.js` |
 | Screens | the user's Look OK and the design check, where `ui` asks | `look-gate.js`, `design-gate.js` |
 | Audit and lint | no new finding in a changed file | `ci-merge.js`, `merge-gate.js` |
 | Red main | only the repair merges | `main-red.js` |
@@ -72,8 +72,8 @@ Every blocker is named in one refusal.
 | Case | What the merge does |
 |---|---|
 | Clean merge, no shared file | merges as it is; ship and the end check keep the head too |
-| GitHub says `BEHIND`, or a shared, risky, workflow or config file came in, or 3 behind merges with no green main run; a story's branch of this clone | merges the base in, pushes, waits for the checks, merges |
-| The same, any other branch | refused, nothing pushed: its owner merges the base in |
+| GitHub says `BEHIND`, or a shared, risky, workflow or config file came in, or 3 behind merges with no green main run; your own PR (its author is the login `gh` uses) on a work-prefix or `claude/` branch | merges the base in, pushes, waits for the checks, merges |
+| The same, another author or an unread login | refused, nothing pushed: the line says who updates it |
 | Conflict | refused, the files named |
 | Base moved during the wait and no longer fits | refused: run merge again |
 
@@ -98,6 +98,7 @@ Every blocker is named in one refusal.
 ## One merge at a time
 
 - One merge per repository (`merge-lock.js`). A second `merge <pr>` is queued and judged as whoever asked (`merge-queue.js`).
+- The entry keeps the PR's head: a head that changed merges nothing and asks to merge again. The same caller asking again moves the entry to the new head; another caller is told who holds it.
 
 ## Who may merge by itself
 
@@ -119,7 +120,9 @@ Every blocker is named in one refusal.
 
 ## After the merge
 
+- Dev channel: only your own PR takes a Version commit (another author's is merged on GitHub).
 - Dev channel: one `Version <v>` commit on the PR before the merge (checks of the head carry to it where they can), then the tag and the main checkout's update (`dev-release.js`). A red gate pushes nothing. GitHub answers with an error: the PR is read again (merged at our head counts as our merge), the tag is tried 3 times.
+- A branch goes, local or on GitHub, only when the pull request's author is the login `gh` uses; else it stays with one line (the sweep too).
 - The story's worktree, local branch and GitHub branch go, each only at the merged commit and never by force; hand-offs are moved first; what stays is named with its reason (`scripts/story/worktree-do.js`, setting `cleanup`: `on`, `local`, `off`).
 - What could not be removed is recorded and tried again. Older leftovers go once, after a dry-run list and the user's yes (`scripts/story/cleanup.js`).
 - The watcher moves the story (`scripts/story/watcher.js`); auto-merge is offered once (`scripts/lib/offers.js`).

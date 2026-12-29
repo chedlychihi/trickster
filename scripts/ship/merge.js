@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { context, baseGate, trustedBranches, requireRepo, git } = require("./context");
-const { linkedStory } = require("./story");
+const { linkedStory, prStory } = require("./story");
 const { checkBody } = require("../hooks/pr-format");
 const { readFacts, codexVerdicts, handVerdicts } = require("../story/facts");
 const { refOf } = require("../story/clone");
@@ -23,7 +23,7 @@ const { requiring, keyed, strictAdds } = require("../lib/config-ci"); const CS =
 const { needsLook, wordsRefusal } = require("../lib/ui-targets"); const AM = require("./away-merge"); // #813
 const Refusal = require("./review-refusal");
 
-const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,mergeStateStatus,isDraft,labels";
+const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,mergeStateStatus,isDraft,labels,author";
 
 /** A story's names in its facts: its id and its clone-scoped ref */
 const refsOf = (store, story) => [String(story.id), refOf(story.id, store.clone())];
@@ -56,7 +56,7 @@ function testsFirstAtHead(ctx, gate, store, story, pr) {
 function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallback = false, show = false, wait = false } = {}) {
   require("./opens-green").openHead(ctx, pr);
   if (/^trickster-train\//i.test(String(pr.headRefName))) throw new Error(`PR #${pr.number} is a merge train's own PR (${clean(pr.headRefName)}): nobody reviewed it as one PR, never merge it`);
-  const { story, store } = linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName });
+  const { story, store } = linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName, cross: pr.isCrossRepository !== false });
   // the profile is worked out here once (#677 P5): the base's definitions over the PR's own diff
   let files = null, unread = null;
   try { files = CI.diffOf(ctx, gate, pr); } catch (error) { unread = clean((String(error.stderr || "").trim() || error.message).split(/\r?\n/)[0]); /* unread diff: strict, forced */ }
@@ -126,8 +126,11 @@ async function main(args, cwd = process.cwd(), cause) {
   let lock;
   try { lock = await mergeLock(ctx.root, `#${args[0]}`); } catch (error) { // #756: a held lock queues this merge; the running one takes it
     if (!error.holder) throw error;
-    require("./merge-queue").add(ctx.root, [...args, ...(auto ? ["--auto"] : []), ...(wait ? [] : ["--no-wait"])], AM.agent(ctx), cause.fromQueue ? cause.session : process.env.CLAUDE_CODE_SESSION_ID, ctx.ownStart); // the queued run is judged as this caller
-    console.log(`queued behind PR ${String(error.holder.prs || "?").replace(/^#/, "")} (pid ${error.holder.pid})`);
+    // #1512: the entry keeps the head asked for (a queued run that queues itself again keeps its own)
+    let head = cause.want;
+    if (!cause.fromQueue) try { head = ghJson(["pr", "view", args[0], "--repo", repo, "--json", "headRefOid"], { cwd: ctx.root }).headRefOid; } catch (unread) { throw Object.assign(unread, { holder: error.holder }); } // not queued; the held lock takes nothing
+    const kept = require("./merge-queue").add(ctx.root, [...args, ...(auto ? ["--auto"] : []), ...(wait ? [] : ["--no-wait"])], AM.agent(ctx), cause.fromQueue ? cause.session : process.env.CLAUDE_CODE_SESSION_ID, ctx.ownStart, head); // the queued run is judged as this caller
+    console.log(kept || `queued behind PR ${String(error.holder.prs || "?").replace(/^#/, "")} (pid ${error.holder.pid})`);
     cause.queued = true;
     return 0;
   }
@@ -136,12 +139,18 @@ async function main(args, cwd = process.cwd(), cause) {
     let pr = ghJson(["pr", "view", args[0], "--repo", repo, "--json", PR_FIELDS], { cwd: ctx.root });
     Object.assign(cause, { pr: pr.number, head: pr.headRefOid }); require("./own-start").seen(ctx, pr);
     if (cause.fromQueue && pr.state === "MERGED") { console.log(`queued merge ${pr.number}: already merged`); return 0; }
+    const now = String(pr.headRefOid);
+    if (cause.fromQueue && String(cause.want).toLowerCase() !== now.toLowerCase()) throw new Error(`PR #${pr.number} changed since this merge was asked (${cause.want ? String(cause.want).slice(0, 7) : "no head kept"}, now ${now.slice(0, 7)}): nothing merged; run trickster merge ${pr.number} again`);
     require("./opens-green").openHead(ctx, pr);
     const trusted = trustedBranches(ctx.root), base = pr.baseRefName || trusted.base, into = [...new Set([trusted.base, trusted.live])];
     if (!into.includes(base)) throw new Error(`PR #${pr.number} goes into ${clean(base)}: merge takes a PR into ${into.join(" or ")} only (branches.base and branches.live of origin's config); retarget it to ${trusted.base} on GitHub`);
     // The base's config and template, never the checkout's: the PR's branch could weaken its own gate.
     let gate = baseGate(ctx.root, base);
     const away = AM.guard(ctx, gate, pr); // away: autoMerge, the main conversation, no config or workflow change; away's time up holds
+    // #1512, before any gate or push: the dev channel commits on the PR's branch, so never on another author's; then the PR's story
+    const dev = publishes(ctx.root, gate.config, base);
+    if (dev && !pr.isCrossRepository && !require("./behind-ok").isOwn(ctx, pr)) throw new Error(`PR #${pr.number}: channel "dev" commits the version on ${clean(pr.headRefName)}, which is ${clean(pr.author?.login || "another person")}'s: merge it on GitHub`);
+    if (pr.state === "OPEN" && !/^trickster-train\//i.test(String(pr.headRefName))) prStory(ctx.root, gate.config, pr);
     if (pr.isDraft) pr = require("./opens-green").open({ ...ctx, config: gate.config }, repo, pr); // #1282: a reader of a green run opens it, whatever a later gate says
     const github = gate.config.prGate.ci === "github";
     if (github) cause.head = (pr = await require("./bring-in").bringIn(ctx, gate, repo, pr, PR_FIELDS, () => { // #756: behind, cleanly, our own branch: the gates at the old head, then merged in and pushed
@@ -164,7 +173,6 @@ async function main(args, cwd = process.cwd(), cause) {
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
     if (broken) throw new Error(broken);
     if (github && wait && !CS.older(ctx.root, base)) await Full.ensure(ctx, repo, pr, gate.config.prGate.requiredChecks, { minutes: gate.config.prGate.ciWaitMinutes });
-    const dev = publishes(ctx.root, gate.config, base);
     let built; // dev channel, local gate: the one gate runs inside devHead, on the Version commit (#733)
     try {
       if (dev && !(github && !route.fallback)) built = await devHead(ctx, gate, repo, pr, checks, { wait });
@@ -244,4 +252,4 @@ function released(ctx, repo, pr, version) {
   }
 }
 
-module.exports = { main: (args, cwd = process.cwd(), from = {}) => require("../lib/causes").withCause(cwd, { command: "merge", ...from }, (cause) => require("./merge-queue").around(args, cwd, cause, main, (more, session, own) => module.exports.main(more, cwd, { fromQueue: true, session, own }))), ready, mergePr, released, hasFact };
+module.exports = { main: (args, cwd = process.cwd(), from = {}) => require("../lib/causes").withCause(cwd, { command: "merge", ...from }, (cause) => require("./merge-queue").around(args, cwd, cause, main, (more, session, own, want) => module.exports.main(more, cwd, { fromQueue: true, session, own, want }))), ready, mergePr, released, hasFact };

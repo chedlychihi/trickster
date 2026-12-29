@@ -1,0 +1,1 @@
+- Changed: `trickster merge` acts only on the pull request, branch and version a story recorded. A pull request without a story gets one and goes on; a queued merge whose branch changed asks you to merge again; nothing is pushed into another person's branch.

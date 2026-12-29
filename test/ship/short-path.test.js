@@ -63,13 +63,12 @@ test("a steering text over the limit asks both readers", T, (t) => {
   p.merged();
 });
 
-test("a short PR with no linked story is refused naming the two commands, and merges once linked and read", T, (t) => {
+test("a short PR no story records gets one, and merges once that story is read", T, (t) => {
   const p = pr(t);
-  const link = (branch) => { const run = p.run("story", ["set", "1", "--branch", branch]); assert.equal(run.status, 0, say(run)); };
-  link("docs/elsewhere");
-  p.refused(/story add/, /story set/);
-  link("feature/pr1");
-  p.verdict("security");
+  const moved = p.run("story", ["set", "1", "--branch", "docs/elsewhere"]);
+  assert.equal(moved.status, 0, say(moved));
+  p.refused(/#2 changes a steering text: it needs the security-reviewer's APPROVED/);
+  p.fact(2, "verdict", "hook", { role: "security-reviewer", verdict: "APPROVED", sha: p.heads[0] });
   p.merged();
 });
 

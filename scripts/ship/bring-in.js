@@ -1,6 +1,6 @@
 // #756 value 4: a PR behind its base is brought up to it by the merge itself (no re-ship by an agent): main merged in by git
 // plumbing (no checkout), pushed to the PR's branch, CI runs again on the new head. #1483: one that is behind cleanly and shares no
-// file merges as it is (behind-ok.js); #1232: only a story's branch of this clone is merged into. A conflict stops with a line and
+// file merges as it is (behind-ok.js); #1232, #1512: only the signed-in user's own PR is merged into. A conflict stops with a line and
 // pushes nothing; a fork's PR is left as it is. Tests: test/merge/merge-pipeline.test.js, test/ship/behind-ok-merge.test.js.
 const { git } = require("./context");
 const { ghJson } = require("../lib/gh");
@@ -17,7 +17,7 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function bringIn(ctx, gate, repo, pr, fields, gates) {
   const base = pr.baseRefName || gate.config.branches.base, ref = `refs/trickster-merge/behind-${process.pid}`;
   if (pr.isCrossRepository !== false || isProtected(gate.config, pr.headRefName)) return pr;
-  if (!(gate.config.branches.prefixes || []).some((one) => pr.headRefName.startsWith(`${one}/`))) return pr; // a work branch of this project's own prefixes only
+  if (![...(gate.config.branches.prefixes || []), "claude"].some((one) => pr.headRefName.startsWith(`${one}/`))) return pr; // a work branch only: this project's own prefixes, or claude/
   const said = {};
   let merge;
   try {
@@ -30,10 +30,12 @@ async function bringIn(ctx, gate, repo, pr, fields, gates) {
     if (error.conflict) throw new Error(`behind ${base} with a conflict in ${error.conflict.files.join(", ")}: the pr-shipper resolves it`);
     throw error;
   } finally { ok(ctx.root, "update-ref", "-d", ref); }
-  require("./behind-ok").ownerMerges(ctx, gate.config, pr, base, said.why);
+  require("./behind-ok").ownerMerges(ctx, pr, base, said.why);
   await gates();
   git(ctx.root, "push", "--quiet", "origin", `${merge}:refs/heads/${pr.headRefName}`); // a fast-forward: a head that moved since refuses it
   require("./own-start").moved(ctx, merge);
+  const pulled = `refs/remotes/origin/pull/${pr.number}/head`; // a story with no local branch is reviewed at this ref
+  if (ok(ctx.root, "rev-parse", "--verify", "--quiet", pulled)) git(ctx.root, "update-ref", pulled, merge);
   console.log(`behind ${base}: merged it in (${merge.slice(0, 7)}), CI runs again`);
   for (let tries = 0; tries < 30; tries += 1) {
     const now = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", fields], { cwd: ctx.root });

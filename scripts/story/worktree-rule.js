@@ -165,8 +165,9 @@ function judge(ctx, arg, { merged = null, wait = !merged, config = ctx.config } 
   if (!ctx.repo) return none(id, "git cannot be read (origin is not a GitHub owner/repo URL)");
   const github = (args) => ghJson(["pr", args[0], ...(args[0] === "view" ? [String(number)] : []), "--repo", ctx.repo, ...args.slice(1)], { cwd: ctx.root, timeout: 30000 });
   let pr;
-  try { pr = github(["view", "--json", "state,headRefName,headRefOid,baseRefName"]); } catch (error) { return none(id, `GitHub cannot be read (${first(error)})`); }
+  try { pr = github(["view", "--json", "state,headRefName,headRefOid,baseRefName,author"]); } catch (error) { return none(id, `GitHub cannot be read (${first(error)})`); }
   if (pr?.state !== "MERGED") return none(id, `PR #${number} is not merged on GitHub`);
+  if (branch === `pull/${number}/head`) return { id, branch, number, merged: true, tree: { exists: false }, local: { exists: false }, remote: { exists: false } }; // #1512: GitHub's ref, nothing to clean
   if (pr.headRefName !== branch) return none(id, `PR #${number}'s branch ${clean(pr.headRefName)} does not match the story's branch ${branch}`);
   const head = String(pr.headRefOid).toLowerCase(), base = pr.baseRefName;
   let have, trees;
@@ -205,8 +206,13 @@ function judge(ctx, arg, { merged = null, wait = !merged, config = ctx.config } 
     } catch (error) { tree = { exists: true, ...keep(`git cannot be read (${first(error)})`) }; }
   }
   const stays = held && !tree.go ? keep(tree.why) : null;
+  // #1512: a branch goes only when the PR is the user's own (the question the merge asks before a push)
+  let theirs = null;
+  if (have.local || have.remote) try {
+    if (!require("../ship/behind-ok").isOwn(ctx, { number, headRefName: branch, author: pr.author })) theirs = keep(`PR #${number} is ${clean(pr.author?.login || "another person")}'s`);
+  } catch { theirs = keep("your GitHub login cannot be read"); }
   return { id, branch, number, base, main: trees[0].path, merged: true, tree,
-    local: have.local ? (stays || { go: true, sha: have.local }) : { exists: false }, remote: have.remote ? (tree.all ? stays : { go: true, sha: have.remote }) : { exists: false } };
+    local: have.local ? (theirs || stays || { go: true, sha: have.local }) : { exists: false }, remote: have.remote ? (theirs || (tree.all ? stays : { go: true, sha: have.remote })) : { exists: false } };
 }
 
 module.exports = { unsavedDrawings, statusOf, staleLock, judge, judgeTree, listTrees, scan, first, keep, local, net, same };

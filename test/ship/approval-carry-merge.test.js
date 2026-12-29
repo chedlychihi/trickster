@@ -118,7 +118,7 @@ test("R10: an open round-cap question on the story: no carry for it, the other P
 
 test("R10: a Done story: no carry for it, the other PR carries", { timeout: 300000 }, (t) => {
   closedDoor(t, (p) => {
-    assert.equal(require("../../scripts/story/store").openStore(p.main).record({ story: "2", kind: "merged", by: "trickster", data: { pr: 102 } }).status, 200);
+    assert.equal(require("../../scripts/story/store").openStore(p.main).record({ story: "2", kind: "merged", by: "trickster", data: { pr: 2 } }).status, 200);
   });
 });
 

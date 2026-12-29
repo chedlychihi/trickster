@@ -80,7 +80,7 @@ test("own start: queued, then asked by the main conversation: one queued run, ju
   const release = await queuedOwn(t, p);
   const asked = await launch(t, p, ["merge", "1", "--auto"], { CLAUDE_CODE_SESSION_ID: "s-main" }).done;
   assert.equal(asked.code, 0, asked.output);
-  assert.deepEqual(queued(p), [{ args: ["1", "--auto"], by: null, session: "s-main" }]);
+  assert.deepEqual(queued(p), [{ args: ["1", "--auto"], by: null, head: p.head(), session: "s-main" }]);
   release();
   const said = await drain(t, p);
   assert.equal(merges(p).length, 1, said);

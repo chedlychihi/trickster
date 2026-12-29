@@ -142,9 +142,6 @@ function carrying(root, head, pr, since) {
   return since && parents.length === 2 && parents[0] === from && parents[1] === since && versionOnly(root, from, parent, FILES) ? ", main merged in (no shared file)" : null;
 }
 
-/** Is `commit` in `head`? Unreadable: no */
-function holds(root, commit, head) { try { git(root, "merge-base", "--is-ancestor", commit, head); return true; } catch { return false; } }
-
 /** The head to merge and its version: the bump commit, certified (merge gate, status posted, checks read). On the github route a commit that can
  * carry (value 1) waits once on the PR's own head, then pushes and merges without a second wait → { head, version, carried } */
 async function devHead(ctx, gate, repo, pr, before, { wait = true } = {}) {
@@ -154,12 +151,9 @@ async function devHead(ctx, gate, repo, pr, before, { wait = true } = {}) {
     fetchBase();
     const onto = { sha: git(ctx.root, "rev-parse", remoteBase(base)), name: `origin/${base}` };
     // #866: a head behind cleanly gets its Version commit on itself: no merge-in, unless main bumped the version files (its bump would clash with ours)
-    const github = gate.config.prGate.ci === "github", said = {};
-    const clear = github && require("./ci-merge").acceptBehind(ctx, gate, pr, { said }), accepted = route && clear;
+    const clear = gate.config.prGate.ci === "github" && require("./ci-merge").acceptBehind(ctx, gate, pr), accepted = route && clear;
     const merged = accepted?.versionTouched ? { ...onto, sha: accepted.since } : onto; // case b merges the commit acceptBehind judged
     const built = versionCommit(ctx, gate, repo, pr, accepted && !accepted.versionTouched ? null : merged);
-    // #1232: the story test guards a merge-in acceptBehind did not accept; local only so far, nothing is pushed
-    if (github && !clear && !holds(ctx.root, onto.sha, pr.headRefOid)) require("./behind-ok").ownerMerges(ctx, gate.config, pr, base, said.why);
     return { ...built, since: merged.sha, carry: route ? carrying(ctx.root, built.head, pr, accepted?.versionTouched ? accepted.since : null) : null }; // a main commit acceptBehind did not accept is never carried
   };
   let built = build();

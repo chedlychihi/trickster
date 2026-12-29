@@ -17,6 +17,12 @@ const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 const { ready, merges, rowOf, logOf, startAs, own, marked, again, holdLock, queued, drain, refusedAsAgent, ownMerges, later, away, until } = H;
 const T = { timeout: 600000 };
+/** #1512: the head kept in the queued entry of PR #1, for an entry a test adds by hand */
+function atHead(p, head = p.head()) {
+  const dir = path.join(p.main, ".git", "trickster", "merge-queue");
+  const file = path.join(dir, fs.readdirSync(dir).find((name) => name.endsWith("-1.json")));
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), head }));
+}
 /** story #1 risky and approved (no start), riskyMerge on unless `riskyMerge` is false */
 function approved(t, { riskyMerge = true, ...options } = {}) {
   const p = ready(t, { risky: "route", ...options });
@@ -39,23 +45,25 @@ test("a mark by hand, an old row, another PR, an older head or an unread state i
   await ownMerges(t, p);
 });
 
-test("a queued own start whose head moved while it waited is an agent's ask", T, async (t) => {
+test("a queued own start whose head moved while it waited merges nothing and says to ask again", T, async (t) => {
   const p = approved(t);
   const release = await holdLock(t, p);
   const run = await own(t, p).done;
   assert.match(run.output, /queued behind/, run.output);
   const [entry] = queued(p);
+  const asked = p.head().slice(0, 7);
   assert.deepEqual([entry.by, entry.own], ["auto-merge", p.head()], "the entry is the own start's, at its head");
   p.commit("A/input.txt", "moved"); p.shipHead(); p.approved();
   release();
   const said = await drain(t, p);
-  assert.match(said, /asked by auto-merge/, said);
+  assert.ok(said.includes(`PR #1 changed since this merge was asked (${asked}, now ${p.head().slice(0, 7)}): nothing merged; run trickster merge 1 again`), said);
   assert.equal(merges(p).length, 0, said);
 });
 
 test("queued-agent-not-own: an own process takes an agent's entry, or a used row is matched again: an agent", T, async (t) => {
   const p = approved(t);
   Queue.add(p.main, ["1", "--auto"], "auto-merge"); // marked by hand, so queued as an agent's
+  atHead(p);
   const taker = startAs(t, p, (pid) => ({ head: p.head(), pid, pr: 1 }), { args: ["merge", "9"], agent: "" });
   await refusedAsAgent(p, taker, "an agent's entry in an own process");
   await refusedAsAgent(p, own(t, p, { used: true }), "a used row");

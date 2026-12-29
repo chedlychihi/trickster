@@ -21,7 +21,7 @@ function shipping(t, extra = {}) {
   p.push = () => gitIn(p.wt, "push", "-q", "origin", "HEAD:refs/heads/feature/x");
   /** every gh pr call names --repo acme/shop and every api path is repos/acme/shop/… */
   p.allRepo = () => p.calls().every((args) => (args[0] === "pr" ? args.includes("--repo") && args[args.indexOf("--repo") + 1] === p.repo
-    : args[0] !== "api" || args[1].startsWith(`repos/${p.repo}/`)));
+    : args[0] !== "api" || args[1] === "user" || args[1].startsWith(`repos/${p.repo}/`)));
   p.body = path.join(p.dir, "body.md");
   fs.writeFileSync(p.body, "## Changes\nAdded the requested behavior.\n");
   p.args = ["--title", "A change", "--body", p.body];
