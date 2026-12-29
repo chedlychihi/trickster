@@ -43,12 +43,12 @@ Leaving and off:
 
 | Part | One concern | Build items |
 |---|---|---|
-| 1 | the moment in the map, printed by words and by `next` | 4 |
-| 2 | the skill becomes details by step id | 2 |
+| A | the moment in the map, printed by words and by `next` | 4 |
+| B | the skill becomes details by step id | 2 |
 
-- Part 1: the map entry with printing and hiding; `next` with its usage texts; the hook; the skill's top line and the docs.
-- Part 2: the skill's step blocks; the `batch.md` pointer.
-- Part 2 is a second PR. It starts only after the list was seen appearing in a real "wrap up" on a clone that runs part 1.
+- Part A: the map entry with printing and hiding; `next` with its usage texts; the hook; the skill's top line and the docs.
+- Part B: the skill's step blocks; the `batch.md` pointer.
+- Part B is a second PR. It starts only after the list was seen appearing in a real "wrap up" on a clone that runs part A.
 - Until then the double list is settled by one line at the top of the skill: "The printed list wins: its steps and its order; skip a step it does not print. No list in this turn? Run `trickster next session-end`." The line "the night is already off" becomes: off only if this turn's switch line says so, else ask the user to type `night run off`.
 
 ## Spec values
@@ -125,7 +125,7 @@ Wrap up: end of the session. Do the steps in this order (how: skill session-end)
 
 With nothing left running the print is the same: `settle` always shows. With learn off and `lessonMin` 0, those two lines are absent (7 steps). The user sees what the main conversation says and does, as today, ending with "Session saved: /clear, then orchestrate".
 
-## Skill `session-end` (part 2)
+## Skill `session-end` (part B)
 
 It keeps only how to do a step, one block per step id (`handoff: …`), with no numbers, no order of its own, and nothing that orders a step whose setting is off.
 
@@ -169,11 +169,11 @@ It keeps only how to do a step, one block per step id (`handoff: …`), with no 
 | `scripts/hooks/guided-collab.js` (236 lines, limit 260) | match; one more context part, for `user` only | `hooks/hooks.json` | 1 |
 | `test/story/workflow-map.test.js` | the header's contract for `next` (line 17) | none | 1 |
 | `hooks/band/ask.tsx` | read only: "End session" sends "end the session", or fills "end the session and the night run" | the band | 1 |
-| `skills/session-end/SKILL.md` | the top line (1); details by step id (2) | the skill loader | 1, 2 |
+| `skills/session-end/SKILL.md` | the top line (A); details by step id (B) | the skill loader | A, B |
 | `skills/orchestrate/batch.md` | line 49 "step 6" becomes step `learn` | the night's end | 2 |
 | `docs/features/planning.md` | a short "moments" section | none | 1 |
 
-**Gone or changed**: changed `next [<story>]` (1); gone `skill("session-end")` (1); changed `skills/session-end/SKILL.md` (1, 2)
+**Gone or changed**: changed `next [<story>]` (A); gone `skill("session-end")` (A); changed `skills/session-end/SKILL.md` (A, B)
 
 **Old tests**
 
@@ -211,7 +211,7 @@ Loop: none: the list is printed and nothing stays open.
 
 ## Rollout
 
-- The hooks run the installed plugin: the list is seen only after part 1 is released or pinned on the clone.
+- The hooks run the installed plugin: the list is seen only after part A is released or pinned on the clone.
 - No config or state change, no migration.
 
 ## Contract
@@ -225,7 +225,7 @@ Loop: none: the list is printed and nothing stays open.
 
 ## Test plan
 
-Real try (29-12, a throwaway prompt hook under `claude -p`): a typed `/trickster:session-end` reaches the hook as those raw words, without a `source`, like a typed "wrap up". Not tried: the "End session" button. Its `source` is unknown, so it is pressed once in the real app after part 1 runs; until then the skill's top line covers it.
+Real try (29-12, a throwaway prompt hook under `claude -p`): a typed `/trickster:session-end` reaches the hook as those raw words, without a `source`, like a typed "wrap up". Not tried: the "End session" button. Its `source` is unknown, so it is pressed once in the real app after part A runs; until then the skill's top line covers it.
 
 Journey wrap-up (`test/story/moments.test.js`):
   1. The user's prompt "wrap up" → the context holds the nine steps in order.
