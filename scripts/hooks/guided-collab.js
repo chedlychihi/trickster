@@ -209,6 +209,15 @@ function nightStart(payload) {
   } catch { return null; /* never blocks the prompt: the line is only advice */ }
 }
 
+/** The steps of the moment the user's words open (#1517, "wrap up"), else null */
+function momentPart(payload) {
+  try {
+    const lines = require("../story/workflow-lines");
+    const moment = !payload.agent_id && lines.momentOf(payload.prompt);
+    return moment ? lines.momentLines(process.env.CLAUDE_PROJECT_DIR || process.cwd(), moment)?.join("\n") || null : null;
+  } catch { return null; } // never blocks the prompt: the skill's top line has the list printed
+}
+
 function main(raw) {
   let payload;
   try { payload = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; } // unreadable input: never block the prompt
@@ -218,7 +227,7 @@ function main(raw) {
   let read;
   const settingsFor = (root) => (read ||= require("../lib/workflow-mode").settingsOf(root)); // one settings read a prompt
   const report = typeof payload?.prompt === "string" && !user; // the frame of an agent's report (the text itself is never read further)
-  const additionalContext = [pluginLine(payload?.session_id), report ? newsLine() : null, user ? endedLine(settingsFor) : null, user ? endAway(payload?.prompt, settingsFor) : null, user ? nightOver() : null, user ? nightStart(payload) : null, user ? promptContext(payload?.prompt) : null, user ? missLine(payload.prompt) : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
+  const additionalContext = [pluginLine(payload?.session_id), report ? newsLine() : null, user ? endedLine(settingsFor) : null, user ? endAway(payload?.prompt, settingsFor) : null, user ? nightOver() : null, user ? nightStart(payload) : null, user ? momentPart(payload) : null, user ? promptContext(payload?.prompt) : null, user ? missLine(payload.prompt) : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
   const systemMessage = setupLines(payload);
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
   return 0;

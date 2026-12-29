@@ -1,12 +1,13 @@
 // `trickster next [<ref>] [--json]` (value 2): where a story is, what comes next, who does it, the exact command and what is
 // the owner's, from the workflow map and what is recorded. A saved green answer also retries opening its shipped draft.
-// Without a ref: one line for each story in flight. Tests: test/story/workflow-map.test.js.
+// Without a ref: one line for each story in flight. A moment's id (`session-end`) prints its steps (#1517). Tests: test/story/workflow-map.test.js.
 const { openStore } = require("./store");
 const { parseRef } = require("./clone");
 const { oneLine } = require("./text");
 const { slug } = require("./stages");
 const { IN_FLIGHT_IDS } = require("./status-state");
-const { linesFor, nextLine } = require("./workflow-lines");
+const { linesFor, nextLine, momentLines } = require("./workflow-lines");
+const { ENTRIES } = require("./workflow-map");
 
 /** The story branch's head here (local, else origin's), or "" */
 function headOf(store, item) {
@@ -83,7 +84,7 @@ function askedOf(store, item, json) {
   } catch (error) { return { drafts: [`Next steps not read: ${String(error.message).split("\n")[0].slice(0, 160)}`] }; }
 }
 
-const USAGE = "trickster next [<story> | #<story> | <clone>-<story>] [--json]";
+const USAGE = "trickster next [<story> | #<story> | <clone>-<story> | session-end] [--json]";
 
 function main(args, cwd = process.cwd(), { out = console.log, err = console.error } = {}) {
   const words = args.filter((word) => word !== "--json");
@@ -93,6 +94,13 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
   try { store = openStore(cwd); } catch (error) {
     if (error.name === "ConfigError" || /not in a git checkout|has not imported/.test(error.message)) { err(`trickster next: ${error.message}`); return 1; }
     throw error;
+  }
+  const moment = ENTRIES.find((one) => one.kind === "moment" && one.id === words[0]);
+  if (moment) {
+    const lines = momentLines(store.root, moment);
+    if (!lines) { err("trickster next: no trickster.config.json in this checkout"); return 1; }
+    out(args.includes("--json") ? JSON.stringify({ version: 1, moment: moment.id, lines }, null, 2) : lines.join("\n"));
+    return 0;
   }
   const { model } = require("./cli-status").build(store, { modelOnly: true });
   const list = store.read();

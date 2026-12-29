@@ -63,6 +63,7 @@ Still in the product; the removal story takes them out and deletes this list.
 |---|---|
 | `story status` | the plan: line, tracks, needs-you, notes |
 | `next [#id]` | what comes next for a story, who does it, what is yours |
+| `next session-end` | the steps of ending a session |
 | `story list`, `story line`, `story orchestrate` | the list, the line, what the list misstates |
 | `story recap` | what is new and what it does for you (skill `recap`) |
 
@@ -74,6 +75,12 @@ Still in the product; the removal story takes them out and deletes this list.
   refused to agents (`scripts/story/copies.js`, `cli-moves.js`).
 - Before context runs out: a compact rewrites `status.md`. With Claude Code's autocompact off, one warning comes at
   `handoff.warnPercent` (40) of the window (`scripts/hooks/context-size.js`).
+
+## Moments
+
+A moment is a list of steps that belongs to no story, held in the workflow map (`workflow-map-steps.js`). Today one:
+the end of a session. Your own "wrap up", "finish the session" or "end the session" adds its steps to the turn; a step
+whose setting is off is left out.
 
 ## Rule growth
 

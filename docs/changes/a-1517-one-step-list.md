@@ -1,0 +1,1 @@
+- Added: saying "wrap up" now brings the steps of ending a session from the one step list; `trickster next session-end` prints them too (#1517).

@@ -42,7 +42,6 @@ module.exports = { STARTS, SKILL_STARTS, OTHERS: [
   skill("regroup", "moves overlapping open stories into one story on the owner's yes"),
   skill("retro","the weekly look back, no step of one story"),
   skill("reuse-first", "a helper the agents read before the first test or line"),
-  skill("session-end", "wraps up a session; no step of one story"),
   skill("setup", "installs trickster in a project"),
   skill("settings", "the settings profile: the user changes how trickster works"),
   skill("sync", "a session-start helper: this clone on the latest base"),

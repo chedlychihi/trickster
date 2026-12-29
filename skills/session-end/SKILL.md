@@ -5,7 +5,11 @@ description: "Finish this session and leave a hand-off. Use when the user says \
 
 # Session end
 
-"end the session and the night run" is this skill too: the night is already off.
+The printed list wins: its steps and its order; skip a step it does not print. No list in this turn? Run
+`trickster next session-end`.
+
+"end the session and the night run" is this skill too: the night is off only if this turn's switch line says so, else
+ask the user to type `night run off`.
 
 Leave the story list as the whole state: the next session runs `orchestrate` and picks up from it alone. Read rule
 `story-writing` before writing; steps are to-dos within "Done when", ideas start in the Inbox, reports use the log.

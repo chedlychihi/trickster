@@ -23,7 +23,7 @@ const menuSkills = () => skillNames().filter((name) => !/^user-invocable: false$
 const has = (kind, id) => W.entries().some((one) => one.kind === kind && one.id === id);
 const covered = (kind, name) => W.entries().some((one) => one[kind] === name) || W.entries().some((one) => one.id === name && one.kind === (kind === "skill" ? "skill" : "agent") && one.part === false && one.reason);
 
-test("the map is plain data: five kinds and the parts that are no part, each with an id, a name and one clean line", { timeout: 60000 }, () => {
+test("the map is plain data: six kinds and the parts that are no part, each with an id, a name and one clean line", { timeout: 60000 }, () => {
   const entries = W.entries();
   assert.ok(Array.isArray(entries) && entries.length > 30, "the map holds the states, modes, profiles, routes");
   const seen = new Set();
@@ -32,9 +32,15 @@ test("the map is plain data: five kinds and the parts that are no part, each wit
     assert.ok(!seen.has(key), `${key} twice`);
     seen.add(key);
     if (one.part === false) { assert.ok(["skill", "agent"].includes(one.kind) && one.reason, `${key}: part false needs a skill or agent kind and a reason`); continue; }
-    assert.ok(["step", "mode", "profile", "route"].includes(one.kind), `${key}: kind`);
+    assert.ok(["step", "mode", "profile", "route", "moment"].includes(one.kind), `${key}: kind`);
     for (const field of ["id", "name", "line"]) assert.ok(typeof one[field] === "string" && one[field].trim(), `${key}: ${field}`);
     assert.doesNotMatch(`${one.name}${one.line}`, /[\u0000-\u001f\u007f<>]/, `${key}: one clean line, no markup (the panel and the text print it)`);
+  }
+  for (const one of entries.filter((entry) => entry.kind === "moment")) {
+    assert.ok(Array.isArray(one.opens) && one.opens.length && one.opens.every((phrase) => typeof phrase === "string" && phrase.trim()), `${one.id}: opens`);
+    assert.ok(Array.isArray(one.steps) && one.steps.length, `${one.id}: steps`);
+    assert.equal(new Set(one.steps.map((step) => step.id)).size, one.steps.length, `${one.id}: a step id twice`);
+    for (const step of one.steps) for (const field of ["id", "line"]) assert.ok(typeof step[field] === "string" && step[field].trim() && !/[\u0000-\u001f\u007f]/.test(step[field]), `${one.id} ${step.id}: ${field}`);
   }
   for (const one of entries.filter((entry) => entry.kind === "step")) {
     assert.equal(typeof one.actor, "string", `${one.id}: actor`);
@@ -57,7 +63,9 @@ test("code to map: every state word, mode, work profile, merge route, skill and 
   const wanted = [["step", words], ["mode", require("../../scripts/lib/config").MODES.map((mode) => mode.toLowerCase())], ["profile", require("../../scripts/lib/config-work").NAMES],
     ["route", routes]];
   assert.deepEqual(wanted.flatMap(([kind, ids]) => ids.filter((id) => !has(kind, id)).map((id) => `${kind}:${id}`)), []);
-  assert.deepEqual(skillNames().filter((name) => !covered("skill", name)), [], "a skill nobody names and no part: false entry");
+  assert.ok(has("moment", "session-end"), "the end of a session is a moment");
+  assert.ok(!has("skill", "session-end"), "session-end has its moment: no part: false row");
+  assert.deepEqual(skillNames().filter((name) => !covered("skill", name)), [],"a skill nobody names and no part: false entry");
   assert.deepEqual(agentNames().filter((name) => !covered("agent", name)), [], "an agent nobody names and no part: false entry");
 });
 
@@ -66,7 +74,7 @@ test("map to code: every command, skill, agent, state and setting the map names 
   const { withDefaults } = require("../../scripts/lib/config");
   const defaults = withDefaults({ project: { name: "x", owner: "t" } });
   const missing = [];
-  for (const one of W.entries().filter((entry) => entry.part !== false)) {
+  for (const one of W.entries().filter((entry) => entry.part !== false).flatMap((entry) => [entry, ...(entry.kind === "moment" ? entry.steps : [])])) {
     if (one.kind === "step" && !stateWords().includes(one.id)) missing.push(`step ${one.id} is no state word`);
     for (const command of [one.command, ...Object.values(one.byRoute || {}).map((change) => change.command)].filter(Boolean)) {
       const word = /^trickster (?:--\S+ )*([a-z-]+)/.exec(command)?.[1];
