@@ -173,7 +173,7 @@ It keeps only how to do a step, one block per step id (`handoff: …`), with no 
 | `skills/orchestrate/batch.md` | line 49 "step 6" becomes step `learn` | the night's end | 2 |
 | `docs/features/planning.md` | a short "moments" section | none | 1 |
 
-**Gone or changed**: changed `trickster next` (1); gone `skill("session-end")` (1); changed `skills/session-end/SKILL.md` (1, 2)
+**Gone or changed**: changed `next [<story>]` (1); gone `skill("session-end")` (1); changed `skills/session-end/SKILL.md` (1, 2)
 
 **Old tests**
 
@@ -182,8 +182,9 @@ It keeps only how to do a step, one block per step id (`handoff: …`), with no 
 | `test/unit/workflow-map.test.js` | update | kind `moment`; its steps' skills and `offs` keys are checked too | 1 |
 | `test/docs/session-checkpoint-skills.test.js` | update | it slices "5. **Hand-off.**" to "6. **Learn**": read the `handoff` block | 2 |
 | `test/lib/attended-away-rules.test.js` | update | "Away after Hand-off": the `away` block and the printed order | 2 |
+| `test/docs/card-texts.test.js`, `test/docs/gaps-23-12-texts.test.js` | keep | their words stay in the step blocks | 2 |
 
-- Must stay green unchanged (their words stay in the step blocks): `gate-lessons`, `short-messages-texts`, `night-run-rules`, `status-readers`, `story-management-skills`, `card-texts`, `gaps-23-12-texts`.
+- Stay green unchanged too: `gate-lessons`, `short-messages-texts`, `night-run-rules`, `status-readers`, `story-management-skills`.
 
 **Lanes**: not tried.
 **Build items**: 6.
