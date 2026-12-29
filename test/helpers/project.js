@@ -25,6 +25,23 @@ process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS || ""} --require "${path.
 require("../../scripts/lib/own-temp").useRoot(process.env.TRICKSTER_TEST_ROOT);
 process.on("exit", () => { try { fs.rmSync(HOME, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
 
+// A killed run never reaches its removals: the test folders older than a day in the system's temp folder go here, at the next run.
+// Only names no person gives (trickster or trk, an é standing alone, mkdtemp's six characters); a link is removed, never followed.
+const OLD_FOLDER = /^(trickster|trk)\b.* é (.* )?[A-Za-z0-9]{6}$/;
+function removeOldFolders() {
+  const env = require("../../scripts/lib/own-temp").putBack({ ...process.env }), temp = env.TEMP || env.TMPDIR || os.tmpdir();
+  let names;
+  try { names = fs.readdirSync(temp).filter((name) => OLD_FOLDER.test(name)); } catch { return; }
+  for (const name of names) {
+    const dir = path.join(temp, name);
+    try {
+      const stat = fs.lstatSync(dir);
+      if (stat.isDirectory() && Date.now() - stat.mtimeMs > 86400000) fs.rmSync(dir, { recursive: true, force: true });
+    } catch { /* in use, or another test process removes it */ }
+  }
+}
+removeOldFolders();
+
 /** git in a folder; throws on failure (stdout returned) */
 const gitIn = (cwd, ...args) => execFileSync("git", ["-c", "core.autocrlf=false", ...args], { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
 /** git in a folder, never throws: { status, stdout, stderr } */
