@@ -70,7 +70,7 @@ test("a phrase that starts a sentence and ends it, or is followed by a listed wo
     "ok, wrap up the session", "wrap up, then I'm off", "wrap up and fix the typo", "please end this session now", "end the session and the night run",
     "wrap up", "wrap up the session", "wrap up this session", "finish the session", "end the session", "end this session", "/session-end", "/trickster:session-end",
     "so wrap up for today", "let's wrap up for now", "can you finish the session?", "wrap up for tonight.", "Wrap up!", "Tests are green. Wrap up.", "done\nwrap up\nthanks",
-    ...described,
+    ...described, `${"A long report line. ".repeat(200)}Wrap up.`,
   ];
   const no = ["when I say wrap up, do less", "wrap up the PR text", "did the session end?"];
   const opens = (prompt) => hook(p, prompt).includes(HEAD);
@@ -107,6 +107,19 @@ test("trickster next session-end prints the same list, as text and --json, and w
   assert.equal(W.nextOk(p, "session-end").trimEnd(), FULL);
   assert.deepEqual(JSON.parse(W.nextOk(p, "session-end", "--json")), { version: 1, moment: "session-end", lines: [HEAD, ...STEPS] });
   assert.deepEqual(snapshot(p.wt, p.state, p.trust), before);
+});
+
+test("from a subfolder the list is the same; without a config next says so in one line and fails", { timeout: 180000 }, (t) => {
+  const p = typed(t);
+  const sub = { ...p, wt: path.join(p.wt, "sub") };
+  fs.mkdirSync(sub.wt);
+  assert.equal(W.nextOk(sub, "session-end").trimEnd(), FULL);
+  assert.ok(hook(sub, "wrap up").includes(FULL), "the hook too");
+  fs.rmSync(path.join(p.wt, "trickster.config.json"));
+  for (const args of [["session-end"], ["session-end", "--json"]]) {
+    const done = W.next(p, ...args);
+    assert.deepEqual([done.status, done.stdout, done.stderr.trim()], [1, "", "trickster next: no trickster.config.json in this checkout"], args.join(" "));
+  }
 });
 
 test("learn off and a clone's own lessonMin 0 hide their two steps, in the hook and in next", { timeout: 180000 }, (t) => {
