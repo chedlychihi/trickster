@@ -252,7 +252,7 @@ None.
 - 6: the phrase rule misses normal words → Spec value 1
 - 7: the End session button is not named → Spec value 1
 - 8: callers and code claims incomplete → Spec value 5
-Owner: agreed 29-12, values bd9d0b31, main 9e82d9962
+Owner: agreed 29-12, values 2d414ba3, main 9e82d9962
 
 ## Status
 
