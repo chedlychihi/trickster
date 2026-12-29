@@ -1,4 +1,6 @@
 <!-- template: spec v4 -->
+# One step list, also for moments without a story (#1517)
+
 Feature: One step list, also for moments without a story (#1517)
 Goal: The steps of a moment that belongs to no story appear by themselves, so nobody has to remember them.
 Concepts: problem single source of truth; design checklist at the point of use; implementation data-driven workflow; code workflow map
@@ -44,7 +46,7 @@ Leaving and off:
 | 1 | the moment in the map, printed by words and by `next` | 4 |
 | 2 | the skill becomes details by step id | 2 |
 
-- Part 1: the map entry with printing and hiding; `next` with its usage texts; the hook, after the real try of the button and `/session-end`; the skill's top line and the docs.
+- Part 1: the map entry with printing and hiding; `next` with its usage texts; the hook; the skill's top line and the docs.
 - Part 2: the skill's step blocks; the `batch.md` pointer.
 - Part 2 is a second PR. It starts only after the list was seen appearing in a real "wrap up" on a clone that runs part 1.
 - Until then the double list is settled by one line at the top of the skill: "The printed list wins: its steps and its order; skip a step it does not print. No list in this turn? Run `trickster next session-end`."
@@ -221,11 +223,11 @@ Loop: none: the list is printed and nothing stays open.
 
 ## Test plan
 
-Before the build, one real try (part 1): a throwaway prompt hook that logs its input, then press "End session" and type `/session-end`. Note whether the hook runs, the `prompt` and the `source`. Not provable from files: a typed "wrap up" is recorded as plain text; no record of the button or the command was found.
+Real try (29-12, a throwaway prompt hook under `claude -p`): a typed `/trickster:session-end` reaches the hook as those raw words, without a `source`, like a typed "wrap up". Not tried: the "End session" button. Its `source` is unknown, so it is pressed once in the real app after part 1 runs; until then the skill's top line covers it.
 
 Journey wrap-up (`test/story/moments.test.js`):
   1. The user's prompt "wrap up" → the context holds the nine steps in order.
-  2. Each form the real try recorded → the same list.
+  2. "/session-end" and "/trickster:session-end" → the same list.
   3. Refused: an agent's report holding "wrap up" → no list.
 Journey reprint (`test/story/moments.test.js`):
   1. `trickster next session-end` → the same list; no file written.
