@@ -19,7 +19,7 @@ Part of `reviews-simpler.md`.
 | 13 green check for a part (#1509) | true: later parts' tests are red | commit a part's tests when it starts; G |
 | 14 risky by what it does (#1428) | reversed by you 29-12 | drop |
 | 16 half instructions (#1238) | hotfix says `gh pr create`, "phase 5"; `PARTIAL`, `NEEDS_CONTEXT` unrouted | hotfix steps, a line per status; G |
-| 17 cap after approval | true: only a merge closes it | open question 1; closed as no ruling, so the round count is not reset; I |
+| 17 cap after approval | true: only a merge closes it | the user said yes 29-12; closed as no ruling, so the round count is not reset; I |
 | 18 finding keeps its file | true: `verdict-lows.js` passes none | `files`, `gap` to `Inbox.idea`; I |
 
 | Note | Root cause | Smallest fix (part E) |
@@ -50,13 +50,9 @@ Part of `reviews-simpler.md`.
 | `test/unit/spec-use-cases-card.test.js` | update | no `warn` | B |
 | `test/docs/spec-ready-docs.test.js` | update | no `Pass: builder` text | G |
 | `test/story/gaps-23-12-ready.test.js` | update | no `Pass: builder` line | B |
-| `test/story/guardrails-answers.test.js` | update | two answers, two buttons | C |
-| `test/story/guardrails-threats.test.js` | update | two answers | C |
+| `test/story/guardrails-answers.test.js` | update | the question closes by itself | I |
 | `test/story/guardrails-rounds.test.js` | update | no `fixRounds` key | C |
-| `test/story/gaps-run-22-12-unattended.test.js` | update | no `split` answer | C |
 | `test/story/questions-round.test.js` | update | two answers in the skill | G |
-| `test/dashboard/dashboard-needs.test.js` | update | two answers | C |
-| `test/helpers/new-board-sample.js` | update | two buttons | C |
 | `test/story/phase4-tests-first.test.js` | update | no card refusal, no module agent; commit order stays | G |
 | `test/story/phase4-tiny-route.test.js` | update | no card refusal | C |
 | `test/story/work-router.test.js` | update | lens rules test (lines 153-168) goes; round tests stay | G |

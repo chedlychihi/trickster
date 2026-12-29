@@ -41,14 +41,14 @@ Open questions:
 First and daily:
 - 1. Ask for a change. 2. Small: build, one reader. 3. Big: spec, yes, build, review. → test: small
 Failure and recovery:
-- 1. Two fix rounds fail. 2. Answer `more` or `accept`; to drop: `more`, then end the story. → test: cap
+- 1. Two fix rounds fail. 2. Answer the question, or every reviewer approves the fixed version and it closes. → test: cap
 Another person or machine:
 - 1. A clone with old keys updates. 2. Nothing is refused. → test: old-settings
 Leaving and off: none: nothing new runs or waits after the change
 
 ## Spec values
 
-1. "Every line under Agreed to go in docs/features/reviews-and-building.md is out", except the risky lines (value 4).
+1. "Every line under Agreed to go in docs/features/reviews-and-building.md is out", except the risky lines (value 4) and the round-cap answers `split` and `drop`, which go with their two dashboard buttons in #1493.
 2. Small or text-only and not risky: no spec, one reader. Small is a card of at most 20 changed lines; text only is a docs or chore story with no code change, at most 150 lines (`shortLines`).
 3. One spec reader, who also lists the attacks. The security review of the built code stays. Every verdict keeps `--classes`.
 4. "The risky list stays with the same files and moves to one place; the code reviewer may still call the security reviewer."
@@ -66,7 +66,7 @@ Leaving and off: none: nothing new runs or waits after the change
 | Lens reviews, `Lens:` brief line, `worktree --lens` | card and security review | none | A, G |
 | `module-reviewer`, rules `lens-*` | `assess` in conversation | `agents.module-reviewer` | G |
 | `tests-written` as a gate (card, brief, start) | commit order; fact still recorded | none | C |
-| Round-cap `split`, `drop` (answers and dashboard buttons) | `more`, `accept` | none | C, G |
+| Round-cap `split`, `drop` (answers and dashboard buttons) | moved to #1493: a screen change needs a confirmed picture | none | none |
 | `review.fixRounds` | fixed at 2 | none: the config refuses the key today; only `fixRoundsOf` goes | C |
 | `probe:` report lines, `--probe`, `probe-missing` | the spec's `## Design probe` stays | none | C, G |
 | `designProbe.kinds` | fixed: features and risky work | `designProbe` | C |
@@ -114,7 +114,7 @@ No code changes for it; G writes it once, in the `no-spec` step line.
 | Fix something small with no spec | `test/story/phase4-tiny-route.test.js`, `test/ship/one-hotfix-way.test.js` |
 | Ship a text change with one reader | `test/ship/short-path.test.js` |
 | Prove the test came first | `test/unit/tests-first-test-only.test.js` |
-| After two failed rounds: more, accept, or end the story | `test/story/guardrails-answers.test.js` (new: end after `more`; PR closed by hand) |
+| After two failed rounds: decide (more, accept, split, drop) | `test/story/guardrails-answers.test.js` (new: closes by itself) |
 | Keep Codex off texts that steer agents | `test/codex/codex-job-kinds.test.js` |
 | Record causes with a verdict | `test/story/verdict-command.test.js`, `test/story/lessons-causes.test.js` |
 | Get a moment's steps | `test/story/moments.test.js` (new: hotfix) |
@@ -123,7 +123,6 @@ No code changes for it; G writes it once, in the `no-spec` step line.
 
 Gone, agreed:
 - Risky work is no longer forced to have its tests written by another agent: commit order proves order, not a second author.
-- `drop` closed the PR by itself.
 - `refinement: always`.
 - Probes on kinds other than feature.
 
@@ -135,7 +134,7 @@ Gone, agreed:
 |---|---|---|
 | A | lens review code out; old `role/lens` facts still never count (Codex) | 3 |
 | B | second read and four knobs, their repair rows (Codex) | 4 |
-| C | two cap answers and buttons (Codex) | 3 |
+| C | `fixRoundsOf` out, fixed at 2 (Codex) | 1 |
 | D | `LIGHT_EXCLUDED` and core `riskyPaths` into `lib/risky-list.js`, which lists itself (Codex) | 1 |
 | E | approvals and parts count by commit (Codex) | 4 |
 | F | folded fixes of steps 3, 5, 10 (Codex) | 3 |
@@ -152,19 +151,17 @@ Gone, agreed:
 
 - A: `hooks/agent*.js`, `review-notes.js`, `story/verdict*.js` (not `verdict-lens`), `handoffs.js`, `worktrees.js`, `ship/accept.js`, `hooks/band/rows.mjs`
 - B: `story/spec-ready.js`, `steps-*.js`, `ready-list.js`, `workflow-map-*.js`, `design-probe.js`, `card-spec-reasons.js`, `needs-you.js`, `orchestrate.js`, `codex/kinds.js`, `audit/*`, `checks/cheap-gates.js`, `staged-lint.js`, `lanes/end-check.js`, `ship/ci-merge.js`, `merge-gate.js`, `lib/config-work.js`, `settings.js`, `migrations.js`, `settings/ready-table.js`, `ready.js` (the second-reader question)
-- C: `story/round-cap.js`, `steps.js`, `cards.js`, `card-list.js`, `cli-inbox.js`, `retro-log.js`, `hooks/agent-gates.js`, `agents-status.js`, `lib/config-workflow.js`, `dashboard/actions.js`, `needs.js`, `dashboard-src/board/needs/NeedRow.jsx`, built `dashboard/assets/app.js`
+- C, H, I: `story/round-cap.js`, `steps.js`, `cards.js`, `card-list.js`, `cli-inbox.js`, `retro-log.js`, `hooks/agent-gates.js`, `agents-status.js`, `lib/config-workflow.js`
 - D: `story/cards.js`, `route.js`, `lib/config-router.js`, `ship/ci-merge.js`, new `lib/risky-list.js`
 - E: `story/steps-ship.js`, `spec-parts.js`, `fact-lines.js`, `checks/old-parts.js`, `ship/ship.js`
 - F: `story/spec-agree.js`, `verdict-lows.js`, `ship/approval-*.js`, `hooks/review-settle.js`
 - G: `agents/*`, rules and skills naming a removed part (with `skills/questions`), the area page, `docs/parity.md`, `story/workflow-*.js`
 
-**Gone or changed**: gone `Pass: builder` (B, G); gone `Lens:` (A, G); gone `module-reviewer` (G); gone `--probe` (C, G); changed `more|accept|split|drop` (C, G); gone `specReady` (B); gone `staleSpecs` (B); gone `specCases` (B); gone `codexPromptPaths` (B); gone `fixRounds` (C); gone `refinement` (B); gone `designProbe.kinds` (H)
-
-**Screen**: two buttons go; needs a confirmed `Targets:` picture, or your `Skip design check #1490`.
+**Gone or changed**: gone `Pass: builder` (B, G); gone `Lens:` (A, G); gone `module-reviewer` (G); gone `--probe` (C, G); gone `specReady` (B); gone `staleSpecs` (B); gone `specCases` (B); gone `codexPromptPaths` (B); gone `fixRounds` (C); gone `refinement` (B); gone `designProbe.kinds` (H)
 
 **Old tests**: the table is in `reviews-simpler-data.md`; builders run `trickster tests old 1490`.
 **Lanes**: not tried.
-**Build items**: 28.
+**Build items**: 26.
 **In flight**: `gh pr list` showed no open PR (29-12).
 
 ## Alternatives and non-goals
@@ -192,8 +189,8 @@ Loop: none: a one-time removal; every update runs the key repair
 ## Contract
 
 - Removed config keys: as in "The agreed removals". Kept: `prGate.router.*`, `runtime.protected`, `shortLines`, `codexNever`.
-- CLI: `story answer` takes `more`, `accept`; `story idea --probe` and `worktree --lens` go; the built line takes `part=A,B`.
-- Old data: `split`, `drop` answers still reset the round count; `pass=builder` facts never count as the critic.
+- CLI: `story idea --probe` and `worktree --lens` go; the built line takes `part=A,B`.
+- Old data: `pass=builder` facts never count as the critic.
 - Output: `next hotfix` prints steps; update prints a notice per key.
 
 ## Test plan
@@ -202,9 +199,7 @@ Journey small (`test/ship/short-path.test.js`):
   1. a docs story of text under `shortLines` → `next` names the short path and its reader
   2. Refused: code in a docs story → ship names the file, nothing pushed
 Journey cap (`test/story/guardrails-answers.test.js`):
-  1. `more`, then `story end <id> dropped` → ended
-  2. Refused: `split`, `drop` → usage naming `more`, `accept`
-  3. every CHANGES role approves a later head → closed, round count kept; one of two → open
+  1. every CHANGES role approves a later head → closed, round count kept; one of two → open
 Journey old-settings (`test/unit/removed-review-keys.test.js`):
   1. every removed key in config and clone settings → loads; update removes each with a notice; a second run none
   2. unrepaired `specReady` or `staleSpecs` `warn` → the start is still refused
@@ -226,7 +221,7 @@ Test files: `test/unit/removed-review-keys.test.js`, `test/ship/short-path.test.
 Critic: spec-reviewer opus at 43b39e833, 8 findings
 - 1: a text rule for cards would end in a refused merge → Spec value 2
 - 2: step 8 would make `merge --auto` refuse → Spec value 1
-- 3: the dashboard's two buttons were missing → Spec value 1
+- 3: the dashboard's two buttons were missing; they go in #1493 → Spec value 1
 - 4: wrong key repair, unstated probe loss → Spec value 6
 - 5: not buildable: Parts, Gone names, old tests, callers → Spec value 1
 - 6: wrong cause proof, losses unnamed → Spec value 3
