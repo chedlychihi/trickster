@@ -16,7 +16,7 @@ Who can do what: only the user's own message opens a moment through the hook (an
 Created / changed: nothing is stored; the list is printed and nothing stays open.
 Ends / cleanup: nothing to clean up.
 Settings: none new; `learn.enabled` and `work.profiles.<profile>.lessonMin` hide their step.
-Notifications: none.
+Notifications: none. The user does not see the list, only the work and its end line (answer 29-12).
 
 ## Use cases
 
@@ -41,9 +41,11 @@ Leaving and off:
 
 | Part | One concern | Build items |
 |---|---|---|
-| 1 | the moment in the map, printed by words and by `next` | 1 real try of the button and `/session-end`; 2 map entry; 3 printing and hiding; 4 `next` and its usage texts; 5 the hook; 6 the skill's top line and docs |
-| 2 | the skill becomes details by step id | 7 skill; 8 `batch.md` pointer; 9 tests |
+| 1 | the moment in the map, printed by words and by `next` | 4 |
+| 2 | the skill becomes details by step id | 2 |
 
+- Part 1: the map entry with printing and hiding; `next` with its usage texts; the hook, after the real try of the button and `/session-end`; the skill's top line and the docs.
+- Part 2: the skill's step blocks; the `batch.md` pointer.
 - Part 2 is a second PR. It starts only after the list was seen appearing in a real "wrap up" on a clone that runs part 1.
 - Until then the double list is settled by one line at the top of the skill: "The printed list wins: its steps and its order; skip a step it does not print. No list in this turn? Run `trickster next session-end`."
 
@@ -182,7 +184,7 @@ It keeps only how to do a step, one block per step id (`handoff: …`), with no 
 - Must stay green unchanged (their words stay in the step blocks): `gate-lessons`, `short-messages-texts`, `night-run-rules`, `status-readers`, `story-management-skills`, `card-texts`, `gaps-23-12-texts`.
 
 **Lanes**: not tried.
-**Build items**: 9.
+**Build items**: 6.
 **In flight**: `gh pr list` showed no open PR on these files (29-12).
 
 ## Alternatives and non-goals
@@ -234,8 +236,8 @@ Test files: `test/story/moments.test.js`, `test/unit/workflow-map.test.js`
 
 ## Open questions
 
-1. Do you want to see the list yourself? Recommended: no, only the main conversation gets it. Example: you type "wrap up", see Claude work and then "Session saved", not nine lines first.
+None.
 
 ## Status
 
-- 29-12: fix round after the critic (smaller: nothing remembered, no state readers); no test run, nothing tried. Next: the Q&A.
+- 29-12: fix round after the critic (smaller: nothing remembered, no state readers); no test run, nothing tried. The user agreed it as written.
