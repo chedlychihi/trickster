@@ -91,11 +91,11 @@ No code changes for it; G writes it once, in the `no-spec` step line.
 - Anything else: spec, one reader, your yes, builder.
 - A docs-only card (`tinyPaths`) stays on the tiny route at any length, as today.
 - G: the first questions step names the concept in plain words.
-- G: `MOMENTS` gets `hotfix`, opened by `/hotfix` or `/trickster:hotfix`; skill `hotfix` keeps one line: run `trickster next hotfix`.
+- G: `MOMENTS` gets id `hotfix`, name "Hotfix", line "fix a live bug now", skill `hotfix`, opened by `/hotfix` or `/trickster:hotfix`; skill `hotfix` keeps one line: run `trickster next hotfix`.
 
 | Step id | Printed line |
 |---|---|
-| `report` | Record the report as the first round, ask the assess question; a spec only if the change is not small. |
+| `report` | Record the report as the first round (`trickster story log <id> --kind decision --first-round --source "<their words>" "<what>"`), ask the assess question; a spec only if the change is not small. |
 | `branch` | `git fetch`, then a `fix/` branch from `origin/<live>` in its own worktree. |
 | `test` | Commit the failing regression test ("Tests first: …"), then fix the cause. |
 | `ship` | `trickster ship --base <live>`; the full local check, never a light one. |
@@ -154,13 +154,13 @@ Gone, agreed:
 - D: `story/cards.js`, `route.js`, `lib/config-router.js`, `ship/ci-merge.js`, new `lib/risky-list.js`
 - E: `story/steps-ship.js`, `spec-parts.js`, `fact-lines.js`, `checks/old-parts.js`, `ship/ship.js`
 - F: `story/spec-agree.js`, `verdict-lows.js`, `ship/approval-*.js`, `hooks/review-settle.js`
-- G: `agents/*`, rules and skills naming a removed part (with `skills/questions`), the area page, `docs/parity.md`, `story/workflow-*.js`
+- G: `agents/*`, rules and skills naming a removed part, the area page (it keeps one line under "Agreed to go": the round-cap answers `split` and `drop` with their two dashboard buttons, #1493), `docs/parity.md`, `story/workflow-*.js`
 
 **Gone or changed**: gone `Pass: builder` (B, G); gone `Lens:` (A, G); gone `module-reviewer` (G); gone `--probe` (C, G); gone `specReady` (B); gone `staleSpecs` (B); gone `specCases` (B); gone `codexPromptPaths` (B); gone `fixRounds` (C); gone `refinement` (B); gone `designProbe.kinds` (C)
 
 **Old tests**: the table is in `reviews-simpler-data.md`; builders run `trickster tests old 1490`.
 **Lanes**: not tried.
-**Build items**: 26.
+**Build items**: 24.
 **In flight**: `gh pr list` showed no open PR (29-12).
 
 ## Alternatives and non-goals

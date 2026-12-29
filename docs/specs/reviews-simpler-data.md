@@ -13,7 +13,7 @@ Part of `reviews-simpler.md`.
 | 4 `answered()` takes any answer (#1449) | within the stated limit of #1406 | drop |
 | 5 unread time passes (#1450) | true: `spec-agree.js` passes NaN | `at >= read`; F |
 | 8 approval before green (#1229) | `merge.js:91-92` settles a held approval and throws without one, before the CI wait | drop: the change would make `merge --auto` refuse where it waits; the merge still waits |
-| 10 security reading list (#1459) | true: `SECOND` lacks `steps*.js` | it takes in `GATE_FILES`; F |
+| 10 security reading list (#1459) | true: `SECOND` lacks `steps*.js` | it takes in every `GATE_FILES` entry and every `scripts/story/steps*.js`; F |
 | 11 wrong story number (#1486) | moving a verdict is new | Inbox |
 | 12 hand-off in review copy (#1500) | true: both reviewer texts ask it | drop it, the hook saves the report; G |
 | 13 green check for a part (#1509) | true: later parts' tests are red | commit a part's tests when it starts; G |
@@ -52,8 +52,7 @@ Part of `reviews-simpler.md`.
 | `test/story/gaps-23-12-ready.test.js` | update | no `Pass: builder` line | B |
 | `test/story/guardrails-answers.test.js` | update | the question closes by itself | H |
 | `test/story/guardrails-rounds.test.js` | update | no `fixRounds` key | C |
-| `test/story/questions-round.test.js` | update | two answers in the skill | G |
-| `test/story/phase4-tests-first.test.js` | update | no card refusal, no module agent; commit order stays | G |
+| `test/story/phase4-tests-first.test.js` | update | C: no card or start refusal (lines 76-160), commit order stays; G: no module agent (line 199) | C, G |
 | `test/story/phase4-tiny-route.test.js` | update | no card refusal | C |
 | `test/story/work-router.test.js` | update | lens rules test (lines 153-168) goes; round tests stay | G |
 | `test/story/agents-per-profile.test.js` | update | no lens lines | A |
