@@ -1,5 +1,5 @@
-// The words of `trickster next` (value 2): the lines for one story from the workflow map. Pure: the story, the map and
-// what the caller read (config, work profile, fact kinds) come in; it starts nothing and asks GitHub nothing. Tests: test/story/workflow-map.test.js.
+// The words of `trickster next` (value 2): the lines for one story from the workflow map. The story, the map and what the
+// caller read (config, work profile, fact kinds) come in; only `momentLines` reads the config and profile itself. It asks GitHub nothing. Tests: test/story/workflow-map.test.js.
 const { ENTRIES } = require("./workflow-map");
 
 const MAX_SETTINGS = 2;
@@ -50,16 +50,15 @@ function linesFor(story, { entries = ENTRIES, config, profile, used, stage } = {
 // Where an `opens` phrase may stand: the start of a sentence (only the start of the message: drop the class after ^)
 const BEFORE = "(?:^|[.!?\\n])[ \\t]*(?:(?:ok|please|so|let['’]s|can you)\\b,?[ \\t]*)*";
 const AFTER = "(?=[ \\t]*(?:$|[.!?,\\r\\n])|[ \\t]+(?:and|please|now|for today|for now|for tonight)\\b)";
-const SCANNED = 2000; // characters of a message searched for a phrase
 
 /** The moment the message's words open, or undefined */
-function momentOf(message, { entries = ENTRIES } = {}) {
-  const start = String(message).slice(0, SCANNED);
-  return entries.find((one) => one.kind === "moment" && new RegExp(`${BEFORE}(?:${one.opens.join("|")})${AFTER}`, "i").test(start));
+function momentOf(message) {
+  return ENTRIES.find((one) => one.kind === "moment" && new RegExp(`${BEFORE}(?:${one.opens.join("|")})${AFTER}`, "i").test(String(message)));
 }
 
-/** A moment's head line and its steps, without those a setting keeps off; null without a config */
-function momentLines(root, moment) {
+/** A moment's head line and its steps, without those a setting keeps off; null without a config at the checkout's top folder */
+function momentLines(cwd, moment) {
+  const root = require("node:path").resolve(require("../ship/context").git(cwd, "rev-parse", "--show-toplevel"));
   const config = require("../lib/config").loadConfig(root);
   if (!config) return null;
   const profile = require("../lib/workflow-mode").profileOf(root, config).name;

@@ -98,6 +98,7 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
   const moment = ENTRIES.find((one) => one.kind === "moment" && one.id === words[0]);
   if (moment) {
     const lines = momentLines(store.root, moment);
+    if (!lines) { err("trickster next: no trickster.config.json in this checkout"); return 1; }
     out(args.includes("--json") ? JSON.stringify({ version: 1, moment: moment.id, lines }, null, 2) : lines.join("\n"));
     return 0;
   }
