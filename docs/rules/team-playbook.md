@@ -47,6 +47,7 @@ Rules every session of trickster's development follows, for every person, clone 
 - A brief asks for the short report of rule `agent-reports`; details in the hand-off.
 - Save the card before every builder brief. Create agent worktrees with `git worktree add --no-track`.
 - Every report is ticked against its brief; a skipped item goes back with "why" the same turn.
+- Before the hand-back, the builder checks that every spec row is built and every new condition has a test. (lesson: spec row not built, 2026-12-29)
 - A CHANGES verdict goes back to the same builder, tests first.
 - A new drawing-critic text (`agents/ux-reviewer.md`, `skills/orchestrate/ux-read.md`) is tested first: old and new each read 3+ logged drawings of this repository (retro subject `ux-round <n> …`), remarks hidden, at most 12 findings; the one that finds more is kept.
 - Check Codex's usage limit (newest `.trickster/codex/*.log`) before giving it work.
