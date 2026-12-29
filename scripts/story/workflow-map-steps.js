@@ -43,4 +43,22 @@ const STEPS = [
   { id: "stage", kind: "step", name: "go on at the project's own stage", line: "A stage of this project's own: its line is in trickster.config.json.", actor: "the project", yours: null, after: "stage", settings: [] },
   { id: "ended", kind: "step", name: "close it", line: "The story ended without a merge.", actor: "the main conversation", yours: null, settings: [] },
 ];
-module.exports = { STEPS };
+// A moment belongs to no story (#1517): the user's words open it (`opens`), its steps print in this order; a step whose
+// `offs` matches is left out.
+const MOMENTS = [
+  { id: "session-end", kind: "moment", name: "Wrap up", line: "end of the session", skill: "session-end",
+    opens: ["wrap up", "wrap up the session", "wrap up this session", "finish the session", "end the session",
+      "end this session", "/session-end", "/trickster:session-end"],
+    steps: [
+      { id: "settle", line: "Settle running work: wait up to 10 min for each agent of this session, else checkpoint and stop; leave no process you started." },
+      { id: "stories", line: "Clean the stories: stage, next step, open to-dos as steps (skill checkup)." },
+      { id: "next", line: "Rank what is next; only the user's yes moves the line." },
+      { id: "playbook", line: "A correction or wrong brief from this talk: write its playbook line and tell the user." },
+      { id: "tidy", line: "Remove merged worktrees and branches (skill project-cleanup)." },
+      { id: "handoff", line: 'Save the hand-off: trickster story handoff session "<text>"' },
+      { id: "learn", line: "Learn from this session, asking nothing: trickster story learn", offs: [{ key: "learn.enabled", value: false }] },
+      { id: "lessons", line: "Turn repeated refusals into lessons: trickster story lessons", offs: [{ key: `${P}.lessonMin`, value: 0 }] },
+      { id: "away", line: "If the user is leaving, not only clearing, and no Away or night run is on: offer the block, then a night run or Away." },
+    ] },
+];
+module.exports = { STEPS, MOMENTS };

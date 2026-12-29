@@ -5,6 +5,7 @@ const { ENTRIES } = require("./workflow-map");
 const MAX_SETTINGS = 2;
 let defaults;
 const pathOf = (tree, key) => key.split(".").reduce((node, part) => (node && typeof node === "object" ? node[part] : undefined), tree);
+const isOff = (config, key, off) => JSON.stringify(off.value) === JSON.stringify(pathOf(config, key));
 
 /** "key is value" for the first two settings of the step that are not at their default or that keep a named part off (`offs`: "Codex: off here, key is value") */
 function settingsOf(step, { config, profile = "normal" }) {
@@ -13,7 +14,7 @@ function settingsOf(step, { config, profile = "normal" }) {
   defaults ??= require("../lib/config").withDefaults({ project: { name: "x", owner: "t" } });
   const fill = (key) => key.replace("<profile>", profile);
   const keys = [...new Set([...(step.settings || []), ...offs.map((one) => one.key)].map(fill))];
-  const off = (key) => offs.find((one) => fill(one.key) === key && JSON.stringify(one.value) === JSON.stringify(pathOf(config, key)));
+  const off = (key) => offs.find((one) => fill(one.key) === key && isOff(config, key, one));
   const shown = keys.filter((key) => pathOf(config, key) !== undefined && (JSON.stringify(pathOf(config, key)) !== JSON.stringify(pathOf(defaults, key)) || off(key)));
   return shown.slice(0, MAX_SETTINGS).map((key) => `${off(key) ? `${off(key).part}: off here, ` : ""}${key} is ${JSON.stringify(pathOf(config, key)).replace(/^"|"$/g, "")}`).join("; ");
 }
@@ -46,4 +47,24 @@ function linesFor(story, { entries = ENTRIES, config, profile, used, stage } = {
   return lines.filter(Boolean).slice(0, 6);
 }
 
-module.exports = { linesFor, nextLine, settingsOf };
+// Where an `opens` phrase may stand: the start of a sentence (only the start of the message: drop the class after ^)
+const BEFORE = "(?:^|[.!?\\n])[ \\t]*(?:(?:ok|please|so|let['’]s|can you)\\b,?[ \\t]*)*";
+const AFTER = "(?=[ \\t]*(?:$|[.!?,\\r\\n])|[ \\t]+(?:and|please|now|for today|for now|for tonight)\\b)";
+const SCANNED = 2000; // characters of a message searched for a phrase
+
+/** The moment the message's words open, or undefined */
+function momentOf(message, { entries = ENTRIES } = {}) {
+  const start = String(message).slice(0, SCANNED);
+  return entries.find((one) => one.kind === "moment" && new RegExp(`${BEFORE}(?:${one.opens.join("|")})${AFTER}`, "i").test(start));
+}
+
+/** A moment's head line and its steps, without those a setting keeps off; null without a config */
+function momentLines(root, moment) {
+  const config = require("../lib/config").loadConfig(root);
+  if (!config) return null;
+  const profile = require("../lib/workflow-mode").profileOf(root, config).name;
+  const shown = moment.steps.filter((step) => !(step.offs || []).some((off) => isOff(config, off.key.replace("<profile>", profile), off)));
+  return [`${moment.name}: ${moment.line}. Do the steps in this order (how: skill ${moment.skill}).`, ...shown.map((step) => `- ${step.line}`)];
+}
+
+module.exports = { linesFor, nextLine, settingsOf, momentOf, momentLines };
