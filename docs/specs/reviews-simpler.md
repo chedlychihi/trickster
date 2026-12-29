@@ -226,6 +226,7 @@ Critic: spec-reviewer opus at 43b39e833, 8 findings
 - 6: wrong cause proof, losses unnamed → Spec value 3
 - 7: an old yes could count for new work → Spec value 5
 - 8: no threat model or attacks → Spec value 4
+Owner: agreed 29-12, values 370400f0, main 74936deeb
 
 ## Status
 
