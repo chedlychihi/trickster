@@ -23,7 +23,7 @@ Notifications: `trickster update` prints a notice per removed key.
 Reuse: `config-work.js:SHIP_GONE`, `GONE_AGENTS`, `dropOld`; `workflow-map-steps.js:MOMENTS`; `route.js:riskyList`; `gap-place.js`; `old-parts.js:list`.
 Not included: judging risk by what a change does; changing the risky files; a new size rule for cards; merge, check levels, Away; moving a verdict.
 Open questions:
-- 1. May a round-cap question close by itself (step 17)? It softens "after two failed rounds of fixes, you decide". Recommended: yes, only when every role that said CHANGES approved one later head.
+- none: a round-cap question closes by itself when every role that said CHANGES approved one later head (user 29-12); the round count stays.
 - Defaults, not asked: a fix with no story (#1467) gets no size limit; `warn` settings, `designProbe.kinds` and `codexPromptPaths` go, with a notice.
 
 ## Use cases
