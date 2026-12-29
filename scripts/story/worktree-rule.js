@@ -167,6 +167,7 @@ function judge(ctx, arg, { merged = null, wait = !merged, config = ctx.config } 
   let pr;
   try { pr = github(["view", "--json", "state,headRefName,headRefOid,baseRefName,author"]); } catch (error) { return none(id, `GitHub cannot be read (${first(error)})`); }
   if (pr?.state !== "MERGED") return none(id, `PR #${number} is not merged on GitHub`);
+  if (branch === `pull/${number}/head`) return { id, branch, number, merged: true, tree: { exists: false }, local: { exists: false }, remote: { exists: false } }; // #1512: GitHub's ref, nothing to clean
   if (pr.headRefName !== branch) return none(id, `PR #${number}'s branch ${clean(pr.headRefName)} does not match the story's branch ${branch}`);
   const head = String(pr.headRefOid).toLowerCase(), base = pr.baseRefName;
   let have, trees;

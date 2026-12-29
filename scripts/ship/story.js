@@ -22,11 +22,13 @@ function linkedStory(root, config, { id, branch, number, title, cross = false, s
     return { store, story: local(ref, id) };
   }
   const branchRef = refIn({ branch });
-  // #1512: a merge takes a PR by its number, else by a branch of this repository whose story records no other PR
-  const story = number
-    ? stories.find((one) => one.link?.pr === number)
-      || (!cross && branch && stories.find((one) => one.link?.branch === branch && (!one.link.pr || one.link.pr === one.specsPr))) || null
-    : (branchRef && local(branchRef)) || (branch && stories.find((one) => one.link?.branch === branch)) || null;
+  const found = number ? require("../story/links").storyOfPr(stories, { number, branch: cross ? null : branch }) : null;
+  if (found?.taken) { // #1512: its open review must not be skipped by a second PR from the same branch
+    const { id: other, link } = found.taken;
+    const closed = require("../story/view").readView(store.dir).prs?.[link.pr]?.state === "CLOSED"; // story set reads the closed PR from the watcher's view
+    throw new Error(`PR #${number} names #${other}, which does not record it: ${closed ? "" : "trickster story watch --once, then "}trickster story set ${other} --pr ${number}, or fix the title`);
+  }
+  const story = found ? found.story : (branchRef && local(branchRef)) || (branch && stories.find((one) => one.link?.branch === branch)) || null;
   const titleRef = title ? refIn({ title }) : null;
   const named = number && !story && (branchRef || titleRef);
   if (named) { const { id: other } = local(named); throw new Error(`PR #${number} names #${other}, which does not record it: trickster story set ${other} --pr ${number}, or fix the title`); }

@@ -50,7 +50,7 @@ Leaving and off: none: there is no switch to turn off
 | E | Pick-up: `moveOwn` keeps a hand-named branch that holds no spec of the story | 1 |
 | F | Test cost: first list the failing files, then fix the fixture setup | 1 |
 
-- The watcher (`factsOf`) asks the record first. It may use a name only for a story that records no PR and no branch, never for a fork's PR (`isCrossRepository`).
+- Merge and watcher (`factsOf`) find a PR's story by one function: the record, else the unfinished story on its branch (this repository only, never a fork: `isCrossRepository`) that records no PR. An unfinished story there that records another PR: merge refuses and names the way on; the watcher marks nothing by branch.
 - C: `ownerMerges` compares authors, not stories. `author` joins `PR_FIELDS`; the login is one `gh api user` call (as `doctor.js:16`), only before a push.
 
 **The story made (B)**
@@ -141,7 +141,7 @@ An old queue entry (no head) is refused once.
 | Behind, another author | `PR #7 is behind main (<why>) and alice/fix is alice's: alice updates it, then trickster merge 7` |
 | Dev channel, another author | `PR #7: channel "dev" commits the version on alice/fix, which is alice's: merge it on GitHub`; before a story is made |
 | Login unreadable | `PR #7: your GitHub login cannot be read (<why>), so nothing is pushed into alice/fix` |
-| Queued or started by trickster, head differs | `PR #7 changed since this merge was asked (abc1234, now def5678): nothing merged; run trickster merge 7 again` |
+| Queued run, head differs (a direct start with a moved head needs approvals at the new head, like any ask: `own-start.test.js`, row "a head moved before") | `PR #7 changed since this merge was asked (abc1234, now def5678): nothing merged; run trickster merge 7 again` |
 | Entry held by another caller | `PR #7 is already queued by <caller> at abc1234: your ask changed nothing` |
 
 - Queue: the same caller at a new head updates the entry's head. Head unreadable: not queued, error shown.
@@ -163,7 +163,7 @@ Journey theirs (`test/merge/own-work.test.js`):
   1. Alice's linked PR on `feature/theirs`, behind with a shared file -> refused with her name, nothing pushed (fails today); login unreadable -> the same.
   2. The same on the dev channel -> no Version commit pushed (fails today).
 Journey queue (`test/merge/own-work.test.js`):
-  1. Queue, push a commit, run the queue -> refused (fails today); the same for trickster's own start; same head -> merges; no head -> refused.
+  1. Queue, push a commit, run the queue -> refused (fails today); same head -> merges; no head -> refused. A direct start with a moved head is an agent's ask (`own-start.test.js`, row "a head moved before").
   2. Same caller asks again at the new head -> merges. Another caller -> told who holds it.
 Rules (unit tests): `factsOf` leaves a story open when a fork's PR only carries its branch name; `moveOwn` keeps a hand-named branch (both fail today).
 Test files: `test/merge/own-work.test.js`, and the four above

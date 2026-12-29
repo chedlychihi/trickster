@@ -15,6 +15,7 @@ const { processStart, sameStart } = require("../lib/process-start");
 const { ghJson } = require("../lib/gh");
 const { refIn, refOf, parseRef, titleWithoutRef } = require("./clone");
 const Facts = require("./facts");
+const { storyOfPr } = require("./links");
 
 const TICK_MS = 60000;
 const DAY = 86400000;
@@ -70,7 +71,7 @@ function factsOf(list, prs, known, clone, behindDir, { linkedOnly = false } = {}
     if (kind === "merged" && open.length > 1) continue;
     const ref = refIn({ title: pr.title, branch: pr.headRefName });
     const byBranch = kind === "merged" && !pr.isCrossRepository && pr.headRefName;
-    const linked = list.items.find((item) => !item.inbox && (item.link?.pr === pr.number || (byBranch && item.link?.branch === pr.headRefName)));
+    const linked = storyOfPr(list.items.filter((item) => !item.inbox), { number: pr.number, branch: byBranch || null }).story;
     const exact = kind === "merged" && list.items.find((item) => !item.inbox && item.link?.pr === pr.number && pr.headRefName && item.link.branch === pr.headRefName);
     // A lettered ref is this clone's only when the letters match: a clone with no letter yet owns none (b-1 is never #1)
     const named = !pr.isCrossRepository && ref && ref.clone === clone ? list.items.find((item) => item.id === ref.id && !item.link?.pr && !item.link?.branch) : undefined;

@@ -58,7 +58,7 @@ Every blocker is named in one refusal.
 | Card review | APPROVED at the head, unless the profile's review is `none` and nothing else asks | `review-refusal.js` |
 | Security review | APPROVED at the head for a risky route or file, a text that steers agents, or a card reviewer's call | `review-refusal.js` |
 | Open points | no unanswered CHANGES, low or checklist line | `review-refusal.js` |
-| Own story | the story that records the PR; a PR no story records gets one, kind `other` (never an approval); one naming a story that does not record it is refused | `story.js` |
+| Own story | the story that records the PR, else the unfinished one on its branch that records no PR; a PR no story records gets one, kind `other` (never an approval); refused: a title naming a story that does not record it, or a branch whose unfinished story records another PR | `story.js` |
 | Screens | the user's Look OK and the design check, where `ui` asks | `look-gate.js`, `design-gate.js` |
 | Audit and lint | no new finding in a changed file | `ci-merge.js`, `merge-gate.js` |
 | Red main | only the repair merges | `main-red.js` |

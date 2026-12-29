@@ -34,6 +34,8 @@ async function bringIn(ctx, gate, repo, pr, fields, gates) {
   await gates();
   git(ctx.root, "push", "--quiet", "origin", `${merge}:refs/heads/${pr.headRefName}`); // a fast-forward: a head that moved since refuses it
   require("./own-start").moved(ctx, merge);
+  const pulled = `refs/remotes/origin/pull/${pr.number}/head`; // a story with no local branch is reviewed at this ref
+  if (ok(ctx.root, "rev-parse", "--verify", "--quiet", pulled)) git(ctx.root, "update-ref", pulled, merge);
   console.log(`behind ${base}: merged it in (${merge.slice(0, 7)}), CI runs again`);
   for (let tries = 0; tries < 30; tries += 1) {
     const now = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", fields], { cwd: ctx.root });

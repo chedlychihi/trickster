@@ -21,8 +21,8 @@ function add(root, args, by = null, session = null, own = null, head = null) {
     let old;
     try { old = JSON.parse(fs.readFileSync(path.join(dir, queued), "utf8")); } catch { return; } // being taken
     const auto = (list) => list.includes("--auto");
-    if (!(own ? old.by && auto(old.args) : !by && (!auto(args) || auto(old.args)))) {
-      if ((old.by || null) !== (by || null)) return `PR #${args[0]} is already queued by ${old.by || "the main conversation"} at ${String(old.head || "no head").slice(0, 7)}: your ask changed nothing`;
+    if (!(own ? old.by && auto(old.args) : !by && (!auto(args) || auto(old.args)))) { // only a plain ask moves a plain entry's head
+      if ((old.by || null) !== (by || null) || (auto(args) && !auto(old.args))) return `PR #${args[0]} is already queued by ${old.by || "the main conversation"} at ${String(old.head || "no head").slice(0, 7)}: your ask changed nothing`;
       ({ args, session = null, own = null } = old); // the entry stays as it was, at the new head
     }
   }
