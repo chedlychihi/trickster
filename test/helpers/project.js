@@ -26,8 +26,8 @@ require("../../scripts/lib/own-temp").useRoot(process.env.TRICKSTER_TEST_ROOT);
 process.on("exit", () => { try { fs.rmSync(HOME, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
 
 // A killed run never reaches its removals: the test folders older than a day in the system's temp folder go here, at the next run.
-// Only names no person gives (trickster or trk, an é, mkdtemp's six characters); a link is removed, never followed.
-const OLD_FOLDER = /^(trickster|trk)[ -].*é.* [A-Za-z0-9]{6}$/;
+// Only names no person gives (trickster or trk, an é standing alone, mkdtemp's six characters); a link is removed, never followed.
+const OLD_FOLDER = /^(trickster|trk)\b.* é (.* )?[A-Za-z0-9]{6}$/;
 function removeOldFolders() {
   const env = require("../../scripts/lib/own-temp").putBack({ ...process.env }), temp = env.TEMP || env.TMPDIR || os.tmpdir();
   let names;
