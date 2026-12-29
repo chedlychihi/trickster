@@ -14,7 +14,7 @@ Flow:
   1. The user says "wrap up" → the prompt hook adds the list of steps to the main conversation.
   2. The main conversation does them in that order; skill `session-end` says how.
 
-Who can do what: only the user's own message opens a moment through the hook (an agent's report never does, `scripts/lib/not-the-user.js`); `trickster next session-end` prints the list for anyone in the clone.
+Who can do what: only the user's own message opens a moment through the hook (never an agent's report, `scripts/lib/not-the-user.js`, nor a payload with an `agent_id`); `trickster next session-end` prints the list for anyone in the clone.
 Created / changed: nothing is stored; the list is printed and nothing stays open.
 Ends / cleanup: nothing to clean up.
 Settings: none new; `learn.enabled` and `work.profiles.<profile>.lessonMin` hide their step.
@@ -49,7 +49,7 @@ Leaving and off:
 - Part 1: the map entry with printing and hiding; `next` with its usage texts; the hook; the skill's top line and the docs.
 - Part 2: the skill's step blocks; the `batch.md` pointer.
 - Part 2 is a second PR. It starts only after the list was seen appearing in a real "wrap up" on a clone that runs part 1.
-- Until then the double list is settled by one line at the top of the skill: "The printed list wins: its steps and its order; skip a step it does not print. No list in this turn? Run `trickster next session-end`."
+- Until then the double list is settled by one line at the top of the skill: "The printed list wins: its steps and its order; skip a step it does not print. No list in this turn? Run `trickster next session-end`." The line "the night is already off" becomes: off only if this turn's switch line says so, else ask the user to type `night run off`.
 
 ## Spec values
 
@@ -60,7 +60,7 @@ Leaving and off:
 
 | Step id | Printed line | Hidden when |
 |---|---|---|
-| `settle` | Settle running work: wait up to 10 min for each agent, else checkpoint and stop; leave no process. | never |
+| `settle` | Settle running work: wait up to 10 min for each agent of this session, else checkpoint and stop; leave no process you started. | never |
 | `stories` | Clean the stories: stage, next step, open to-dos as steps (skill checkup). | never |
 | `next` | Rank what is next; only the user's yes moves the line. | never |
 | `playbook` | A correction or wrong brief from this talk: write its playbook line and tell the user. | never |
@@ -112,7 +112,7 @@ Lines are unnumbered. Hidden steps are not named. With something running and all
 
 ```
 Wrap up: end of the session. Do the steps in this order (how: skill session-end).
-- Settle running work: wait up to 10 min for each agent, else checkpoint and stop; leave no process.
+- Settle running work: wait up to 10 min for each agent of this session, else checkpoint and stop; leave no process you started.
 - Clean the stories: stage, next step, open to-dos as steps (skill checkup).
 - Rank what is next; only the user's yes moves the line.
 - A correction or wrong brief from this talk: write its playbook line and tell the user.
@@ -133,7 +133,7 @@ It keeps only how to do a step, one block per step id (`handoff: …`), with no 
 |---|---|---|
 | The numbers, headings and order | get the steps in the same order | rules test: printed order, `handoff` before `learn`, `away` last |
 | `"end the session and the night run" is this skill too: the night is already off.` | type it: the night goes off and the list appears | `menu-section.test.js` (night off), wrap-up (opens) |
-| "No process left (servers, test runs, wait loops you started)." | wrap up and have no process left | wrap-up: `settle` says "leave no process" |
+| "No process left (servers, test runs, wait loops you started)." | wrap up and have no process left | wrap-up: `settle` says "leave no process you started" |
 | "Merged worktrees and branches removed (skill `project-cleanup`)." | have the clean-up done at wrap up | wrap-up: `tidy` line |
 | "(after the save, so a failure loses nothing; in Away too, asking nothing)" | keep the hand-off when learn fails | rules test: order; `learn` says "asking nothing" |
 | "If the user is leaving (not just clearing)," | clear without being offered Away | rules test: `away` says "not only clearing" |
@@ -232,6 +232,7 @@ Journey wrap-up (`test/story/moments.test.js`):
   3. Refused: an agent's report holding "wrap up" → no list.
 Journey reprint (`test/story/moments.test.js`):
   1. `trickster next session-end` → the same list; no file written.
+  2. The list cannot be read → no list, the prompt's other context stays.
 Journey off (`test/story/moments.test.js`):
   1. `learn.enabled` false and a clone's `lessonMin` 0 → neither step is printed.
 Rules (unit tests): each row of the phrase table and each phrase of `opens`; `handoff` before `learn`, `away` last; each quoted phrase of the skill's description opens the moment.
