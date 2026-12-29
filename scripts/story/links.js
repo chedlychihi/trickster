@@ -21,13 +21,14 @@ function samePr(item, proposed, view = {}, { asked = false, items = [] } = {}) {
   return `#${item.id} is linked to ${link.pr ? `PR #${link.pr}: one story, one PR` : `branch ${link.branch}: one story, one branch`}. Put the rest in a step of the same story`;
 }
 
-/** #1512: the story of a pull request: the one that records it; else the unfinished story on its branch that records no PR (`branch` null: a fork's PR, by record only). `taken`: no such story, but an unfinished one on the branch records another PR */
+/** #1512: the story of a pull request: the one that records it; else the story on its branch that records no PR (`branch` null: a fork's PR, by record only). Unfinished stories on the branch come first: `taken`, they all record another PR. With none, a finished one that records no PR still holds its gates (#1180) */
 function storyOfPr(items, { number, branch }) {
   const own = items.find((one) => one.link?.pr === number);
   if (own) return { story: own, taken: null };
-  const on = branch ? items.filter((one) => one.link?.branch === branch && !one.resolution && one.stage !== "done") : [];
-  const story = on.find((one) => !one.link.pr || one.link.pr === one.specsPr) || null;
-  return { story, taken: story ? null : on[0] || null };
+  const on = branch ? items.filter((one) => one.link?.branch === branch) : [];
+  const open = on.filter((one) => !one.resolution && one.stage !== "done");
+  const story = (open.length ? open : on).find((one) => !one.link.pr || one.link.pr === one.specsPr) || null;
+  return { story, taken: story ? null : open[0] || null };
 }
 
 const plain = (name) => String(name).replace(/^(?:refs\/)?heads\//i, "").toLowerCase();

@@ -50,7 +50,7 @@ Leaving and off: none: there is no switch to turn off
 | E | Pick-up: `moveOwn` keeps a hand-named branch that holds no spec of the story | 1 |
 | F | Test cost: first list the failing files, then fix the fixture setup | 1 |
 
-- Merge and watcher (`factsOf`) find a PR's story by one function: the record, else the unfinished story on its branch (this repository only, never a fork: `isCrossRepository`) that records no PR. An unfinished story there that records another PR: merge refuses and names the way on; the watcher marks nothing by branch.
+- Merge and watcher (`factsOf`) find a PR's story by one function: the record, else the unfinished story on its branch (this repository only, never a fork: `isCrossRepository`) that records no PR. An unfinished story there that records another PR: merge refuses and names the way on; the watcher marks nothing by branch. A finished story that records no PR still holds its gates when no unfinished one is there (#1180).
 - C: `ownerMerges` compares authors, not stories. `author` joins `PR_FIELDS`; the login is one `gh api user` call (as `doctor.js:16`), only before a push.
 
 **The story made (B)**
