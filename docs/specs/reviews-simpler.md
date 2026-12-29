@@ -134,13 +134,12 @@ Gone, agreed:
 |---|---|---|
 | A | lens review code out; old `role/lens` facts still never count (Codex) | 3 |
 | B | second read and four knobs, their repair rows (Codex) | 4 |
-| C | `fixRoundsOf` out, fixed at 2 (Codex) | 1 |
+| C | no `tests-written` refusal, probe code and key, `fixRoundsOf` (Codex) | 3 |
 | D | `LIGHT_EXCLUDED` and core `riskyPaths` into `lib/risky-list.js`, which lists itself (Codex) | 1 |
 | E | approvals and parts count by commit (Codex) | 4 |
 | F | folded fixes of steps 3, 5, 10 (Codex) | 3 |
 | G | every text, the step list, `module-reviewer`, the area page (Claude builder) | 4 |
-| H | no `tests-written` refusal, probe code and key (Codex) | 2 |
-| I | folded fixes of steps 17, 18 (Codex) | 2 |
+| H | folded fixes of steps 17, 18 (Codex) | 2 |
 
 - Codex refuses agents, rules, skills and `docs/features`, so those are all in G.
 - G last: a text ordering a removed step only costs work; a removed text with a live gate would lock. One branch, one PR.
@@ -151,13 +150,13 @@ Gone, agreed:
 
 - A: `hooks/agent*.js`, `review-notes.js`, `story/verdict*.js` (not `verdict-lens`), `handoffs.js`, `worktrees.js`, `ship/accept.js`, `hooks/band/rows.mjs`
 - B: `story/spec-ready.js`, `steps-*.js`, `ready-list.js`, `workflow-map-*.js`, `design-probe.js`, `card-spec-reasons.js`, `needs-you.js`, `orchestrate.js`, `codex/kinds.js`, `audit/*`, `checks/cheap-gates.js`, `staged-lint.js`, `lanes/end-check.js`, `ship/ci-merge.js`, `merge-gate.js`, `lib/config-work.js`, `settings.js`, `migrations.js`, `settings/ready-table.js`, `ready.js` (the second-reader question)
-- C, H, I: `story/round-cap.js`, `steps.js`, `cards.js`, `card-list.js`, `cli-inbox.js`, `retro-log.js`, `hooks/agent-gates.js`, `agents-status.js`, `lib/config-workflow.js`
+- C, H: `story/round-cap.js`, `steps.js`, `cards.js`, `card-list.js`, `cli-inbox.js`, `retro-log.js`, `hooks/agent-gates.js`, `agents-status.js`, `lib/config-workflow.js`
 - D: `story/cards.js`, `route.js`, `lib/config-router.js`, `ship/ci-merge.js`, new `lib/risky-list.js`
 - E: `story/steps-ship.js`, `spec-parts.js`, `fact-lines.js`, `checks/old-parts.js`, `ship/ship.js`
 - F: `story/spec-agree.js`, `verdict-lows.js`, `ship/approval-*.js`, `hooks/review-settle.js`
 - G: `agents/*`, rules and skills naming a removed part (with `skills/questions`), the area page, `docs/parity.md`, `story/workflow-*.js`
 
-**Gone or changed**: gone `Pass: builder` (B, G); gone `Lens:` (A, G); gone `module-reviewer` (G); gone `--probe` (C, G); gone `specReady` (B); gone `staleSpecs` (B); gone `specCases` (B); gone `codexPromptPaths` (B); gone `fixRounds` (C); gone `refinement` (B); gone `designProbe.kinds` (H)
+**Gone or changed**: gone `Pass: builder` (B, G); gone `Lens:` (A, G); gone `module-reviewer` (G); gone `--probe` (C, G); gone `specReady` (B); gone `staleSpecs` (B); gone `specCases` (B); gone `codexPromptPaths` (B); gone `fixRounds` (C); gone `refinement` (B); gone `designProbe.kinds` (C)
 
 **Old tests**: the table is in `reviews-simpler-data.md`; builders run `trickster tests old 1490`.
 **Lanes**: not tried.
@@ -174,7 +173,7 @@ Gone, agreed:
 Uncovered: a verdict on the wrong story: Not included
 General form: the one removed-keys table and update step; a later removal adds a row
 Wins: fewer agent runs and settings at once; later stories edit one list
-Cost: nine parts, one CI run
+Cost: eight parts, one CI run
 Changeability: risky files in `lib/risky-list.js`, steps in `workflow-map-steps.js`, both data
 Loop: none: a one-time removal; every update runs the key repair
 

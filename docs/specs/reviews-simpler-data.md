@@ -50,7 +50,7 @@ Part of `reviews-simpler.md`.
 | `test/unit/spec-use-cases-card.test.js` | update | no `warn` | B |
 | `test/docs/spec-ready-docs.test.js` | update | no `Pass: builder` text | G |
 | `test/story/gaps-23-12-ready.test.js` | update | no `Pass: builder` line | B |
-| `test/story/guardrails-answers.test.js` | update | the question closes by itself | I |
+| `test/story/guardrails-answers.test.js` | update | the question closes by itself | H |
 | `test/story/guardrails-rounds.test.js` | update | no `fixRounds` key | C |
 | `test/story/questions-round.test.js` | update | two answers in the skill | G |
 | `test/story/phase4-tests-first.test.js` | update | no card refusal, no module agent; commit order stays | G |
