@@ -9,7 +9,7 @@ const { ROOT } = require("../helpers/project");
 const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8").replace(/\r\n?/g, "\n");
 const flat = (file) => read(file).replace(/\s+/g, " ");
 const front = (file) => Object.fromEntries((/^---\n([\s\S]*?)\n---/.exec(read(file))?.[1] || "").split("\n").map((l) => /^(\w+):\s*(.*)$/.exec(l)).filter(Boolean).map((m) => [m[1], m[2].trim()]));
-const NEW_AGENTS = ["qa-runner", "module-reviewer"];
+const NEW_AGENTS = ["qa-runner"];
 
 test("the new agents exist with a Use-when description, tools, a model, an effort below high; 40 lines at most", () => {
   for (const name of NEW_AGENTS) {
@@ -68,21 +68,6 @@ test("pr-shipper's ship check is the only full suite run; it never asks for a qa
   const notice = flat("skills/orchestrate/notice.md");
   assert.doesNotMatch(notice, /never run the suite themselves/i);
   assert.match(notice, /full suite runs only in[^.]*ship check/i);
-});
-
-test("module-reviewer and the one-sided form of assess: map, prove, rank in order; owner decides; no schedule; ideas not steps", () => {
-  const whole = flat("skills/assess/SKILL.md");
-  assert.match(whole, /one-sided/i); // #1190: skill module-review joined assess
-  const skill = whole.slice(whole.search(/one-sided/i));
-  const at = (w) => skill.search(new RegExp(`\\b${w}\\b`, "i"));
-  assert.ok(at("map") >= 0 && at("map") < at("prove") && at("prove") < at("rank"), "order");
-  assert.match(skill, /top 5/i);
-  assert.match(skill, /story idea/);
-  assert.match(skill, /no claim without proof/i);
-  assert.match(flat("agents/module-reviewer.md"), /skill `assess`/);
-  const notice = flat("skills/orchestrate/notice.md");
-  assert.match(notice, /module-reviewer[^.]*owner decides|owner decides[^.]*module-reviewer/i);
-  assert.match(notice, /no schedule|never scheduled/i);
 });
 
 // #1228 Part 1

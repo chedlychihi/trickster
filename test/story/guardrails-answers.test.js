@@ -33,6 +33,20 @@ test("answer more: exactly one more fix round, the next CHANGES asks again", T, 
   assert.equal(p.open().length, 1, "only the second is open");
 });
 
+test("#1490: every CHANGES role approves a later head: the question closes by itself, with no ruling, and the round count stays", T, (t) => {
+  const p = asked(t);
+  p.fix();
+  p.verdict("card-reviewer", "APPROVED");
+  assert.equal(p.open().length, 1, "one of two CHANGES roles: still open");
+  p.verdict("security-reviewer", "APPROVED");
+  assert.equal(p.open().length, 0, "closed");
+  assert.equal(p.item().needs ?? "", "");
+  assert.deepEqual(p.factsOf("approved").filter((one) => one.via === "forced"), []);
+  p.fix();
+  p.changes(["src/f4.js:4 problem 4"]);
+  assert.equal(p.open().length, 1, "the next CHANGES asks at once");
+});
+
 test("answer accept: each open finding is one Inbox idea, the step resolved, approved via forced", T, (t) => {
   const p = asked(t);
   const done = p.answer("accept");

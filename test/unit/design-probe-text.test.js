@@ -29,12 +29,10 @@ test("rule: trickster rule rule:design-probe prints it", () => {
   assert.match(done.stdout, /never a command/);
 });
 
-test("rule: the stage line forms are written in the rule only", () => {
+test("#1490 rule: no stage line forms and no --probe command are left", () => {
   const rule = read("rules", "design-probe.md");
-  assert.match(rule, /probe: nothing new/);
-  assert.match(rule, /follow-up #<id>/);
-  assert.match(rule, /story idea .*--from <n> --probe/);
-  for (const file of POINTERS) assert.doesNotMatch(read(...file.split("/")), /probe: nothing new/, file);
+  assert.doesNotMatch(rule, /probe: nothing new/);
+  assert.doesNotMatch(rule, /--from <n> --probe/);
 });
 
 test("pointers: each named file holds design-probe exactly once", () => {
@@ -49,13 +47,8 @@ test("spec-reviewer: checks 1 to 3 are one check Design probe naming the kinds, 
   for (const kept of [/^0\. \*\*Buildable\*\*/m, /\*\*Abuse, races, lifecycle, migration\*\*/, /\*\*Touches\*\*/]) assert.match(text, kept);
 });
 
-test("notice.md: step 2 logs probe-missing with fixed words, never the report, and says to retry after 30 s", () => {
-  const notice = read("skills", "orchestrate", "notice.md");
-  const step = /^2\. [\s\S]*?(?=^3\. )/m.exec(notice)?.[0] || "";
-  assert.match(step, /--signal probe-missing/);
-  assert.match(step, /--evidence "no probe line in <role> report"/);
-  assert.doesNotMatch(step, /--evidence "<report/);
-  assert.match(step, /retry after 30 s/);
+test("#1490 notice.md: no probe-missing step", () => {
+  assert.doesNotMatch(read("skills", "orchestrate", "notice.md"), /probe-missing/);
 });
 
 test("labels: the rule, the feature-spec template and PROBE_LABELS keep the same five labels in order", () => {

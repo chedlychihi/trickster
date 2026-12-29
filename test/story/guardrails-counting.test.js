@@ -46,20 +46,20 @@ for (const role of ["ux-reviewer"]) {
   });
 }
 
-// ---------- class 1: the lens is the one the brief named
+// ---------- #1490: lens reviews are gone, a `Lens:` brief line or an old flag names no role
 
-/** #884: the command has no lens flag, so the lens is the brief's and cannot mismatch: whatever the old line said, the role is the brief's */
+/** whatever the brief or an old line says, the role is the plain one */
 function lensOfBrief(name, { brief, lens }, role) {
-  test(`the lens of a verdict is the one the brief named: ${name}`, T, (t) => {
+  test(`a verdict is the plain role's: ${name}`, T, (t) => {
     const p = rounding(t);
     p.verdict("card-reviewer", "APPROVED", { brief, lens, line: lens ? undefined : `verdict: APPROVED sha=${p.head()}` });
     assert.deepEqual(p.verdicts().map((one) => [one.data.role, one.data.verdict]), [[role, "APPROVED"]]);
-    assert.equal(p.factsOf("approved").length, role.includes("/") ? 0 : 1, "a lens review approves nothing; the plain role does");
+    assert.equal(p.factsOf("approved").length, 1, "the plain role approves");
   });
 }
-lensOfBrief("briefed performance, says windows-process", { brief: "performance", lens: "windows-process" }, "card-reviewer/performance");
+lensOfBrief("briefed performance, says windows-process", { brief: "performance", lens: "windows-process" }, "card-reviewer");
 lensOfBrief("a plain card-reviewer says lens=performance", { brief: "", lens: "performance" }, "card-reviewer");
-lensOfBrief("briefed performance, drops the lens", { brief: "performance", lens: undefined }, "card-reviewer/performance");
+lensOfBrief("briefed performance, drops the lens", { brief: "performance", lens: undefined }, "card-reviewer");
 
 // ---------- class 4: races and a crash
 

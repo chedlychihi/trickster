@@ -150,24 +150,6 @@ test("awayPlan skips a story with an open round-cap question and plans the next 
   assert.deepEqual(plan.ids, [2]);
 });
 
-test("lens rules: windows-process and performance exist, hold their checklists and name no project path; orchestrate starts both lens briefs once per night or batch", () => {
-  const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
-  const windows = read("rules", "lens-windows-process.md");
-  for (const word of [/realpath/, /argument array/i, /exitCode/, /non-ASCII/, /retr/i]) assert.match(windows, word);
-  const speed = read("rules", "lens-performance.md");
-  for (const word of [/compression/i, /caching/i, /pagination/i, /timeouts?/i]) assert.match(speed, word);
-  const [batch, modes, notice] = ["batch.md", "modes.md", "notice.md"].map((name) => read("skills", "orchestrate", name).replace(/\s+/g, " "));
-  const end = batch.split("## Line reached")[1];
-  for (const lens of ["windows-process", "performance"]) assert.ok(end.includes(`Lens: ${lens}`), `the line-reached steps name the brief line Lens: ${lens}`);
-  assert.match(end, /`trickster:module-reviewer`, one after the other/); // a card-reviewer that names no story is refused at its start
-  assert.match(end, /`lens-<name>-module-reviewer\.md`[^.]*`Reviewed to: <head sha>`/); // the run's record
-  assert.match(end, /no file: the batch's first merge/);
-  assert.match(modes, /lens pair \(`batch\.md`, "Line reached"\); an Away block ends with the lens pair too\. A night run or an Away block ends with one recap/);
-  assert.match(notice, /once per night or batch, not per story \(`batch\.md`/);
-  assert.match(read("agents", "module-reviewer.md"), /brief line `Lens: <name>`[^.]*rule `lens-<name>`/);
-  assert.match(read("agents", "module-reviewer.md"), /brief line `Lens: <name>`[^\n]*`lens-<name>-module-reviewer\.md`[^\n]*each finding becomes a story/);
-});
-
 // #438 Fix 6 (spec workflow-simplify-part2): the files whose change starts a process or guards a commit or a
 // lane approval route risky; the story CLI's own scripts stay normal.
 test("route rule (#438 Fix 6): scripts/git-guard.js, scripts/lib/process-start.js and scripts/lanes/approval*.js route risky", () => {

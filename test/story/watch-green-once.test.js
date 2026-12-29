@@ -119,7 +119,6 @@ test("on a risky route a card-reviewer verdict leaves the security call and name
   verdict(p, "APPROVED");
   const output = await once(p);
   assert.match(output, /Start trickster:security-reviewer/);
-  assert.doesNotMatch(output, /Lens:/); // #1395: the lens pair runs once per night or batch (skill orchestrate, batch)
 });
 
 test("a blocked reviewer judged nothing: the green run is told", T, async (t) => {

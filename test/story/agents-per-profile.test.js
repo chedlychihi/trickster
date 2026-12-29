@@ -154,13 +154,6 @@ test("a resumed builder passes and counts; a cloud entry does not count",{ timeo
   assert.match(p.refused("builder"), /3 builders run/);
 });
 
-test("reviewers count per story and lens: three lenses pass, the same lens twice does not", { timeout: 120000 }, (t) => {
-  const p = world(t, { stories: 2 });
-  for (const lens of ["security", "edges", "data"]) p.passes("card-reviewer", { line: `Lens: ${lens}` });
-  p.passes("card-reviewer", { story: 2, line: "Lens: security" });
-  assert.match(p.refused("card-reviewer", { line: "Lens: security" }), /card-reviewer/);
-});
-
 test("test-writer and spec-reviewer run twice, explore-cheap three times, another kind once, and `most` raises it", { timeout: 120000 }, (t) => {
   const p = world(t, { stories: 3 });
   for (const kind of ["test-writer", "spec-reviewer"]) {
@@ -238,4 +231,11 @@ test("with builders 0 a builder is refused because the main conversation builds,
   const why = p.refused("builder");
   assert.match(why, /builders is 0\): the main conversation builds/);
   assert.doesNotMatch(why, /when one is done/, "there is none to wait for");
+});
+
+test("a Lens: brief line makes no second card-reviewer of a story", { timeout: 120000 }, (t) => {
+  const p = world(t, { stories: 2 });
+  p.passes("card-reviewer", { line: "Lens: security" });
+  p.passes("card-reviewer", { story: 2 });
+  assert.match(p.refused("card-reviewer", { line: "Lens: edges" }), /card-reviewer/);
 });

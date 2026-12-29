@@ -111,14 +111,6 @@ test("--still-right requires an existing yes and a single line, preserving every
   assert.equal(specFile(p), agreed);
 });
 
-test("stale warn and specReady warn are independent knobs", { timeout: 120000 }, (t) => {
-  const p = scene(t, { config: { work: { profiles: { normal: { specReady: "warn", staleSpecs: "block" } } } } });
-  land(p, { id: 7, pr: 50, files: { "src/cart.js": "changed" } });
-  const done = p.cli(["card", "brief", "1"]);
-  assert.notEqual(done.status, 0);
-  assert.match(done.stderr, /spec is stale/);
-});
-
 test("changed values of a normal story ask the owner, not the critic, before any stale refusal", { timeout: 120000 }, (t) => {
   const p = scene(t);
   land(p, { id: 7, pr: 50, files: { "src/cart.js": "changed" } });

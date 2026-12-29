@@ -73,31 +73,14 @@ test("card check: a File path under runtime.protected needs a Can fail row per f
   assert.equal(check(`${card}\n${riskTable(FAILURE_MODES.map((mode) => [mode, "none: read only"]))}\n`, guarded).ok, true);
 });
 
-test("tests first: a card or a brief for a feature story is refused without its tests-written fact, nothing saved", (t) => {
+test("tests first is commit order, not a fact: a feature's card is saved and briefed with no tests-written fact", (t) => {
   const { main, card, dir } = withStories(t, ["feature"]);
   startChain(main);
+  commitSpec({ dir, main }, 1, { branch: "feature/x" });
   const saved = story(main, ["card", "save", "1", card]);
-  assert.equal(saved.status, 1, saved.stdout);
-  assert.match(saved.stderr, /tests-written/);
-  assert.equal(story(main, ["card", "show", "1"]).status, 1, "no card was saved");
+  assert.equal(saved.status, 0, saved.stderr);
   const brief = story(main, ["card", "brief", "1"]);
-  assert.equal(brief.status, 1);
-  assert.match(brief.stderr, /[^\n]*\(#1\) has no tests-written fact/);
-  assert.equal(testsWritten(main, 1).status, 0);
-  commitSpec({ dir, main }, 1, { branch: "feature/x" }); // the fact names feature/x: the card's spec is read there (#675)
-  assert.equal(story(main, ["card", "save", "1", card]).status, 0);
-  assert.match(story(main, ["card", "show", "1"]).stdout, /Goal +The cart shows the total the shop charges\./);
-  const ok = story(main, ["card", "brief", "1"]);
-  assert.equal(ok.status, 0, ok.stderr);
-  assert.equal(ok.stdout.trim(), "Job card on story #1, branch feature/x. Read it with: trickster story card show 1\nChain: spec-reviewer, test-writer, builder, card-reviewer"); // the chain that started
-});
-
-test("tests first: the branch kinds come from prGate.testsFirst; a docs story's card needs no fact", (t) => {
-  const { main, card } = withStories(t, ["docs", "fix", "feature"], minimalConfig({ prGate: { testsFirst: ["feature"] }, planner: { overlap: "warn" } })); // #742: the three stories share one file; this test is about tests first
-  startChain(main);
-  assert.equal(story(main, ["card", "save", "1", card]).status, 0, "docs: never tests first");
-  assert.equal(story(main, ["card", "save", "2", card]).status, 0, "fix: not in this project's testsFirst");
-  assert.equal(story(main, ["card", "save", "3", card]).status, 1, "feature: tests first");
+  assert.equal(brief.status, 0, brief.stderr);
 });
 
 test("card save: an incomplete card is refused naming its missing parts", (t) => {
@@ -149,23 +132,18 @@ test("card rules: the project bits come from project.brief and codex.worktreeRoo
 
 // ---------- the agents-status hook (the running agents, their facts, the builder's gate)
 
-test("agents-status: a builder started on a tests-first story without tests-written is blocked (exit 2)", (t) => {
+test("agents-status: a builder starts with no tests-written fact; its start and green stop are recorded", (t) => {
   const { main } = withStories(t, ["feature"]);
   startChain(main);
   const start = { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: "builder", description: "build", prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } };
-  const blocked = hook("agents-status", start);
-  assert.equal(blocked.status, 2);
-  assert.match(blocked.stderr, /#1 has no tests-written fact/);
-  testsWritten(main, 1);
-  assert.equal(hook("agents-status", start).status, 0);
-  const shown = story(main, ["show", "1"]).stdout;
-  assert.match(shown, /builder/);
+  const started = hook("agents-status", start);
+  assert.equal(started.status, 0, started.stderr);
+  assert.match(story(main, ["show", "1"]).stdout, /builder/);
   const state = path.join(main, ".trickster");
   const agents = JSON.parse(fs.readFileSync(path.join(state, "agents-active.json"), "utf8"));
   assert.deepEqual(agents.map((one) => [one.role, one.job.startsWith("#1")]), [["builder", true]]);
-  const facts = fs.readFileSync(path.join(state, "facts.jsonl"), "utf8");
-  assert.match(facts, /"kind":"agent-started".*"role":"builder".*"branch":"feature\/x"/);
-  // its stop: the entry off, agent-stopped and (a DONE report) built; #904: built needs the builder's green end check at the branch head
+  assert.match(fs.readFileSync(path.join(state, "facts.jsonl"), "utf8"), /"kind":"agent-started".*"role":"builder".*"branch":"feature\/x"/);
+  // #904: built needs the builder's green end check at the branch head
   fs.appendFileSync(path.join(state, "runs.jsonl"), `${JSON.stringify({ kind: "check", branch: "feature/x", sha: gitIn(main, "rev-parse", "feature/x").trim(), lanes: [], status: "green", story: "1", seconds: 1, at: new Date().toISOString() })}\n`);
   assert.equal(hook("agents-status", { hook_event_name: "SubagentStop", cwd: main, agent_type: "builder", agent_id: "ag1", last_assistant_message: "DONE: built on feature/x, 4/4 tests" }).status, 0);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(state, "agents-active.json"), "utf8")), []);
@@ -196,8 +174,8 @@ test("gatedRoles: the reviewers of reviewersOf plus spec-reviewer, test-writer, 
 
 test("agents-status: a role that is not gated starts with no story, or with two, and is listed by its description", (t) => {
   const { main } = withStories(t, ["docs", "docs"]);
-  require("../helpers/project").twoAtOnce([main], "explore-cheap", "module-reviewer");
-  for (const role of ["explore-cheap", undefined, "module-reviewer"]) {
+  require("../helpers/project").twoAtOnce([main], "explore-cheap", "docs-checker");
+  for (const role of ["explore-cheap", undefined, "docs-checker"]) {
     for (const prompt of ["look around", "compare #1 with #2"]) {
       const done = hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { ...(role ? { subagent_type: role } : {}), description: "scan é", prompt } });
       assert.equal(done.status, 0, `${role}: ${done.stderr}`);

@@ -121,10 +121,8 @@ test("a risky story's call names every reviewer of the route, until each has sta
   built(p);
   const all = p.next("s1");
   for (const role of ["card-reviewer", "security-reviewer"]) assert.match(all, new RegExp(role));
-  assert.doesNotMatch(all, /Lens:/);
   assert.equal(p.agent("card-reviewer").start().status, 0);
   const rest = p.next("s1");
   assert.match(rest, /Start trickster:security-reviewer/);
-  assert.doesNotMatch(rest, /Lens:/);
 });
 

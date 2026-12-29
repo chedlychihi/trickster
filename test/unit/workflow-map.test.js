@@ -183,7 +183,7 @@ test("a role nothing calls is found: today's three cases", { timeout: 120000 }, 
 test("every shipped role says how it starts, and something starts it", { timeout: 120000 }, () => {
   const { STARTS } = require("../../scripts/story/workflow-map-others");
   assert.ok(STARTS, "scripts/story/workflow-map-others.js exports STARTS");
-  const fixed = { step: ["card-reviewer", "spec-reviewer"], due: ["docs-checker", "prompt-reader", "retro"], request: ["module-reviewer", "researcher"] };
+  const fixed = { step: ["card-reviewer", "spec-reviewer"], due: ["docs-checker", "prompt-reader", "retro"], request: ["researcher"] };
   const kinds = Object.fromEntries(agentNames().map((name) => [name, Object.keys(fixed).find((kind) => fixed[kind].includes(name)) || "some"]));
   assert.deepEqual({ ...STARTS }, kinds);
   const walk = (folder) => fs.readdirSync(path.join(ROOT, folder), { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(`${folder}/${entry.name}`) : [`${folder}/${entry.name}`]));

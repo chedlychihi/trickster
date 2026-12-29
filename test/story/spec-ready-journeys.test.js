@@ -82,28 +82,4 @@ test("ready-refused: the check runs before the tests-first gate and its early re
   assert.match(saved.stderr, /the spec is not ready[\s\S]*no tests-written fact/, "one list, the spec first"); // #1273 value 2
 });
 
-test("ready-warn: specReady warn prints the same line with warning: in front and goes on at every door", { timeout: 240000 }, (t) => {
-  const p = withStory(t, "fix", { work: { profiles: { normal: { specReady: "warn" } } } });
-  const saved = p.run("card", "save", "1", p.card);
-  assert.equal(saved.status, 0, saved.stderr);
-  assert.match(saved.stderr, /warning: [^\n]*\(#1\): the spec is not ready: no spec found/);
-  assert.equal(p.run("card", "brief", "1").status, 0);
-  const answer = start(p, "test-writer"); // last: its start puts the story on the full chain, where card save and brief wait for tests-written (as in ready-fix)
-  assert.equal(answer.blocked, false, answer.text);
-});
-
 const raw = (work) => ({ version: 1, trickster: require("../helpers/project").PIN, work });
-
-test("ready-warn: both profiles default to block; refinement is ask, never for night", { timeout: 180000 }, () => {
-  const { profiles } = require("../../scripts/lib/config").withDefaults(raw()).work;
-  assert.deepEqual(["normal", "night"].map((name) => profiles[name].specReady), ["block", "block"]);
-  assert.deepEqual(["normal", "night"].map((name) => profiles[name].refinement), ["ask", "never"]);
-});
-
-test("ready-warn: an unknown specReady or refinement value is refused by the config check, a known one passes", { timeout: 180000 }, () => {
-  const { validateConfig } = require("../../scripts/lib/config");
-  for (const [key, bad, good] of [["specReady", "sometimes", "block"], ["refinement", "maybe", "always"]]) {
-    assert.deepEqual(validateConfig(raw({ profiles: { normal: { [key]: good } } })), [], `${key}: ${good} is valid`);
-    assert.ok(validateConfig(raw({ profiles: { normal: { [key]: bad } } })).some((line) => line.startsWith(`work.profiles.normal.${key}: `)), `${key}: ${bad} is refused`);
-  }
-});

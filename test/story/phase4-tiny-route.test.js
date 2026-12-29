@@ -69,13 +69,9 @@ function withSized(t, stories, config) {
 // a card the route rule makes tiny: its Change cell expects at most tinyMaxLines changed lines
 const TINY_CARD = CARD.replace("in `total()`", "in `total()` (about 5 changed lines)");
 
-test("tiny route: a fix whose card routes tiny is saved; its card, brief and builder need no tests-written fact; a normal card refused as today", (t) => {
+test("tiny route: a fix whose card routes tiny is saved; its card, brief and builder need no tests-written fact", (t) => {
   const { main, dir, card } = withSized(t, [["fix"]]);
   startChain(main);
-  const plain = story(main, ["card", "save", "1", card]);
-  assert.equal(plain.status, 1, "a normal card: the tests-first gate as today");
-  assert.match(plain.stderr, /[^\n]*\(#1\) has no tests-written fact/);
-  assert.match(story(main, ["card", "brief", "1"]).stderr, /[^\n]*\(#1\) has no tests-written fact/);
   const saved = story(main, ["card", "save", "1", writeFile(dir, "tiny.md", TINY_CARD)]);
   assert.equal(saved.status, 0, saved.stderr);
   assert.match(saved.stdout, /[^\n]*\(#1\) route tiny: 5 lines/);
@@ -86,38 +82,19 @@ test("tiny route: a fix whose card routes tiny is saved; its card, brief and bui
   assert.equal(start.status, 0, start.stderr);
 });
 
-test("tiny route: a safety gate's file or a runtime.protected path routes risky and keeps the tests-first gate; nothing saved", (t) => {
-  const config = minimalConfig({ runtime: { protected: ["src/core/"] } });
-  const { main, dir } = withSized(t, [["fix"], ["fix"]], config);
-  const firstRun = [["First real run", "a fresh temp project"]];
-  const gate = writeFile(dir, "gate.md", `${TINY_CARD.replace(/`src\/cart\.js`/g, "`scripts/checks/feature-tests.js`")}\n${riskTable(firstRun)}\n`);
-  const guarded = writeFile(dir, "guarded.md", `${TINY_CARD.replace(/`src\/cart\.js`/g, "`src/core/store.js`")}\n${riskTable([...failureModesOk(), ...firstRun])}\n`);
-  for (const [id, file] of [[1, gate], [2, guarded]]) {
-    const saved = story(main, ["card", "save", String(id), file]);
-    assert.equal(saved.status, 1, `#${id}: ${saved.stdout}`);
-    assert.match(saved.stderr, new RegExp(`[^\\n]*\\(#${id}\\) has no tests-written fact`), `#${id}: risky is never tiny`);
-    assert.equal(story(main, ["card", "show", String(id)]).status, 1, `#${id}: nothing saved`);
-  }
-});
-
 function failureModesOk() {
   return lib("story", "cards.js").FAILURE_MODES.map((mode) => [mode, "none: read only"]);
 }
 
-test("tiny route: a visual-only fix (Files only .css and .png) over tinyMaxLines is normal: the tests-first gate as today", (t) => {
-  const { main, dir } = withSized(t, [["fix"]]);
+test("no card refusal: a normal card of a fix is saved and briefed, and its builder starts, with no tests-written fact", (t) => {
+  const { main, card } = withSized(t, [["fix"]]);
   startChain(main);
-  const visual = writeFile(dir, "visual.md", CARD
-    .replace("`src/cart.js`", "`web/cart.css`, `docs/targets/cart.png`")
-    .replace("The cart total in `total()`", "The total's colour in `web/cart.css` (about 40 changed lines)"));
-  const saved = story(main, ["card", "save", "1", visual]);
-  assert.equal(saved.status, 1, saved.stdout);
-  assert.match(saved.stderr, /[^\n]*\(#1\) has no tests-written fact/);
-  assert.equal(story(main, ["card", "show", "1"]).status, 1, "nothing saved");
-  assert.equal(testsWritten(main, 1).status, 0);
-  const after = story(main, ["card", "save", "1", visual]);
-  assert.equal(after.status, 0, after.stderr);
-  assert.match(after.stdout, /[^\n]*\(#1\) route normal\b/);
+  const saved = story(main, ["card", "save", "1", card]);
+  assert.equal(saved.status, 0, saved.stderr);
+  const brief = story(main, ["card", "brief", "1"]);
+  assert.equal(brief.status, 0, brief.stderr);
+  const start = hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: "trickster:builder", prompt: brief.stdout.trim() } });
+  assert.equal(start.status, 0, start.stderr);
 });
 
 test("tiny route order: the builder's Tests first commit, its fact and the fix pass check-tests and the merge gate", (t) => {
@@ -149,22 +126,6 @@ test("tiny route order: the builder's fact changes nothing else: the fix first, 
 });
 
 // #353 (docs/features/reviews-and-building.md): a story linked to a branch reads the tests-written fact of that branch only
-test("tests first: a fact written for another branch never opens this branch's card or brief; the newest fact of this branch does", (t) => {
-  const { main, card, dir } = withStories(t, []);
-  assert.equal(story(main, ["add", "A part two", "--kind", "feature", "--branch", "fix/new"]).status, 0);
-  commitSpec({ dir, main }, 1, { branch: "fix/new" }); // its spec, on its branch (#675)
-  assert.equal(testsWritten(main, 1, "fix/old").status, 0);
-  const saved = story(main, ["card", "save", "1", card]);
-  assert.equal(saved.status, 1, "a fact of fix/old does not open the card of fix/new");
-  assert.match(saved.stderr, /[^\n]*\(#1\) has no tests-written fact/);
-  assert.match(story(main, ["card", "brief", "1"]).stderr, /[^\n]*\(#1\) has no tests-written fact/);
-  assert.equal(testsWritten(main, 1, "fix/new").status, 0);
-  assert.equal(story(main, ["card", "save", "1", card]).status, 0);
-  assert.equal(testsWritten(main, 1, "fix/old").status, 0, "a newer fact of the old branch");
-  const brief = story(main, ["card", "brief", "1"]);
-  assert.equal(brief.status, 0, brief.stderr);
-  assert.match(brief.stdout, /branch fix\/new\./);
-});
 
 // ---------- spec template v2 (spec one-away-mode Part 2, values 9, 14, 15; #444). The order below is the spec's.
 

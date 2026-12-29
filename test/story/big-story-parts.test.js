@@ -241,3 +241,19 @@ test("a dropped or parked part counts neither as ticked nor as open", () => {
   assert.equal(partState(parked, facts, where).state, "merge");
   assert.equal(openPart(parked), false);
 });
+const openParts = (...names) => ({ id: 1, steps: names.map((name, at) => ({ id: at + 1, type: "task", text: `Part ${name}: x`, done: false, addedAt: "2026-12-01T09:00:00Z" })) });
+const written = (kind, data) => ({ kind, ts: "2026-12-01T10:00:00Z", data }); const stateOf = (item, facts) => require("../../scripts/story/steps-ship").partState(item, facts, { contains: (commit, sha) => commit === "ccc" && ["ccc", "ddd"].includes(sha), local: true, shipped: true });
+const ticked = (item, doneAt) => Object.assign(item.steps[0], { done: true, doneAt }) && item;
+test("#1490 a yes before its built line counts once: the built commit or one holding it, never one an earlier built line used", () => {
+  const state = (sha) => stateOf(openParts("A", "B"), [written("approved", { sha }), written("built", { part: "A", commit: "ccc" })]).state;
+  assert.deepEqual(["ccc", "ddd", "eee"].map(state), ["tick", "tick", "review"]);
+  const used = [written("built", { part: "A", commit: "ccc" }), written("approved", { sha: "ccc" }), written("built", { part: "B", commit: "ccc" })]; assert.equal(stateOf(ticked(openParts("A", "B"), "2026-12-01T09:30:00Z"), used).state, "review");
+});
+test("#1490 one built line naming part=A,B counts for both parts; a --part ship reads numbered parts too", () => {
+  const item = openParts("A", "B"), facts = [written("built", { part: "A,B", commit: "ccc" }), written("approved", { sha: "ccc" })];
+  assert.equal(require("../../scripts/story/steps-ship").partMissing(item, "A,B"), null);
+  assert.equal(stateOf(item, facts).state, "tick");
+  const next = stateOf(ticked(item, "2026-12-01T11:00:00Z"), facts);
+  assert.deepEqual([next.state, next.part], ["tick", "B"]);
+  assert.equal(require("../../scripts/checks/old-parts").shipParts(openParts("1", "2"), "1"), "1");
+});

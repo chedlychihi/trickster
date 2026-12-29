@@ -44,7 +44,6 @@ test("refuses a looser value, an unknown key and a looser switch at night; says 
   p.night();
   refused(p, "set work.builderCheck none");
   refused(p, "set work.builderCheck related");
-  refused(p, "set work.profiles.normal.specCases warn");
   refused(p, "set work.nonsense 1", /^Not set: .*nonsense.*unknown key/);
   refused(p, "set work.builders 99", /^Not set: .*builders/);
   for (const line of ["switch localGate off", "switch riskyMerge on"]) {
@@ -57,18 +56,18 @@ test("refuses a looser value, an unknown key and a looser switch at night; says 
 });
 
 test("refuses work night from Normal at night, naming the loosening knobs and what passes instead", { timeout: 120000 }, (t) => {
-  const p = typed(t, { work: { profiles: { night: { specCases: "warn", specReady: "warn", heavy: 1 } } } });
+  const p = typed(t, { work: { profiles: { night: { builderCheck: "related", wideRun: "allow", heavy: 1 } } } });
   p.night();
   const reply = p.said("work night");
   assert.match(reply, /^Not set: /);
-  for (const text of ["specCases", "specReady", "set work.heavy 1", "loosens a check during a night run"]) assert.ok(reply.includes(text), `${text} in ${reply}`);
+  for (const text of ["builderCheck", "wideRun", "set work.heavy 1", "loosens a check during a night run"]) assert.ok(reply.includes(text), `${text} in ${reply}`);
   assert.equal(p.profile(), "");
   assert.deepEqual(p.settings(), {});
   passes(p, "set work.heavy 1");
 });
 
 test("switches to a profile that loosens nothing at night", { timeout: 120000 }, (t) => {
-  const p = typed(t, { work: { profiles: { night: { builderCheck: "new", refinement: "ask", shortLines: 150 } } } }, "night");
+  const p = typed(t, { work: { profiles: { night: { builderCheck: "new", shortLines: 150 } } } }, "night");
   p.night();
   assert.match(p.said("work normal"), /night -> normal\. Done by the hook: run nothing\./);
   assert.equal(p.profile(), "normal");
@@ -77,7 +76,7 @@ test("switches to a profile that loosens nothing at night", { timeout: 120000 },
 });
 
 test("refuses work night at night where the two profiles differ in codexNever", { timeout: 120000 }, (t) => {
-  const p = typed(t, { work: { profiles: { normal: { codexNever: ["screen"] }, night: { codexNever: ["screen", "prompts"], builderCheck: "new", refinement: "ask" } } } });
+  const p = typed(t, { work: { profiles: { normal: { codexNever: ["screen"] }, night: { codexNever: ["screen", "prompts"], builderCheck: "new" } } } });
   p.night();
   const reply = p.said("work night");
   assert.match(reply, /^Not set: /);
@@ -89,7 +88,7 @@ test("by day applies a stricter line and leaves a looser one to the command, wit
   const p = typed(t);
   passes(p, "set work.builderCheck all");
   const before = JSON.stringify(p.settings());
-  for (const line of ["set work.builderCheck none", "set work.specCases warn", "work night"]) assert.equal(p.said(line), "", line);
+  for (const line of ["set work.builderCheck none", "set work.builderCheck none", "work night"]) assert.equal(p.said(line), "", line);
   assert.equal(JSON.stringify(p.settings()), before);
   assert.equal(p.profile(), "");
 });
@@ -97,16 +96,16 @@ test("by day applies a stricter line and leaves a looser one to the command, wit
 test("applies the looser line's refusal only while the night lasts", { timeout: 120000 }, (t) => {
   const p = typed(t);
   p.night();
-  refused(p, "set work.specCases warn");
+  refused(p, "set work.builderCheck none");
   p.said("night run off");
-  assert.equal(p.said("set work.specCases warn"), "", "by day the command asks as before");
+  assert.equal(p.said("set work.builderCheck none"), "", "by day the command asks as before");
 });
 
 test("refuses a looser line while Away with the Away text, also with a night run on, and passes a stricter one", { timeout: 120000 }, (t) => {
   const p = typed(t, { work: { profiles: { night: { heavy: 1 } } } });
   p.night();
   p.away();
-  refused(p, "set work.specCases warn", /^Not set: .+ loosens a check while you are Away\. Type "back", then send it again\.$/s);
+  refused(p, "set work.builderCheck none", /^Not set: .+ loosens a check while you are Away\. Type "back", then send it again\.$/s);
   passes(p, "set work.builderCheck all");
   assert.match(p.said("work night"), /These pass: .*set work\.heavy 1/);
 });
@@ -114,7 +113,7 @@ test("refuses a looser line while Away with the Away text, also with a night run
 test("refuses a looser line once when Away's time has just ended", { timeout: 120000 }, (t) => {
   const p = typed(t, { work: { profiles: { night: { heavy: 1 } } } });
   p.git("config", "--local", "trickster.awayEndedAt", new Date().toISOString());
-  refused(p, "set work.specCases warn", /^Not set: .+ loosens a check and Away has just ended\. Send the line again\.$/s);
+  refused(p, "set work.builderCheck none", /^Not set: .+ loosens a check and Away has just ended\. Send the line again\.$/s);
   assert.match(p.said("work night"), /just ended.+These pass: .*set work\.heavy 1/s);
 });
 
@@ -150,7 +149,7 @@ try {
 });
 
 test("answers busy while the lock is held, waiting at most 3 s, and applies the line sent again", { timeout: 120000 }, (t) => {
-  const p = typed(t, { work: { profiles: { night: { builderCheck: "new", refinement: "ask", shortLines: 150 } } } }, "night");
+  const p = typed(t, { work: { profiles: { night: { builderCheck: "new", shortLines: 150 } } } }, "night");
   p.night();
   const lock = `${p.file}.lock`;
   fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }));
@@ -193,7 +192,7 @@ test("lets builderCheck move only the listed ways at night", { timeout: 120000 }
 test("lets an ordered knob go down and never up at night", { timeout: 120000 }, (t) => {
   const p = typed(t);
   p.night();
-  const knobs = { specCases: ["block", "warn"], specReady: ["block", "warn"], staleSpecs: ["block", "warn"], wideRun: ["refuse", "allow"], refinement: ["always", "never"], shortLines: [10, 500], maxMemory: [10, 90] };
+  const knobs = { wideRun: ["refuse", "allow"], shortLines: [10, 500], maxMemory: [10, 90] };
   for (const [knob, [low, high]] of Object.entries(knobs)) {
     const key = `work.profiles.normal.${knob}`;
     p.own({ [key]: high });
