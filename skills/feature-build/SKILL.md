@@ -38,16 +38,11 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
    on that commit: at most 8 findings, its stop records the `critiqued` fact. The critic is never part of the offer below. Each finding gets a line in
    `## Critique` (taken, declined with the reason, or an owner question); the owner's points join the Q&A round as one multi-select, the spec file is sent (rule `chat-messages`, point 3), then "build it / change something".
    A risky spec's value added or reversed after the critique gets one more read by a new `trickster:spec-reviewer` (its findings start no further read). `trickster story spec-ready <id> --agreed` writes the `Owner:` line (rule `feature-spec`; unattended: `--unattended`, and the return report lists those points).
-   **Refinement** (work-profile knob `refinement`: `always`, `ask` or `never`; default `ask`, `never` at night): work is big when the route is risky.
-   `always`: a second reader on every plan, unasked; `ask` offers it in one question that names each reader and what it looks at: a second `trickster:spec-reviewer` with the
-   brief line `Pass: builder` (what a builder would guess or split) and, on a screen story, `trickster:ux-reviewer` (`ui.uxReviewer`: the targets and the picture list).
-   On big work the offer comes first, marked "(Recommended)": a test-writer, builder or Codex start is refused until the spec was read with `Pass: builder` (`never` only warns).
    Every spec of the story must be ready; a side spec says `Belongs to <spec>` or `Replaced by <spec>`. Commit nothing on the branch until a started ux-reviewer stops.
-   The builder read also lists `## Cases` for the tests; tests already committed, or `Cases: no file` after it listed some: `trickster:test-writer` adds them first, the cases in its brief.
-   A card on the tiny route (`card save` prints it) skips this review and the test-writer:
-   one builder writes the failing-test commit before the fix commit.
+   The critic's `## Cases` go to the tests; tests already committed, or `Cases: no file` after it listed some: `trickster:test-writer` adds them first, the cases in its brief.
+   A small change (step `no-spec`, `trickster next <id>`; on a card the tiny route) skips this review and the test-writer.
 4. **Tests first**, before any feature code: `trickster:test-writer` writes the failing journey and rule tests, commits
-   "Tests first: <feature> (failing)" (a project's commit rule: the form in rule feature-spec) and ends its report with the `fact: tests-written …` line (the stop hook records it, never `story fact`). No card or `trickster:builder` start without that fact (tests-first gate).
+   "Tests first: <feature> (failing)" (a project's commit rule: the form in rule feature-spec) and ends its report with the `fact: tests-written …` line (recorded by the stop hook, never a condition). A part's failing tests are committed when that part starts, not all at the beginning.
 5. **The build**: the job card (skill `orchestrate`, `job-card.md`), then `trickster:builder`; or the main conversation
    itself at `builders` 0. Never the full suite or `npm test`.
    Tiny route: owner rounds stay with that builder; one card-reviewer review on the whole branch at the end.

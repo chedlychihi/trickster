@@ -46,7 +46,7 @@ user agreed to or a looser safety check. `card save`, `next` name gaps to take: 
    Screen story (a page's look or content changes; said in the first message): compare first (rule `feature-spec`),
    differences in one round; no target: looks, sections, in Targets (`ux-round.md`).
    Three or more open stories on one screen, page or module, or a planned redesign: offer skill `regroup`, once per area.
-4. Its card only after the spec is agreed and the test-writer's `tests-written` fact (`job-card.md`).
+4. Its card only after the spec is agreed (`job-card.md`).
 
 An idea joining a story, after `idea.md`: `story log <id> --kind decision --source "<words>" --idea "<text>"`; worth a spec if it changes what the user gets or sees, who it is for or a Spec value (doubt: yes); Away: mark only.
 No spec: first round, then draft. Spec, nothing built: change it, critic, one round. Tests or a build running: stop at a commit, spec first. Merged or closed: new story `--from`.

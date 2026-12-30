@@ -5,7 +5,7 @@ user-invocable: false
 ---
 # Codex jobs
 
-Save a complete card for `codex` or `either` after the spec and `trickster:test-writer`'s tests-written fact.
+Save a complete card for `codex` or `either` after the spec and `trickster:test-writer`'s failing-tests commit.
 Run `trickster codex run <story>` in the background; the card goes over stdin to a full clone outside the repository.
 Codex is optional: auto uses the same PATH detection as setup; off commands say so and do nothing.
 

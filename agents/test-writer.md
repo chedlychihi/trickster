@@ -21,16 +21,16 @@ Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts
    A visual-only value (CSS, layout, colour) is checked by screenshot and the measured row against the target, never a unit test reading CSS; behaviour still gets tests first.
 2. List every old test the change touches as rewrite, remove or keep, with its spec line; start from the old tests the spec's Touches section lists:
    their updates go in the tests-first commit (each keeps what it checks; a removed feature's test becomes an "is gone" check); every other old test stays as it is.
-3. One journey per flow (steps, refusals, races, cleanup) checking effects, not wording; pure rules as unit tests.
+3. A story in parts: only the starting part's tests. One journey per flow (steps, refusals, races, cleanup) checking effects, not wording; pure rules as unit tests.
 4. Run them with `trickster tests run <file>…` (a new file too; no approved lane: the project's runner). Only exit 1 counts as failing (2: no test ran; 4: stopped). Each other test fails for the missing behaviour, never a typo, a missing import or a broken fixture; fix the tests
    until the failure is the right one; only your affected test files, never the full suite.
 5. Commit only the tests (and the spec's Status "tests first: <commit>"), subject "Tests first: <feature> (failing)" (another subject form: rule `feature-spec`),
    with the conversation's attribution; never push, never change product code.
-6. The fact (it moves the story and opens the card and the builder's brief) is the last line of your report, after "Processes left" and the `for-you:` line: `fact: tests-written branch=<b> commit=<sha> failing=<n>`;
+6. The fact (recorded, never a condition) is the last line of your report, after "Processes left" and the `for-you:` line: `fact: tests-written branch=<b> commit=<sha> failing=<n>`;
    the agent-stop hook records it, never `story fact`.
 
 A line of the spec's own Test plan that is unclear or leaves a choice: stop and report, never guess.
-Hand-off and processes: rule `agent-reports`; the `Not run:` and probe lines (rules `agent-reports`, design-probe) come before "Processes left".
+Hand-off and processes: rule `agent-reports`; the `Not run:` line comes before "Processes left"; report a use the spec's `## Design probe` missed (rule design-probe).
 
 Report (rule `agent-reports`): details in the hand-off file; first line = DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT (with the question) or BLOCKED; each test and why it fails now,
 the commit, Test plan lines not testable and why, and the card's step rows as a draft (`| # | Change | File | Test |`).

@@ -165,11 +165,12 @@ test("builder: edits no old test but one the Touches section missed (named as a 
   assert.doesNotMatch(text, /Never run `trickster check`/);
 });
 
-test("orchestrate: the security spec pass of a risky route comes after the spec-reviewer and before the test-writer in the chain", () => {
+test("orchestrate: a risky route has no security spec pass: the security-reviewer comes after the builder", () => {
   const notice = read("skills", "orchestrate", "notice.md");
   const chain = /- Risky chain:.*/.exec(notice)[0];
   const at = (name) => chain.indexOf(name);
-  assert.ok(at("spec-reviewer") >= 0 && at("security-reviewer") > at("spec-reviewer") && at("security-reviewer") < at("test-writer"), chain);
+  assert.ok(at("spec-reviewer") >= 0 && at("security-reviewer") > at("builder"), chain);
+  assert.doesNotMatch(notice, /spec pass: no build yet/i);
 });
 
 // ---------- the front door a friend meets (docs/features/install-and-update.md, journey front-door, #451)

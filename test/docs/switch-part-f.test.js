@@ -24,12 +24,10 @@ test("the new agents exist with a Use-when description, tools, a model, an effor
   }
 });
 
-test("security-reviewer takes the isolation checks: six shared-state groups, both spec-pass lists, must-fix outside the checkout (#1092)", () => {
+test("security-reviewer takes the isolation checks: six shared-state groups, no spec pass, must-fix outside the checkout (#1092)", () => {
   const text = flat("agents/security-reviewer.md");
   for (const g of [/worktrees/i, /temp folders/i, /ports/i, /global git config/i, /user's home/i, /other clones/i]) assert.match(text, g, String(g));
-  assert.match(text, /spec pass/i);
-  assert.match(text, /attack-list\.md/);
-  assert.match(text, /isolation-list\.md/);
+  assert.doesNotMatch(text, /spec pass|attack-list|isolation-list/i);
   assert.match(text, /outside (its|the) checkout[^.]*must-fix|must-fix[^.]*outside (its|the) checkout/i);
 });
 

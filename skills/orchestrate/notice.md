@@ -5,7 +5,7 @@
 - Limits, every mode: before each job (`trickster:builder`, `trickster:test-writer`, Codex, each story or build item you start yourself at `builders` 0) run `trickster story orchestrate --limits`, never using an earlier reading, and read the plan usage (the desktop app's usage tool; with no usage tool, say so once and go on).
   At or over the weekly stop (`modes.usageCap`) start nothing new; running agents finish; the hand-off says "paused: weekly stop N% reached". Every usage report adds "weekly usage N%, day estimate M%" (`modes.md`).
 - How many agents run at once, and on which model and effort: the profile's `builders` and `agents.<kind>` knobs; the
-  start is refused past them (risky work waits for a `Pass: builder` critic). The start check (`card save`, `card brief`) refuses a story on a file another in-flight story declares (`planner.overlap`); a story with nothing built only warns. Heavy jobs follow the profile's `heavy` knob (`modes.md`). A night plan starts no more check-running agents than `heavySlots` (config, default 2).
+  start is refused past them. The start check (`card save`, `card brief`) refuses a story on a file another in-flight story declares (`planner.overlap`); a story with nothing built only warns. Heavy jobs follow the profile's `heavy` knob (`modes.md`). A night plan starts no more check-running agents than `heavySlots` (config, default 2).
   A story whose card has over 4 code files (and no part steps) is `too big for a night`: the plan leaves it out; the split into parts is proposed at `card save`.
 - Small change (the rule: step `no-spec`, printed by `trickster next <id>`) with a card: card save puts it on the tiny route (at most `prGate.router.tinyMaxLines`
   changed lines outside tests, or docs only; a safety gate's, `runtime.protected` or risky path is never tiny) and prints the route.
@@ -20,13 +20,14 @@
 ## On every completion notice
 
 Read rule `story-writing` before updating the list (`trickster rule rule:story-writing`).
-1. The hook took the agent off its story (fact `agent-stopped`). Read the report, then its whole hand-off; it says
+1. The hook took the agent off its story (fact `agent-stopped`). Read the report, then its whole hand-off (a card or security reviewer writes none); it says
    "Processes left: none", else stop them first. The report's first line is its status: DONE → continue;
-   DONE_WITH_CONCERNS → settle each concern or hand it to the reviewer; BLOCKED with a question → answer it from the
-   spec and card, then a fresh `trickster:builder` from the hand-off; BLOCKED otherwise → never the same model unchanged: more
+   DONE_WITH_CONCERNS → settle each concern or hand it to the reviewer;
+   PARTIAL → the skipped part goes back to the same agent; NEEDS_CONTEXT → answer the question from the spec and card,
+   or ask the user, then the same agent goes on; BLOCKED → never the same model unchanged: more
    context, a stronger model, a split or a ruling.
 2. Save the report with `story log <id> --kind report --role <agent> --verdict <verdict> "<text>"`, never a step; decisions (`--source`) and notes use their log types.
-   Blocking findings (rule `review-buckets`) stay in the PR. Answer each low a verdict printed: `trickster story low <id>.<n> idea` or `"drop <reason>"` (a risk: `idea`, and tell the user); the merge waits. Retype a finding outside the story's scope as `story idea "follow-up of #<id>: <text>" --from <id> --probe` (rule design-probe); a report without a probe line: `story retro log <id> --signal probe-missing --subject <role> --evidence "no probe line in <role> report"` (refused within 30 s of an agent: retry after 30 s); these ideas never block an install, release or batch and do not count in the 3 improvements. Run `trickster story orchestrate`; stale and buried items wait for the next sweep (`list.md`). Apply `list.md`'s "Done when" round: the orchestrator proposes lines, 4 per question, the owner confirms or edits.
+   Blocking findings (rule `review-buckets`) stay in the PR. Answer each low a verdict printed: `trickster story low <id>.<n> idea` or `"drop <reason>"` (a risk: `idea`, and tell the user); the merge waits. Retype a finding outside the story's scope as `story idea "follow-up of #<id>: <text>" --from <id>` (rule design-probe). Run `trickster story orchestrate`; stale and buried items wait for the next sweep (`list.md`). Apply `list.md`'s "Done when" round: the orchestrator proposes lines, 4 per question, the owner confirms or edits.
 3. Built, a card job:
    - Tiny route: keep owner look/refine rounds with the same builder (message while running, else its hand-off), each
      a new commit; review once on the whole branch at the end. The orchestrate line and hand-off name the route.
@@ -56,13 +57,8 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
   (`also start <name> … with: <brief>`), documents only too: start each with that brief.
 - Normal route: `trickster:builder` writes failing tests first, then code; `trickster:card-reviewer` reviews. Spec order: draft, critic, Q&A; no test-writer, card, builder or Codex job starts before the spec's `Owner:` line (`spec-ready <id>` says what is missing, lists related stories; stale: `--changes`, then `--still-right "<why>"` or a round). Unattended runs take the recommended answers (`--unattended`), close duplicates only; the report lists the rest.
   An open normal story on the full chain finishes on it.
-- Risky chain: spec-reviewer (twice, skill `feature-build` step 3), security-reviewer (spec pass), test-writer, builder, card-reviewer, security-reviewer.
-  `trickster:security-reviewer` reviews twice. The spec brief says "Spec pass: no build yet: read the spec and the code it names,
-  write the attack list (bypass forms, unsafe states) to `<handoff-dir>/<id>-attack-list.md`, verdict line with the spec commit's sha";
-  the list goes into the spec's Test plan before the test-writer. After the build, `trickster:card-reviewer` and
-  `trickster:security-reviewer` review the same diff against that list and new risks; the security-reviewer's
-  blocking findings go to the builder as the card-reviewer's do. It checks shared state (worktrees, temp folders,
-  ports, global git config, the user's home, other clones) in both passes; its isolation list (`<id>-isolation-list.md`) goes into the Test plan too.
+- Risky chain: spec-reviewer (skill `feature-build` step 3), test-writer, builder, card-reviewer, security-reviewer.
+  `trickster:card-reviewer` and `trickster:security-reviewer` review the same diff; the security-reviewer's blocking findings go to the builder as the card-reviewer's do.
 - Round cap: after 2 fix rounds the hook asks the owner (`trickster story answer <id>.<step> "more|accept|split|drop[: <reason>]"`, or the dashboard); no fix brief before the answer. Never answer it attended; unattended (`modes.md`) add `--unattended` (no `drop`), once per story and night. Over open security CHANGES only `more`, in a night run, never Away; `accept`, `split` need the question's head, no open CHANGES but the card-reviewer's. Only `merge --auto` or Away takes that approval.
 - A screen change, any route: `trickster:ux-reviewer` runs before and after the build (`ux-round.md`; its table names the file each brief carries). Spec pass: next to `trickster:spec-reviewer`
   (the compare-first round), it reads the spec and the targets and writes the picture list (each state and size to

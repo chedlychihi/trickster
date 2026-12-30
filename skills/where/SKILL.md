@@ -51,7 +51,7 @@ Everything else, ask in your own words ("give me a checkup", "where is the dashb
 - **Idea**: a wish that is no story yet. **Track**: stories with one goal. **Checklist**: the lines of one story.
 - **Fact**: what happened (an agent started, tests written, built, shipped, merged); the facts move the stages.
 - **Round**: related stories on one branch and one PR.
-- **Job card**: the brief `trickster:builder` gets; refused without the story's `tests-written` fact.
+- **Job card**: the brief `trickster:builder` gets; refused while its spec is not ready.
 - **Batch**: the stories a session works on, with its goal.
 - **Work profile and away**: normal or night, and away off or on until a time (`trickster show`, which never asks).
 - **Override**: the project's own file in place of a core agent, skill or rule (never a safety gate).
