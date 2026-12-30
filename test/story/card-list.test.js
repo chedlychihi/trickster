@@ -17,8 +17,8 @@ function project(t) {
   return p;
 }
 const HEAD = /things are missing for a job card on [^\n]*#2\)?:/;
-// four gaps: no spec, no tests-written fact, a step with no Test, a file #1 declares
-const REASONS = [/no spec found/, /tests-written/, /Card is missing: [^\n]*step 1 Test/, /\(#1\) declares src\/a\.js/];
+// three gaps: no spec, a step with no Test, a file #1 declares
+const REASONS = [/no spec found/, /Card is missing: [^\n]*step 1 Test/, /\(#1\) declares src\/a\.js/];
 const BAD = smallCard({ change: "The change é", files: ["src/a.js"], check: "", risk: FIRST_RUN });
 
 test("card save names every gap at once and saves nothing; --check says the same; two saves on one file: one wins", { timeout: 240000 }, async (t) => {
@@ -95,7 +95,7 @@ test("route, Codex and card-row refusals are collected; wrong calls answer alone
   const card = p.card("route", BAD.replace("src/a.js", "scripts/hooks/guard.js"));
   const run = p.run("story", ["card", "save", "2", card, "--route", "normal", "--for", "codex"]);
   assert.equal(run.status, 1, p.say(run));
-  for (const reason of [/owner's decision first/, /no spec found/, /tests-written/, /Card is missing:/]) assert.match(p.say(run), reason);
+  for (const reason of [/owner's decision first/, /no spec found/, /Card is missing:/]) assert.match(p.say(run), reason);
   const wrong = p.run("story", ["card", "save", "2", card, "--for", "unknown"]);
   assert.equal(wrong.status, 1, p.say(wrong));
   assert.match(wrong.stderr, /--for is one of/);

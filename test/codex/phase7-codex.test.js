@@ -44,17 +44,13 @@ test("run sends the card and neutral rules over stdin, exact sandbox argv, scrub
   assert.equal(p.run(["run", "1"]).status, 1, "never overwrite an uncollected job");
 });
 
-test("run refuses a missing tests fact, builder-only or incomplete card, and worktree roots inside the repo", (t) => {
+test("run refuses a builder-only or incomplete card, and worktree roots inside the repo", (t) => {
   const p = fixture(t);
   require("../../scripts/story/cards").saveCard(p.store.dir, 1, CARD, { for: "builder" });
   assert.match(p.run(["run", "1"]).stderr, /card/i);
   require("../../scripts/story/cards").saveCard(p.store.dir, 1, "bad");
   assert.match(p.run(["run", "1"]).stderr, /card/i);
   require("../../scripts/story/cards").saveCard(p.store.dir, 1, CARD);
-  const file = p.store.factsFile, original = fs.readFileSync(file, "utf8");
-  fs.writeFileSync(file, original.split("\n").filter(x => !x.includes('"tests-written"')).join("\n"));
-  assert.match(p.run(["run", "1"]).stderr, /tests-written/);
-  fs.writeFileSync(file, original);
   const config = JSON.parse(fs.readFileSync(path.join(p.main, "trickster.config.json")));
   config.codex.worktreeRoot = path.join(p.main, "jobs"); put(p.main, "trickster.config.json", JSON.stringify(config));
   assert.match(p.run(["run", "1"]).stderr, /outside/i);

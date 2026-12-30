@@ -1,5 +1,5 @@
 // The round-cap question (#84 Part 0; work-router Part 3): the question step
-// the agent-stop hook writes after `review.fixRounds` fix rounds, and the owner's four answers to it. Only
+// the agent-stop hook writes after two fix rounds, and the owner's four answers to it. Only
 // `trickster story answer` (never under TRICKSTER_AGENT) and the dashboard's answer button rule on it (approvals and a
 // merge only close it); each answer resolves
 // the step first (a story with an open step can neither merge nor be resolved), then does its effects.
@@ -74,7 +74,7 @@ function questionText(id, fixRounds, findings, more) {
 }
 
 /** The item with its question step added (written by the hook, on `sha`, holding `findings`) or its open one joined by them */
-function ask(item, { sha, findings, fixRounds, more, now, session = process.env.CLAUDE_CODE_SESSION_ID }) {
+function ask(item, { sha, findings, fixRounds = 2, more, now, session = process.env.CLAUDE_CODE_SESSION_ID }) {
   const open = (item.steps || []).find((step) => isRoundCap(step) && step.by === "hook" && !step.done);
   const at = new Date(now).toISOString();
   if (open) {

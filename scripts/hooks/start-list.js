@@ -27,7 +27,7 @@ function storyReasons(ctx, role, story, mark = () => {}, { recovering = false } 
   if (!GATED.includes(role)) return { reasons: [...first(), ...(role === "spec-reviewer" ? points() : [])], held: false };
   const Cards = require("../story/cards");
   const reasons = recovering ? [] : [...first(), ...ask("round cap", () => require("../story/round-cap").startRefusal(story)), ...ask("line", () => Cards.batchRefusal(ctx.store, story)), ...points()];
-  reasons.push(...ask("card", () => Cards.gateReasons(ctx.store, story, { for: role })));
+  reasons.push(...ask("card", () => Cards.gateReasons(ctx.store, story)));
   mark("card gate");
   let held = false;
   if (LISTED.includes(role)) {

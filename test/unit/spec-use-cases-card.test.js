@@ -90,14 +90,6 @@ test("card save: a v4 use-case gap is refused under block, with the section line
   refuses(p, id, p.save(id), 'section "## Use cases": line');
 });
 
-test("card save: designProbe.kinds false skips the probe check only; the use-case gap and the mark rule still refuse under block", { timeout: 120000 }, (t) => {
-  const p = setup(t, { designProbe: { kinds: false } }, "normal");
-  const gap = p.story("Cart é", (one) => v4Text(one, { parts: { "Use cases": "- A developer wants a spec when starting", "Design probe": null } }));
-  refuses(p, gap, p.save(gap), 'section "## Use cases": line');
-  const old = p.story("Old é", (one) => specText(one, { mark: "spec v3" }));
-  refuses(p, old, p.save(old), NEEDS_V4);
-});
-
 test("card save: a spec v4 with neither Use cases nor User journeys is refused under block, naming both", { timeout: 120000 }, (t) => {
   const p = setup(t, {}, "normal");
   const id = p.story("Cart é", (one) => v4Text(one, { parts: { "Use cases": null, "User journeys": null } }));

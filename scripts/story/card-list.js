@@ -29,7 +29,6 @@ function collect(store, item, text, { who = "either", flag, brief = false, cwd =
     if (duplicate >= 0) reasons[duplicate] += `\n${line}`;
     else reasons.push(line);
   }
-  add("tests", () => Cards.testsRefusal(store, item, route.path, who));
   if (text !== undefined) {
     if (who === "codex") add("Codex", () => require("../codex/kinds").refusal(item.id, text, store.config, store.root));
     add("card rows", () => missing(text, store.config, who));

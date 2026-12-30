@@ -35,7 +35,7 @@ test("no date ends an idea: a from idea with a passed end date stays in the Inbo
 test("#1490: idea --probe is gone: no probe flag is stored", T, (t) => {
   const p = setup(t);
   p.run("story", "idea", TEXT, "--why", "Why and what", "--from", "2", "--probe");
-  assert.deepEqual(p.items().filter((one) => one.probe !== undefined), []);
+  assert.deepEqual(JSON.parse(fs.readFileSync(p.listFile, "utf8")).items.filter((one) => one.probe !== undefined), []);
 });
 
 test("#1490: retro log refuses probe-missing: the report line is gone", T, (t) => {

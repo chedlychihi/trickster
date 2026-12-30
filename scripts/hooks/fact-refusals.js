@@ -77,7 +77,4 @@ function judge(ctx, { id, role, agentId = role, message }) {
   return unsaid;
 }
 
-/** The text a card refusal adds: the story's last refusal note, or "" */
-const lastRefusal = (item) => { const note = (item.log || []).findLast((one) => one.type === "note" && String(one.text).startsWith("fact line refused")); return note ? ` (last fact line: ${note.text})` : ""; };
-
-module.exports = { judge, keep, rowsOf, linesOf, evidenceFile, logCause, lastRefusal };
+module.exports = { judge, keep, rowsOf, linesOf, evidenceFile, logCause };

@@ -125,7 +125,7 @@ function dropGone(raw) {
 const SHIP_GONE = [
   ...["trainMax", "trainWaitMinutes", "trainRebuilds"].map((name) => [`merge.${name}`, undefined, "the merge train is gone"]),
   ...["syncMax", "syncScope", "syncTimeoutSeconds"].map((name) => [`merge.${name}`, undefined, "the catch-up after a merge is gone"]),
-  ["merge.behindOk", undefined, "a behind PR with no shared file now merges (also where it was off)"],
+  ["merge.behindOk", undefined, "a behind PR with no shared file now merges (also where it was off)"], ["designProbe", undefined, "feature and risky work always get the design probe check"],
   ["work.awayMerge", undefined, "away merging follows autoMerge alone (also where it was none or train)"],
   ...["quick", "standard", "strict"].map((name) => [`prGate.profiles.${name}.proof`, undefined, "the proof follows prGate.ci alone"]),
   ...NAMES.flatMap((name) => [
@@ -150,7 +150,7 @@ function dropShip(raw) {
   return next;
 }
 /** A clone setting of a removed key: skipped when read, deleted by update */
-const goneShip = (key) => SHIP_GONE.some(([gone, value]) => gone === key && value === undefined);
+const goneShip = (key) => SHIP_GONE.some(([gone, value]) => value === undefined && (gone === key || key.startsWith(`${gone}.`)));
 
 /** Keys of removed parts, dropped at every read: a branch or worktree keeps its old config until the update's PR merges */
 const dropOld = (raw) => dropShip(dropGone(dropIsolation(raw)));

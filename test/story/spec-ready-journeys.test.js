@@ -73,13 +73,12 @@ for (const [name, setup, line, repair] of STEPS) {
   });
 }
 
-test("ready-refused: the check runs before the tests-first gate and its early returns: a risky card with no spec is refused as not ready", { timeout: 180000 }, (t) => {
+test("ready-refused: a risky card with no spec is refused as not ready", { timeout: 180000 }, (t) => {
   const p = withStory(t);
   const risky = cardFile(p, "risky-card", { files: ["scripts/checks/cart.js"], risk: [["First real run", "a fresh temp project"]] });
   const saved = p.run("card", "save", "1", risky);
   assert.equal(saved.status, 1, saved.stdout);
   assert.match(saved.stderr, /the spec is not ready: no spec found/);
-  assert.match(saved.stderr, /the spec is not ready[\s\S]*no tests-written fact/, "one list, the spec first"); // #1273 value 2
 });
 
 const raw = (work) => ({ version: 1, trickster: require("../helpers/project").PIN, work });

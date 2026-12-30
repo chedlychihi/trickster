@@ -1,6 +1,6 @@
 // Spec ready (docs/features/reviews-and-building.md, story #857), the Codex door of journey ready-refused (value 6): `trickster codex run`
-// asks the same function as the other doors, before the tests-first gate. The fixture's story 1 keeps its tests-written fact
-// out of the way (value 11 would let it pass): the facts of that kind are removed first. Fake Codex only.
+// asks the same function as the other doors, and no tests-written fact is asked after it. The fixture's
+// story 1 would pass with that fact (value 11): the facts of that kind are removed first. Fake Codex only.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -23,7 +23,7 @@ test("ready-refused: codex run with no spec found is refused, naming the spec an
   assert.doesNotMatch(run.stderr, /tests-written/, "the spec step comes first");
 });
 
-test("ready-refused: codex run names the first missing step: no critique, then no Owner line; a ready spec reaches the tests-first gate", { timeout: 300000 }, (t) => {
+test("ready-refused: codex run names the first missing step: no critique, then no Owner line; a ready spec runs with no tests-written fact", { timeout: 300000 }, (t) => {
   const p = bare(t);
   p.spec({ critique: false });
   assert.match(p.run(["run", "1"]).stderr, /#1: the spec is not ready: no critique/);
@@ -32,5 +32,5 @@ test("ready-refused: codex run names the first missing step: no critique, then n
   p.spec({});
   const ready = p.run(["run", "1"]);
   assert.doesNotMatch(ready.stderr, /not ready/);
-  assert.match(ready.stderr, /tests-written/, "now the old gate speaks");
+  assert.equal(ready.status, 0, ready.stderr);
 });

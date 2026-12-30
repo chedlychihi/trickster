@@ -1,7 +1,6 @@
 // Job cards (spec Order 4, "the job card"): one brief format for a builder and a Codex job, in the shape card-shape.js
 // reads (skill orchestrate, job-card.md, describes it), saved on its story as <state>/cards/<id>.json.
-// The tests-first gate (spec "Who can do what"): a card or a brief for a story whose kind is in prGate.testsFirst is
-// refused without the story's tests-written fact on a risky or already started full chain; small-route builders write it.
+// Tests first (spec "Who can do what") is commit order: no card, brief or start waits for the tests-written fact.
 // The review checks a card against a diff stat and the branch's commit order. The rules part of job-card.md is
 // filled with the project's bits (project.brief, codex.worktreeRoot). Tests: test/story/phase4-tests-first.test.js.
 const path = require("node:path");
@@ -77,7 +76,7 @@ function check(text, config = {}, { for: who = "either" } = {}) {
   return missing.some((name) => name.startsWith("Failure modes")) ? { ...result, refusal: FAILURE_REFUSAL } : result;
 }
 
-/** Whether a story's card or brief needs its tests-written fact (its kind is one of prGate.testsFirst) */
+/** Whether a story must show tests first (its kind is one of prGate.testsFirst) */
 // a project's own kind is gated when it or the kind it behaves as (its like) is listed; a kind neither core nor
 // configured (a config without its extension, e.g. the base's) is gated: the gate fails closed
 function needsTests(item, config) {
@@ -109,22 +108,15 @@ function chainOf(store, item) {
   return fullChain(store, item) ? "spec-reviewer, test-writer, builder, card-reviewer" : "builder, card-reviewer";
 }
 
-/** Every reason the gates refuse the card or brief with (none: it passes); small-route builders write their own tests. */
-function gateReasons(store, item, { route = item.route?.path, for: who = "builder", start = true } = {}) {
-  const Spec = require("./spec-ready"), held = start && Spec.riskyHeld(store, item, { route }); // #1289: before the tests refusal, Codex prints the first
+/** Every reason the gates refuse the card or brief with (none: it passes) */
+function gateReasons(store, item, { route = item.route?.path, start = true } = {}) {
+  const Spec = require("./spec-ready"), held = start && Spec.riskyHeld(store, item, { route }); // #1289
   return [Spec.specReady(store, item, { route }), // the spec is ready first (#857)
-    held ? `#${item.id}: ${held}` : null,
-    testsRefusal(store, item, route, who)].filter(Boolean);
+    held ? `#${item.id}: ${held}` : null].filter(Boolean);
 }
 
 /** The first of them, or null */
 const gateRefusal = (store, item, options) => gateReasons(store, item, options)[0] || null;
-
-function testsRefusal(store, item, route, who) {
-  if (who === "test-writer" || (who !== "codex" && (route === "tiny" || ((route || "normal") === "normal" && !fullChain(store, item))))
-    || !needsTests(item, store.config) || testsWrittenOf(store, item.id, item.link?.branch)) return null;
-  return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's commit with a "Tests first:" line and its fact (the agent-stop hook records it from the test-writer's report line "fact: tests-written branch=<b> commit=<sha> failing=<n>")${require("../hooks/fact-refusals").lastRefusal(item)}`;
-}
 
 /** Nothing starts below the line (#1191 value 6): a blocker, a hotfix and a story with its own open PR still do. Local state, never gh */
 function batchRefusal(store, item) {
@@ -245,4 +237,4 @@ function testsFirst(commits, config = {}) {
   return { ok: false, problem: late === first ? `"${late.subject}" is the "Tests first:" commit and changes code` : `"${late.subject}" changes code before the "Tests first:" commit` };
 }
 
-module.exports = { FORS, FAILURE_MODES, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, gateReasons, gateRefusal, testsRefusal, batchRefusal, kindFixed, readCard, saveCard, cardFiles, brief, targetComparison, covers, changedFiles, review, formatReview, labelled, commitsOf, testsFirst, pathsIn, testPaths, rules, isTest, isCode };
+module.exports = { FORS, FAILURE_MODES, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, gateReasons, gateRefusal, batchRefusal, kindFixed, readCard, saveCard, cardFiles, brief, targetComparison, covers, changedFiles, review, formatReview, labelled, commitsOf, testsFirst, pathsIn, testPaths, rules, isTest, isCode };

@@ -90,16 +90,6 @@ test("tests-first gate: an extension kind is gated when its like or the kind its
   assert.equal(needsTests({ kind: "fix" }, config([KIND])), true);
 });
 
-test("story card: an extension kind like fix waits for its tests-written fact", (t) => {
-  const p = setup(t);
-  p.ok("add", "Draw the shop page", "--kind", "screens", "--done-when", "Page drawn");
-  require("../helpers/spec-ready").readySpec(p, 1); // #857: the spec is ready, so the tests-first gate speaks
-  p.ok("fact", "1", "agent-started", "--force", "test setup: the full chain has started", "--by", "test-writer", "--data", '{"role":"test-writer"}');
-  const brief = p.story("card", "brief", "1");
-  assert.notEqual(brief.status, 0);
-  assert.match(brief.stderr, /no tests-written fact: a screens story/);
-});
-
 // ---------- Fact kinds
 
 test("story fact: a fact extension is recorded, its requires checked; an unknown kind is still refused", (t) => {

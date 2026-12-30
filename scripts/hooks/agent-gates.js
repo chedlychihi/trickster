@@ -2,7 +2,7 @@
 // the verdict is valid only on the branch's full head sha; `trickster verdict` (scripts/story/verdict.js)
 // calls `judge` with `command: true` and a refused verdict writes nothing; the agent-stop hook calls it for a stop, which records no
 // verdict from text: a `verdict:` line leaves a finding telling the agent to run the command; a stop with no verdict line at all (#876) is no report: no fact, no round,
-// a "no verdict yet" note, a "No verdict" note and line at a role's second one; the CHANGES rounds since the story's reset (scripts/story/route.js `rounds`) past `review.fixRounds` make the
+// a "no verdict yet" note, a "No verdict" note and line at a role's second one; the CHANGES rounds since the story's reset (scripts/story/route.js `rounds`) past the two fix rounds make the
 // round-cap question (scripts/story/round-cap.js), written in the same store change as the verdict fact, so two stops at
 // once make one question; an open question holds back every approval from the hook. Only the listed reviewer roles give
 // verdicts. Tests: test/story/guardrails-rounds.test.js, guardrails-counting.test.js, guardrails-threats.test.js.
@@ -49,8 +49,6 @@ function storyIn(prompt, items, { done = false } = {}) {
   if (!story) return { why: `names #${ids[0]}, which is not on the story list` };
   return story.stage === "done" && !done ? { why: `names #${ids[0]}, which is Done` } : { story };
 }
-
-const fixRoundsOf = (config) => (Number.isInteger(config.review?.fixRounds) && config.review.fixRounds >= 1 && config.review.fixRounds <= 5 ? config.review.fixRounds : 2);
 
 /** The head commit of the branch the story's agent was started on (the card's brief names it), or null when none is known or it does not resolve */
 const briefBranch = (ctx, id) => Facts.readFacts(ctx.store.factsFile).facts.findLast((one) => ["agent-started", "agent-resumed", "codex-started"].includes(one.kind) && Number(String(one.story).replace(/^[a-z]-/, "")) === id && one.data?.branch)?.data.branch;
@@ -224,8 +222,8 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
         const counted = rounds(own.filter((one) => !(one.kind === "verdict" && one.data?.role === "ux-reviewer" && one.data.verdict === "CHANGES")), next.steps, next.log);
         const sha = counted.rounds.findLast((one) => one.verdict === "CHANGES")?.sha;
         const counts = data.verdict === "CHANGES" || (data.verdict === "BLOCKED" && findings.length > 0);
-        if (due(counted, fixRoundsOf(ctx.store.config)) && sha && counts) { // #1490: the count stays, so only a CHANGES asks
-          next = RC.ask(next, { sha, findings: data.sha === sha ? findings : [], fixRounds: fixRoundsOf(ctx.store.config), more: path.relative(real(ctx.store.root), path.join(real(ctx.store.dir), "handoffs", `${id}.json`)).replace(/\\/g, "/"), now: ctx.now, session: ctx.session?.session_id });
+        if (due(counted) && sha && counts) { // #1490: the count stays, so only a CHANGES asks
+          next = RC.ask(next, { sha, findings: data.sha === sha ? findings : [], more: path.relative(real(ctx.store.root), path.join(real(ctx.store.dir), "handoffs", `${id}.json`)).replace(/\\/g, "/"), now: ctx.now, session: ctx.session?.session_id });
         }
       }
       return { item: next };

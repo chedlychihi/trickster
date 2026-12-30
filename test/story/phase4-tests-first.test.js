@@ -1,5 +1,5 @@
-// Phase 4a (docs/specs/trickster.md, Order 4): the job card and its tests-first gate (a card or brief refused without
-// the story's tests-written fact), the coordinator, the orchestration check, batch lines, the hooks agents-status,
+// Phase 4a (docs/specs/trickster.md, Order 4): the job card and tests first (no card or brief waits for the
+// tests-written fact), the coordinator, the orchestration check, batch lines, the hooks agents-status,
 // guided-collab, welcome and pr-format, the audits (doc sizes, doc templates, near copies, baseline) and overrides of
 // core agents, skills and rules (Spec values, "Overrides"; the Rules unit test). Pure rules are tested on values, the
 // CLI and the hooks on a throwaway git project in a folder with spaces and non-ASCII letters.

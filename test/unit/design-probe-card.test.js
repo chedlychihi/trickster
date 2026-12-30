@@ -124,21 +124,6 @@ test("card save: a tiny-route card of a feature story saves with a spec lacking 
   assert.match(saved(p.save(id)).stdout, new RegExp(`[^\\n]*\\(#${id}\\) route tiny`));
 });
 
-test("card save: designProbe.kinds false turns the refusal off, even for a risky card", T, (t) => {
-  const p = setup(t, { designProbe: { kinds: false }, planner: { overlap: "warn" } }, { risk: FIRST_RUN });
-  saved(p.save(p.story("Cart é", { specs: [V4({ parts: { "Design probe": null } })] })));
-  saved(p.save(p.story("Ship é", { specs: [], tests: true }), "--route", "risky"));
-});
-
-test("card save: a valid section still meets the tests-written fact of a started full chain", T, (t) => {
-  const p = setup(t);
-  const id = p.story("Cart é", { specs: [V4()] });
-  p.ok("fact", String(id), "agent-started", "--force", "test setup: the full chain has started", "--by", "test-writer", "--data", JSON.stringify({ role: "test-writer" }));
-  const done = p.save(id);
-  assert.equal(done.status, 1, done.stdout);
-  assert.match(done.stderr, /tests-written/);
-});
-
 test("card save: a valid section still meets the Failure modes of a protected path", T, (t) => {
   const p = setup(t, { runtime: { protected: ["src/core/"] } }, { files: ["src/core/store.js"], risk: FIRST_RUN }); // a protected path routes risky
   const done = p.save(p.story("Core é", { specs: [V4()], tests: true }));
