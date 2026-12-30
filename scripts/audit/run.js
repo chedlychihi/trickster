@@ -33,7 +33,7 @@ function sourcesOf(root, roots, pattern = /\.(c|m)?js$/) {
 /** { problems: [text], findings: [{ file, text }] (the problems with their files), updated: [area] }; `baselines`: a folder of baseline files that judges instead of root's;
  *  `tracked`: root's file list, for a tree that is no checkout;
  *  `timeoutLanes`: more lanes whose --test-timeout credits test files (nothing else of them is read) */
-function audit(root, config, { update = false, baselines, timeoutLanes = [], specCases = "block", tracked = trackedFiles(root) } = {}) {
+function audit(root, config, { update = false, baselines, timeoutLanes = [], tracked = trackedFiles(root) } = {}) {
   const read = (area) => Baseline.read(area, root, baselines);
   const sizes = Sizes.measureDocs(root);
   const sources = sourcesOf(root, config.runtime.scanRoots || []);
@@ -63,13 +63,13 @@ function audit(root, config, { update = false, baselines, timeoutLanes = [], spe
   const budgetsOn = Object.keys(budgetFile).length > 0;
   const text = budgetsOn ? Budgets.measureText(root) : {};
   if (update && budgetsOn && Baseline.write("budgets", { ...budgetFile, text: Budgets.next(text, budgetFile.text) }, root)) updated.push("budgets");
-  const docFindings = scanDocs(root, { specCases });
+  const docFindings = scanDocs(root);
   const nearBase = read("nearCopies");
   const qualityBase = read("testQuality");
   const smellBase = read("codeSmells");
   const findings = [
     ...Sizes.docProblems(sizes, read("docSizes")),
-    ...docFindings.filter((one) => one.level !== "warning"),
+    ...docFindings,
     ...longDocs(root, config, tracked),
     ...copies.filter((copy) => counts[copy.file] > (nearBase[copy.file] || 0)).map((copy) => ({ file: copy.file, text: `${copy.file}: ${Near.describe(copy)}: pass the variant as data to the existing function (skill reuse-first)` })),
     ...Object.entries(smells).filter(([key, count]) => count > (smellBase[key] || 0))
@@ -79,7 +79,7 @@ function audit(root, config, { update = false, baselines, timeoutLanes = [], spe
     ...Object.entries(quality).filter(([key, count]) => count > (qualityBase[key] || 0))
       .map(([key, count]) => ({ file: key.slice(0, key.lastIndexOf(":")), count, text: `${key}: ${count} call sites, baseline ${qualityBase[key] || 0} (rule test-quality)` })),
   ];
-  return { problems: findings.map((one) => one.text), findings, tracked, warnings: docFindings.filter((one) => one.level === "warning").map((one) => one.text), updated };
+  return { problems: findings.map((one) => one.text), findings, tracked, updated };
 }
 
 module.exports = { audit, sourcesOf };

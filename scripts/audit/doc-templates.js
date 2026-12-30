@@ -18,13 +18,8 @@ const MARK = /^<!--\s*template:\s*([\w-]+(?: v\d+)?)\s*-->/;
 const lines = (text) => String(text).replace(/\r\n/g, "\n").split("\n");
 const headingsOf = (text) => lines(text).filter((line) => line.startsWith("## ")).map((line) => line.slice(3).trim());
 
-const levelOf = (heading, specCases) => (CASE_HEADINGS.includes(heading) && specCases === "warn" ? { level: "warning" } : {});
-
-const CASE_HEADINGS = ["Use cases", "User journeys"];
-
-/** { "<file>": text } → [{ file, text, level? }] for each marked doc whose headings are missing or out of order; the
- *  Use cases and User journeys gaps (spec v4, #896) have level "warning" under specCases "warn" */
-function templateProblems(docs, templates = TEMPLATES, { specCases = "block" } = {}) {
+/** { "<file>": text } → [{ file, text }] for each marked doc whose headings are missing or out of order */
+function templateProblems(docs, templates = TEMPLATES) {
   const problems = [];
   for (const [file, text] of Object.entries(docs)) {
     const name = MARK.exec(lines(text)[0])?.[1];
@@ -37,10 +32,10 @@ function templateProblems(docs, templates = TEMPLATES, { specCases = "block" } =
       const at = headings.indexOf(heading, from);
       if (at >= 0) { from = at + 1; continue; }
       // #1345: every missing section is named, the first misplaced one only (all after it would read as misplaced too)
-      const level = levelOf(heading, specCases), there = headings.includes(heading);
+      const there = headings.includes(heading);
       if (there && moved) continue;
-      if (there && !level.level) moved = true;
-      problems.push({ file, text: `${file}: template ${name}: section "## ${heading}" ${there ? "is out of order" : "is missing"} (order: ${wanted.join(" · ")})`, ...level });
+      if (there) moved = true;
+      problems.push({ file, text: `${file}: template ${name}: section "## ${heading}" ${there ? "is out of order" : "is missing"} (order: ${wanted.join(" · ")})` });
     }
     // the checks inside a section run when the sections they read are there, so a missing one is named once
     const has = (...sections) => sections.every((one) => wanted.includes(one) && headings.includes(one));
@@ -48,10 +43,10 @@ function templateProblems(docs, templates = TEMPLATES, { specCases = "block" } =
     if (name.startsWith("spec") && has("Design probe")) {
       for (const problem of require("../story/probe-section").probeSection(text).problems) problems.push({ file, text: `${file}: template ${name}: ${problem}` });
     }
-    if (wanted.includes(CASE_HEADINGS[0])) {
+    if (wanted.includes("Use cases")) {
       const { useCaseProblems, journeyProblems } = require("../story/use-cases");
       const inside = [...(has("Use cases", "Spec values") ? useCaseProblems(text) : []), ...(has("User journeys", "Test plan") ? journeyProblems(text) : [])];
-      for (const problem of inside) problems.push({ file, text: `${file}: template ${name}: ${problem}`, ...levelOf(CASE_HEADINGS[0], specCases) });
+      for (const problem of inside) problems.push({ file, text: `${file}: template ${name}: ${problem}` });
     }
   }
   return problems;
@@ -66,7 +61,7 @@ function templatesOf(root) {
 }
 
 /** The problems of the marked docs under root/docs */
-function scanDocs(root, options) {
+function scanDocs(root) {
   const docs = {};
   const walk = (folder) => {
     if (!fs.existsSync(folder)) return;
@@ -77,7 +72,7 @@ function scanDocs(root, options) {
     }
   };
   walk(path.join(root, "docs"));
-  return templateProblems(docs, templatesOf(root), options);
+  return templateProblems(docs, templatesOf(root));
 }
 
 module.exports = { TEMPLATES, SPEC_MARKS, templateProblems, templatesOf, scanDocs };

@@ -2,7 +2,7 @@
 // end check) and, through it, built-gate.js. Tests: test/story/old-tests-reviews.test.js.
 const { noTick } = require("../story/steps");
 
-const list = (text) => String(text || "").toUpperCase().match(/[A-Z]/g) || [];
+const list = (text) => require("../story/spec-parts").partNames(text);
 const letter = (step) => /^Part ([^\s:]+):/.exec(step.text)[1].toUpperCase();
 
 /** The story's part letters: { all, open } (a ticked or dropped step is not open) */
@@ -18,6 +18,6 @@ function shipParts(item, parts) {
 }
 
 /** The letters of a shared spec's `## Parts` table: a listed story ships them without part steps (#1273 value 5) */
-const tableParts = (text) => [...(require("../story/cards").headingSection(text, "Parts") || "").matchAll(/^\|\s*([A-Za-z])\s*\|/gm)].map((one) => one[1].toUpperCase());
+const tableParts = (text) => [...(require("../story/cards").headingSection(text, "Parts") || "").matchAll(/^\|\s*([A-Za-z]|\d+)\s*\|/gm)].map((one) => one[1].toUpperCase());
 
 module.exports = { list, partsOf, shipParts, tableParts };

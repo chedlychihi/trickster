@@ -137,3 +137,13 @@ test("skill session-end: the printed list wins, and with no list the command is 
   assert.doesNotMatch(skill, /the night is already off/);
   assert.match(skill, /only if this turn's switch line says so.{0,80}`night run off`/);
 });
+
+// #1490 part G: the hotfix steps join the list
+test("#1490 next hotfix and /hotfix print the six hotfix steps", { timeout: 180000 }, (t) => {
+  const p = typed(t);
+  const steps = JSON.parse(W.nextOk(p, "hotfix", "--json")).lines.filter((line) => line.startsWith("- "));
+  const marks = [/--first-round/, /`fix\/` branch from `origin\//, /Tests first/, /trickster ship --base/, /merge live into the base by a PR/, /never deploy yourself/];
+  assert.equal(steps.length, marks.length, steps.join("\n"));
+  marks.forEach((mark, at) => assert.match(steps[at], mark));
+  assert.ok(hook(p, "/hotfix").includes(steps.join("\n")));
+});

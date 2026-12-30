@@ -1,6 +1,6 @@
 // Split of phase4-tests-first.test.js (#634, 260-line limit): phase4-review-fixes.
-// Phase 4a (docs/specs/trickster.md, Order 4): the job card and its tests-first gate (a card or brief refused without
-// the story's tests-written fact), the coordinator, the orchestration check, batch lines, the hooks agents-status,
+// Phase 4a (docs/specs/trickster.md, Order 4): the job card and tests first (no card or brief waits for the
+// tests-written fact), the coordinator, the orchestration check, batch lines, the hooks agents-status,
 // guided-collab, welcome and pr-format, the audits (doc sizes, doc templates, near copies, baseline) and overrides of
 // core agents, skills and rules (Spec values, "Overrides"; the Rules unit test). Pure rules are tested on values, the
 // CLI and the hooks on a throwaway git project in a folder with spaces and non-ASCII letters.
@@ -50,15 +50,11 @@ const testsWritten = (cwd, id, branch = "feature/x") => story(cwd, ["fact", Stri
 
 // ---------- review fixes (phase 4 review, 24-11)
 
-test("review: a plugin agent's name (trickster:builder) is its role: the gate blocks, built recorded, a bare APPROVED approves nothing", (t) => {
+test("review: a plugin agent's name (trickster:builder) is its role: no start waits for tests, built recorded, a bare APPROVED approves nothing", (t) => {
   const { main, dir } = withStories(t, ["feature"]);
   startChain(main);
-  require("../helpers/spec-ready").readySpec({ main, dir }, 1); // #857: the spec is ready, so the tests-first gate speaks
+  require("../helpers/spec-ready").readySpec({ main, dir }, 1); // #857: the spec is ready
   const start = (role) => hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: role, prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } });
-  const blocked = start("trickster:builder");
-  assert.equal(blocked.status, 2);
-  assert.match(blocked.stderr, /#1 has no tests-written fact/);
-  testsWritten(main, 1);
   assert.equal(start("trickster:builder").status, 0);
   fs.appendFileSync(path.join(main, ".trickster", "runs.jsonl"), `${JSON.stringify({ kind: "check", branch: "feature/x", sha: gitIn(main, "rev-parse", "feature/x").trim(), lanes: [], status: "green", story: "1", seconds: 1, at: new Date().toISOString() })}\n`); // #904: built needs the builder's green end check
   hook("agents-status", { hook_event_name: "SubagentStop", cwd: main, agent_type: "trickster:builder", agent_id: "b1", last_assistant_message: "DONE: built" });

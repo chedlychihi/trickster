@@ -5,7 +5,8 @@
 // needs the owner's decision entry. Tests: test/story/work-router.test.js, test/story/work-router-journey.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { filesOf, parseCard, isCode, LIGHT_EXCLUDED } = require("./cards");
+const { filesOf, parseCard, isCode } = require("./cards");
+const { LIGHT_EXCLUDED } = require("../lib/risky-list");
 const { DEFAULTS, HARMLESS } = require("../lib/config-router");
 const { callOnly } = require("../ship/accept"); // #1265 value 6: the call is no fix round
 const Own = require("../lib/own-agents"); // #1198: the file of every placed agent is risky
@@ -163,4 +164,4 @@ const due = (counted, fixRounds = 2) => counted.changes >= (counted.more ? 1 : f
 const NIGHT_ITEMS = 4;
 const buildItems = (text) => filesOf(text).filter(isCode).length;
 
-module.exports = { tinyLimit, buildItems, NIGHT_ITEMS, rounds, due, ROUTES, RISKY_REFUSAL, lightFile, matches, riskyHit, routeOf, chooseRoute, migrateLightCards };
+module.exports = { tinyLimit, buildItems, NIGHT_ITEMS, resetOf, rounds, due, ROUTES, RISKY_REFUSAL, lightFile, matches, riskyHit, routeOf, chooseRoute, migrateLightCards };

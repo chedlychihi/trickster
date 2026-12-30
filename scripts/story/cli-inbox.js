@@ -26,7 +26,6 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     const files = rest.flatMap((arg, at) => (arg === "--file" ? [rest[at + 1] ?? ""] : []));
     if (files.some((file) => !file.trim() || file.startsWith("--"))) return fail("--file needs a path");
     if (rest.includes("--track") && !option("--track")) return fail("--track needs an active track id or name");
-    if (rest.includes("--probe") && option("--from") === undefined) return fail("--probe needs --from <id>");
     const ask = String(option("--ask") ?? "").trim();
     if (rest.includes("--ask") && (!rest.includes("--gap") || !ask || ask.startsWith("--"))) return fail('--ask needs --gap and its question: --gap --ask "<question>"');
     const from = option("--from") === undefined ? {} : id(option("--from"));
@@ -35,7 +34,7 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     const intake = require("./idea-intake");
     intake.closeStories(store.read(), rest[0]).forEach((line) => out(`close: ${line}`));
     const code = mutate((list) => {
-      const filed = Inbox.idea(list, rest[0], { ...options, short: option("--short"), from: from.id, probe: rest.includes("--probe"), gap: rest.includes("--gap"), ask: ask || undefined, files });
+      const filed = Inbox.idea(list, rest[0], { ...options, short: option("--short"), from: from.id, gap: rest.includes("--gap"), ask: ask || undefined, files });
       return why ? intake.withWhy(filed, why) : filed;
     });
     if (code === 0 && rest.includes("--gap")) out(require("./gap-place").lineFor(store, { files, ask }));

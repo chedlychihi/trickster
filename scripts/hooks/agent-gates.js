@@ -1,8 +1,8 @@
 // What records a reviewer's verdict (#84 Part 0; #884):
-// the verdict is valid only on the branch's full head sha and with the lens its brief named; `trickster verdict` (scripts/story/verdict.js)
+// the verdict is valid only on the branch's full head sha; `trickster verdict` (scripts/story/verdict.js)
 // calls `judge` with `command: true` and a refused verdict writes nothing; the agent-stop hook calls it for a stop, which records no
 // verdict from text: a `verdict:` line leaves a finding telling the agent to run the command; a stop with no verdict line at all (#876) is no report: no fact, no round,
-// a "no verdict yet" note, a "No verdict" note and line at a role's second one; the CHANGES rounds since the story's reset (scripts/story/route.js `rounds`) past `review.fixRounds` make the
+// a "no verdict yet" note, a "No verdict" note and line at a role's second one; the CHANGES rounds since the story's reset (scripts/story/route.js `rounds`) past the two fix rounds make the
 // round-cap question (scripts/story/round-cap.js), written in the same store change as the verdict fact, so two stops at
 // once make one question; an open question holds back every approval from the hook. Only the listed reviewer roles give
 // verdicts. Tests: test/story/guardrails-rounds.test.js, guardrails-counting.test.js, guardrails-threats.test.js.
@@ -49,8 +49,6 @@ function storyIn(prompt, items, { done = false } = {}) {
   if (!story) return { why: `names #${ids[0]}, which is not on the story list` };
   return story.stage === "done" && !done ? { why: `names #${ids[0]}, which is Done` } : { story };
 }
-
-const fixRoundsOf = (config) => (Number.isInteger(config.review?.fixRounds) && config.review.fixRounds >= 1 && config.review.fixRounds <= 5 ? config.review.fixRounds : 2);
 
 /** The head commit of the branch the story's agent was started on (the card's brief names it), or null when none is known or it does not resolve */
 const briefBranch = (ctx, id) => Facts.readFacts(ctx.store.factsFile).facts.findLast((one) => ["agent-started", "agent-resumed", "codex-started"].includes(one.kind) && Number(String(one.story).replace(/^[a-z]-/, "")) === id && one.data?.branch)?.data.branch;
@@ -105,14 +103,11 @@ function lateAt(ctx, id, item, branch) {
   return /^[1-9]\d*$/.test(number) ? number : null;
 }
 
-/** The `Lens: <name>` line of the brief this agent was started with: on its entry, else the one agents-entry.js pick() found (ctx.lens) */
-const briefLens = (ctx, mine) => (mine ? mine.lens : ctx.lens) || null;
-
 /**
  * A reviewer's verdict: the report's own line when valid → { role, verdict, sha, … }, else the fail-closed CHANGES fact on
  * the head ("unknown" when the branch does not resolve); `bad` gets each reason as a finding
  */
-function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed, agentId, codex }) {
+function verdictOf(ctx, { id, item, role, parsed, bad, findings, fixed, agentId, codex }) {
   const said = parsed.verdict;
   let head = codex || branchHead(ctx, id);
   // #410: after Waiting merge the judged head is the PR's, read live: it is open and on the story's branch (null: gh failed, no verdict fact at all)
@@ -130,12 +125,11 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed, ag
     else if (live.state === null || (live.state === "OPEN" && live.branch === head.branch)) head = { branch: head.branch, head: live.head };
     else { closed = `PR #${number} is ${live.state === "OPEN" ? `on ${live.branch}, not ${head.branch}` : String(live.state).toLowerCase()}`; head = null; }
   }
-  const line = said && `verdict: ${said.verdict} sha=${said.sha}${said.lens ? ` lens=${said.lens}` : ""}`;
+  const line = said && `verdict: ${said.verdict} sha=${said.sha}`;
   const late = said && head && !codex && head.head.toLowerCase() === said.sha.toLowerCase() && require("./review-gate").pushFirst(ctx, item, head.branch, head.head); // #1273 value 7
   const wrong = !said ? null : !head ? `no verdict fact: ${closed || noBranchWhy(ctx, id)}` : late ? late
     : !head.head.toLowerCase().startsWith(said.sha.toLowerCase()) ? `its sha is not the head of ${head.branch} (${head.head.slice(0, 9)})`
-      : head.head.toLowerCase() !== said.sha.toLowerCase() ? `no verdict fact: the sha is not the full head of ${head.branch} (#392)`
-        : (said.lens || null) !== (codex ? null : briefLens(ctx, mine)) ? `its lens (${said.lens || "none"}) is not the lens its brief named (${briefLens(ctx, mine) || "none"})` : null;
+      : head.head.toLowerCase() !== said.sha.toLowerCase() ? `no verdict fact: the sha is not the full head of ${head.branch} (#392)` : null;
   const short = Boolean(wrong && head && head.head.toLowerCase().startsWith(said.sha.toLowerCase()) && head.head.toLowerCase() !== said.sha.toLowerCase());
   if (short) process.stderr.write(`trickster: verdict refused: sha=${said.sha} is not the full 40-character head sha of ${head.branch} (${head.head}): report the full sha\n`);
   if (wrong) bad.push({ line, kind: short ? "verdict-sha" : "verdict", why: wrong });
@@ -143,7 +137,7 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed, ag
   const repeats = (said?.classes || []).filter((name) => early.has(name.toLowerCase()));
   const refused = repeats.length > 0 && !fixed;
   if (refused) bad.push({ line, kind: "verdict", why: `the class "${repeats[0]}" came up in an earlier round: add --design-fix <file or function> (earlier classes: ${[...early.values()].join("; ")})` });
-  if (said && !wrong && !refused) return { said, data: { role: said.lens ? `${role}/${said.lens}` : role, verdict: said.verdict, sha: head.head, ...(agentId ? { agentId } : {}), ...(said.classes ? { classes: said.classes } : {}), ...(said.proposals ? { proposals: said.proposals } : {}), ...(said.lenses ? { lenses: said.lenses } : {}), ...(said.untried ? { untried: said.untried } : {}), ...(said.verdict === "BLOCKED" ? { findings: findings.length } : {}) }, valid: true, also };
+  if (said && !wrong && !refused) return { said, data: { role, verdict: said.verdict, sha: head.head, ...(agentId ? { agentId } : {}), ...(said.classes ? { classes: said.classes } : {}), ...(said.proposals ? { proposals: said.proposals } : {}), ...(said.lenses ? { lenses: said.lenses } : {}), ...(said.untried ? { untried: said.untried } : {}), ...(said.verdict === "BLOCKED" ? { findings: findings.length } : {}) }, valid: true, also };
   if (refused) return { said: null, data: { role, verdict: "CHANGES", sha: head.head, why: "repeat class without --design-fix (naming a file or function)" }, valid: false };
   return { said: null, data: { role, verdict: "CHANGES", sha: head?.head ?? "unknown", why: WHY }, valid: false };
 }
@@ -167,7 +161,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
   const handed = Boolean(mine?.handed || mine?.lines?.length); // #884: a hand-back keeps its findings even with no trailing fact lines
   let findings = command ? supplied : handed ? mine.findings : findingsOf(input.last_assistant_message);
   const item = ctx.store.read().items.find((one) => one.id === id);
-  let result = command && !codex ? verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed, agentId }) : null;
+  let result = command && !codex ? verdictOf(ctx, { id, item, role, parsed, bad, findings, fixed, agentId }) : null;
   if (command && !codex && !result?.valid) { // no fact, no round: one finding says why (as #854), the reviewer retries
     if (!bad.length) bad.push({ line: "", kind: "verdict", why: WHY });
     ctx.store.change((list) => withItem(list, String(id), (current) => ({ item: findingsFor(current, bad, ctx.now) }), { now: ctx.now }), { lockMs: 40000 });
@@ -195,7 +189,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
       if (refused) return { refused };
       const counted = require("../story/steps-ship").sinceBuilt(list.items.find((one) => one.id === id), Facts.readFacts(ctx.store.factsFile).facts.filter((one) => refs.includes(String(one.story))));
       if (counted.some((one) => one.kind === "verdict" && one.by === "codex" && one.data?.role === role && one.data.sha === codex.head)) return { duplicate: true };
-      result = verdictOf(ctx, { id, item: list.items.find((one) => one.id === id), role, mine, parsed, bad, findings, fixed, agentId, codex });
+      result = verdictOf(ctx, { id, item: list.items.find((one) => one.id === id), role, parsed, bad, findings, fixed, agentId, codex });
       if (!result?.valid) return { refused: bad.map((one) => one.why).join("; ") || WHY };
       codex.lows();
       added = { story: String(id), kind: "verdict", by: "codex", via: "tool", ts: at, data: result.data };
@@ -223,11 +217,13 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
       if ((result || late) && !(late && !(next.steps || []).some((step) => isRoundCap(step) && step.by === "hook" && !step.done))) {
         const data = result?.data || late.data;
         const before = Facts.readFacts(ctx.store.factsFile).facts;
-        const counted = rounds([...before, ...(added ? [added] : [])].filter((one) => refs.includes(String(one.story)) && !(one.kind === "verdict" && one.data?.role === "ux-reviewer" && one.data.verdict === "CHANGES")), next.steps, next.log);
+        const own = [...before, ...(added ? [added] : [])].filter((one) => refs.includes(String(one.story)));
+        if (data.verdict === "APPROVED") next = RC.closeByApprovals(next, { sha: data.sha, facts: own, now: ctx.now });
+        const counted = rounds(own.filter((one) => !(one.kind === "verdict" && one.data?.role === "ux-reviewer" && one.data.verdict === "CHANGES")), next.steps, next.log);
         const sha = counted.rounds.findLast((one) => one.verdict === "CHANGES")?.sha;
         const counts = data.verdict === "CHANGES" || (data.verdict === "BLOCKED" && findings.length > 0);
-        if (due(counted, fixRoundsOf(ctx.store.config)) && sha) {
-          next = RC.ask(next, { sha, findings: counts && data.sha === sha ? findings : [], fixRounds: fixRoundsOf(ctx.store.config), more: path.relative(real(ctx.store.root), path.join(real(ctx.store.dir), "handoffs", `${id}.json`)).replace(/\\/g, "/"), now: ctx.now, session: ctx.session?.session_id });
+        if (due(counted) && sha && counts) { // #1490: the count stays, so only a CHANGES asks
+          next = RC.ask(next, { sha, findings: data.sha === sha ? findings : [], more: path.relative(real(ctx.store.root), path.join(real(ctx.store.dir), "handoffs", `${id}.json`)).replace(/\\/g, "/"), now: ctx.now, session: ctx.session?.session_id });
         }
       }
       return { item: next };
@@ -239,7 +235,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
   // #715: an APPROVED counts once the check at its sha is green: settle (review-settle.js) writes the approved fact, or logs it held
   // (a Done story's reviewer counts rounds and approves nothing; an open round-cap question holds every approval: both in settle)
   const approving = result?.valid ? result : null;
-  const passed = reviewer && approving?.said.verdict === "APPROVED" && !approving.said.lens;
+  const passed = reviewer && approving?.said.verdict === "APPROVED";
   const worked = !command && ["builder", "test-writer"].includes(role); // #1089: after a changelog commit no reviewer runs again
   if (!passed && !worked) return;
   const head = passed ? approving.data.sha : branchHead(ctx, id)?.head;
@@ -251,4 +247,4 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
   }
 }
 
-module.exports = { earlierClasses, judge, reviewersOf, gatedRoles, storyIn, branchHead, briefLens, WHY };
+module.exports = { earlierClasses, judge, reviewersOf, gatedRoles, storyIn, branchHead, WHY };

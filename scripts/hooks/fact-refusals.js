@@ -31,7 +31,7 @@ function logCause(ctx, id, agentId, cause, passed) {
 }
 
 const SAYS_NOT_RUN = /^[ \t*-]*Not run:[ \t]*\S/mi;
-const NOT_RUN = 'The report does not say what it did not run: add, before "probe:", the line "Not run: <test files or lanes>: <why>" or "Not run: none", then report again';
+const NOT_RUN = 'The report does not say what it did not run: add, before "Processes left", the line "Not run: <test files or lanes>: <why>" or "Not run: none", then report again';
 
 /** #1208: a builder's and a test-writer's hand-back without the line is asked for it, once per agent (a note on the story remembers) */
 function notRunAsk(ctx, { id, role, agentId, message }) {
@@ -77,7 +77,4 @@ function judge(ctx, { id, role, agentId = role, message }) {
   return unsaid;
 }
 
-/** The text a card refusal adds: the story's last refusal note, or "" */
-const lastRefusal = (item) => { const note = (item.log || []).findLast((one) => one.type === "note" && String(one.text).startsWith("fact line refused")); return note ? ` (last fact line: ${note.text})` : ""; };
-
-module.exports = { judge, keep, rowsOf, linesOf, evidenceFile, logCause, lastRefusal };
+module.exports = { judge, keep, rowsOf, linesOf, evidenceFile, logCause };

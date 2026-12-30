@@ -12,8 +12,6 @@ const QUESTIONS = [
     options: options(["one", "one", 1, 3], ["few", "two", 2, 6], ["many", "three, for a strong PC", 3, 8]) },
   { id: "stop", topic: "pace", label: "weekly stop", knobs: ["modes.usageCap"], follow: true, question: "After which share of your weekly Claude limit should no new work start?",
     options: options(["75", "75 percent", 75], ["85", "85 percent", 85], ["95", "95 percent", 95]) },
-  { id: "refine", topic: "control", label: "second reader of a plan", knobs: ["refinement"], follow: true, question: "Should a second agent check each plan before anything is built? It costs some minutes and some of your limit.",
-    options: options(["ask", "offered when the work is big"], ["always", "always"]) },
   { id: "short", label: "short way for text changes", knobs: ["shortLines"], hidden: true },
   { id: "looks", topic: "control", label: "better versions of a screen", knobs: ["uxFindings.proposals"], question: "How many better versions of a screen should you be offered?",
     options: options(["1", "1", 1], ["3", "3", 3], ["5", "5", 5]) },

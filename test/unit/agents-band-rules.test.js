@@ -20,7 +20,7 @@ const TONES = {
 // role: [icon, shown name]
 const ROLES = {
   builder: ["tool", "Builder"], researcher: ["find", "Researcher"], "test-writer": ["test", "Test writer"], "spec-reviewer": ["eye", "Spec critic"], "spec-writer": ["doc", "Spec writer"],
-  "module-reviewer": ["eye", "Module reviewer"], "ux-reviewer": ["screen", "UX reviewer"],
+  "ux-reviewer": ["screen", "UX reviewer"],
   "security-reviewer": ["shield", "Security reviewer"], retro: ["loop", "Retro"],
   "pr-shipper": ["ship", "Shipper"], "ci-fixer": ["tool", "Check fixer"], "qa-runner": ["test", "Test runner"],
   "card-reviewer": ["eye", "Card reviewer"], "docs-checker": ["doc", "Docs checker"], "explore-cheap": ["find", "Explorer"], "prompt-reader": ["doc", "Prompt reader"],
@@ -44,6 +44,11 @@ test("each role has the colour of its agent file, the icon and the name of the t
       assert.deepEqual([one.tone, one.icon, one.name], [colourOfFile(role), icon, name], type);
     }
   }
+});
+test("#1490: an old run of the gone module-reviewer is still drawn", T, async () => {
+  const { look, roleOf } = await load("rows.mjs");
+  const one = look(roleOf("trickster:module-reviewer"));
+  assert.deepEqual([one.tone, one.icon, one.name], ["cyan", "eye", "Module reviewer"]);
 });
 test("a role of another plugin is grey with the plain icon and its own name, never the colour of a trickster role of the same name", T, async () => {
   const { look, roleOf } = await load("rows.mjs");

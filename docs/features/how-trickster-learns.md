@@ -20,6 +20,7 @@ How a mistake or a correction becomes a better rule, check or story. Homes and l
 | Causes | session and night end; a reviewer's start | a cause in two stories gets a proposed line for the files' builders; your yes writes it | `lessons.js`, `review-notes.js` |
 | Retro | weekly, `Due: retro` | exactly 5 findings with evidence; you pick, picks become stories | `retro.js`, skill `retro` |
 | Workflow gaps | when an agent meets one | filed on the gaps list, naming the story that takes it along | `gap-place.js` |
+| Small review findings | when the user or the main conversation keeps one as an idea | filed with its file, so the next story that touches the file takes it along | `verdict-lows.js` |
 | Playbook clean-up | a full playbook or an audit | one table, each line with its new place; nothing moves without a yes, no text is lost | `skills/setup/audit.md` |
 
 - Learn reads the transcript on this PC and makes no network call of its own.

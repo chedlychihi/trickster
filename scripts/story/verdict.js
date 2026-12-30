@@ -2,7 +2,7 @@
 // records its own verdict. The caller is the call log's line holding this command's word and sha, else TRICKSTER_AGENT (the fact-guard
 // hook logs it with the agent's id, call-log.js `verdictCaller`); the main conversation, a terminal and an agent's other command match
 // no agent line and are refused, never given "any agent line". The role must be a reviewer; the story is the one of the agent's job
-// card (its agents-active entry, else the facts). The sha, the lens, the round-cap question, the fact and the approval are the stop
+// card (its agents-active entry, else the facts). The sha, the round-cap question, the fact and the approval are the stop
 // hook's old ones: agent-gates.js `judge` with `command: true`, one writer. A repeat class (one of an earlier round) needs --design-fix naming a file or function, else refused with no fact. Known limit (sloppy-agent model): a forged TRICKSTER_AGENT with its call hidden from the log.
 // Tests: test/story/verdict-command.test.js.
 const path = require("node:path");
@@ -46,16 +46,15 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const ctx = { root: store.root, store, now: Number(env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json") };
   const entries = require("../lib/artifacts").readJson(ctx.agentsFile, [], { warn: () => {} });
   const picked = require("../hooks/agents-entry").pick(Array.isArray(entries) ? entries : [], { agent_id: agentId, agent_type: role }, ctx);
-  if (!picked) return fail(`nothing says which story and \`Lens:\` line this ${role}${agentId ? ` ${agentId}` : ""} reviews: the main conversation must start a new ${role}, alone, with its \`Lens:\` line if it is a lens review`);
+  if (!picked) return fail(`nothing says which story this ${role}${agentId ? ` ${agentId}` : ""} reviews: the main conversation must start a new ${role} with its job card`);
   const { ref, mine } = picked;
-  ctx.lens = picked.lens;
   const parsed = require("./clone").parseRef(ref);
   if (parsed?.clone && parsed.clone !== store.clone()) return fail(`${ref} is another clone's story: record its verdict in that clone`);
   const id = parsed?.id || null;
   if (!id) return fail(`no job card found for ${role}${agentId ? ` (${agentId})` : ""}: the verdict belongs to the story of its card`);
-  const said = { verdict: value, sha: given.sha, ...(gates.briefLens(ctx, mine) ? { lens: gates.briefLens(ctx, mine) } : {}), classes: given.classes };
+  const said = { verdict: value, sha: given.sha, classes: given.classes };
   const Lens = require("./verdict-lens");
-  const lenses = Lens.check(ctx, { role, id, sha: given.sha, value, values: lensValues, lensReview: Boolean(said.lens) }); // #1181: refused before anything is written
+  const lenses = Lens.check(ctx, { role, id, sha: given.sha, value, values: lensValues }); // #1181: refused before anything is written
   if (lenses.error) return fail(`refused, no verdict recorded: ${lenses.error}`);
   if (lenses.untried) said.untried = lenses.untried;
   if (lenses.proposals.length) said.proposals = lenses.proposals.length;

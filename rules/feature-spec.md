@@ -36,12 +36,11 @@ Every new feature or behaviour change starts with a short spec, built **with the
    template (`## Spec values`: the user's values, word for word; a shared spec's first heading lists its stories as `(#12, #13)`). A fix keeps every heading too: one use case, and `none: <reason of at least 4 words>` for each journey or Design probe label that does not apply; Touches and Contract are filled in full.
    A screen change: compare first, today's screen measured side by side against every target; EVERY difference in
    one Q&A round (take target, keep today's, or a value); answers in `## Compare list`, one line per element/property.
-2. **Critic and checklist** (below) on the spec (skill `feature-build` step 3); risky routes keep
-   the security spec review.
+2. **Critic and checklist** (below) on the spec (skill `feature-build` step 3).
 3. **Tests first**: before any feature code the Test plan becomes failing journeys and rule tests, the branch's
-   **first commit** ("Tests first: <feature> (failing)": the subject, or a body line under a project's subject form; refused: BLOCKED).
+   **first commit**, a later part's when that part starts ("Tests first: <feature> (failing)": the subject, or a body line under a project's subject form; refused: BLOCKED).
    On the normal route (and a tiny-route card) the builder writes the failing tests first; risky routes keep `trickster:test-writer`.
-   Git order is the gate's proof; the test-writer's `fact: tests-written …` line still opens its card and Codex job.
+   Git order is the proof; the `fact: tests-written …` line is recorded, never a condition.
    At `builders` 0 the main conversation builds; `check --light` and ship record `built`, no forced fact.
    Codex jobs keep the test-writer.
    A visual-only value is screenshot-checked and measured against its target, never unit-tested by reading CSS;
@@ -89,7 +88,7 @@ First and daily:
 Failure and recovery: <journeys, or none: <reason of at least 4 words>>
 Another person or machine: <journeys, or none: same as First and daily above>
 Leaving and off: <journeys, or none: <reason>>
-(at most 30 lines, 600 characters a label; `work.profiles.<name>.specCases` `block` | `warn`)
+(at most 30 lines, 600 characters a label)
 
 ## Parts   (`| Part | One concern | Build items |`; over 8 items the spec may suggest part PRs)
 

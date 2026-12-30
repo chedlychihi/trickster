@@ -10,6 +10,8 @@ const { shipping, read } = require("./ship");
 const { command, viaCommand } = require("./verdict-command");
 
 const { smallCard, FIRST_RUN } = require("./card");
+const { saveCard } = require("../../scripts/story/cards");
+const { openStore } = require("../../scripts/story/store");
 
 /** p.hook(input) runs the hook; p.review(role, { story, branch, verdict, sha }) starts and stops one reviewer → the stop's run */
 function reviewing(p) {
@@ -45,12 +47,19 @@ function reviewing(p) {
   return p;
 }
 
-/** story `id`'s card saved by the owner on `route` (risky: with its ## First real run) through `trickster story card save` */
-function routeOf(p, id, route, cwd = p.main) {
-  const card = path.join(p.dir, `card-${id}.md`);
-  fs.writeFileSync(card, smallCard({ files: ["A/input.txt"], risk: FIRST_RUN }));
-  const saved = p.run("story", ["card", "save", String(id), card, ...(route ? ["--route", route] : [])], { cwd });
-  assert.equal(saved.status, 0, saved.stdout + saved.stderr);
+/** story `id`'s card (risky: with its ## First real run) on `route`: through `trickster story card save`, a risky one as that
+ *  leaves it, written directly: the real door asks a risky card for a spec, which these fixtures do not hold */
+function routeOf(p, id, route, cwd = p.main, files = ["A/input.txt"]) {
+  const text = smallCard({ files, risk: FIRST_RUN });
+  if (route === "risky") {
+    saveCard(p.state, id, text);
+    openStore(p.main).change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === id ? { ...one, route: { path: "risky", by: "owner" } } : one)) } }));
+  } else {
+    const card = path.join(p.dir, `card-${id}.md`);
+    fs.writeFileSync(card, text);
+    const saved = p.run("story", ["card", "save", String(id), card, ...(route ? ["--route", route] : [])], { cwd });
+    assert.equal(saved.status, 0, saved.stdout + saved.stderr);
+  }
   const item = read(path.join(p.state, "stories.json")).items.find((one) => one.id === id);
   assert.equal(item.route?.path, route || "normal");
 }

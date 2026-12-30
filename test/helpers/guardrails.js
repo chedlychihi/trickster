@@ -20,15 +20,15 @@ function rounding(t, options) { // options: { template } as approving takes it (
   /** one reviewer started and stopped with `message` as its last message → the stop's run */
   p.say = (role, message, { branch = "feature/x", brief } = {}) => {
     const started = p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: `trickster:${role}`,
-      prompt: `Job card on story #1, branch ${branch}. Read it with: trickster story card show 1${brief ? `\nLens: ${brief}` : ""}` } });
+      prompt: `Job card on story #1, branch ${branch}. Read it with: trickster story card show 1${brief ? `\n${brief}` : ""}` } });
     if (started.status !== 0) throw new Error(`start: ${started.stderr}`);
     const stop = p.hook({ hook_event_name: "SubagentStop", agent_type: `trickster:${role}`, agent_id: `${role}-${++count}`, last_assistant_message: message });
     if (stop.status !== 0) throw new Error(`stop: ${stop.stderr}`);
     return stop;
   };
   /** a report: first line, the findings, "Processes left", the verdict line (`line` replaces it, "" drops it) */
-  p.verdict = (role, verdict, { sha = p.head(), lens, findings = [], line, brief = lens, branch } = {}) => p.say(role, [`${verdict}: ${FIRST_LINE}`, ...findings, "Processes left: none",
-    line ?? `verdict: ${verdict} sha=${sha}${lens ? ` lens=${lens}` : ""}`].filter(Boolean).join("\n"), { brief, branch });
+  p.verdict = (role, verdict, { sha = p.head(), findings = [], line, brief, branch } = {}) => p.say(role, [`${verdict}: ${FIRST_LINE}`, ...findings, "Processes left: none",
+    line ?? `verdict: ${verdict} sha=${sha}`].filter(Boolean).join("\n"), { brief, branch });
   p.changes = (findings = [], role = "card-reviewer") => p.verdict(role, "CHANGES", { findings });
   p.fix = () => p.commit("A/input.txt", `fix ${++count} é`);
   /** `n` CHANGES rounds, each on its own head (a fix commit between them); the last head stays the branch's head */

@@ -22,12 +22,7 @@
 
 `trickster story orchestrate` prints `Line reached: …` once nothing above the line is open. Day: propose the next
 stretch from the stories it names and ask once; only the user's yes moves the line (`trickster story line after <id>
---goal "<goal>" --new`). Night run or Away: no new build, write the specs it names.
-First the lens pair: two runs of the read-only `trickster:module-reviewer`, one after the other (the hook refuses a `trickster:card-reviewer` that names
-no story), one with the brief line `Lens: windows-process` and one with `Lens: performance`; each reads rule `lens-<name>`
-and the diff of all risky changes merged since that lens last ran, and answers in its report; a finding becomes a story
-of its own. Each report is `lens-<name>-module-reviewer.md` in the hand-off folder, kept across sessions, with a `Reviewed to: <head sha>`
-line; the next run of that lens starts at that sha (no file: the batch's first merge), so a skipped pair is covered too. Also every in-flight branch,
+--goal "<goal>" --new`). Night run or Away: no new build, write the specs it names. Also every in-flight branch,
 worktree and question in its story, no agent or process running, then `trickster cleanup` (it sweeps what crashes and merges on GitHub left behind; the first
 sweep in a clone only prints its list: running it for real is the owner's yes, an agent only shows the list; `--dry-run` shows it any time).
 Then the recap when the user is there (skill `recap`), and one line to the user: "Line reached: /clear, then orchestrate".

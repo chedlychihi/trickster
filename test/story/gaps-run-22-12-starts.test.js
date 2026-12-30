@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { gitIn } = require("../helpers/project");
+const { gitIn, twoAtOnce } = require("../helpers/project");
 const { CARD, world, agentOf, running } = require("../helpers/facts-kept");
 const { testsLine } = require("../helpers/tests-first-line");
 const { gating } = require("../helpers/review-gate");
@@ -105,20 +105,21 @@ test("value 25: a card- or security-reviewer start on a branch never pushed is r
 
 test("value 25: a commit after the push is refused until it is pushed too", T, (t) => {
   const p = built(t);
+  twoAtOnce([p.main, p.wt], "card-reviewer");
   p.push();
   ok(p.start("card-reviewer"));
   p.commit("A/input.txt", "three é");
   refused(p, "card-reviewer");
   p.push();
-  ok(p.start("card-reviewer", { lens: "edges" })); // #1101: one card-reviewer per story and lens
+  ok(p.start("card-reviewer"));
 });
 
 // guards: each passes today; each fails when the refusal asks more than the spec says
-test("value 25 (guard): an unpushed head passes for a `Spec pass:` brief and for a fetch setting that does not cover the branch", T, (t) => {
+test("value 25 (guard): an unpushed head passes for a fetch setting that does not cover the branch", T, (t) => {
   const p = built(t);
-  ok(p.start("card-reviewer", { text: `${CARD(1)}\nSpec pass: docs/specs/a.md` }));
+  twoAtOnce([p.main, p.wt], "card-reviewer");
   p.git("config", "remote.origin.fetch", "+refs/heads/main:refs/remotes/origin/main");
-  ok(p.start("card-reviewer", { lens: "edges" })); // #1101: one card-reviewer per story and lens
+  ok(p.start("card-reviewer"));
 });
 
 test("value 25 (guard): an unpushed head passes when git cannot read the tracking ref", T, (t) => {

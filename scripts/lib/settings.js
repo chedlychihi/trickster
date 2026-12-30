@@ -115,10 +115,7 @@ function valueOf(config, key) {
   let value = get(config, key);
   if (value !== undefined) return value;
   const [, , , ...parts] = key.split("."), knob = parts.join(".");
-  if (knob === "codexNever" || knob === "codexPromptPaths") {
-    const kinds = require("../codex/kinds");
-    return knob === "codexNever" ? kinds.DEFAULT_NEVER : kinds.DEFAULT_PROMPTS;
-  }
+  if (knob === "codexNever") return require("../codex/kinds").DEFAULT_NEVER;
   if (knob === "builderCheckOn") return "pc"; // #1260: not set is this PC
   if (knob === "runTokens") return "off";
   if (knob === "lessonMin") return 2;

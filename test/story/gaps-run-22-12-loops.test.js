@@ -126,64 +126,57 @@ test("value 21: with the transcript unreadable the kept report records no fact a
   assert.ok(contextOf(p.nextUse()).includes(line));
 });
 
-test("value 23: two agents of one role on one story each take the entry of their brief's `Lens:` line, none being one", T, (t) => {
+test("value 23: two plain reviewers on one story claim the oldest unclaimed entries", T, (t) => {
   const p = world(t);
-  const lensed = `${CARD(1)}\nLens: performance`;
+  twoAtOnce([p.main, p.wt], "card-reviewer");
   ok(p.start("card-reviewer", CARD(1)));
-  ok(p.start("card-reviewer", lensed));
+  ok(p.start("card-reviewer", CARD(1)));
   const two = agentOf(p, "card-reviewer", "rev-2");
-  const before = p.listed();
   ok(two.begin());
-  assert.deepEqual(p.listed(), before, "no brief on disk: no entry changes");
+  assert.deepEqual(p.listed().map((one) => one.agentId || "unclaimed"), ["rev-2", "unclaimed"]);
   assert.equal(resumed(p), 0);
-  two.brief(lensed);
+  two.brief(CARD(1));
   ok(two.tool("Bash", { command: "git log é" }));
-  assert.deepEqual(p.listed().map((one) => [one.lens || "none", one.agentId || "unclaimed"]), [["none", "unclaimed"], ["performance", "rev-2"]]);
+  const one = agentOf(p, "card-reviewer", "rev-1");
+  one.brief(CARD(1));
+  ok(one.begin());
+  assert.deepEqual(p.listed().map((entry) => entry.agentId), ["rev-2", "rev-1"]);
 });
 
 // value 23, security fix round: `trickster verdict` takes the agent's own entry too
-const lensStart = (t) => {
-  const p = world(t);
+const reviewStart = (t) => {
+  const p = world(t, { n: 2 });
   ok(p.start("card-reviewer", CARD(1)));
-  ok(p.start("card-reviewer", `${CARD(1)}\nLens: performance`));
+  ok(p.start("card-reviewer", CARD(2)));
   return p;
 };
 const verdictRoles = (p) => p.factsOf("verdict", 1).map((one) => one.data.role);
 
-test("value 23: a lens reviewer's approval takes its own entry, never the plain reviewer's unclaimed one", T, (t) => {
-  const p = lensStart(t);
-  const lensed = p.agent("card-reviewer", "rev-2");
-  lensed.brief(`${CARD(1)}\nLens: performance`);
-  ok(lensed.begin());
-  ok(lensed.verdict("APPROVED"));
-  assert.deepEqual(verdictRoles(p), ["card-reviewer/performance"]);
-});
-
-test("value 23: a late lens reviewer never takes the unclaimed entry of a fresh plain one", T, (t) => {
-  const p = world(t);
-  const brief = `${CARD(1)}\nLens: performance`;
+test("value 23: a late reviewer never takes the unclaimed entry of another story", T, (t) => {
+  const p = world(t, { n: 2 });
+  const brief = CARD(1);
   ok(p.start("card-reviewer", brief));
-  const lensed = p.agent("card-reviewer", "rev-2");
-  lensed.brief(brief);
-  ok(lensed.begin());
-  ok(lensed.stop("DONE é\nProcesses left: none"));
-  ok(p.start("card-reviewer", CARD(1)));
-  lensed.verdict("APPROVED");
-  assert.ok(!verdictRoles(p).includes("card-reviewer"), "never recorded as the plain review");
-  assert.deepEqual(p.factsOf("approved", 1), []);
+  const reviewer = p.agent("card-reviewer", "rev-2");
+  reviewer.brief(brief);
+  ok(reviewer.begin());
+  ok(reviewer.stop("DONE é\nProcesses left: none"));
+  ok(p.start("card-reviewer", CARD(2)));
+  ok(reviewer.verdict("APPROVED"));
+  assert.deepEqual(verdictRoles(p), ["card-reviewer"]);
+  assert.deepEqual(p.factsOf("verdict", 2), []);
+  assert.equal(p.listed()[0].agentId, undefined, "the other story's entry is still unclaimed");
 });
 
 for (const [name, clear] of [["two unclaimed entries of its role differ", () => {}], ["no entry is left and two starts of its role differ", (p) => fs.writeFileSync(path.join(p.state, "agents-active.json"), "[]")]]) {
   test(`value 23: a verdict is refused when ${name}`, T, (t) => {
-    const p = lensStart(t);
+    const p = reviewStart(t);
     clear(p);
     assert.notEqual(p.agent("card-reviewer", "rev-9").verdict("APPROVED").status, 0);
     assert.deepEqual(verdictRoles(p), []);
   });
 }
 
-// value 23, security fix round 3: a resumed reviewer keeps its lens, or its verdict is refused
-const LENSED = `${CARD(1)}\nLens: performance`;
+// An agent's own story facts survive a lost entry or unreadable brief.
 /** a card-reviewer that ran and stopped without its verdict command; `brief`: its brief is on disk */
 function stopped(p, prompt, { brief = true } = {}) {
   ok(p.start("card-reviewer", prompt));
@@ -196,20 +189,14 @@ function stopped(p, prompt, { brief = true } = {}) {
 }
 const resumedVerdict = (agent) => { ok(agent.tool("Bash", { command: "git log" })); return agent.verdict("APPROVED"); };
 
-test("value 23: a resumed lens reviewer's verdict after a tool use is still the lens's", T, (t) => {
-  const p = world(t);
-  ok(resumedVerdict(stopped(p, LENSED)));
-  assert.deepEqual(verdictRoles(p), ["card-reviewer/performance"]);
-});
-
-test("value 23: with no brief on disk a resumed lens reviewer takes no plain entry of another story", T, (t) => {
+test("value 23: with no brief on disk a resumed reviewer takes no entry of another story", T, (t) => {
   const p = world(t, { n: 2 });
-  const agent = stopped(p, LENSED, { brief: false });
+  const agent = stopped(p, CARD(1), { brief: false });
   ok(p.start("card-reviewer", CARD(2)));
   ok(agent.begin());
   resumedVerdict(agent);
   assert.deepEqual(p.factsOf("verdict", 2), []);
-  assert.deepEqual(verdictRoles(p), ["card-reviewer/performance"]);
+  assert.deepEqual(verdictRoles(p), ["card-reviewer"]);
 });
 
 for (const brief of [true, false]) {
@@ -220,11 +207,9 @@ for (const brief of [true, false]) {
   });
 }
 
-test("value 23: a resumed reviewer whose lens no record says is refused and told what to do", T, (t) => {
+test("a reviewer with no entry, own story facts or running start cannot record a verdict", { timeout: 120000 }, (t) => {
   const p = world(t);
-  fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story: "1", kind: "agent-stopped", by: "hook", via: "hook", data: { role: "card-reviewer", agentId: "r1" } })}\n`);
-  const run = resumedVerdict(p.agent("card-reviewer", "r1"));
+  const run = p.agent("card-reviewer", "unknown").verdict("APPROVED");
   assert.notEqual(run.status, 0);
-  assert.match(run.stderr, /start a new card-reviewer/);
   assert.deepEqual(verdictRoles(p), []);
 });

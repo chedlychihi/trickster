@@ -1,8 +1,8 @@
 // `trickster story orchestrate --ready` (#1318, docs/specs/night-start.md, "The list"): one row per open story above the
-// line, first match wins. No rule of its own: the reasons come from assess, readRefusal, startsOf, heldBig and needsTests.
+// line, first match wins. No rule of its own: the reasons come from assess, startsOf, heldBig and needsTests.
 // Reads only, no agent, no GitHub call. Tests: test/story/ready-list.test.js, test/story/ready-list-night.test.js.
 const { aboveLine } = require("./one-list");
-const { assess, readRefusal, riskyHeld, firstRound } = require("./spec-ready");
+const { assess, riskyHeld, firstRound } = require("./spec-ready");
 const { startsOf } = require("./next-start");
 const { heldBig } = require("./spec-parts");
 const { needsTests } = require("./cards");
@@ -39,10 +39,9 @@ function rowOf(store, item, wait) {
   if (out) return ["left out", out];
   const unattended = require("./round-cap").unattendedSince(store.root, store.config) !== null;
   if (unattended && !started && firstRound(store, item, { night: true })) return ask(WAITS);
-  let spec, unread;
+  let spec;
   try {
     spec = assess(store, item, { readOnly: true });
-    unread = spec.line ? null : readRefusal(store, item);
   } catch (error) { spec = { line: `the spec check failed (${error.message})` }; } // never `ready` on an error
   if (["no-owner", "values-changed"].includes(spec.reason)) return ask(spec.file);
   if (item.agent) return ["running", "running"];
@@ -51,7 +50,6 @@ function rowOf(store, item, wait) {
   const finish = (line) => ["spec first", `trickster finishes its spec first: ${plain(line)}`];
   if (spec.line) return finish(spec.line);
   if (held) return ask(held);
-  if (unread) return finish(unread);
   const after = /^(?:waits for|shares .* with) (#\d+(?:, #\d+)*)$/.exec(wait || "");
   if (after) return ["ready", `ready, starts after ${after[1]}`];
   if (wait === "all places taken") return ["ready", "ready, waits for a place"];

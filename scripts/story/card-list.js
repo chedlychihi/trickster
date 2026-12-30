@@ -22,14 +22,13 @@ function collect(store, item, text, { who = "either", flag, brief = false, cwd =
   });
   if (route.path === "tiny" && who === "codex") reasons.push(`Card refused: #${item.id} is on the tiny route: its builder writes the test; save it --for builder, or --route normal for Codex`);
   if (route.path === "tiny" && who === "either") who = "builder";
-  add("design probe", () => require("./design-probe").cardRefusal(store, item, { route: route.path, all: true, warn: (line) => err(`warning: ${line}`) }));
+  add("design probe", () => require("./design-probe").cardRefusal(store, item, { route: route.path, all: true }));
   const specs = ask("spec", () => require("./card-spec-reasons").reasons(store, item, { route: route.path, err, readOnly }));
   for (const line of specs) {
     const duplicate = /no spec found/.test(line) ? reasons.findIndex((one) => /no spec found/.test(one)) : -1;
     if (duplicate >= 0) reasons[duplicate] += `\n${line}`;
     else reasons.push(line);
   }
-  add("tests", () => Cards.testsRefusal(store, item, route.path, who));
   if (text !== undefined) {
     if (who === "codex") add("Codex", () => require("../codex/kinds").refusal(item.id, text, store.config, store.root));
     add("card rows", () => missing(text, store.config, who));

@@ -34,7 +34,7 @@ const noShort = (profiles) => Object.fromEntries(Object.entries(profiles).map(([
 
 // --- config ------------------------------------------------------------------------------------------------------
 
-const NORMAL = { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", codexReviews: [], wideRun: "refuse", maxMemory: 40, specCases: "block", specReady: "block", partItems: 4, partLines: 150, staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto" };
+const NORMAL = { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", codexReviews: [], wideRun: "refuse", maxMemory: 40, partItems: 4, partLines: 150, uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto" };
 
 test("config: the two built-in profiles, normal and night and no work.default are the defaults", { timeout: 120000 }, () => {
   const { work: got } = lib("config").withDefaults(valid());
@@ -45,7 +45,7 @@ test("config: the two built-in profiles, normal and night and no work.default ar
   assert.equal(until, "12:00");
   const { night, normal } = noShort({ ...got.profiles, night: nightKnobs });
   assert.deepEqual(normal, NORMAL);
-  assert.deepEqual(night, { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", codexReviews: [], wideRun: "refuse", maxMemory: 40, specCases: "block", specReady: "block", partItems: 4, partLines: 150, staleSpecs: "block", refinement: "never", uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto" });
+  assert.deepEqual(night, { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", codexReviews: [], wideRun: "refuse", maxMemory: 40, partItems: 4, partLines: 150, uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto" });
 });
 
 test("config: overriding one knob of a profile keeps its other knobs and the other profiles", { timeout: 120000 }, () => {

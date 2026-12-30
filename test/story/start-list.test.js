@@ -1,6 +1,6 @@
 // #1208 part A (docs/features/reviews-and-building.md value 1, Test plan "Journey start-list"): everything that stops a builder or
 // test-writer is said at once, by the Agent hook and by `trickster story can-start`, which writes nothing and takes no
-// place. Story #1 (a risky feature) has no spec and no tests; story #2 (docs) is what fills the builders' places.
+// place. Story #1 (a risky feature) has no spec; story #2 (docs) is what fills the builders' places.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -16,7 +16,6 @@ const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
 const SPEC = /the spec is not ready/;
-const TESTS = /has no tests-written fact/;
 const PLACE = /\bbuilders? runs?: #2/;
 const YES = /can start \(not checked: Away, the brief\)/;
 const ROUND = /no first round: ask 1-3 questions/;
@@ -52,7 +51,7 @@ const lineOf = (text, pattern) => {
   return found.replace(/^(?:Blocked: |- )/, "").trim();
 };
 
-test("three things missing: the hook and can-start print the same three lines, and only the hook records something", { timeout: 300000 }, (t) => {
+test("two things missing: the hook and can-start print the same two lines, and only the hook records something", { timeout: 300000 }, (t) => {
   const p = world(t);
   p.set("builders", 1);
   assert.equal(p.startAgent("builder", 2).status, 0, "the one place is taken");
@@ -63,8 +62,8 @@ test("three things missing: the hook and can-start print the same three lines, a
   assert.equal(p.snapshot(), before, "can-start writes nothing and takes no place");
   const hook = p.startAgent("builder", 1);
   assert.equal(hook.status, 2, hook.stderr);
-  assert.match(hook.stderr, /^Blocked: 3 things are missing for a builder on #1:/m);
-  for (const pattern of [SPEC, TESTS, PLACE]) assert.equal(lineOf(asked.text, pattern), lineOf(hook.stderr, pattern), String(pattern));
+  assert.match(hook.stderr, /^Blocked: 2 things are missing for a builder on #1:/m);
+  for (const pattern of [SPEC, PLACE]) assert.equal(lineOf(asked.text, pattern), lineOf(hook.stderr, pattern), String(pattern));
   assert.equal(p.entries().filter((one) => one.signal === "brief-refused" && one.story === 1).length, 1, "the hook leaves its record");
 });
 

@@ -94,7 +94,7 @@ function run(rest, { store, env, out, err, local, caller }) {
     if (low.answered) return no(`${id}.${n} is answered already`);
     if (reason && low.risk) return no(`${id}.${n} is a risk: it is never dropped, answer it with idea`);
     const made = reason ? { status: 200, list }
-      : require("./inbox").idea(list, `${low.risk ? "Risk: " : ""}from #${id}: ${low.file}: ${low.text}`, { from: id, by: "you", now: store.now(), config: store.config });
+      : require("./inbox").idea(list, `${low.risk ? "Risk: " : ""}from #${id}: ${low.file}: ${low.text}`, { from: id, gap: true, files: [low.file], by: "you", now: store.now(), config: store.config });
     if (made.error) return made;
     return { ...made, facts: [{ story: String(id), kind: "low-answer", by: "you", data: { id: n, answer: reason ? "drop" : "idea", ...(reason ? { reason } : {}) } }] };
   });

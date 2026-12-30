@@ -25,6 +25,17 @@ function critiqued(t, log = []) {
   return { p, draft, say, yes: yesWith(p) };
 }
 
+test("#1490 unattended-yes: a critic read whose time cannot be read gives no yes", { timeout: 120000 }, (t) => {
+  const { p, say, yes } = critiqued(t);
+  say("their words é");
+  const file = path.join(p.main, ".trickster", "facts.jsonl");
+  const lines = fs.readFileSync(file, "utf8").split("\n").map((line) => (line.includes('"critiqued"') ? JSON.stringify({ ...JSON.parse(line), ts: "unread" }) : line));
+  fs.writeFileSync(file, lines.join("\n"));
+  const done = yes("--agreed");
+  assert.notEqual(done.status, 0, done.text);
+  assert.match(done.text, LINE);
+});
+
 for (const [what, mark] of [["a first-round mark", ["--first-round"]], ["an idea entry", ["--idea", "a wish é"]]]) {
   test(`unattended-yes: ${what} alone is no yes to the finished spec`, { timeout: 120000 }, (t) => {
     const { say, yes } = critiqued(t);

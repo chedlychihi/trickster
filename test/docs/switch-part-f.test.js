@@ -9,7 +9,7 @@ const { ROOT } = require("../helpers/project");
 const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8").replace(/\r\n?/g, "\n");
 const flat = (file) => read(file).replace(/\s+/g, " ");
 const front = (file) => Object.fromEntries((/^---\n([\s\S]*?)\n---/.exec(read(file))?.[1] || "").split("\n").map((l) => /^(\w+):\s*(.*)$/.exec(l)).filter(Boolean).map((m) => [m[1], m[2].trim()]));
-const NEW_AGENTS = ["qa-runner", "module-reviewer"];
+const NEW_AGENTS = ["qa-runner"];
 
 test("the new agents exist with a Use-when description, tools, a model, an effort below high; 40 lines at most", () => {
   for (const name of NEW_AGENTS) {
@@ -24,12 +24,10 @@ test("the new agents exist with a Use-when description, tools, a model, an effor
   }
 });
 
-test("security-reviewer takes the isolation checks: six shared-state groups, both spec-pass lists, must-fix outside the checkout (#1092)", () => {
+test("security-reviewer takes the isolation checks: six shared-state groups, no spec pass, must-fix outside the checkout (#1092)", () => {
   const text = flat("agents/security-reviewer.md");
   for (const g of [/worktrees/i, /temp folders/i, /ports/i, /global git config/i, /user's home/i, /other clones/i]) assert.match(text, g, String(g));
-  assert.match(text, /spec pass/i);
-  assert.match(text, /attack-list\.md/);
-  assert.match(text, /isolation-list\.md/);
+  assert.doesNotMatch(text, /spec pass|attack-list|isolation-list/i);
   assert.match(text, /outside (its|the) checkout[^.]*must-fix|must-fix[^.]*outside (its|the) checkout/i);
 });
 
@@ -70,7 +68,7 @@ test("pr-shipper's ship check is the only full suite run; it never asks for a qa
   assert.match(notice, /full suite runs only in[^.]*ship check/i);
 });
 
-test("module-reviewer and the one-sided form of assess: map, prove, rank in order; owner decides; no schedule; ideas not steps", () => {
+test("the one-sided form of assess: map, prove, rank in order; top 5; ideas not steps", () => {
   const whole = flat("skills/assess/SKILL.md");
   assert.match(whole, /one-sided/i); // #1190: skill module-review joined assess
   const skill = whole.slice(whole.search(/one-sided/i));
@@ -79,10 +77,6 @@ test("module-reviewer and the one-sided form of assess: map, prove, rank in orde
   assert.match(skill, /top 5/i);
   assert.match(skill, /story idea/);
   assert.match(skill, /no claim without proof/i);
-  assert.match(flat("agents/module-reviewer.md"), /skill `assess`/);
-  const notice = flat("skills/orchestrate/notice.md");
-  assert.match(notice, /module-reviewer[^.]*owner decides|owner decides[^.]*module-reviewer/i);
-  assert.match(notice, /no schedule|never scheduled/i);
 });
 
 // #1228 Part 1

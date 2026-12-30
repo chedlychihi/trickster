@@ -113,11 +113,9 @@ function audit(args) {
   const root = require("../hooks/pinned.js").gitPaths(process.cwd())?.top || process.cwd();
   const config = loadConfig(root) || withDefaults({});
   const { audit: judge } = require("../scripts/audit/run");
-  const specCases = config.work ? require("../scripts/lib/workflow-mode").profileOf(root, config).specCases : "block"; // the clone's active profile (#896)
-  const done = judge(root, config, { update: args.includes("--update-baseline"), specCases });
+  const done = judge(root, config, { update: args.includes("--update-baseline") });
   for (const area of done.updated) console.log(`baseline ${area} updated (.trickster-baselines/)`);
-  for (const line of done.warnings) console.log(`warning: ${line}`);
-  const since = done.problems.length && !args.includes("--all") ? require("../scripts/audit/branch").sinceBase(root, config, done, (dir, options) => judge(dir, config, { ...options, specCases })) : null;
+  const since = done.problems.length && !args.includes("--all") ? require("../scripts/audit/branch").sinceBase(root, config, done, (dir, options) => judge(dir, config, options)) : null;
   const listed = since ? since.added.map((one) => one.text) : done.problems;
   if (listed.length) console.log(listed.map((line) => `- ${line}`).join("\n"));
   if (since?.older) console.log(`${since.older} older finding${since.older === 1 ? "" : "s"}, ${listed.length ? "not listed here" : "none from this branch"}: trickster doctor --audit --all lists them`);

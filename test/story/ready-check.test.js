@@ -77,16 +77,6 @@ test("ready-check: a Parts row outside the first table is named and stops, never
   }
 });
 
-test("ready-check: specReady warn prints every failure and lets the yes through", { timeout: 300000 }, (t) => {
-  const p = scene(t, { specReady: "warn" });
-  p.spec({ parts: { Touches: SCREEN, Parts: sheet(5) } });
-  const done = p.ready("--agreed");
-  assert.equal(done.status, 0, done.text);
-  names(done.text, /warning:/, /\bA\b/, /\b5\b/, /\b4\b/);
-  names(done.text, /warning:/, /Targets/);
-  assert.match(fs.readFileSync(p.file, "utf8"), /^Owner: agreed /m);
-});
-
 test("ready-check: the clone's partItems is the limit", { timeout: 300000 }, (t) => {
   const p = scene(t, { partItems: 2 });
   p.spec({ parts: { Touches: CODE, Parts: sheet(2, 3) } });

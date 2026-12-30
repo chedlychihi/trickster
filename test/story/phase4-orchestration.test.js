@@ -214,7 +214,7 @@ test("pr-format: a project without a PR template checks nothing but the Git Bash
 
 // #1179 (docs/specs/understands-the-wish.md, journeys understand-hint and understand-start): the hooks run as children
 const NOT_UNDERSTOOD = 'Not understood? Only if it is about your last message: say it another way with one example of the result; two readings: show both, ask which. Start nothing new before the answer. Log it: trickster story retro log <id> --signal correction --subject understanding --cause "<what was misread>" --evidence "<their words>"';
-const LOOSE_WISH = "A loose wish: name the concept; if two readings give different results, show both and ask which; give one example of the result. One clear reading or a default settles it: go on, don't ask. Not understood, in any language: say it another way and log it.";
+const LOOSE_WISH = "A loose wish: use the established name once, in plain words, also to confirm what they meant; two readings with different results: show both and ask (rule chat-messages, point 6).";
 const hookContext = (name, input) => {
   const ran = hook(name, input);
   assert.equal(ran.status, 0, ran.stderr);

@@ -1,5 +1,5 @@
 // #889: the kind of a job (screen, prompts, risky, code) and whether the clone's work profile
-// lets Codex take it (work.profiles.<name>.codexNever, codexPromptPaths).
+// lets Codex take it (work.profiles.<name>.codexNever).
 const Cards = require("../story/cards");
 const DEFAULT_NEVER = ["screen", "prompts", "risky"];
 const DEFAULT_PROMPTS = ["docs/specs", "docs/features", "rules", "agents", "skills"];
@@ -10,9 +10,9 @@ function profile(root, config) {
 
 /** First match wins: screen, prompts, risky, else code → { kind, never, profile, setting }; `text`: a card, or a file list */
 function kindOf(text, config, root) {
-  const { name, codexNever = DEFAULT_NEVER, codexPromptPaths = DEFAULT_PROMPTS } = profile(root, config);
+  const { name, codexNever = DEFAULT_NEVER } = profile(root, config);
   const files = Cards.filesOf(text);
-  const prompts = files.some((file) => codexPromptPaths.some((one) => Cards.covers(`${one.replace(/\/+$/, "")}/`, file)));
+  const prompts = files.some((file) => DEFAULT_PROMPTS.some((one) => Cards.covers(`${one}/`, file)));
   const kind = require("../lib/ui-targets").isScreenChange(files, config) || Cards.parseCard(text).know?.Targets ? "screen"
     : prompts ? "prompts"
       : require("../story/route").routeOf(text, config, root).path === "risky" ? "risky" : "code";

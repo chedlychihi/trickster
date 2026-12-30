@@ -12,7 +12,7 @@ const errors = (agents) => validateConfig({ version: FORMAT, trickster: PIN, wor
 
 // value 1: kind → [model, effort]
 const SHIPPED = Object.fromEntries([
-  ["sonnet", "medium", ["builder", "test-writer", "card-reviewer", "ci-fixer", "pr-shipper", "module-reviewer", "spec-writer"]],
+  ["sonnet", "medium", ["builder", "test-writer", "card-reviewer", "ci-fixer", "pr-shipper", "spec-writer"]],
   ["opus", "medium", ["security-reviewer", "spec-reviewer", "ux-reviewer"]],
   ["sonnet", "low", ["docs-checker", "researcher", "retro"]],
   ["haiku", "low", ["explore-cheap", "prompt-reader", "qa-runner"]],

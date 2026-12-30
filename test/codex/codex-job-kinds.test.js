@@ -1,4 +1,4 @@
-// #889 (docs/features/reviews-and-building.md): a work-profile setting (work.profiles.<name>.codexNever, codexPromptPaths) decides
+// #889 (docs/features/reviews-and-building.md): a work-profile setting (work.profiles.<name>.codexNever) decides
 // which jobs Codex takes. A job's kind (screen, prompts, risky, code) is read from the card's Files, Targets and route.
 // Only the fake Codex runs (test/helpers/codex.js); every child here ends before its test does.
 // Choices of these tests (the spec fixes the outcome, not the wording): the refusal text names the kind, the setting key
@@ -39,9 +39,9 @@ function project(t, extra = {}, { profile } = {}) {
 }
 const NEVER = (name = "normal") => new RegExp(`work\\.profiles\\.${name}\\.codexNever`);
 
-test("config: codexNever and codexPromptPaths are valid work-profile keys; an unknown kind is refused naming the key", { timeout: 120000 }, () => {
+test("config: codexNever is a valid work-profile key; an unknown kind is refused naming the key", { timeout: 120000 }, () => {
   const base = { version: require("../../scripts/lib/config").FORMAT, trickster: require("../helpers/project").PIN };
-  const ok = { ...base, work: { profiles: { night: { codexNever: ["screen", "risky"], codexPromptPaths: ["docs/specs"] } } } };
+  const ok = { ...base, work: { profiles: { night: { codexNever: ["screen", "risky"] } } } };
   assert.deepEqual(validateConfig(ok), []);
   const bad = validateConfig({ ...base, work: { profiles: { normal: { codexNever: ["art"] } } } });
   assert.ok(bad.some((line) => line.startsWith("work.profiles.normal.codexNever")), bad.join(" | "));
@@ -89,13 +89,12 @@ test("codexNever [] lets Codex take a prompts card", { timeout: 120000 }, (t) =>
   assert.equal(done.status, 0, done.stderr);
 });
 
-test("codexPromptPaths replaces the default paths: a custom folder is prompts, skills/ no longer is", { timeout: 120000 }, (t) => {
+test("#1490 codexPromptPaths is gone: a saved one is ignored, the default paths decide", { timeout: 120000 }, (t) => {
   const p = project(t, { work: { profiles: { normal: { codexPromptPaths: ["prompts"] } } } });
-  const custom = p.save(["prompts/review.md"]);
-  assert.notEqual(custom.status, 0, custom.stdout);
-  assert.match(custom.stderr, /prompts/);
   const old = p.save(["skills/orchestrate/SKILL.md"]);
-  assert.equal(old.status, 0, old.stderr);
+  assert.notEqual(old.status, 0, old.stdout);
+  assert.match(old.stderr, /prompts/);
+  assert.equal(p.saved(), false);
 });
 
 test("the clone's profile decides: the same card is taken under night (codexNever []) and refused under normal", { timeout: 120000 }, (t) => {
@@ -130,7 +129,7 @@ test("codex run refuses a story with an open round-cap question, and starts no j
   const p = project(t);
   Cards.saveCard(p.store.dir, 1, cardOf(["value.js"]), { for: "codex" });
   const { ask } = require("../../scripts/story/round-cap");
-  p.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => (item.id === 1 ? ask(item, { sha: "a".repeat(40), findings: ["value.js:1 wrong"], fixRounds: 2, more: "", now: Date.now() }) : item)) } }));
+  p.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => (item.id === 1 ? ask(item, { sha: "a".repeat(40), findings: ["value.js:1 wrong"], more: "", now: Date.now() }) : item)) } }));
   const done = p.run(["run", "1"]);
   assert.notEqual(done.status, 0, done.stdout);
   assert.ok(done.stderr.includes("#1 has an open round-cap question: answer it first (trickster next 1)"), done.stderr);

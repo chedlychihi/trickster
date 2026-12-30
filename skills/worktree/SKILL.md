@@ -30,7 +30,7 @@ Before removing, it moves hand-offs from `.trickster/handoffs`, every profile's 
 | Only deleted files | Folder stays: restore or delete it by hand; a removal or checkout may have stopped halfway |
 | Worktree add or remove, including review copies | 10-minute time limit |
 
-Review copy: `trickster worktree add <story> --review <sha> --as <role> [--lens <name>]` makes a detached folder of your
+Review copy: `trickster worktree add <story> --review <sha> --as <role>` makes a detached folder of your
 own, so the builder can commit meanwhile; `worktree remove` with the same flags removes it (kept only for changed files or
 a commit no branch has).
 

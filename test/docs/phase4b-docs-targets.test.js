@@ -11,9 +11,9 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, PIN, project, minimalConfig } = require("../helpers/project");
 
-const AGENTS = ["explore-cheap", "researcher", "spec-reviewer", "builder", "card-reviewer", "ci-fixer", "docs-checker", "pr-shipper", "retro", "test-writer", "ux-reviewer", "prompt-reader", "security-reviewer", "qa-runner", "module-reviewer"];
+const AGENTS = ["explore-cheap", "researcher", "spec-reviewer", "builder", "card-reviewer", "ci-fixer", "docs-checker", "pr-shipper", "retro", "test-writer", "ux-reviewer", "prompt-reader", "security-reviewer", "qa-runner"];
 const SKILLS = ["checkup", "references", "session-end", "where", "ci-failure", "docs-check", "feature-build", "hotfix", "orchestrate", "pr-format", "project-cleanup", "retro", "reuse-first", "ship-a-branch", "sync", "worktree", "codex", "setup", "update", "ux-research", "assess"];
-const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "component-sheet", "screen-drafting", "screen-building", "taste", "design-probe", "review-buckets"];
+const RULES = ["feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "component-sheet", "screen-drafting", "screen-building", "taste", "design-probe", "review-buckets"];
 // Skills a core file may name that trickster does not ship: personal tools, suggested only (spec round 2)
 const OPTIONAL_SKILLS = ["ui-ux-pro-max", "humanizer"];
 const COMMANDS = ["--version", "references", "setup", "approve", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "worktree", "shot", "profile", "tests"];
@@ -165,11 +165,12 @@ test("builder: edits no old test but one the Touches section missed (named as a 
   assert.doesNotMatch(text, /Never run `trickster check`/);
 });
 
-test("orchestrate: the security spec pass of a risky route comes after the spec-reviewer and before the test-writer in the chain", () => {
+test("orchestrate: a risky route has no security spec pass: the security-reviewer comes after the builder", () => {
   const notice = read("skills", "orchestrate", "notice.md");
   const chain = /- Risky chain:.*/.exec(notice)[0];
   const at = (name) => chain.indexOf(name);
-  assert.ok(at("spec-reviewer") >= 0 && at("security-reviewer") > at("spec-reviewer") && at("security-reviewer") < at("test-writer"), chain);
+  assert.ok(at("spec-reviewer") >= 0 && at("security-reviewer") > at("builder"), chain);
+  assert.doesNotMatch(notice, /spec pass: no build yet/i);
 });
 
 // ---------- the front door a friend meets (docs/features/install-and-update.md, journey front-door, #451)

@@ -215,16 +215,25 @@ test("a local carry leaves the carry ref alone; a non-local carry whose fetch fa
 });
 
 
-// #1427: sinceBuilt (steps-ship.js) and the noTick it asks (steps.js) decide which approvals count, so both are gate files (2g).
-// The approved commit holds a risky file, so only 2g can end the security approval over an ordinary-looking edit.
+// #1427: sinceBuilt (steps-ship.js) and the noTick it asks (steps.js) decide which approvals count, so both are gate files.
+// #1490: the security review reads every gate file, so its own list (2b) ends the approval before the gate-file rule (2g) is asked.
 for (const file of ["scripts/story/steps-ship.js", "scripts/story/steps.js"]) {
-  test(`an approval does not carry over an edit of ${file} on the PR (2g)`, T, (t) => {
+  test(`an approval does not carry over an edit of ${file} on the PR (2b)`, T, (t) => {
     const r = repo(t);
     r.put("scripts/git-guard.js", "// risky work\n");
     r.put(file, "// as reviewed\n");
     const from = r.commit("risky work and the gate file, as reviewed");
     r.put(file, "// edited after the review\n");
     const head = r.publish(r.commit("the gate file, edited"));
-    r.refused(r.carry(head, { role: "security", verdictShas: { security: from } }), "2g");
+    r.refused(r.carry(head, { role: "security", verdictShas: { security: from } }), "2b");
   });
 }
+
+test("an approval of a PR that edits a gate file does not carry over a merge that changes another gate file (2g)", T, (t) => {
+  const r = repo(t);
+  r.put("scripts/story/steps.js", "// as reviewed\n");
+  const from = r.commit("a gate file, as reviewed");
+  r.onMain("another gate file changes on main", { "scripts/story/steps-ship.js": "// changed on main\n" });
+  r.mergeIn();
+  r.refused(r.carry(r.publish(), { role: "security", verdictShas: { security: from } }), "2g");
+});

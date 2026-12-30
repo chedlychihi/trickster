@@ -174,15 +174,14 @@ test("7b: with no anchor the shared read window stays 32 s and a read gets at mo
   assert.equal(left(), 1, "spent: a read is cut at once");
 });
 
-test("8: null state: a lensed verdict on another branch's PR and on a closed PR is recorded at the PR head with no approval; an empty CHANGES still refuses", { timeout: 240000 }, (t) => {
+test("8: null state: a verdict on another branch's PR and on a closed PR is recorded at the PR head; an empty CHANGES still refuses", { timeout: 240000 }, (t) => {
   const p = waiting(t);
   p.pull(p.pr);
   p.github({ headRefName: "feature/other" });
-  p.verdict("card-reviewer", "APPROVED", { sha: p.pr, lens: "performance" });
+  p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
   p.github({ state: "CLOSED" });
-  p.verdict("card-reviewer", "APPROVED", { sha: p.pr, lens: "performance" });
-  assert.deepEqual(p.verdicts().map((one) => [one.data.role, one.data.verdict, one.data.sha]), [["card-reviewer/performance", "APPROVED", p.pr], ["card-reviewer/performance", "APPROVED", p.pr]]);
-  assert.equal(p.factsOf("approved").length, 0);
+  p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
+  assert.deepEqual(p.verdicts().map((one) => [one.data.role, one.data.verdict, one.data.sha]), [["card-reviewer", "APPROVED", p.pr], ["card-reviewer", "APPROVED", p.pr]]);
   p.verdict("card-reviewer", "CHANGES", { sha: p.pr });
   assert.ok(p.findings().some((one) => /at least one must-fix finding/.test(one.text)), JSON.stringify(p.item().log));
   p.noGh();

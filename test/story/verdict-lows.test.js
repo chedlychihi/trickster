@@ -43,6 +43,15 @@ test("a malformed --low or --risk is refused before the verdict is recorded: no 
   assert.deepEqual(p.lows(), []);
 });
 
+test("#1490: a low answered as an idea keeps its file on the story", { timeout: 240000 }, (t) => {
+  const p = reviewed(t);
+  assert.equal(p.say([LOWS[0]]).status, 0);
+  const done = p.low("1.1", "idea");
+  assert.equal(done.status, 0, p.out(done));
+  const { items } = require("../../scripts/story/store").openStore(p.main).read();
+  assert.deepEqual(items.find((one) => one.from === 1)?.files, ["scripts/cart.js"]);
+});
+
 test("a card naming another clone's story records no low", { timeout: 240000 }, (t) => {
   const p = gating(t);
   p.cloneLetter();

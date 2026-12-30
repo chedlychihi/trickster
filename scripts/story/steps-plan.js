@@ -38,7 +38,7 @@ function specOf(store, list, item, facts, sources) {
   const open = read.find((one) => !one.agreed) || read[0]; // one spec at a time: the first the owner has not agreed
   return {
     file: open.key, ref: open.ref, critiqued: open.critiqued, findings: open.findings, answered: open.answered, agreed: open.agreed,
-    readAsBuilder: !Ready.readRefusal(store, item), unroutedRisky: !item.route && Ready.riskySpec(store, undefined, open.text), aboveLine: isAbove(list, item),
+    aboveLine: isAbove(list, item),
   };
 }
 
@@ -55,11 +55,10 @@ function planMore(store, list, { sources = new Map(), seen = {}, unread = new Se
     const starts = facts.filter((one) => one.kind === "agent-started");
     const head = story.head || (starts.length ? headOf(store, branch) : ""); // git only where a start is compared with it (1000 stories)
     const counted = require("./steps-ship").sinceBuilt(item, facts);
-    const agents = [...new Set(starts.map((one) => (one.data.lens ? `${one.data.role}/${one.data.lens}` : one.data.role)))].flatMap((key) => {
-      const [role, lens = ""] = key.split("/");
-      const busy = running.some((one) => one.role === role && (one.lens || "") === lens);
+    const agents = [...new Set(starts.map((one) => one.data.role))].flatMap((role) => {
+      const busy = running.some((one) => one.role === role);
       const seen = /-reviewer\b/.test(role) && role !== "spec-reviewer" ? counted : facts; // the others' results are no verdicts
-      return busy || resultAt(seen, key, head) ? [{ role: key, head }] : []; // a lens's result is its own verdict
+      return busy || resultAt(seen, role, head) ? [{ role, head }] : [];
     });
     const more = { head, branch, agents, running, unattended: story.unattended || unattended, roundCap: Boolean(require("./round-cap").openOf(item)) };
     Object.assign(more, card && { card: true }, facts.some((one) => one.kind === "tests-written" && (!branch || one.data?.branch === branch)) && { testsWritten: true });
@@ -142,7 +141,6 @@ function textOf(store, { item, story, row, who, missing }, facts, session) {
   switch (row) {
     case "spec-committed": return `spec committed, no critique. ${start("spec-reviewer", `Story #${id}: read ${spec} on ${story.branch}`)}`;
     case "spec-critiqued": return `main conversation: answer the findings in ${spec}'s Critique`;
-    case "spec-unread": return `not read as its builder. ${start("spec-reviewer", `Story #${id}: read ${spec} on ${story.branch}. Pass: builder`)}`;
     case "spec-answered": return who === "owner" ? `waits for your yes to ${spec}`
       : require("./spec-ready").firstRound(store, item, { night: true }) ? "needs your answer: questions wait for you" : `no owner here: trickster story spec-ready ${id} --unattended`;
     case "spec-ready": return who === "test-writer" ? `spec agreed. ${start("test-writer", card())}` : `spec agreed: save its job card (trickster story card save ${id} <file>)`;
@@ -193,7 +191,7 @@ function callLines(store, session, options) {
         const why = require("../ship/auto-ship").whyNot(store.root, store, id);
         if (why && !(story.running.length && why.includes("still working"))) lines.push(`${name}main conversation: ${why.replace("auto-ship: ", "")}`); // that agent's end asks again
       }
-      if (options?.watch && step.missing && story.running.some((one) => one.role === who && !one.lens)) continue; // #1375: that reviewer is at work, not only a lens of it; `next` still shows the wait
+      if (options?.watch && step.missing && story.running.some((one) => one.role === who)) continue; // #1375: that reviewer is at work; `next` still shows the wait
       if ((who === "trickster" && !step.waits) || (!step.missing && story.running.some((one) => one.role === who))) continue;
       // #1385: the watch asks for no job card the story does not need
       if (options?.watch && who === "main" && ((row === "spec-ready" && item.route?.path === "tiny") || (row === "tests-written" && !Cards.needsTests(item, store.config)))) continue;
@@ -219,7 +217,7 @@ function callLines(store, session, options) {
 }
 
 const LATE = { // row: [what happened, what did not]
-  "spec-committed": ["spec committed", "not read by a critic"], "spec-critiqued": ["critiqued", "findings not answered"], "spec-unread": ["critiqued", "not read as its builder"],
+  "spec-committed": ["spec committed", "not read by a critic"], "spec-critiqued": ["critiqued", "findings not answered"],
   "spec-ready": ["spec agreed", "not started"], "tests-written": ["tests written", "no job card"], "card-saved": ["card saved", "no builder"],
   built: ["built", "not shipped"], "built-open": ["built", "not shipped"], "ship-stopped": ["ship stopped", "no pr-shipper"], shipped: ["shipped", "not reviewed"],
   "round-due": ["changes", "no fix started"], "run-red": ["run red", "no fix started"], "run-missing": ["shipped", "no run"], approved: ["approved", "not merged"], "merge-refused": ["merge refused", "not merged"],

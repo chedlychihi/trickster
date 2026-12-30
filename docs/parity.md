@@ -4,7 +4,7 @@ Every feature of the first project's original workflow, as core / project-only /
 owns this file except the Dashboard section (story #404, `docs/features/screens.md`). It is the one checklist for switching the first project to
 the trickster plugin: a missing feature is looked up here first.
 
-**Core rows done: 199 of 277** (01-12; Dashboard 55 of 107, Workflow 144 of 170). Counted from the rows: one per table
+**Core rows done: 198 of 276** (01-12; Dashboard 55 of 107, Workflow 143 of 169). Counted from the rows: one per table
 line, the status the first word of Trickster today, core when its Story cell does not start with project-only or dropped.
 
 **Switch triage (owner 30-11).** Every core row not done is a must before the first project switches. The release
@@ -286,7 +286,7 @@ done, 29 partial, 43 missing (13 of them project-only, 1 dropped).
 | codex (jobs, prompt rules) | .claude/skills/codex/SKILL.md:1-14; orchestrate/codex.md:1-50 | done skills/codex/SKILL.md:1-18, codex-prompt-rules.md:1-16 | n/a | |
 | docs-check | .claude/skills/docs-check/SKILL.md:1-40 | done skills/docs-check/SKILL.md:1-28 | n/a | |
 | feature-build | .claude/skills/feature-build/SKILL.md:1-84 | done skills/feature-build/SKILL.md:1-44 | n/a | |
-| hotfix | .claude/skills/hotfix/SKILL.md:1-14 | done skills/hotfix/SKILL.md:1-16 | n/a | Step 4 still says "by hand until phase 5's ship script". |
+| hotfix | .claude/skills/hotfix/SKILL.md:1-14 | done skills/hotfix/SKILL.md; its steps: story/workflow-map-steps.js | n/a | |
 | orchestrate (batch, job card, list, modes, notice) | .claude/skills/orchestrate/SKILL.md:1-82 + 6 files | done skills/orchestrate/SKILL.md:1-71 + batch, job-card, list, modes, notice, plan | n/a | |
 | pr-format | .claude/skills/pr-format/SKILL.md:1-65 | done skills/pr-format/SKILL.md:1-28 | n/a | |
 | project-cleanup | .claude/skills/project-cleanup/SKILL.md:1-54 | done skills/project-cleanup/SKILL.md:1-19 | n/a | Test databases and QA nights are project-only. |
@@ -324,7 +324,7 @@ done, 29 partial, 43 missing (13 of them project-only, 1 dropped).
 | ux-reviewer | .claude/agents/ux-reviewer.md:1-29 | done agents/ux-reviewer.md:1-30 | n/a | |
 | isolation-reviewer (data, permissions, keys, abuse cases) | .claude/agents/isolation-reviewer.md:1-28 | done agents/isolation-reviewer.md:1-31 | #380 | |
 | release-captain | .claude/agents/release-captain.md:1-24 | missing | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
-| module-reviewer (one area in the background) | .claude/agents/module-reviewer.md:1-23 | done agents/module-reviewer.md:1-17 | #380 | |
+| module-reviewer (one area in the background) | .claude/agents/module-reviewer.md:1-23 | dropped: the agent is gone (#1490); skill assess in conversation | dropped (owner decision): #1490 | |
 | screens-checker (before / after pictures of a change) | .claude/agents/screens-checker.md:1-29 | done agents/builder.md | #380 | The separate agent is gone (#1228): the builder takes the pictures. |
 | qa-runner (long checks in the background, logs kept out) | .claude/agents/qa-runner.md:1-21 | done agents/qa-runner.md:1-19 | #380 | Its note: the queued QA runner sub-story. |
 | addon-dev | .claude/agents/addon-dev.md:1-39 | missing | project-only: the game add-on | |
@@ -493,9 +493,9 @@ gaps.
 
 | Feature | Original file:lines | Trickster today | Story | Notes |
 |---|---|---|---|---|
-| Base and live branches; a hotfix from live | scripts/lib/branches.js:1-35; .claude/skills/hotfix/SKILL.md:1-14 | done lib/branches.js:1-20; skills/hotfix/SKILL.md:1-16 | n/a | |
+| Base and live branches; a hotfix from live | scripts/lib/branches.js:1-35; .claude/skills/hotfix/SKILL.md:1-14 | done lib/branches.js:1-20; story/workflow-map-steps.js (moment hotfix) | n/a | |
 | Release candidate cut from the base, one PR into live, QA, merge, finish | scripts/release.js:1-290 | missing | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
-| Hotfix merged back into the base | scripts/release.js:10 (`merge-back`) | partial skills/hotfix/SKILL.md:15 (by hand) | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
+| Hotfix merged back into the base | scripts/release.js:10 (`merge-back`) | partial story/workflow-map-steps.js (step back, by hand) | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
 | Release notes from tagged PR lines | scripts/lib/release-draft.js:1-126 | missing | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
 | A GitHub release per merged PR | scripts/release-notes.js:1-68; .github/workflows/release-notes.yml:1-30 | missing | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
 | Release list (gaps before release day) | scripts/qa/release.js:1-401 | missing | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |

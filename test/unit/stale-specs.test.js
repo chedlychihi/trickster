@@ -14,24 +14,6 @@ const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8").re
 const names = (text) => [...text.matchAll(/#(\d+) \(/g)].map((one) => one[1]).sort();
 const raw = (work) => ({ version: 1, trickster: PIN, work });
 
-test("stale-warn: warn prints the stale line and the card save and brief go on", { timeout: 120000 }, (t) => {
-  const p = scene(t, { config: { work: { profiles: { normal: { staleSpecs: "warn" } } } } });
-  land(p, { id: 7, pr: 50, files: { "src/cart.js": "cart changed 50" } });
-  const card = cardFile(p);
-  const saved = p.cli(["card", "save", "1", card]);
-  assert.equal(saved.status, 0, saved.stderr);
-  assert.match(saved.stderr, /warning: [^\n]*\(#1\): the spec is stale/);
-  assert.equal(p.cli(["card", "brief", "1"]).status, 0);
-});
-
-test("stale-warn: staleSpecs is block for every profile, light too (#1189); an unknown value is refused by the config check", { timeout: 120000 }, () => {
-  const { withDefaults, validateConfig } = require("../../scripts/lib/config");
-  const { profiles } = withDefaults(raw()).work;
-  assert.deepEqual(["normal", "night"].map((name) => profiles[name].staleSpecs), ["block", "block"]);
-  assert.deepEqual(validateConfig(raw({ profiles: { normal: { staleSpecs: "warn" } } })), []);
-  assert.ok(validateConfig(raw({ profiles: { normal: { staleSpecs: "sometimes" } } })).some((line) => line.startsWith("work.profiles.normal.staleSpecs: ")));
-});
-
 test("rules: shared, version and docs files and other folders do not count", { timeout: 120000 }, (t) => {
   const p = scene(t, { config: { planner: { sharedFiles: ["shared/common.js"] } } });
   land(p, { id: 7, pr: 50, files: { "shared/common.js": "x" } });

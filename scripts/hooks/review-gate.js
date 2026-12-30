@@ -80,7 +80,7 @@ function atStart(ctx, { role, story, prompt, requireBuilt = false }) {
   }
   const head = headOf(ctx, branch);
   if (!triggered(list) && !(head && codeAt(ctx, head, read))) { // not built (a Tests first commit or docs only): only the push is asked
-    const late = ctx.asking !== false && !/^Spec pass:/m.test(prompt) && branch === story.link?.branch && pushFirst(ctx, story, branch, head);
+    const late = ctx.asking !== false && branch === story.link?.branch && pushFirst(ctx, story, branch, head);
     return late ? { refused: `#${story.id}: ${late}: push it, then start the ${role}` } : null;
   }
   const { base, protected: guarded = [] } = ctx.store.config.branches || {};
@@ -89,10 +89,10 @@ function atStart(ctx, { role, story, prompt, requireBuilt = false }) {
   if (plain(branch) === "head" || [base, ...guarded].some((one) => one && plain(one) === plain(branch))) return { refused: `#${story.id} brief names ${branch}, the base, a protected branch or HEAD: the reviewers start on the story's own branch` };
   if (!head) return null; // no such branch: the stop's settle still judges
   if (own && branch !== own) return { refused: `#${story.id} brief names ${branch}, built fact says ${own}` };
-  // a resumed or recovered agent (`asking` false) is not asked, a spec pass reads no pushed code
-  if (ctx.asking !== false && !/^Spec pass:/m.test(prompt) && unpushed(ctx, branch, head)) return { refused: `#${story.id}: ${head.slice(0, 9)} of ${branch} is not on origin: ship it first (trickster ship --story ${story.id}), then start the ${role}` };
-  // only a new start is refused: never a resume or recovery (asking false), a Codex review (unset) or a spec pass
-  const same = role === "security-reviewer" && ctx.asking === true && !/^Spec pass:/m.test(prompt) && !/^Look again:[ \t]*\S/m.test(prompt) && counting(ctx, story, head, list, read);
+  // a resumed or recovered agent (`asking` false) is not asked
+  if (ctx.asking !== false && unpushed(ctx, branch, head)) return { refused: `#${story.id}: ${head.slice(0, 9)} of ${branch} is not on origin: ship it first (trickster ship --story ${story.id}), then start the ${role}` };
+  // only a new start is refused: never a resume or recovery (asking false), a Codex review (unset)
+  const same = role === "security-reviewer" && ctx.asking === true && !/^Look again:[ \t]*\S/m.test(prompt) && counting(ctx, story, head, list, read);
   if (same) return { refused: same };
   const hold = require("./picture-hold").pictureHold(ctx, { story, head, list }, read); // #966
   return hold ? { refused: hold } : { head };

@@ -1,6 +1,6 @@
 // #904: one report order in the agent files and the rules (the summary,
-// the `probe:` line, `Processes left: none`, then the `fact:` line last), and the `lib` lane selects on a workflow change.
-// Choice of these tests: the rule agent-reports names the order on one line holding probe:, Processes left and fact: in that order.
+// `Processes left: none`, then the `fact:` line last; #1490: no probe line), and the `lib` lane selects on a workflow change.
+// Choice of these tests: the rule agent-reports names the order on one line holding Processes left and fact: in that order.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -18,8 +18,10 @@ test("no agent file or rule says the probe line ends the report", T, () => {
   assert.deepEqual(ends, []);
 });
 
-test("the rule agent-reports gives the one order: summary, probe: line, Processes left: none, fact: line last", T, () => {
-  assert.ok(read("rules", "agent-reports.md").split("\n").some((line) => /probe:[\s\S]*Processes left[\s\S]*fact:/.test(line)));
+test("the rule agent-reports gives the one order: summary, Processes left: none, fact: line last, no probe line", T, () => {
+  const rule = read("rules", "agent-reports.md");
+  assert.ok(rule.split("\n").some((line) => /summary[\s\S]*Processes left[\s\S]*fact:/.test(line)));
+  assert.doesNotMatch(rule, /probe:/);
 });
 
 test("hooks.json has a PreToolUse matcher for SubagentHandback that runs agents-status", T, () => {

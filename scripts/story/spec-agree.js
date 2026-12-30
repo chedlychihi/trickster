@@ -59,7 +59,7 @@ function dropTrials(store, id, worktree, out) {
 /** #1406: the owner's own recorded answer, newer than the critic's read (no fact here: its commit's time) */
 function answered(item, { fact, critique }, worktree) {
   const read = fact ? Date.parse(fact.ts) : Date.parse(git(worktree, ["show", "-s", "--format=%cI", critique?.at || "HEAD"]).stdout.trim());
-  return (item.log || []).some((entry) => ownersAnswer(entry) && entry.source && !/^(orchestrator|unattended:)/i.test(entry.source) && !(Date.parse(entry.at) < read));
+  return (item.log || []).some((entry) => ownersAnswer(entry) && entry.source && !/^(orchestrator|unattended:)/i.test(entry.source) && Date.parse(entry.at) >= read);
 }
 
 /** A text set by hand stays; absent, repeated-title and earlier agreed descriptions follow the spec. */

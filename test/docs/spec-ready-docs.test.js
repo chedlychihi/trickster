@@ -31,14 +31,10 @@ test("feature-spec: a Feature's scope round comes before its draft: at most 3 qu
   assert.match(text, /trickster story spec-ready/, "the owner's yes is written by the command (value 17)");
 });
 
-test("feature-build: the refinement round is an offer naming each reader, (Recommended) on big work, and never the critic itself (value 9)", { timeout: 60000 }, () => {
+test("#1490 feature-build: no second spec read is offered, no Pass: builder line", { timeout: 60000 }, () => {
   const text = read("skills", "feature-build", "SKILL.md");
-  assert.match(text, /refinement/i);
-  assert.match(text, /\(Recommended\)/);
-  assert.match(text, /Pass: builder/);
-  assert.match(text, /ux-reviewer/);
-  assert.match(text, /(always runs|never part of the offer|not part of the offer)/i, "the critic always runs");
-  assert.doesNotMatch(text, /readers started together/i, "the refinement is no longer automatic");
+  assert.doesNotMatch(text, /refinement/i);
+  assert.doesNotMatch(text, /Pass: builder/);
 });
 
 test("unattended (Away, night): the critic runs, the recommended answers are taken and listed in the return report (value 10)", { timeout: 60000 }, () => {

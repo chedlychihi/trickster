@@ -111,17 +111,9 @@ test("fail closed: a builder's report with no verdict line writes no verdict fac
 
 // ---------- the [lens=] parse
 
-test("a verdict line with lens=performance records the role card-reviewer/performance in the verdict fact and the report", T, (t) => {
+test("an old lens= text with a bad name still records the plain role's verdict", T, (t) => {
   const p = rounding(t);
-  p.verdict("card-reviewer", "CHANGES", { lens: "performance", brief: "performance", findings: ["src/a.js:1 slow"] });
-  const [fact] = p.verdicts();
-  assert.deepEqual([fact.data.role, fact.data.verdict, fact.data.sha], ["card-reviewer/performance", "CHANGES", p.head()]);
-  assert.ok(p.item().log.some((one) => one.type === "report" && one.role === "card-reviewer/performance"), JSON.stringify(p.item().log));
-});
-
-test("a bad lens name is no lens (#884: the lens is the brief's, the command has no lens flag): the verdict is the plain role's, never a role named by the bad text", T, (t) => {
-  const p = rounding(t);
-  p.verdict("card-reviewer", "APPROVED", { lens: "../evil" });
+  p.verdict("card-reviewer", "APPROVED", { line: `verdict: APPROVED sha=${p.head()} lens=../evil` });
   assert.deepEqual(p.verdicts().map((one) => [one.data.role, one.data.verdict, one.data.sha]), [["card-reviewer", "APPROVED", p.head()]]);
 });
 

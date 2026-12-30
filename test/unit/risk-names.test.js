@@ -63,3 +63,35 @@ test("value 4: next names the files the security-reviewer reads: the whole chang
   const json = next("--json");
   assert.deepEqual(seven.filter((file) => !json.includes(file)), [], json);
 });
+
+// #1490 part D: the old lists as a literal copy (LIGHT_EXCLUDED, then the core riskyPaths), before they moved to one file
+const OLD_LISTS = ["scripts/checks/**", "scripts/hooks/**", "scripts/ship/**", "scripts/git-guard.js", "hooks/pinned.js", "scripts/lib/git-hooks.js", "trickster.config.json",
+  ".github/workflows/**", ".githooks/**", ".husky/**", "**/hooks/**", "**/install/**", "**/*install*.*", "**/*auth*", "**/*secret*", "**/*permission*",
+  "scripts/git-guard.js", "scripts/lib/process-start.js", "scripts/lanes/approval*.js", "scripts/lanes/check.js", "scripts/lanes/schedule.js", "scripts/lanes/cache.js", "scripts/lanes/plan.js",
+  "scripts/lanes/import-map.js", "scripts/lib/profile.js", "scripts/lib/config-profiles.js", "scripts/lib/config-ci.js", "scripts/lib/config-router.js", "scripts/lib/migrations.js",
+  "scripts/story/route.js", "scripts/story/cards.js", "scripts/story/card-shape.js", "scripts/profile/**", "scripts/checks/short-path.js", "scripts/ship/review-refusal.js",
+  "scripts/lib/own-agents.js", "scripts/lib/own-gates.js", "**/.claude/settings.json", "**/.claude/settings.local.json", "scripts/lib/switches.js", "scripts/lib/switch-rules.js",
+  "scripts/lib/settings-deny.js", "scripts/lib/settings.js", "scripts/lib/workflow-mode.js", "scripts/lib/not-the-user.js", "scripts/lib/chat-hook.js", "scripts/ship/auto-merge.js",
+  "scripts/ship/away-merge.js", "scripts/ship/own-start.js"];
+/** does a security approval ask again for `file`, changed after it (every git read empty) */
+const asksAgain = (file) => require("../../scripts/ship/approval-subject").asksSince(require("../helpers/project").ROOT, { prGate: { router: DEFAULTS }, runtime: {} },
+  { from: "a".repeat(40), head: "b".repeat(40), tip: "c".repeat(40) }, ["scripts/ship/ship.js"], [file], () => "")(file);
+
+// part D
+test("#1490 the risky list still holds every entry of the old lists, and its own file", T, () => {
+  const config = { prGate: { router: DEFAULTS }, runtime: {} };
+  const sample = (glob) => glob.replace(/\*\*\//g, "x/").replace(/\*\*/g, "x/y.js").replace(/\*/g, "z");
+  const missed = [...OLD_LISTS.map(sample), "scripts/lib/risky-list.js"].filter((file) => riskyHit([file], config, require("../helpers/project").ROOT) === null);
+  assert.deepEqual(missed, []);
+});
+
+// part D
+test("#1490 a change of the risky list file after the approval asks security again", T, () => {
+  assert.equal(asksAgain("scripts/lib/risky-list.js"), true);
+});
+
+// part F (#1459)
+test("#1490 the security reading list takes every gate file and every scripts/story/steps*.js", T, () => {
+  const files = ["scripts/story/steps.js", "scripts/story/steps-ship.js", "scripts/story/steps-new.js"];
+  assert.deepEqual(files.filter((file) => !asksAgain(file)), []);
+});

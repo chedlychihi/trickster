@@ -55,6 +55,12 @@ test("card save: the same card saves once the branch spec holds the section", T,
   assert.equal(p.cardJson(id), true);
 });
 
+test("card save: a project kind that behaves like feature gets the probe", T, (t) => {
+  const p = setup(t, { extensions: [{ kind: "kind", name: "spike", like: "feature" }] });
+  const id = p.story("Spike é", { kind: "spike", specs: [{ options: { mark: "spec v4" } }] });
+  refusedAs(p, id, p.save(id), noSection(id, "docs/specs/probe-0.md"));
+});
+
 test("card save: a spec marked spec or spec v2 on line 1, CRLF too, is exempt without the section", T, (t) => {
   const p = setup(t);
   for (const [at, options] of [{ mark: "spec" }, { mark: "spec v2" }, { mark: "spec", crlf: true }].entries()) {
@@ -122,21 +128,6 @@ test("card save: a tiny-route card of a feature story saves with a spec lacking 
   const p = setup(t, {}, { files: ["docs/guide.md"] });
   const id = p.story("Guide é", { specs: [{ options: { mark: "spec v4" } }] });
   assert.match(saved(p.save(id)).stdout, new RegExp(`[^\\n]*\\(#${id}\\) route tiny`));
-});
-
-test("card save: designProbe.kinds false turns the refusal off, even for a risky card", T, (t) => {
-  const p = setup(t, { designProbe: { kinds: false }, planner: { overlap: "warn" } }, { risk: FIRST_RUN });
-  saved(p.save(p.story("Cart é", { specs: [V4({ parts: { "Design probe": null } })] })));
-  saved(p.save(p.story("Ship é", { specs: [], tests: true }), "--route", "risky"));
-});
-
-test("card save: a valid section still meets the tests-written fact of a started full chain", T, (t) => {
-  const p = setup(t);
-  const id = p.story("Cart é", { specs: [V4()] });
-  p.ok("fact", String(id), "agent-started", "--force", "test setup: the full chain has started", "--by", "test-writer", "--data", JSON.stringify({ role: "test-writer" }));
-  const done = p.save(id);
-  assert.equal(done.status, 1, done.stdout);
-  assert.match(done.stderr, /tests-written/);
 });
 
 test("card save: a valid section still meets the Failure modes of a protected path", T, (t) => {

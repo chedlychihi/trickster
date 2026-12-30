@@ -33,7 +33,7 @@ test("Fast prints its changes without writing, then writes exactly those for eve
   assert.ok(printed.includes("jobs at once / stories: 2 / 6 -> 3 / 8"), printed);
   assert.doesNotMatch(printed, /turbo/i);
   assert.ok(printed.includes("better versions of a screen: 3 -> 1"), printed);
-  assert.match(printed, /8 answers stay as they are/);
+  assert.match(printed, /7 answers stay as they are/);
   assert.equal(p.saved(), null, "showing writes nothing");
   assert.equal(p.own("work"), "");
 
@@ -51,12 +51,12 @@ test("a set leaves nothing of the set before it, and the profile's own values ar
   const p = project(t);
   const picked = () => {
     const values = p.values();
-    return [values[key("normal", "builders")], values[key("normal", "stories")], values["modes.usageCap"], values[key("normal", "refinement")], values[key("normal", "shortLines")]];
+    return [values[key("normal", "builders")], values[key("normal", "stories")], values["modes.usageCap"], values[key("normal", "shortLines")]];
   };
   ok(ready(p, ["careful"]));
-  assert.deepEqual(picked(), [1, 3, 75, "always", 0]);
+  assert.deepEqual(picked(), [1, 3, 75, 0]);
   ok(ready(p, ["fast"]));
-  assert.deepEqual(picked(), [3, 8, 85, "ask", 150]);
+  assert.deepEqual(picked(), [3, 8, 85, 150]);
 });
 
 test("Balanced takes the own profile and own values for the questions away and keeps the rest and Away", { timeout: 120000 }, (t) => {
@@ -118,31 +118,25 @@ test("pace alone is refused during night; together with a set it goes to normal"
   assert.equal(p.values()[key("normal", "builders")], 2);
 });
 
-test("Careful loosens neither a lower weekly stop nor a second reader the project always wants, and no looser option is offered", { timeout: 120000 }, (t) => {
-  const p = project(t, { modes: { usageCap: 60 }, work: { profiles: { normal: { refinement: "always" } } } });
+test("Careful does not loosen a lower weekly stop, and no second-reader question is asked", { timeout: 120000 }, (t) => {
+  const p = project(t, { modes: { usageCap: 60 } });
   ok(ready(p, ["careful"]));
-  const values = p.values();
-  assert.equal(values["modes.usageCap"], 60);
-  assert.equal(values[key("normal", "refinement")], "always");
+  assert.equal(p.values()["modes.usageCap"], 60);
   const asked = JSON.parse(ok(show(p, ["--json"]))).topics.flatMap((topic) => topic.questions);
-  assert.ok(!asked.find((one) => one.id === "refine").options.some((option) => option.id === "ask"), "ask is looser than the project's always");
+  assert.ok(!asked.some((one) => one.id === "refine"));
 });
 
 test("doctor --setup names each own value that a later project change made looser", { timeout: 120000 }, (t) => {
   const p = project(t);
   ok(ready(p, ["careful"]));
-  ok(p.set([key("normal", "refinement"), "ask"]));
-  const stricter = minimalConfig({ modes: { usageCap: 70 }, work: { profiles: { normal: { refinement: "always" } } } });
+  const stricter = minimalConfig({ modes: { usageCap: 70 } });
   for (const dir of [p.wt, p.main]) fs.writeFileSync(path.join(dir, "trickster.config.json"), stricter);
-  const doctor = cli(["doctor", "--setup"], p.wt).stdout;
-  const refine = key("normal", "refinement");
-  assert.ok(doctor.includes(`note own value looser than the project's: ${refine} is ask, the project says always (trickster unset ${refine})`), doctor);
-  assert.match(doctor, /^note own value looser than the project's: modes\.usageCap /m);
+  assert.match(cli(["doctor", "--setup"], p.wt).stdout, /^note own value looser than the project's: modes\.usageCap /m);
 });
 
 test("one wrong option among five, or an unknown set or id, is refused with the valid ones and nothing is written", { timeout: 120000 }, (t) => {
   const p = project(t);
-  const wrong = [[["pace=few", "stop=75", "refine=always", "lines=99", "recap=ask"], /3\b.*6\b.*12\b/], [["quick"], /balanced.*careful.*fast/i], [["colour=red"], /pace.*cleanup/]];
+  const wrong = [[["pace=few", "stop=75", "lines=99", "recap=ask"], /3\b.*6\b.*12\b/], [["quick"], /balanced.*careful.*fast/i], [["colour=red"], /pace.*cleanup/]];
   for (const [args, valid] of wrong) {
     const done = ready(p, args);
     assert.notEqual(done.status, 0, args.join(" "));
@@ -215,7 +209,7 @@ test("Careful and Fast at once: a whole file, and values and profile of one set,
     child.on("close", (status) => resolve({ status, said }));
   });
   for (const done of await Promise.all([start("careful"), start("fast")])) assert.equal(done.status, 0, done.said);
-  const careful = [key("normal", "builders"), key("normal", "refinement"), key("normal", "shortLines"), key("normal", "stories"), "modes.usageCap"].sort();
+  const careful = [key("normal", "builders"), key("normal", "shortLines"), key("normal", "stories"), "modes.usageCap"].sort();
   const fast = [key("normal", "builders"), key("normal", "stories"), key("normal", "uxFindings.proposals")].sort();
   const saved = Object.keys(p.saved()).sort();
   assert.deepEqual(saved, saved.includes("modes.usageCap") ? careful : fast, "one set's keys, never a mix");
@@ -227,15 +221,6 @@ test("a value its reader reads differently is named `not in effect` and the exit
   assert.deepEqual(readBack("", "normal", { pace: [2, 6] }, read), { code: 1, bad: { pace: "not in effect: jobs at once / stories: this project allows 8" } });
 });
 
-test("a removed value is named on the main row, never `Nothing changes`, and no row names another day profile", { timeout: 120000 }, (t) => {
-  const p = project(t);
-  ok(ready(p, ["careful"]));
-  for (const said of [ok(show(p, ["fast"])), ok(ready(p, ["fast"]))]) {
-    assert.ok(said.includes("second reader of a plan: always -> ask"), said);
-    assert.doesNotMatch(said, /Nothing changes|also in (?:light|normal|turbo)/i);
-  }
-  assert.equal(p.saved()[key("normal", "refinement")], undefined);
-});
 test("with the night profile on, an answer without a set says night and never `in effect`", { timeout: 120000 }, (t) => {
   const p = project(t);
   work(p, "night");

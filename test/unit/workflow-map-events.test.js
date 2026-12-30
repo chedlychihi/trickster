@@ -11,7 +11,7 @@ const path = require("node:path");
 const FILE = path.join(__dirname, "..", "..", "scripts", "story", "workflow-map-events.js");
 const H = "a".repeat(40), N = "b".repeat(40);
 const base = { ci: "github", route: "normal", builders: 2, autoMerge: true, unattended: false, head: H };
-const spec = { critiqued: true, findings: 8, answered: 8, buildItems: 2, readAsBuilder: false, agreed: false, aboveLine: true, side: false, working: false };
+const spec = { critiqued: true, findings: 8, answered: 8, buildItems: 2, agreed: false, aboveLine: true, side: false, working: false };
 const agreed = { ...spec, agreed: true };
 const built = { head: H, concerns: false, openPart: false };
 const ship = (status = "green") => ({ head: H, status });
@@ -22,9 +22,8 @@ const shipped = { built, ship: ship(), pr: 34 };
 const ROWS = [
   ["spec-committed", "spec-reviewer", { spec: { ...spec, critiqued: false } }, { spec }, [{ spec: { ...spec, critiqued: false, working: true } }, { spec: { ...spec, critiqued: false, side: true } }, { spec: { ...spec, critiqued: false, aboveLine: false } }]],
   ["spec-critiqued", "main", { spec: { ...spec, answered: 7 } }, { spec }, [{ spec: { ...spec, findings: 0, answered: 0 } }]],
-  ["spec-unread", "spec-reviewer", { route: "risky", spec }, { route: "risky", spec: { ...spec, readAsBuilder: true } }, [{ spec: { ...spec, buildItems: 4 } }]],
   ["spec-answered", "owner", { spec }, { spec: agreed }, []],
-  ["spec-ready", "test-writer", { route: "risky", spec: { ...agreed, readAsBuilder: true } }, { route: "risky", spec: { ...agreed, readAsBuilder: true }, testsWritten: true }, []],
+  ["spec-ready", "test-writer", { route: "risky", spec: agreed }, { route: "risky", spec: agreed, testsWritten: true }, []],
   ["spec-ready", "main", { spec: agreed }, { spec: agreed, card: true }, []],
   ["tests-written", "main", { spec: agreed, testsWritten: true }, { spec: agreed, testsWritten: true, card: true }, [{ route: "tiny", testsWritten: true }]],
   ["card-saved", "builder", { card: true }, { card: true, agents: [{ role: "builder", head: H }] }, []],
@@ -125,13 +124,4 @@ test("a closed story has no snapshot, and only a ship row of this story after it
   assert.deepEqual(of({}, [made], [row()]).ship, { head: H, status: "green" }, "an older row counts by its branch");
   for (const other of [{ story: "2" }, { at: "2026-01-08T00:00:00Z" }]) assert.equal(of({}, [made], [row(other)]).ship, undefined, JSON.stringify(other));
   assert.equal(of({}, [made], [row({ story: "1", sha: N })]).ship.head, N, "a ship of another head leaves built open");
-});
-
-test("a lens that never started is still named after the approval, and holds up none", () => {
-  const rowsOf = rows();
-  const state = { ci: "local", built, review: "APPROVED", reviewers: ["card-reviewer", "security-reviewer", "card-reviewer/performance"], agents: [{ role: "card-reviewer", head: H }] };
-  assert.deepEqual(found(rowsOf, state, "built")?.missing, ["card-reviewer/performance"]);
-  assert.equal(found(rowsOf, state, "approved")?.who, "trickster");
-  assert.equal(rowsOf({ ...base, ...state })[0].row, "approved", "the overdue line reads the first row");
-  assert.equal(found(rowsOf, { ...state, review: "CHANGES" }, "built"), undefined);
 });

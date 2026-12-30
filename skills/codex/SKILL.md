@@ -5,7 +5,7 @@ user-invocable: false
 ---
 # Codex jobs
 
-Save a complete card for `codex` or `either` after the spec and `trickster:test-writer`'s tests-written fact.
+Save a complete card for `codex` or `either` after the spec and `trickster:test-writer`'s failing-tests commit.
 Run `trickster codex run <story>` in the background; the card goes over stdin to a full clone outside the repository.
 Codex is optional: auto uses the same PATH detection as setup; off commands say so and do nothing.
 
@@ -24,7 +24,7 @@ The sandbox settings and patch contract are in [codex-prompt-rules.md](codex-pro
 
 The main conversation or the owner at a terminal can run `trickster codex review <story>` after collection/build.
 It reviews the branch head once per required role: card on normal/tiny routes; card and security on risky.
-Use `--role card|security` for one role. Sub-review lenses (windows-process, performance) stay Claude.
+Use `--role card|security` for one role.
 No reviewer agent is needed for these verdicts. A subagent cannot run this command or supply an answer to it.
 
 Set `work.profiles.<name>.codexReviews` to the allowed roles, for example `["card", "security"]`.

@@ -22,8 +22,8 @@ function gating(t, options) { // options: { template }, the file's fixture built
   p.checks = () => path.join(p.trust, "checks.json");
   const prompt = (story, branch) => `Job card on story #${story}${branch ? `, branch ${branch}` : ""}. Read it with: trickster story card show ${story}`;
   /** a start through the hook → its run (exit 2 = refused) */
-  p.start = (role, { story = 1, branch = "feature/x", lens, text } = {}) => p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent",
-    tool_input: { subagent_type: `trickster:${role}`, prompt: `${text ?? prompt(story, branch)}${lens ? `\nLens: ${lens}` : ""}` } });
+  p.start = (role, { story = 1, branch = "feature/x", text } = {}) => p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent",
+    tool_input: { subagent_type: `trickster:${role}`, prompt: text ?? prompt(story, branch) } });
   p.stop = (role, report) => p.hook({ hook_event_name: "SubagentStop", agent_type: `trickster:${role}`, agent_id: `${role}-${++count}`, last_assistant_message: report });
   /** the builder's start and stop: with `fact` a built fact line on the head, else a DONE_WITH_CONCERNS report (no built fact) */
   p.build = ({ fact = true, branch = "feature/x" } = {}) => {

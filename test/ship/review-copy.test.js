@@ -1,5 +1,5 @@
 // #1208 part F (docs/features/reviews-and-building.md value 6, Test plan "Journey review-copy"): a reviewer reads in a detached
-// folder of its own, `<ref>-review-<role>[-<lens>]`, so the builder can go on committing. The own-cleanup fixture: story
+// folder of its own, `<ref>-review-<role>`, so the builder can go on committing. The own-cleanup fixture: story
 // #1 on feature/pr1, `node_modules` linked, temp repositories only.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -8,22 +8,22 @@ const path = require("node:path");
 const { gitIn } = require("../helpers/project");
 const { cleaning, age } = require("../helpers/own-cleanup");
 
-/** p.copy(role, lens) → the folder `worktree add --review` made; p.drop(role, lens) → the remove's run */
+/** p.copy(role) → the folder `worktree add --review` made; p.drop(role) → the remove's run */
 function reviewing(t) {
   const p = cleaning(t, { worktree: false });
   p.sha = p.git("rev-parse", "feature/pr1").trim();
-  const flags = (role, lens) => ["--review", p.sha, "--as", role, ...(lens ? ["--lens", lens] : [])];
+  const flags = (role) => ["--review", p.sha, "--as", role];
   const trees = path.join(p.dir, "trees é");
   p.folders = () => (fs.existsSync(trees) ? fs.readdirSync(trees).map((name) => path.join(trees, name)) : []);
-  p.copy = (role, lens) => {
-    const run = p.run("worktree", ["add", "1", ...flags(role, lens)]);
+  p.copy = (role) => {
+    const run = p.run("worktree", ["add", "1", ...flags(role)]);
     assert.equal(run.status, 0, p.say(run));
-    const name = new RegExp(`(^|-)1-review-${role}${lens ? `-${lens}` : ""}$`);
+    const name = new RegExp(`(^|-)1-review-${role}$`);
     const found = p.folders().find((folder) => name.test(path.basename(folder)));
     assert.ok(found, `no folder ${name} under ${trees}: ${p.folders()}\n${p.say(run)}`);
     return found;
   };
-  p.drop = (role, lens) => p.run("worktree", ["remove", "1", ...flags(role, lens)]);
+  p.drop = (role) => p.run("worktree", ["remove", "1", ...flags(role)]);
   return p;
 }
 const headOf = (folder) => gitIn(folder, "rev-parse", "HEAD").trim();
@@ -43,20 +43,17 @@ test("a reviewer's copy is detached at the sha it read, linked folders in it, an
   assert.equal(headOf(copy), p.sha);
 });
 
-test("two lenses of one role have two folders; removing one leaves the other and the linked content", { timeout: 300000 }, (t) => {
+test("worktree --lens is gone: it makes no folder of its own per lens", { timeout: 300000 }, (t) => {
   const p = reviewing(t);
-  const safety = p.copy("security-reviewer", "safety");
-  const speed = p.copy("security-reviewer", "speed");
-  assert.notEqual(safety, speed);
-  const next = gitIn(p.main, "commit-tree", `${p.sha}^{tree}`, "-p", p.sha, "-m", "a later head").trim();
-  gitIn(safety, "switch", "-q", "--detach", next);
-  assert.deepEqual([headOf(safety), headOf(speed)], [next, p.sha]);
-  gitIn(safety, "switch", "-q", "--detach", p.sha);
-  const done = p.drop("security-reviewer", "safety");
-  assert.equal(done.status, 0, p.say(done));
-  assert.equal(fs.existsSync(safety), false);
-  assert.equal(headOf(speed), p.sha);
-  assert.equal(fs.readFileSync(path.join(p.main, "node_modules", "marker.txt"), "utf8"), "main's own\n");
+  for (const value of [["speed"], ["../bad"], []]) {
+    const run = p.run("worktree", ["add", "1", "--review", p.sha, "--as", "security-reviewer", "--lens", ...value]);
+    assert.equal(run.status, 0, p.say(run));
+    assert.equal(p.folders().length, 1);
+    assert.ok(p.folders()[0].endsWith("-review-security-reviewer"));
+  }
+  const removed = p.run("worktree", ["remove", "1", "--review", p.sha, "--as", "security-reviewer", "--lens", "speed"]);
+  assert.equal(removed.status, 0, p.say(removed));
+  assert.deepEqual(p.folders(), []);
 });
 
 test("a copy with a changed file or a commit no branch has is not removed", { timeout: 300000 }, (t) => {
@@ -151,10 +148,11 @@ test("a hand-off that cannot be moved refuses the remove, names it and removes n
   assert.equal(fs.readFileSync(handoff, "utf8"), "findings\n");
 });
 
-test("both reviewer files say the remove takes the hand-off along", () => {
+test("both reviewer files say: write nothing in the copy, remove it, the hook saves the report (#1490)", () => {
   for (const name of ["card-reviewer", "security-reviewer"]) {
     const text = fs.readFileSync(path.join(__dirname, "..", "..", "agents", `${name}.md`), "utf8");
-    assert.match(text, /hand-off.{0,80}remove/i, name);
+    assert.match(text, /write nothing in the copy; remove it before you report/, name);
+    assert.match(text, /The hook saves your report/, name);
     assert.doesNotMatch(text, /main checkout's folder/i, name);
   }
 });

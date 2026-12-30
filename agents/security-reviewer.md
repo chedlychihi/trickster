@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-description: Use when a risky-route card's job is built (a hook, a process start, an allow list, a safety gate), next to the card-reviewer, before the merge; also the card's spec pass. Read-only.
+description: Use when a risky-route card's job is built (a hook, a process start, an allow list, a safety gate), next to the card-reviewer, before the merge. Read-only.
 tools: Read, Grep, Glob, Bash, PowerShell, Write, Skill
 effort: medium
 model: opus
@@ -28,12 +28,9 @@ Shared state: does the change reach outside its checkout, or leak between parall
 6. Other clones: no path, lock, cache or state shared with another clone or running agent.
 A finding that reaches outside the checkout in normal use or for a sloppy agent is blocking (a must-fix).
 
-Spec pass (no build yet): read the spec and the code it names; write the attack list (bypass forms, unsafe states) to `<handoff-dir>/<id>-attack-list.md`
-and the isolation list (each shared state the job touches and how it stays apart) to `<handoff-dir>/<id>-isolation-list.md`; both go into the spec's Test plan. Build pass: review the diff against them and new risks.
-
-Read the brief's `Head:` commit in your own copy: `trickster worktree add <story> --review <sha> --as security-reviewer` (write your hand-off in the copy; remove the copy before you report, which takes the hand-off along). When the branch moved on, move your copy with `git switch --detach <head>`, then read `git diff <read>..<head>` and give the verdict at the new head (a move that the carry accepts is no read); a third move is `BLOCKED: the branch keeps moving`. Check the copy's sha before you give it.
+Read the brief's `Head:` commit in your own copy: `trickster worktree add <story> --review <sha> --as security-reviewer` (write nothing in the copy; remove it before you report). When the branch moved on, move your copy with `git switch --detach <head>`, then read `git diff <read>..<head>` and give the verdict at the new head (a move that the carry accepts is no read); a third move is `BLOCKED: the branch keeps moving`. Check the copy's sha before you give it.
 Blocking or low: `trickster rule rule:review-buckets`. Lows under `Later:` use repeated `--low "<file>: <text>"` after `--sha`, a risk `--risk`.
 A finding that weakens a safety gate in normal use or for a sloppy agent is a security hole: blocking (a must-fix). Run only the changed files' tests, never the full suite; change no project file (a test run in a throwaway copy in your scratchpad is fine).
-Before you report, run `trickster verdict <APPROVED|CHANGES> --as security-reviewer --sha <full 40-character head sha of the reviewed commit>` as rule `agent-reports` "Verdicts" says. Only lows: APPROVED. The findings and the probe line (rule design-probe) go to the hand-off, then "Processes left: none".
+Before you report, run `trickster verdict <APPROVED|CHANGES> --as security-reviewer --sha <full 40-character head sha of the reviewed commit>` as rule `agent-reports` "Verdicts" says. Only lows: APPROVED. The findings, with an attack the spec's `## Design probe` missed (rule design-probe), go in your report, then "Processes left: none".
 
-Report (rule `agent-reports`): first line = the verdict word; a CHANGES report then has one `<file>:<line>` line per blocking finding; the rest in the hand-off file. Hand-off and processes: rule `agent-reports`; the output `<handoff-dir>/<job>-security-reviewer.md`.
+Report (rule `agent-reports`): first line = the verdict word; a CHANGES report then has one `<file>:<line>` line per blocking finding; the rest below. The hook saves your report as `<handoff-dir>/<story>-r<n>-security-reviewer.md`: write no hand-off yourself. Processes: rule `agent-reports`.

@@ -14,21 +14,21 @@ const PROFILES = ["normal"];
 const SETS = ["balanced", "careful", "fast"];
 // every option of every question once, three commands
 const ANSWERS = [
-  ["pace=one", "stop=75", "refine=ask", "looks=1", "build=sonnet", "review=sonnet", "lines=3", "recap=auto", "cleanup=on", "runTokens=off"],
-  ["pace=few", "stop=85", "refine=always", "looks=3", "build=opus", "review=opus", "lines=6", "recap=ask", "cleanup=local", "runTokens=on"],
+  ["pace=one", "stop=75", "looks=1", "build=sonnet", "review=sonnet", "lines=3", "recap=auto", "cleanup=on", "runTokens=off"],
+  ["pace=few", "stop=85", "looks=3", "build=opus", "review=opus", "lines=6", "recap=ask", "cleanup=local", "runTokens=on"],
   ["pace=many", "stop=95", "looks=5", "lines=12", "cleanup=off"],
 ];
 // asked knob -> the file that reads it
 const ASKED = {
   builders: "scripts/story/orchestrate.js", stories: "scripts/story/one-list.js", "modes.usageCap": "scripts/story/orchestrate.js",
-  refinement: "scripts/story/workflow-map-steps.js", "uxFindings.proposals": "scripts/story/verdict.js",
+  "uxFindings.proposals": "scripts/story/verdict.js",
   "agents.builder.model": "scripts/lib/config-work.js", "agents.test-writer.model": "scripts/lib/config-work.js", "agents.card-reviewer.model": "scripts/lib/config-work.js",
   messageLines: "scripts/checks/doctor.js", runTokens: "scripts/lib/cost.js", recap: "scripts/story/recap.js", cleanup: "scripts/story/cleanup.js",
 };
 const SILENT = [ // [why no question, knobs]
-  ["gate", ["specReady", "specCases", "staleSpecs", "uxFindings.rounds", "builderCheck", "wideRun"]],
+  ["gate", ["uxFindings.rounds", "builderCheck", "wideRun"]],
   ["team", ["docs.growth", "docs.fold", "docs.sizes.spec", "docs.sizes.rule", "docs.sizes.skill", "docs.sizes.agent", "docs.sizes.doc"]],
-  ["risk", ["codexNever", "codexPromptPaths", "codexReviews"]],
+  ["risk", ["codexNever", "codexReviews"]],
   ["the PC's load decides", ["heavySlots", "heavy", "priority", "maxMemory"]],
   ["needs trickster words; Careful sets it to 0", ["shortLines"]],
   ["asked once, on its own, while nothing is set (test/install/setup-asks.test.js)", ["builderCheckOn"]],
@@ -46,17 +46,15 @@ const ready = (p, args) => {
   assert.equal(done.status, 0, `set --ready ${args.join(" ")}: ${done.stdout}${done.stderr}`);
 };
 const project = (t, config) => settingsProject(t, { template, ui: { lookStep: true }, ...config });
-const RANK = { never: 0, ask: 1, always: 2 };
 
-for (const [name, strict] of [["strict", { refinement: "always", shortLines: 0, cap: 60 }], ["stricter than shipped", { refinement: "ask", shortLines: 50, cap: 70 }]]) {
+for (const [name, strict] of [["strict", { shortLines: 0, cap: 60 }], ["stricter than shipped", { shortLines: 50, cap: 70 }]]) {
   test(`no set and no option is looser than a ${name} project`, { timeout: 120000 }, (t) => {
-    const profile = { refinement: strict.refinement, shortLines: strict.shortLines };
+    const profile = { shortLines: strict.shortLines };
     const p = project(t, { modes: { usageCap: strict.cap }, work: { profiles: { normal: profile } } });
     const holds = (after) => {
       const values = p.values();
       for (const one of PROFILES) {
-        const refinement = values[`work.profiles.${one}.refinement`], shortLines = values[`work.profiles.${one}.shortLines`];
-        assert.ok(RANK[refinement] >= RANK[strict.refinement], `${after}: ${one} refinement ${refinement}`);
+        const shortLines = values[`work.profiles.${one}.shortLines`];
         assert.ok(shortLines <= strict.shortLines, `${after}: ${one} shortLines ${shortLines}`);
       }
       return values;
@@ -65,10 +63,6 @@ for (const [name, strict] of [["strict", { refinement: "always", shortLines: 0, 
       ready(p, [set]);
       const values = holds(set);
       if (set === "careful") assert.ok(values["modes.usageCap"] <= strict.cap, `careful: weekly stop ${values["modes.usageCap"]}`);
-    }
-    for (const option of ["ask", "always"]) {
-      p.set(["--ready", `refine=${option}`]); // a looser option may be refused: either way nothing gets looser
-      holds(`refine=${option}`);
     }
   });
 }

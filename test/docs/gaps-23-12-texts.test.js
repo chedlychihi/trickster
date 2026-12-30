@@ -19,8 +19,8 @@ test("texts B: an agent trap sends text that names a command through the Write t
   assert.ok(traps.some((one) => /Write tool/.test(one) && /\btext\b/i.test(one) && /\bcommand\b/i.test(one)), "no such trap");
 });
 
-test("texts C: the reader's own text tells it to write pass=builder in its fact line", () => {
-  assert.match(read("agents/spec-reviewer.md"), /pass=builder/);
+test("#1490 texts: the spec reader writes no pass=builder", () => {
+  assert.doesNotMatch(read("agents/spec-reviewer.md"), /pass=builder|Pass: builder/);
 });
 
 test("texts E: the cost line, the places line and the playbook line are where findings and corrections are written", (t) => {

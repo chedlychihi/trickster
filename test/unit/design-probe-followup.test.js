@@ -1,8 +1,5 @@
-// #675 design probe (docs/features/reviews-and-building.md), Test plan 6 and 8: a follow-up idea (`story idea ... --from <n> --probe`)
-// stores `from` and `probe`, stays an idea under a line, needs `--from`, never expires; since #1191 no idea
-// gets an end date; `story retro log --signal probe-missing` is the main conversation's and the retro
-// gather lists it with its count. No test claims an agent is stopped from filing an idea (value 10). Story CLI in a temp
-// project (spaces, non-ASCII letters).
+// #675 design probe: no idea gets an end date (#1191). #1490: `idea --probe` and the `probe-missing` retro signal are
+// gone. Story CLI in a temp project (spaces, non-ASCII letters).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -22,73 +19,27 @@ function setup(t, { line = false } = {}) {
   fs.writeFileSync(p.env.GIT_CONFIG_GLOBAL, "");
   p.ok("add", "Planned story é", "--done-when", "it works");
   if (line) p.ok("line", "after", "2");
-  p.probe = (text = TEXT) => { p.ok("idea", text, "--why", "Why and what", "--from", "2", "--probe"); return p.id(text); };
   return p;
 }
 
-test("idea --probe: stores from and probe, sets no expiry", T, (t) => {
+test("no date ends an idea: a from idea with a passed end date stays in the Inbox", T, (t) => {
   const p = setup(t);
-  const idea = p.item(p.probe());
-  assert.equal(Number(String(idea.from).replace(/\D/g, "")), 2);
-  assert.equal(idea.probe, true);
-  assert.equal(isIdea(idea), true);
-  assert.equal(idea.expiresAt ?? null, null, "a probe follow-up never expires");
-});
-
-test("idea --probe: a plain from idea gets no end date either, and no probe flag", T, (t) => {
-  const p = setup(t);
-  p.ok("idea", "A plain finding ü", "--why", "Why and what", "--from", "2");
-  const idea = p.byTitle("A plain finding ü");
-  assert.equal(idea.expiresAt ?? null, null);
-  assert.notEqual(idea.probe, true);
-});
-
-test("idea --probe: refused without --from, nothing written", T, (t) => {
-  const p = setup(t);
-  p.refuses(["idea", TEXT, "--why", "Why and what", "--probe"], /--probe needs --from/);
-});
-
-test("idea --probe: with a line set the idea is a plain Inbox idea (#732: no hidden flag), with no expiry", T, (t) => {
-  const p = setup(t, { line: true });
-  const idea = p.item(p.probe());
-  assert.equal(idea.stage, "inbox");
-  assert.notEqual(idea.hidden, true);
-  assert.deepEqual([idea.probe, idea.expiresAt ?? null], [true, null]);
-});
-
-test("idea --probe: an end keeps the probe flag", T, (t) => {
-  const p = setup(t);
-  const idea = p.probe();
-  p.ok("end", String(idea), "dropped", "--why", "not now");
-  assert.equal(p.item(idea).probe, true);
-});
-
-test("no date ends an idea: a 30-day-old probe idea and a plain from idea with a passed end date both stay in the Inbox", T, (t) => {
-  const p = setup(t);
-  const probe = p.probe();
   p.ok("idea", "A plain finding ü", "--why", "Why and what", "--from", "2");
   const plain = p.id("A plain finding ü");
   const old = new Date(Date.now() - 30 * DAY).toISOString();
-  p.patch(probe, { addedAt: old, touchedAt: old, updatedAt: old });
-  p.patch(plain, { expiresAt: PAST });
+  p.patch(plain, { addedAt: old, touchedAt: old, updatedAt: old, expiresAt: PAST });
   p.ok("status", "--no-file");
-  assert.equal(isIdea(p.item(probe)), true, "a probe follow-up never expires");
   assert.equal(isIdea(p.item(plain)), true, "no idea gets an end date applied");
 });
 
-test("retro log: probe-missing is accepted for the main conversation, twice counts 2, and the gather lists signal and count", T, (t) => {
+test("#1490: idea --probe is gone: no probe flag is stored", T, (t) => {
   const p = setup(t);
-  const log = () => p.run("retro", "log", "1", "--signal", "probe-missing", "--subject", "card-reviewer", "--evidence", "no probe line in card-reviewer report");
-  for (const turn of [1, 2]) { const done = log(); assert.equal(done.status, 0, done.stderr); assert.match(done.stdout, /probe-missing card-reviewer/, String(turn)); }
-  const file = path.join(p.dir, "gathered.json");
-  p.ok("retro", "gather", "--out", file);
-  const found = JSON.parse(fs.readFileSync(file, "utf8")).automatic.filter((one) => one.signal === "probe-missing"); // #689: a record, counted, never open
-  assert.deepEqual(found.map((one) => [one.subject, one.count]), [["card-reviewer", 2]]);
+  p.ok("idea", TEXT, "--why", "Why and what", "--from", "2", "--probe");
+  assert.equal(p.item(p.id(TEXT)).probe, undefined);
 });
 
-test("retro log: a subagent may not log probe-missing", T, (t) => {
+test("#1490: retro log refuses probe-missing: the report line is gone", T, (t) => {
   const p = setup(t);
-  const done = p.as("card-reviewer", "retro", "log", "1", "--signal", "probe-missing", "--subject", "card-reviewer", "--evidence", "no probe line in card-reviewer report");
-  assert.equal(done.status, 1);
-  assert.match(done.stderr, /subagent writes only correction entries/);
+  const done = p.run("retro", "log", "1", "--signal", "probe-missing", "--subject", "card-reviewer", "--evidence", "no probe line");
+  assert.notEqual(done.status, 0, done.stdout);
 });

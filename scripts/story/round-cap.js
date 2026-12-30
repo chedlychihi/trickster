@@ -1,6 +1,7 @@
 // The round-cap question (#84 Part 0; work-router Part 3): the question step
-// the agent-stop hook writes after `review.fixRounds` fix rounds, and the owner's four answers to it. Only
-// `trickster story answer` (never under TRICKSTER_AGENT) and the dashboard's answer button close it; each answer resolves
+// the agent-stop hook writes after two fix rounds, and the owner's four answers to it. Only
+// `trickster story answer` (never under TRICKSTER_AGENT) and the dashboard's answer button rule on it (approvals and a
+// merge only close it); each answer resolves
 // the step first (a story with an open step can neither merge nor be resolved), then does its effects.
 // Tests: test/story/guardrails-answers.test.js, guardrails-rounds.test.js, guardrails-threats.test.js.
 const S = require("./stories");
@@ -73,7 +74,7 @@ function questionText(id, fixRounds, findings, more) {
 }
 
 /** The item with its question step added (written by the hook, on `sha`, holding `findings`) or its open one joined by them */
-function ask(item, { sha, findings, fixRounds, more, now, session = process.env.CLAUDE_CODE_SESSION_ID }) {
+function ask(item, { sha, findings, fixRounds = 2, more, now, session = process.env.CLAUDE_CODE_SESSION_ID }) {
   const open = (item.steps || []).find((step) => isRoundCap(step) && step.by === "hook" && !step.done);
   const at = new Date(now).toISOString();
   if (open) {
@@ -117,6 +118,22 @@ function closeHook(item, { pick, answer, by, now }) {
   const steps = item.steps.map((step) => (ids.includes(step.id) ? { ...step, answer: answer(step), done: true, doneBy: by, doneAt: at, resolution: M.resolution("done", {}, by, now) } : step));
   const needs = String(item.needs || "").split("\n").filter((line) => line && !ids.some((id) => line.startsWith(askLine(id)))).join("\n") || null;
   return { ...item, steps, needs };
+}
+
+/** #1490: the hook's open question closes, as no ruling, when every role that said CHANGES (or BLOCKED) since the reset has
+ * APPROVED as its latest verdict at `sha`, a head none of them refused; `facts`: the story's own, the new verdict among them */
+function closeByApprovals(item, { sha, facts, now }) {
+  const { from, strict } = require("./route").resetOf(facts, item.steps, item.log);
+  const latest = new Map(), refused = new Set(), heads = new Set();
+  for (const one of facts) {
+    const at = Date.parse(one.ts);
+    if (one.kind !== "verdict" || one.via === "forced" || !(strict ? at > from : at >= from)) continue;
+    const role = String(one.data?.role).split("/")[0];
+    latest.set(role, one.data);
+    if (one.data?.verdict !== "APPROVED") { refused.add(role); heads.add(one.data?.sha); }
+  }
+  const all = refused.size && !heads.has(sha) && [...refused].every((role) => latest.get(role).verdict === "APPROVED" && latest.get(role).sha === sha);
+  return all ? closeHook(item, { pick: isRoundCap, answer: () => `closed: every reviewer that said CHANGES approved ${sha.slice(0, 9)}`, by: "hook", now }) : item;
 }
 
 const noVerdictOf = (item, step) => (step.text.startsWith(`No verdict: #${item.id} `) ? step.text.split(" ")[3] : null);
@@ -200,4 +217,4 @@ function finish(store, id, drop, { now, env = process.env } = {}) {
   return found.skipped ? { ...done, note: found.skipped } : done;
 }
 
-module.exports = { unattendedSince, unattendedRefusal, WORDS, USAGE, isRoundCap, openOf, startRefusal, parse, questionText, ask, noteNoVerdict, closeNoVerdicts, closeByMerge, answer, finish };
+module.exports = { unattendedSince, unattendedRefusal, WORDS, USAGE, isRoundCap, openOf, startRefusal, parse, questionText, ask, closeByApprovals, noteNoVerdict, closeNoVerdicts, closeByMerge, answer, finish };

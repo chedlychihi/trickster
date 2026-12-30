@@ -9,9 +9,8 @@ function reasons(store, item, { route, err, readOnly }) {
   sources.specs = new Map([...sources.specs].filter(([, one]) => !Ready.SIDE.test(one.text)));
   const grandfather = [...sources.specs.values()].every((one) => !Ready.critiqueOf(one.text));
   const check = (selected) => {
-    const { line, stale, warnings = [] } = Ready.assess(store, item, { route, sources: selected, strict: true, grandfather, readOnly });
+    const { line, warnings = [] } = Ready.assess(store, item, { route, sources: selected, strict: true, grandfather, readOnly });
     warnings.forEach((one) => err(`warning: ${one}`));
-    if (line && Ready.modeOf(store, stale ? "staleSpecs" : "specReady") === "warn") { err(`warning: ${line}`); return null; }
     return line;
   };
   if (!sources.specs.size) return check(sources);

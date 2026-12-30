@@ -1,6 +1,6 @@
 // #896 spec template v4 (docs/features/reviews-and-building.md), Test plan 1-11: `## Use cases` and `## User journeys` in the doc lint
-// (scanDocs, the check behind `doctor --audit`), `card save` by the spec's mark, the `work.profiles.<name>.specCases` knob
-// (`block` | `warn`) and the rule and reviewer text. Message choice of these tests (the spec leaves it): the use-case count
+// (scanDocs, the check behind `doctor --audit`), `card save` by the spec's mark
+// and the rule and reviewer text. Message choice of these tests (the spec leaves it): the use-case count
 // refusals name the section "## Use cases" and the limit; a warning is a finding with level "warning", printed `warning: <line>`.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -17,12 +17,12 @@ const FILE = "docs/specs/spec-fixture.md";
 const CASE_OK = "- A developer wants a spec when starting → Spec value 1";
 
 /** The findings of the doc lint for one spec text, in a throwaway docs folder → [{ file, text, level }] */
-function findings(t, text, specCases = "block") {
+function findings(t, text) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "use cases é ü "));
   t.after(() => { try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
   fs.mkdirSync(path.join(root, "docs", "specs"), { recursive: true });
   fs.writeFileSync(path.join(root, FILE), text);
-  return lib("scripts", "audit", "doc-templates.js").scanDocs(root, { specCases }).filter((one) => one.file === FILE);
+  return lib("scripts", "audit", "doc-templates.js").scanDocs(root).filter((one) => one.file === FILE);
 }
 const linesOf = (list) => list.map((one) => one.text).join("\n");
 const withCases = (cases, options = {}) => v4Text(options.id ?? 1, { ...options, parts: { ...options.parts, "Use cases": cases } });
@@ -65,34 +65,6 @@ test("lint: a bare none is refused, none with a reason of four words passes", { 
   assert.deepEqual(findings(t, withJourneys(journeys("none: the feature has no switch"))), []);
 });
 
-// ---------- Test plan 3, 8: warn
-
-test("lint under warn: the same gap is a finding of level warning with the same line", { timeout: 120000 }, (t) => {
-  const bad = withCases("- A developer wants a spec when starting");
-  const blocked = findings(t, bad, "block"), warned = findings(t, bad, "warn");
-  assert.ok(blocked.length && warned.length);
-  assert.ok(warned.every((one) => one.level === "warning"), JSON.stringify(warned));
-  assert.ok(blocked.every((one) => one.level !== "warning"));
-  assert.deepEqual(warned.map((one) => one.text), blocked.map((one) => one.text));
-});
-
-// a warning never stops or skips an error-level check (security review of #896)
-const NO_CASES = (parts) => v4Text(1, { parts: { "Use cases": null, ...parts } });
-const errorsOf = (list) => list.filter((one) => one.level !== "warning");
-const gate = (text) => lib("scripts", "checks", "cheap-gates.js").lintFile(FILE, text, { specMarker: true, specCases: "warn" }).join("\n");
-
-test("lint under warn: a missing Use cases heading is a warning and a missing Status is still an error", { timeout: 120000 }, (t) => {
-  const found = findings(t, NO_CASES({ Status: null }), "warn");
-  assert.ok(found.some((one) => one.level === "warning" && /"## Use cases" is missing/.test(one.text)), JSON.stringify(found));
-  assert.match(linesOf(errorsOf(found)), /section "## Status" is missing/);
-  assert.match(gate(NO_CASES({ Status: null })), /section "## Status" is missing/);
-});
-
-test("lint under warn: a missing Use cases heading does not hide a bad Design probe", { timeout: 120000 }, (t) => {
-  const text = NO_CASES({ "Design probe": "Uncovered: x" });
-  assert.ok(errorsOf(findings(t, text, "warn")).length, "scanDocs reports the probe error");
-  assert.ok(gate(text).length, "lintFile reports the probe error");
-});
 
 // ---------- Test plan 5: heading order
 
@@ -178,53 +150,7 @@ test("doctor --audit: the normal profile lists the gap as a problem and exits 1"
   assert.doesNotMatch(done.stdout, /^warning:/m);
 });
 
-test("doctor --audit: a profile set to warn prints the gap as a warning line and exits 0", { timeout: 120000 }, (t) => {
-  const done = audited(t, GAP, { work: { profiles: { night: { specCases: "warn" } } } }, "night");
-  assert.equal(done.status, 0, done.stdout + done.stderr);
-  assert.match(done.stdout, /^warning: .*spec-fixture\.md.*section "## Use cases": line \d+ has no outcome/m);
-});
-
-test("doctor --audit: specCases set on a profile wins over the default (night block, normal warn)", { timeout: 120000 }, (t) => {
-  const night = audited(t, GAP, { work: { profiles: { night: { specCases: "block" } } } }, "night");
-  assert.equal(night.status, 1, night.stdout + night.stderr);
-  const normal = audited(t, GAP, { work: { profiles: { normal: { specCases: "warn" } } } }, "normal");
-  assert.equal(normal.status, 0, normal.stdout + normal.stderr);
-  assert.match(normal.stdout, /^warning: /m);
-});
-
-// ---------- Test plan 8: the check's cheap gate (lintFile, staged lint) reads normal's specCases
-
-/** A project with the gap staged; the clone's active profile is `active`; → the staged lint's refusal text or null */
-function stagedWith(t, { normal, active }) {
-  const work = { profiles: { normal: { specCases: normal }, night: { specCases: normal === "block" ? "warn" : "block" } } };
-  const p = project(t, { config: minimalConfig({ lint: { specMarker: true }, work }) });
-  fs.mkdirSync(path.join(p.main, "docs", "specs"), { recursive: true });
-  fs.writeFileSync(path.join(p.main, FILE), GAP);
-  gitIn(p.main, "config", "--local", "trickster.work", active);
-  gitIn(p.main, "add", FILE);
-  return lib("scripts", "checks", "staged-lint.js").stagedLint(p.main, { err: () => {} });
-}
-
-test("lintFile: the gate uses normal's specCases, not the clone's active profile (normal blocks even when the active one warns)", { timeout: 120000 }, (t) => {
-  assert.match(stagedWith(t, { normal: "block", active: "night" }), /section "## Use cases": line \d+ has no outcome/);
-});
-
-test("lintFile: normal set to warn only warns even when the clone's active profile blocks", { timeout: 120000 }, (t) => {
-  assert.equal(stagedWith(t, { normal: "warn", active: "night" }), null);
-});
-
 // ---------- Test plan 9: config
-
-test("config: specCases takes block or warn and refuses another word naming the key", { timeout: 120000 }, () => {
-  const errors = (specCases) => lib("scripts", "lib", "config.js").validateConfig({ version: 9, trickster: "1.0.0", work: { profiles: { normal: { specCases } } } }).join("\n");
-  for (const ok of ["block", "warn"]) assert.equal(errors(ok), "", ok);
-  assert.match(errors("loose"), /specCases/);
-});
-
-test("config: a missing specCases is block for normal and night", { timeout: 120000 }, () => {
-  const { profiles } = lib("scripts", "lib", "config.js").withDefaults({}).work;
-  assert.deepEqual(["normal", "night"].map((name) => profiles[name].specCases), ["block", "block"]);
-});
 
 test("templates: spec v4 is Use cases and User journeys before spec v3's sections, and is the newest mark", { timeout: 120000 }, () => {
   const { TEMPLATES, SPEC_MARKS } = lib("scripts", "audit", "doc-templates.js");

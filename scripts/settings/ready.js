@@ -28,10 +28,9 @@ function contextOf(root) {
 }
 const effective = (context, entries) => Settings.apply(context.team, entries);
 
-/** The stricter of the wanted and the project's value: refinement and the short way are never loosened */
+/** The stricter of the wanted and the project's value: the short way is never loosened */
 function strict(question, value, project) {
-  const knob = { refine: "refinement", short: "shortLines" }[question.id];
-  return knob && Work.loosens(KNOBS[knob], project, value) ? project : value;
+  return question.id === "short" && Work.loosens(KNOBS.shortLines, project, value) ? project : value;
 }
 
 /** A set's own values, per question id; every other question is the project's */
@@ -39,7 +38,7 @@ function setValues(context, name) {
   const project = (knob) => valueOf(context.team, context.root, "normal", knob);
   if (name === "fast") return { pace: [3, 8], looks: [1] };
   if (name !== "careful") return {};
-  return { pace: [Math.min(1, project("builders")), Math.min(3, project("stories"))], stop: [Math.min(75, project("modes.usageCap"))], refine: ["always"], short: [0] };
+  return { pace: [Math.min(1, project("builders")), Math.min(3, project("stories"))], stop: [Math.min(75, project("modes.usageCap"))], short: [0] };
 }
 
 /** The words after --ready: { set, answers: { id: option } }; anything unknown is refused with the valid ones */
@@ -185,13 +184,12 @@ function json(root, args) {
   const screen = offers > 1 && context.questions.some((one) => one.id === "looks") ? ` Offers one better version of a screen, not ${words[offers] || offers}.` : "";
   const lines = {
     balanced: `The way this project is set up: ${jobs === 0 ? "the main conversation builds, one job at a time" : jobs === 1 ? "one job at a time" : `${jobs} jobs side by side`}, no new work after ${project("modes.usageCap")}% of your weekly Claude limit.`,
-    careful: `${project("builders") === 0 ? "The main conversation builds, one job at a time" : "One job at a time"}, no new work after ${stop}%. A second agent checks every plan before anything is built. Slower.`,
+    careful: `${project("builders") === 0 ? "The main conversation builds, one job at a time" : "One job at a time"}, no new work after ${stop}%.`,
     fast: `${fast}; for a strong PC and a large Claude plan.${screen} Same tests and reviews.`,
   };
   const questionOf = (question) => {
     const theirs = valuesOf(context.team, root, view, question);
-    const offered = question.options.filter((one) => question.id !== "refine" || strict(question, one.value[0], theirs[0]) === one.value[0]);
-    const list = offered.some((one) => one.value.join() === theirs.join()) ? offered : [...offered, { id: "project", label: `The project's value: ${shown(question, theirs)}`, value: theirs }];
+    const list = question.options.some((one) => one.value.join() === theirs.join()) ? question.options : [...question.options, { id: "project", label: `The project's value: ${shown(question, theirs)}`, value: theirs }];
     const own = set && setValues(context, set)[question.id];
     const best = (own && list.find((one) => one.value.join() === own.join())) || list.find((one) => one.value.join() === theirs.join()) || list.at(-1);
     const present = valuesOf(clone, root, view, question).join();
@@ -211,10 +209,8 @@ function looser(root) {
   const team = contextOf(root).team, mine = Settings.apply(team, ownEntries(root)), notes = [];
   const note = (key, value, project) => notes.push(`own value looser than the project's: ${key} is ${value}, the project says ${project} (trickster unset ${key})`);
   for (const profile of Work.NAMES) {
-    for (const knob of ["refinement", "shortLines"]) {
-      const value = mine.work.profiles[profile][knob], project = team.work.profiles[profile][knob];
-      if (Work.loosens(KNOBS[knob], project, value)) note(`work.profiles.${profile}.${knob}`, value, project);
-    }
+    const value = mine.work.profiles[profile].shortLines, project = team.work.profiles[profile].shortLines;
+    if (Work.loosens(KNOBS.shortLines, project, value)) note(`work.profiles.${profile}.shortLines`, value, project);
   }
   const cap = mine.modes.usageCap, project = team.modes.usageCap;
   if (cap !== project && cap <= 75 && project < cap) note("modes.usageCap", cap, project);

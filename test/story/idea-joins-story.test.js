@@ -122,19 +122,6 @@ test("idea-joins-story: a log without the idea (another computer) holds nothing"
   assert.equal(ready(q).status, 0, "another computer's list has no idea: nothing is held");
 });
 
-test("idea-joins-story: staleSpecs warn warns and the card saves; tests written: not held", { timeout: 120000 }, (t) => {
-  const p = scene(t, { config: { work: { profiles: { normal: { staleSpecs: "warn" } } } } });
-  assert.equal(mark(p, "an idea").status, 0);
-  const saved = p.cli(["card", "save", "1", cardFile(p)]);
-  assert.equal(saved.status, 0, saved.stderr);
-  assert.match(saved.stderr, /warning: [^\n]*\(#1\): the spec is stale: idea 1/);
-  const w = scene(t);
-  assert.equal(mark(w, "an idea").status, 0);
-  w.record(1, "tests-written", { branch: "feature/x", commit: "abc1234", failing: 2 });
-  assert.doesNotMatch(ready(w).text, /idea 1/, "a story with tests is not held");
-  assert.equal(writer(w).blocked, false, "its builder starts");
-});
-
 test("idea-joins-story: a long idea is cut at 100 characters and its control signs are gone; a subagent cannot mark an idea", { timeout: 120000 }, (t) => {
   const p = scene(t);
   const done = mark(p, `\u001b[31mred\u0007 ${"é".repeat(300)}`);

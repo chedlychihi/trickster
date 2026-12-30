@@ -177,7 +177,7 @@ function baseLines(store, session) {
 
 /** The last fact that is not an agent's own start or stop: since when the step is open, or null */
 const sinceOf = (facts) => facts.findLast((one) => !one.kind.startsWith("agent-"))?.ts ?? null;
-const BEFORE_BUILD = ["spec-committed", "spec-critiqued", "spec-unread", "spec-answered", "spec-ready", "tests-written", "card-saved"];
+const BEFORE_BUILD = ["spec-committed", "spec-critiqued", "spec-answered", "spec-ready", "tests-written", "card-saved"];
 /** A row before the build counts from a day before the start mark (value 8's, set on the first run): a board's forgotten
  * stories are no calls. Its age: the story's newest fact, else or for a spec also its file's last commit */
 function recent(store, stories) {
