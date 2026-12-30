@@ -174,7 +174,7 @@ test("review: the builder's statuses are the hand-off's; one PR-body path; the w
   const rules = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", "card", "rules", "builder"], { cwd: main, encoding: "utf8", windowsHide: true }).stdout;
   const folder = require(path.join(ROOT, "scripts", "story", "handoff-folder.js")).handoffDir(main, require(path.join(ROOT, "scripts", "lib", "config.js")).loadConfig(main));
   assert.ok(rules.replace(/\\/g, "/").includes(`${folder.replace(/\\/g, "/")}/<id>-pr-body.md`), "the card's rules resolve the same profile PR-body folder as builder.md (#873)");
-  assert.match(read("skills", "orchestrate", "job-card.md"), /git worktree add \{\{wt\}\} <branch>/);
+  assert.match(read("skills", "orchestrate", "job-card.md"), /git worktree add "\{\{wt\}\}" <branch>/);
   assert.doesNotMatch(read("skills", "hotfix", "SKILL.md"), /--base <live>`\)/, "the ship script's --base comes in phase 5");
 });
 

@@ -33,6 +33,7 @@ Not done yet; the removal story does it and deletes this list.
 | Offers | tools, skills, references, screen targets, terminal shortcut, status line, found tasks; nothing installs without a yes |
 | Shared settings | only trickster's own lines are added; an existing deny rule is never removed; a linked `.claude` folder is refused |
 | Playbooks | setup and update create a missing one and never overwrite one |
+| Ignored folders | setup adds `.trickster/` and the work folder (`devEnv.worktreeRoot`) to `.gitignore`; `doctor --setup` warns while git does not ignore the work folder |
 
 ## A project with its own workflow (`trickster audit`, `skills/setup/takeover.md`)
 
