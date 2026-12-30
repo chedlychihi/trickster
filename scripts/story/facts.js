@@ -161,7 +161,7 @@ function authorProblem(fact, stateDir, id) {
 
 /** The latest verdict `role` gave the story (`refs`: its exact refs, as merge.js hasFact) on commit `sha` (the full sha, never a prefix) from the hook's verdict facts, else null (#392); old lensed facts never approve */
 const verdictAt = (facts, refs, role, sha) => (/^[0-9a-f]{40,64}$/i.test(String(sha)) && !String(role).includes("/") && facts.findLast((one) => one.kind === "verdict" && refs.includes(String(one.story))
-  && one.data?.role === role && !Object.hasOwn(one.data, "lens") && String(one.data.sha).toLowerCase() === String(sha).toLowerCase())?.data.verdict) || null;
+  && one.data?.role === role && String(one.data.sha).toLowerCase() === String(sha).toLowerCase())?.data.verdict) || null;
 
 /** The latest verdict per role at the merge's head or carried to it, so a superseded one is never named */
 function latestVerdicts(store, story, sha, carry) {

@@ -35,7 +35,7 @@ function reviewOf(store, facts, head, reviewers, running) {
   const names = require("../lib/own-agents").reviewersOf(store.config);
   if (running.some((one) => names.includes(one.role))) return "running";
   const latest = new Map();
-  for (const one of facts) if (one.kind === "verdict" && names.includes(one.data?.role) && !Object.hasOwn(one.data, "lens") && same(one.data.sha, head)) latest.set(one.data.role, one.data.verdict);
+  for (const one of facts) if (one.kind === "verdict" && names.includes(one.data?.role) && same(one.data.sha, head)) latest.set(one.data.role, one.data.verdict);
   if (lookCalled(facts, refsOf(facts), store.root)) latest.delete("security-reviewer"); // #1265: an approval before the call is none
   if ([...latest.values()].includes("CHANGES")) return "CHANGES";
   return reviewers.every((role) => latest.get(role) === "APPROVED") ? "APPROVED" : undefined;

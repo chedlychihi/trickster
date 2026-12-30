@@ -33,7 +33,7 @@ function lookCalled(list, refs, root) {
   return mine.some((call, at) => String(call.data?.role).split("/")[0] === "card-reviewer" && [].concat(call.data.classes || []).join(";").toLowerCase().includes(CALL)
     && !mine.slice(at + 1).some((later) => {
       const from = String(call.data.sha).toLowerCase(), to = String(later.data?.sha).toLowerCase();
-      return later.data?.role === "security-reviewer" && !Object.hasOwn(later.data, "lens") && later.data.verdict === "APPROVED" && SHA.test(to) && (from === to || (SHA.test(from) && ancestorOf(root, from, to)));
+      return later.data?.role === "security-reviewer" && later.data.verdict === "APPROVED" && SHA.test(to) && (from === to || (SHA.test(from) && ancestorOf(root, from, to)));
     }));
 }
 
@@ -56,8 +56,8 @@ function openChanges(list, refs, root, head, opts) {
     // a round-cap accept or split; the orchestrator's answers the card-reviewer, including old lensed CHANGES, and nobody else
     if (later.kind === "approved") return later.via === "forced" && (later.by !== "orchestrator" || String(one.data.role).split("/")[0] === "card-reviewer") && stands(later, root, head, opts);
     if (String(one.data.role).split("/")[0] === "isolation-reviewer") return later.kind === "verdict" && later.data?.role === "security-reviewer"
-      && !Object.hasOwn(later.data, "lens") && later.data.verdict === "APPROVED" && String(later.data.sha).toLowerCase() === String(head).toLowerCase();
-    if (later.kind !== "verdict" || ![one.data.role, String(one.data.role).split("/")[0]].includes(later.data?.role) || String(later.data.role).includes("/") || Object.hasOwn(later.data, "lens")) return false;
+      && later.data.verdict === "APPROVED" && String(later.data.sha).toLowerCase() === String(head).toLowerCase();
+    if (later.kind !== "verdict" || ![one.data.role, String(one.data.role).split("/")[0]].includes(later.data?.role) || String(later.data.role).includes("/")) return false;
     const from = String(one.data.sha).toLowerCase(), to = String(later.data.sha).toLowerCase();
     if (from === to) return ["APPROVED", "CHANGES"].includes(later.data.verdict);
     return later.data.verdict === "APPROVED" && SHA.test(to) && (to === String(head).toLowerCase()

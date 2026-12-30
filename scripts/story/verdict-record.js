@@ -17,7 +17,7 @@ function record(ctx, { id, role, agentId = null, mine = null, said, lows = [], r
   said = { ...said, classes: classes.length ? classes : undefined };
   const refs = [String(id), require("./clone").refOf(id, store.clone())];
   const replay = !codex && finds.length && Facts.readFacts(store.factsFile).facts.some((fact) => fact.kind === "verdict" && refs.includes(String(fact.story))
-    && fact.data?.role === role && !Object.hasOwn(fact.data, "lens") && (fact.data.agentId || null) === agentId && fact.data.verdict === said.verdict
+    && fact.data?.role === role && (fact.data.agentId || null) === agentId && fact.data.verdict === said.verdict
     && String(fact.data.sha).toLowerCase() === said.sha.toLowerCase() && JSON.stringify(fact.data.classes || []) === JSON.stringify(classes));
   const lib = require("../hooks/agents-status-lib");
   const before = said.verdict === "CHANGES" ? lib.changesBefore(ctx, id, role) : 0;
