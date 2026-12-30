@@ -129,7 +129,7 @@ test("codex run refuses a story with an open round-cap question, and starts no j
   const p = project(t);
   Cards.saveCard(p.store.dir, 1, cardOf(["value.js"]), { for: "codex" });
   const { ask } = require("../../scripts/story/round-cap");
-  p.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => (item.id === 1 ? ask(item, { sha: "a".repeat(40), findings: ["value.js:1 wrong"], fixRounds: 2, more: "", now: Date.now() }) : item)) } }));
+  p.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => (item.id === 1 ? ask(item, { sha: "a".repeat(40), findings: ["value.js:1 wrong"], more: "", now: Date.now() }) : item)) } }));
   const done = p.run(["run", "1"]);
   assert.notEqual(done.status, 0, done.stdout);
   assert.ok(done.stderr.includes("#1 has an open round-cap question: answer it first (trickster next 1)"), done.stderr);

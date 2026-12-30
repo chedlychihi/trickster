@@ -43,7 +43,7 @@ Part of `reviews-simpler.md`.
 |---|---|---|---|
 | `test/unit/refinement-round.test.js` | drop | the second read is gone | B |
 | `test/unit/design-probe-config.test.js` | drop | the `kinds` key is gone | C |
-| `test/codex/codex-job-kinds.test.js` | update | no custom prompt paths | B |
+| `test/codex/codex-job-kinds.test.js` | keep | proves a saved `codexPromptPaths` is ignored | B |
 | `test/unit/stale-specs.test.js` | update | no `warn` | B |
 | `test/unit/stale-specs-more.test.js` | update | no `warn` | B |
 | `test/unit/spec-use-cases.test.js` | update | no `warn` | B |

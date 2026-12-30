@@ -1,6 +1,6 @@
 // #896 spec template v4 (docs/features/reviews-and-building.md), Test plan 1-11: `## Use cases` and `## User journeys` in the doc lint
-// (scanDocs, the check behind `doctor --audit`), `card save` by the spec's mark, the `work.profiles.<name>.specCases` knob
-// (`block` | `warn`) and the rule and reviewer text. Message choice of these tests (the spec leaves it): the use-case count
+// (scanDocs, the check behind `doctor --audit`), `card save` by the spec's mark
+// and the rule and reviewer text. Message choice of these tests (the spec leaves it): the use-case count
 // refusals name the section "## Use cases" and the limit; a warning is a finding with level "warning", printed `warning: <line>`.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -17,12 +17,12 @@ const FILE = "docs/specs/spec-fixture.md";
 const CASE_OK = "- A developer wants a spec when starting → Spec value 1";
 
 /** The findings of the doc lint for one spec text, in a throwaway docs folder → [{ file, text, level }] */
-function findings(t, text, specCases = "block") {
+function findings(t, text) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "use cases é ü "));
   t.after(() => { try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
   fs.mkdirSync(path.join(root, "docs", "specs"), { recursive: true });
   fs.writeFileSync(path.join(root, FILE), text);
-  return lib("scripts", "audit", "doc-templates.js").scanDocs(root, { specCases }).filter((one) => one.file === FILE);
+  return lib("scripts", "audit", "doc-templates.js").scanDocs(root).filter((one) => one.file === FILE);
 }
 const linesOf = (list) => list.map((one) => one.text).join("\n");
 const withCases = (cases, options = {}) => v4Text(options.id ?? 1, { ...options, parts: { ...options.parts, "Use cases": cases } });
