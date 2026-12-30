@@ -20,7 +20,7 @@ function card(t, builderCheck, builderCheckOn = "pc") {
   const p = template.copy(t);
   const { FORMAT, withDefaults } = lib("lib", "config");
   const config = withDefaults({ version: FORMAT, trickster: PIN, project: { name: "x", brief: "A shop." }, prGate: { ci: "github" }, work: { profiles: { normal: { builderCheck, builderCheckOn } } } });
-  return lib("story", "cards").rules("builder", { root: p.main, config, scratchpad: "/s" });
+  return lib("story", "cards").rules("builder", { root: p.main, config });
 }
 
 test("a related profile's card asks for the early-tests and area check after the last commit (#1306 value 4)", T, (t) => {

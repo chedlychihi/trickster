@@ -1,12 +1,13 @@
 ---
 name: worktree
-description: Use whenever an agent needs its own checkout of a branch in the scratchpad, and when finishing one.
+description: Use whenever an agent needs its own checkout of a branch, and when finishing one.
 user-invocable: false
 ---
 
 # Worktree
 
-Create: `trickster worktree add <story> [--at <folder>]` (no `--at`: `devEnv.worktreeRoot`, never the main checkout). It
+Create: `trickster worktree add <story> [--at <folder>]` (no `--at`: `devEnv.worktreeRoot`; never a temp folder or the
+scratchpad, a temp clean-up empties it). It
 fetches the base, makes the story's branch from it (or checks the existing branch out), links `devEnv.linkDirs`,
 refuses a path over 180 characters and prints the folder. A branch already checked out elsewhere: that folder is
 printed, no second one is made. Then:

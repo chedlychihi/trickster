@@ -1,0 +1,1 @@
+- Fixed: a builder's work folder is made in the project (`devEnv.worktreeRoot`), no longer in the temp folder, where a PC clean-up tool emptied it. The option `--scratchpad` of `trickster story card rules` is gone.

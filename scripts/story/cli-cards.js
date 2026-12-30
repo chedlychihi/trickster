@@ -1,7 +1,7 @@
 // `trickster story …`, the orchestrator's part (cli.js keeps the list, cli-more.js the memory):
 //   card save <id> <card.md> [--for builder|codex|either] [--route tiny|normal|risky] [--check] | card show <id> | card brief <id>
 //   card check <card.md> [--for builder|codex|either] | card review <card.md> <diff-stat.txt> [--base <ref> --branch <b>]
-//   card rules builder|codex|either [--scratchpad <dir>]
+//   card rules builder|codex|either
 //   orchestrate [--fix] [--limits]  the usage limits, then the left-out stories (orchestrate.js)
 //   orchestrate --ready             each story above the line, ready or not (ready-list.js)
 // Small-route builders write tests first; risky and already started full chains keep the test-writer's fact gate.
@@ -142,8 +142,8 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       return result.ok && order.ok ? 0 : 1;
     }
     case "rules": {
-      if (!Cards.FORS.includes(target)) return fail("Usage: trickster story card rules builder|codex|either [--scratchpad <dir>]");
-      out(Cards.rules(target, { root: cwd, config: store.config, scratchpad: option("--scratchpad") }));
+      if (!Cards.FORS.includes(target)) return fail("Usage: trickster story card rules builder|codex|either");
+      out(Cards.rules(target, { root: cwd, config: store.config }));
       return 0;
     }
     default: return fail("Usage: trickster story card save|show|brief|check|review|rules …");

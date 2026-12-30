@@ -35,9 +35,8 @@ test("hand-off folder: the current work profile's setting moves it; another prof
 
 test("hand-off folder: the job card names the hand-off and PR body files in the profile folder", T, (t) => {
   const where = owned(t);
-  const scratchpad = path.join(where.dir, "scratch pad");
   const current = lib("lib", "workflow-mode.js").profileName(where.main, where.config);
-  const card = (config) => lib("story", "cards.js").rules("builder", { root: where.main, config, scratchpad });
+  const card = (config) => lib("story", "cards.js").rules("builder", { root: where.main, config });
   const folder = slashes(path.resolve(where.main, ".trickster", "handoffs"));
   assert.ok(slashes(card(where.config)).includes(`${folder}/<id>-builder.md`), "the default folder holds the hand-off file");
   assert.ok(slashes(card(where.config)).includes(`${folder}/<id>-pr-body.md`), "and the PR body");
