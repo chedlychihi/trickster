@@ -219,11 +219,13 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
       if ((result || late) && !(late && !(next.steps || []).some((step) => isRoundCap(step) && step.by === "hook" && !step.done))) {
         const data = result?.data || late.data;
         const before = Facts.readFacts(ctx.store.factsFile).facts;
-        const counted = rounds([...before, ...(added ? [added] : [])].filter((one) => refs.includes(String(one.story)) && !(one.kind === "verdict" && one.data?.role === "ux-reviewer" && one.data.verdict === "CHANGES")), next.steps, next.log);
+        const own = [...before, ...(added ? [added] : [])].filter((one) => refs.includes(String(one.story)));
+        if (data.verdict === "APPROVED") next = RC.closeByApprovals(next, { sha: data.sha, facts: own, now: ctx.now });
+        const counted = rounds(own.filter((one) => !(one.kind === "verdict" && one.data?.role === "ux-reviewer" && one.data.verdict === "CHANGES")), next.steps, next.log);
         const sha = counted.rounds.findLast((one) => one.verdict === "CHANGES")?.sha;
         const counts = data.verdict === "CHANGES" || (data.verdict === "BLOCKED" && findings.length > 0);
-        if (due(counted, fixRoundsOf(ctx.store.config)) && sha) {
-          next = RC.ask(next, { sha, findings: counts && data.sha === sha ? findings : [], fixRounds: fixRoundsOf(ctx.store.config), more: path.relative(real(ctx.store.root), path.join(real(ctx.store.dir), "handoffs", `${id}.json`)).replace(/\\/g, "/"), now: ctx.now, session: ctx.session?.session_id });
+        if (due(counted, fixRoundsOf(ctx.store.config)) && sha && counts) { // #1490: the count stays, so only a CHANGES asks
+          next = RC.ask(next, { sha, findings: data.sha === sha ? findings : [], fixRounds: fixRoundsOf(ctx.store.config), more: path.relative(real(ctx.store.root), path.join(real(ctx.store.dir), "handoffs", `${id}.json`)).replace(/\\/g, "/"), now: ctx.now, session: ctx.session?.session_id });
         }
       }
       return { item: next };

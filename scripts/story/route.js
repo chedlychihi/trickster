@@ -164,4 +164,4 @@ const due = (counted, fixRounds = 2) => counted.changes >= (counted.more ? 1 : f
 const NIGHT_ITEMS = 4;
 const buildItems = (text) => filesOf(text).filter(isCode).length;
 
-module.exports = { tinyLimit, buildItems, NIGHT_ITEMS, rounds, due, ROUTES, RISKY_REFUSAL, lightFile, matches, riskyHit, routeOf, chooseRoute, migrateLightCards };
+module.exports = { tinyLimit, buildItems, NIGHT_ITEMS, resetOf, rounds, due, ROUTES, RISKY_REFUSAL, lightFile, matches, riskyHit, routeOf, chooseRoute, migrateLightCards };
