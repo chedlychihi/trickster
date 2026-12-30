@@ -148,10 +148,11 @@ test("a hand-off that cannot be moved refuses the remove, names it and removes n
   assert.equal(fs.readFileSync(handoff, "utf8"), "findings\n");
 });
 
-test("both reviewer files say the remove takes the hand-off along", () => {
+test("both reviewer files say: write nothing in the copy, remove it, the hook saves the report (#1490)", () => {
   for (const name of ["card-reviewer", "security-reviewer"]) {
     const text = fs.readFileSync(path.join(__dirname, "..", "..", "agents", `${name}.md`), "utf8");
-    assert.match(text, /hand-off.{0,80}remove/i, name);
+    assert.match(text, /write nothing in the copy; remove it before you report/, name);
+    assert.match(text, /The hook saves your report/, name);
     assert.doesNotMatch(text, /main checkout's folder/i, name);
   }
 });
