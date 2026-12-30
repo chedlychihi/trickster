@@ -32,7 +32,8 @@ test("doctor, sync and the dashboard start stay silent steps", () => {
   assert.match(flat(START), /silent/i);
 });
 
-test("the night's end runs orchestrate, issue intake, learn and lessons, then the lens pair", () => {
+test("the night's end runs orchestrate, issue intake, learn and lessons, no lens pair", () => {
   const modes = flat(read("skills", "orchestrate", "modes.md"));
-  assert.match(modes, /story orchestrate`.{0,80}issue intake.{0,80}learn.{0,80}lessons.{0,80}lens pair/);
+  assert.match(modes, /story orchestrate`.{0,80}issue intake.{0,80}learn.{0,80}lessons/);
+  assert.doesNotMatch(modes, /lens pair/);
 });

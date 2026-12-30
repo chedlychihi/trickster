@@ -4,7 +4,7 @@
 const MODELS = ["haiku", "sonnet", "opus", "fable"];
 const EFFORTS = ["low", "medium"];
 const SHIPPED = Object.fromEntries([
-  ["sonnet", "medium", ["builder", "test-writer", "card-reviewer", "ci-fixer", "pr-shipper", "module-reviewer", "spec-writer"]],
+  ["sonnet", "medium", ["builder", "test-writer", "card-reviewer", "ci-fixer", "pr-shipper", "spec-writer"]],
   ["opus", "medium", ["security-reviewer", "spec-reviewer", "ux-reviewer"]],
   ["sonnet", "low", ["docs-checker", "researcher", "retro"]],
   ["haiku", "low", ["explore-cheap", "prompt-reader", "qa-runner"]],
@@ -111,7 +111,7 @@ const REPAIR_ISOLATION = {
 };
 
 /** A config's raw value without the parts removed in #1438 and #1228, the same object when there is nothing to drop */
-const GONE_AGENTS = ["tracker", "screens-checker"];
+const GONE_AGENTS = ["tracker", "screens-checker", "module-reviewer"];
 /** An agents object without them, the same value when it holds none */
 const dropAgents = (agents) => (GONE_AGENTS.some((kind) => agents?.[kind] !== undefined) ? Object.fromEntries(Object.entries(agents).filter(([kind]) => !GONE_AGENTS.includes(kind))) : agents);
 function dropGone(raw) {
@@ -180,11 +180,11 @@ const REPAIR_STORY_DENY = {
 
 /** REPAIRS step (migrations.js): the trap queue's key and the gone agents go from the config and the clone's settings */
 const REPAIR_GONE = {
-  notice: (raw) => (dropGone(raw) === raw ? null : "removed traps, agents.tracker and agents.screens-checker: those parts are gone"),
+  notice: (raw) => (dropGone(raw) === raw ? null : "removed traps, agents.tracker, agents.screens-checker and agents.module-reviewer: those parts are gone"),
   config: (raw) => dropGone(raw),
   state: (dir) => {
     const Store = require("./main-checkout").cloneSettings;
-    const gone = (key) => /^(traps|work\.profiles\.\w+\.agents\.(tracker|screens-checker))(\.|$)/.test(key);
+    const gone = (key) => new RegExp(`^(traps|work\\.profiles\\.\\w+\\.agents\\.(${GONE_AGENTS.join("|")}))(\\.|$)`).test(key);
     const state = Store.readState(dir);
     if (state.why) return `${state.why}: left as it is`;
     const whole = (entries) => Object.entries(entries).filter(([key, entry]) => key.endsWith(".agents") && dropAgents(entry?.value) !== entry?.value);

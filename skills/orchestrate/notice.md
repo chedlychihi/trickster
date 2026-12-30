@@ -7,14 +7,12 @@
 - How many agents run at once, and on which model and effort: the profile's `builders` and `agents.<kind>` knobs; the
   start is refused past them (risky work waits for a `Pass: builder` critic). The start check (`card save`, `card brief`) refuses a story on a file another in-flight story declares (`planner.overlap`); a story with nothing built only warns. Heavy jobs follow the profile's `heavy` knob (`modes.md`). A night plan starts no more check-running agents than `heavySlots` (config, default 2).
   A story whose card has over 4 code files (and no part steps) is `too big for a night`: the plan leaves it out; the split into parts is proposed at `card save`.
-- Small changes take the tiny route at card save: docs only, or steps expecting at most `prGate.router.tinyMaxLines`
-  changed lines outside tests; a safety gate's, `runtime.protected` or risky path is never tiny (`card save` prints the route).
+- Small change (the rule: step `no-spec`, printed by `trickster next <id>`) with a card: card save puts it on the tiny route (at most `prGate.router.tinyMaxLines`
+  changed lines outside tests, or docs only; a safety gate's, `runtime.protected` or risky path is never tiny) and prints the route.
   Only the main conversation picks one by hand (`card save --route tiny|normal|risky`). One builder (yourself at `builders` 0), then one `trickster:card-reviewer` at the end, started with `model: haiku` and the brief line `Route: tiny (at most <n> lines)`.
-- Small fix (#1467): one hotfix way for every small fix: no spec, no planned story, not counted in the limit. On a `fix/` branch commit the failing test (`Tests first: …`), then the fix; `trickster ship` makes the story. Git shows the test came first, so the reviewer checks that it failed. Only a big change or a safety check needs a story and a spec.
-- Direct path: a `docs` or `chore` story that changes only docs, rules, skill text, the taste file, or which lane names a
-  test file (never code, an agent file, a config value, a safety gate key or a risky path) needs no card and no builder,
-  and takes this path, not the tiny route: the main conversation commits it on a `docs/` or `chore/` branch, runs
-  `check --light`, ships, then starts one `trickster:card-reviewer` with `model: haiku` and a prompt that begins
+- Small fix (#1467), a small change with no story: on a `fix/` branch commit the failing test (`Tests first: …`), then the fix; `trickster ship` makes the story, not counted in the limit. Git shows the test came first, so the reviewer checks that it failed. Only a big change or a safety check needs a story and a spec.
+- Direct path, a small change with no card (a `docs` or `chore` story that changes only docs, rules, skill text, the taste file or which lane names a
+  test file): the main conversation commits it on a `docs/` or `chore/` branch, runs `check --light`, ships, then starts one `trickster:card-reviewer` with `model: haiku` and a prompt that begins
   `Review of card on story #<id>` (a start the hook cannot tie to one story is refused, #707) and says there is
   no card: it reviews the diff against `trickster story show <id>` instead of `story card review`. `trickster next <id>` names the path and its reader from the diff; a steering text's is `trickster:security-reviewer`, and its brief carries ship's `read the whole file` lines. Then the merge. Pending direct changes share one branch and merge before the
   feature branches, so those take them in one merge from the base.
@@ -65,7 +63,6 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
   `trickster:security-reviewer` review the same diff against that list and new risks; the security-reviewer's
   blocking findings go to the builder as the card-reviewer's do. It checks shared state (worktrees, temp folders,
   ports, global git config, the user's home, other clones) in both passes; its isolation list (`<id>-isolation-list.md`) goes into the Test plan too.
-  The two lens reviews run once per night or batch, not per story (`batch.md`, "Line reached").
 - Round cap: after 2 fix rounds the hook asks the owner (`trickster story answer <id>.<step> "more|accept|split|drop[: <reason>]"`, or the dashboard); no fix brief before the answer. Never answer it attended; unattended (`modes.md`) add `--unattended` (no `drop`), once per story and night. Over open security CHANGES only `more`, in a night run, never Away; `accept`, `split` need the question's head, no open CHANGES but the card-reviewer's. Only `merge --auto` or Away takes that approval.
 - A screen change, any route: `trickster:ux-reviewer` runs before and after the build (`ux-round.md`; its table names the file each brief carries). Spec pass: next to `trickster:spec-reviewer`
   (the compare-first round), it reads the spec and the targets and writes the picture list (each state and size to
@@ -73,9 +70,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
   screens against that list. The builder takes the before and after pictures (from the same list).
 - Long checks: a builder names one in its hand-off; the main conversation starts `trickster:qa-runner` (failing lines only), and the builder
   never waits for it; red is a fix round. The full suite runs only in `trickster:pr-shipper`'s ship check.
-- A module worth a review (large, churned, many fixes): suggest `trickster:module-reviewer` (skill `assess`, one-sided); the owner decides; no schedule. The same class of finding or fix keeps coming back: suggest `assess` once per story; never start it.
-- Tiny route: spec Q&A → builder (failing test commit, then fix commit) → card-reviewer → pr-shipper;
-  skip spec-reviewer and test-writer. The full suite runs once in the ship check, `trickster check --light`.
+- A module worth a review (large, churned, many fixes): suggest `assess`, one-sided; the owner decides; no schedule. The same class of finding or fix keeps coming back: suggest `assess` once per story; never start it.
 - Each agent works in its own worktree (skill `worktree`), writes its result to a hand-off file and returns a short
   report; long output to a file. A brief names the job, branch and input file, not the rules.
 - Pulse (#983): `pulse.md`.

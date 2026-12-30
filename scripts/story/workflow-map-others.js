@@ -7,7 +7,7 @@ const agent = (id, reason) => ({ id, kind: "agent", name: id, line: reason, part
 const STARTS = {
   "card-reviewer": "step", "spec-reviewer": "step",
   "docs-checker": "due", "prompt-reader": "due", retro: "due",
-  "module-reviewer": "request", researcher: "request",
+  researcher: "request",
   builder: "some", "spec-writer": "some", "ci-fixer": "some", "explore-cheap": "some", "pr-shipper": "some", "qa-runner": "some",
   "security-reviewer": "some", "test-writer": "some", "ux-reviewer": "some",
 };
@@ -53,7 +53,6 @@ module.exports = { STARTS, SKILL_STARTS, OTHERS: [
   agent("ci-fixer", "fixes a red PR on the main conversation's word"),
   agent("docs-checker", "the docs check of skill docs-check"),
   agent("explore-cheap", "a read-only search helper"),
-  agent("module-reviewer", "the module review of skill assess, one-sided"),
   agent("prompt-reader", "labels the learn pack at session end"),
   agent("qa-runner", "runs one long check and reports its failures"),
   agent("researcher", "researches a picked comparable product"),

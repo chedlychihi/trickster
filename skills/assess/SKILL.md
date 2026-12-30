@@ -41,8 +41,7 @@ before its yes; other picks stay ideas. Nothing else is filed or fixed. No proce
 
 ## One-sided (module review)
 
-One judge, no pair: for a module (a folder or feature area) the owner agreed to have reviewed, by agent
-`trickster:module-reviewer` or in conversation. Nothing starts on a schedule. Three steps, in order:
+One judge, no pair, in conversation: for a module (a folder or feature area) the owner agreed to have reviewed. Nothing starts on a schedule. Three steps, in order:
 
 1. Map: the module's files and sizes, entry points, who calls it, what it calls, its tests, and its recent churn
    (`git log --since=90.days --oneline -- <path>`). One screen, no opinions yet.

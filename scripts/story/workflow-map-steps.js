@@ -8,7 +8,7 @@ const STEPS = [
     command: "trickster story show <id>", yours: null, after: "unknown", settings: [] },
   { id: "filed", kind: "step", name: "file it", line: "File every feature or fix as a story.", actor: "you or the main conversation",
     yours: "say where it goes", after: "no-spec", settings: [] },
-  { id: "no-spec", kind: "step", name: "settle the spec", line: "Say whether the story needs a spec; one that does gets it with skill feature-build.", actor: "the main conversation, with you", skill: "feature-build",
+  { id: "no-spec", kind: "step", name: "settle the spec", line: "Size the story first and name that in plain words: a small change (not risky; a card of at most 20 changed lines, a docs or chore story with no code and at most 150 lines of text, or a small fix with no story) needs no spec and one reader; anything else gets a spec (skill feature-build), one reader, your yes, then the builder.", actor: "the main conversation, with you", skill: "feature-build",
     yours: "answer the spec's questions", inRule: false, after: "specced", settings: [] },
   { id: "specced", kind: "step", name: "write the spec", line: "Agree a spec (skill feature-build); skill orchestrate runs story, card and agents.", actor: "the main conversation, with you",
     skill: "feature-build", agent: "spec-reviewer", command: "trickster story spec-ready <id>", yours: null, after: "tests-written", settings: [`${P}.partItems`, `${P}.partLines`],
@@ -59,6 +59,15 @@ const MOMENTS = [
       { id: "learn", line: "Learn from this session, asking nothing: trickster story learn", offs: [{ key: "learn.enabled", value: false }] },
       { id: "lessons", line: "Turn repeated refusals into lessons: trickster story lessons", offs: [{ key: `${P}.lessonMin`, value: 0 }] },
       { id: "away", line: "If the user is leaving, not only clearing, and no Away or night run is on: offer the block, then a night run or Away." },
+    ] },
+  { id: "hotfix", kind: "moment", name: "Hotfix", line: "fix a live bug now", skill: "hotfix", opens: ["/hotfix", "/trickster:hotfix"],
+    steps: [
+      { id: "report", line: 'Record the report as the first round (`trickster story log <id> --kind decision --first-round --source "<their words>" "<what>"`), ask the assess question; a spec only if the change is not small.' },
+      { id: "branch", line: "`git fetch`, then a `fix/` branch from `origin/<live>` in its own worktree." },
+      { id: "test", line: 'Commit the failing regression test ("Tests first: …"), then fix the cause.' },
+      { id: "ship", line: "`trickster ship --base <live>`; the full local check, never a light one." },
+      { id: "back", line: "After the user's merge, merge live into the base by a PR." },
+      { id: "live", line: "Give the user the steps to go live and roll back; never deploy yourself." },
     ] },
 ];
 module.exports = { STEPS, MOMENTS };

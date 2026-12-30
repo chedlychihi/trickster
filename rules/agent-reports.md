@@ -43,7 +43,7 @@ A report's first line starts with one word, optionally `: <one clause>`.
 ## Length and exceptions
 
 - A report is at most 15 lines in total, the `probe:`, `Processes left:` and `fact:` lines included; no hook enforces it.
-- First line no status word: spec-reviewer, module-reviewer, ux-reviewer (a count), pr-shipper and
+- First line no status word: spec-reviewer, ux-reviewer (a count), pr-shipper and
   docs-checker (the PR link), retro, researcher.
 - No cap: prompt-reader (the JSON array only), explore-cheap (its own list of 30 lines).
 

@@ -24,7 +24,7 @@ The sandbox settings and patch contract are in [codex-prompt-rules.md](codex-pro
 
 The main conversation or the owner at a terminal can run `trickster codex review <story>` after collection/build.
 It reviews the branch head once per required role: card on normal/tiny routes; card and security on risky.
-Use `--role card|security` for one role. Sub-review lenses (windows-process, performance) stay Claude.
+Use `--role card|security` for one role.
 No reviewer agent is needed for these verdicts. A subagent cannot run this command or supply an answer to it.
 
 Set `work.profiles.<name>.codexReviews` to the allowed roles, for example `["card", "security"]`.
