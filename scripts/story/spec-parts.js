@@ -37,6 +37,8 @@ function fillDoneWhen(store, list, id, text) {
 /** The step text prefix of a part: `Part A:` */
 const PART = /^Part ([^\s:]+):/;
 const partLetter = (step) => PART.exec(String(step.text))?.[1];
+/** The one reading of named parts, letters or numbers (`A,B`, `1 2`): upper case, so compare with upper case */
+const partNames = (text) => String(text ?? "").toUpperCase().match(/[A-Z0-9]+/g) || [];
 const partSteps = (item) => (item.steps || []).filter((step) => !require("./steps").isFolded(step) && step.type === "task" && partLetter(step));
 
 /** `parts n/m done` from the part steps of `item`, or null without any (story #1164 R5) */
@@ -102,4 +104,4 @@ function steps(store, item, { text }) {
 /** A night run holds a story as too big by its card's items, but never one with part steps: its parts are built one after the other (story #1164 R5) */
 const heldBig = (item) => Boolean(item.route?.tooBig) && !partSteps(item).length;
 
-module.exports = { heldBig, steps, partsLine, partSteps, partLetter };
+module.exports = { heldBig, steps, partsLine, partSteps, partLetter, partNames };

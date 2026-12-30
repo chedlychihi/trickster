@@ -22,9 +22,9 @@ function partMissing(item, part) {
   const Parts = require("./spec-parts"), open = openPartStep(item);
   if (!open) return null;
   if (!part) return `#${item.id} has open part steps: the built line needs part=<letter> (the first open part is ${Parts.partLetter(open)})`;
-  const all = Parts.partSteps(item).map(Parts.partLetter), letter = Parts.partLetter(open);
-  if (!all.includes(part)) return `part=${part} is no part of #${item.id} (${all.join(", ")})`;
-  return part === letter ? null : `part=${part} is not the open part of #${item.id}: the built line needs part=${letter}`;
+  const all = Parts.partSteps(item).map(Parts.partLetter), letter = Parts.partLetter(open), named = Parts.partNames(part), known = Parts.partNames(all.join());
+  if (named.some((one) => !known.includes(one))) return `part=${part} is no part of #${item.id} (${all.join(", ")})`;
+  return named.includes(letter.toUpperCase()) ? null : `part=${part} is not the open part of #${item.id}: the built line needs part=${letter}`;
 }
 
 const isBuilt = (fact) => fact.kind === "built";
@@ -37,24 +37,41 @@ function openedAt(step, before) {
 }
 
 /** The built fact that counts for the open part `step`, else undefined: it names the part (a story whose builts name none:
- * any) and was written after the part opened */
+ * any) and was written after the part opened. The parts one line names open no later than it: none waits for another's tick */
 function builtOf(item, facts, step) {
   const Parts = require("./spec-parts"), parts = Parts.partSteps(item), letter = Parts.partLetter(step);
   const named = facts.some((fact) => isBuilt(fact) && fact.data?.part);
   const before = named ? parts.slice(0, parts.findIndex((one) => one.id === step.id)).filter((one) => one.done && !noTick(one)) : [];
-  const opened = openedAt(step, before);
-  return facts.findLast((fact) => isBuilt(fact) && (!named || fact.data?.part === letter) && Date.parse(fact.ts) > opened);
+  return facts.findLast((fact) => {
+    if (!isBuilt(fact)) return false;
+    const names = Parts.partNames(fact.data?.part), others = before.filter((one) => !names.includes(Parts.partLetter(one).toUpperCase()));
+    return (!named || names.includes(letter.toUpperCase())) && Date.parse(fact.ts) > openedAt(step, others);
+  });
 }
 
-/** The facts whose yes still counts (`facts`: one story's): with a part open, those from the last built on (an older yes saw no
- * such build). Every reader of a verdict or approval for the story's current state asks this */
-const sinceBuilt = (item, facts) => (openPart(item) ? facts.slice(Math.max(0, facts.findLastIndex(isBuilt))) : facts);
+/** `sha` is the built commit; a caller with the clone passes `containsIn`, so a commit holding it counts too */
+const sameOr = (commit, sha) => sha.startsWith(commit);
+
+/** The facts that count for the built line `facts[at]`: those from it on, and (#1490) an earlier review of its commit or one
+ * holding it, unless an earlier built line already names that commit */
+function counting(facts, at, contains) {
+  const commit = String(facts[at].data?.commit || "");
+  const used = facts.slice(0, at).some((one) => { const old = String((isBuilt(one) && one.data?.commit) || ""); return old && (old.startsWith(commit) || commit.startsWith(old)); });
+  return facts.filter((one, n) => n >= at || (commit && !used && ["verdict", "approved"].includes(one.kind) && one.data?.sha && contains(commit, String(one.data.sha))));
+}
+
+/** The facts whose yes still counts (`facts`: one story's): with a part open, those that count for the last built line (an older
+ * yes saw no such build). Every reader of a verdict or approval for the story's current state asks this */
+function sinceBuilt(item, facts, contains = sameOr) {
+  const at = openPart(item) ? facts.findLastIndex(isBuilt) : -1;
+  return at < 0 ? facts : counting(facts, at, contains);
+}
 
 /** #1427 (docs/specs/big-story-in-parts.md): where a story with part steps stands → { state: "build"|"review"|"ship"|"tick"|
  * "merge", part?, step? }; null: no part step, or nothing built or ticked yet. Done takes the part's own built (builtOf) and,
  * after it, an approval of a commit that is or holds the built one (`contains(built, sha)`); unknown is not done. A story
  * whose builts name no part is approved at `head` only */
-function partState(item, facts, { local, shipped, head, contains = (commit, sha) => sha.startsWith(commit) }) {
+function partState(item, facts, { local, shipped, head, contains = sameOr }) {
   const Parts = require("./spec-parts"), parts = Parts.partSteps(item);
   if (!parts.length || (!facts.some(isBuilt) && !parts.some((step) => step.done && !noTick(step)))) return null;
   const open = openPartStep(item);
@@ -63,7 +80,7 @@ function partState(item, facts, { local, shipped, head, contains = (commit, sha)
   const built = builtOf(item, facts, open);
   if (!built) return say("build");
   const commit = String(built.data?.commit || ""), named = Boolean(built.data?.part);
-  const approved = facts.slice(facts.indexOf(built) + 1).some((fact) => fact.kind === "approved" && commit && fact.data?.sha
+  const approved = counting(facts, facts.indexOf(built), contains).some((fact) => fact.kind === "approved" && commit && fact.data?.sha
     && contains(commit, String(fact.data.sha)) && (named || !head || fact.data.sha === head()));
   if (!approved && (local || shipped)) return say("review");
   return say(shipped ? "tick" : "ship");
@@ -105,7 +122,7 @@ const startsAt = (item, head) => logs(item).filter((one) => one.text.includes(" 
 function triggerOf(store, item, facts) {
   const local = store.config.prGate.ci !== "github";
   const retentionDays = store.config.state.retentionDays ?? 30;
-  const counted = local ? sinceBuilt(item, facts) : facts;
+  const counted = local ? sinceBuilt(item, facts, containsIn(store.root)) : facts;
   const at = counted.findLastIndex((fact) => fact.kind === (local ? "approved" : "built"));
   const fact = counted[at];
   if (!fact || (local && called(store, facts)) || !snapshotOf(item, [], [], { now: store.now() })) return null;
@@ -121,7 +138,7 @@ function triggerOf(store, item, facts) {
 const shipMore = (store) => (item, story, facts) => {
   if (!story.built) return {};
   const local = store.config.prGate.ci !== "github";
-  const approved = local && sinceBuilt(item, facts).findLast((fact) => fact.kind === "approved");
+  const approved = local && sinceBuilt(item, facts, containsIn(store.root)).findLast((fact) => fact.kind === "approved");
   const part = partOf(store, item, facts), more = part ? { part } : {};
   if (approved && String(approved.data?.sha || "").startsWith(story.head) && !called(store, facts)) more.review = "APPROVED";
   if (!story.ship && startsAt(item, story.head) >= 2) {

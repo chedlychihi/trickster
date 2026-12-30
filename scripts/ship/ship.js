@@ -221,6 +221,7 @@ async function ship(ctx, opts) {
         const recorded = store.record({ story: refOf(story.id, store.clone()), kind, by: "ship", data: { pr: pr.number, branch: ctx.branch } });
         if (recorded.error) throw new Error(recorded.error);
       }
+      require("../hooks/review-gate").settle({ root: ctx.root, store, now: Date.now() }, story.id, sha, "check"); // #1490: a yes held for want of the PR fact counts now; never throws
     }
     step("PR", "green");
     require("./drawings").shipDrawings(ctx.root, base); // #1252: last, as a slow hook of the project may take minutes; never stops the ship
