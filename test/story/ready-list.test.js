@@ -142,7 +142,7 @@ test("--ready never reads ready for a story the spec check or the builder's read
   reads(lines, 1, /trickster writes its spec first/);
   reads(lines, 2, /trickster writes its spec first/);
   reads(lines, 3, /trickster finishes its spec first: \S/);
-  assert.throws(() => reads(lines, 4, /spec first/), "#1490: the risky story 4 waits for no second read");
+  reads(lines, 4, /\bready$/); // #1490: the risky story 4 waits for no second read
 });
 
 test("--ready reads ready, ready with no spec needed for kind Other, and ready after another story", T, (t) => {

@@ -115,10 +115,9 @@ test("value 25: a commit after the push is refused until it is pushed too", T, (
 });
 
 // guards: each passes today; each fails when the refusal asks more than the spec says
-test("value 25 (guard): an unpushed head passes for a `Spec pass:` brief and for a fetch setting that does not cover the branch", T, (t) => {
+test("value 25 (guard): an unpushed head passes for a fetch setting that does not cover the branch", T, (t) => {
   const p = built(t);
   twoAtOnce([p.main, p.wt], "card-reviewer");
-  ok(p.start("card-reviewer", { text: `${CARD(1)}\nSpec pass: docs/specs/a.md` }));
   p.git("config", "remote.origin.fetch", "+refs/heads/main:refs/remotes/origin/main");
   ok(p.start("card-reviewer"));
 });

@@ -55,6 +55,12 @@ test("card save: the same card saves once the branch spec holds the section", T,
   assert.equal(p.cardJson(id), true);
 });
 
+test("card save: a project kind that behaves like feature gets the probe", T, (t) => {
+  const p = setup(t, { extensions: [{ kind: "kind", name: "spike", like: "feature" }] });
+  const id = p.story("Spike é", { kind: "spike", specs: [{ options: { mark: "spec v4" } }] });
+  refusedAs(p, id, p.save(id), noSection(id, "docs/specs/probe-0.md"));
+});
+
 test("card save: a spec marked spec or spec v2 on line 1, CRLF too, is exempt without the section", T, (t) => {
   const p = setup(t);
   for (const [at, options] of [{ mark: "spec" }, { mark: "spec v2" }, { mark: "spec", crlf: true }].entries()) {

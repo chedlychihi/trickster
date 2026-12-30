@@ -142,7 +142,7 @@ test("journey: a normal change keeps the security approval, a gate file ends it,
     assert.match(out, again("card", H, "src/plain\\.js"));
   });
   await t.test("value 3: the start where the approval counts is refused and names the way on", () => {
-    for (const extra of ["", "\nLook again:"]) {
+    for (const extra of ["", "\nLook again:", "\nSpec pass: docs/specs/x.md"]) { // #1490: a `Spec pass:` line exempts nothing
       const got = p.atStart(1, { extra });
       assert.match(String(got.refused), new RegExp(`security-reviewer approved at ${at(H)}[^\\n]*still counts`), extra);
       assert.match(got.refused, /Look again:/);
@@ -151,9 +151,9 @@ test("journey: a normal change keeps the security approval, a gate file ends it,
     assert.equal(run.status, 2, run.stderr);
     assert.match(run.stderr, /still counts/);
   });
-  await t.test("value 3: never refused with a reason, a spec pass, a resumed or recovered agent or a Codex review (guard)", () => {
+  await t.test("value 3: never refused with a reason, a resumed or recovered agent or a Codex review (guard)", () => {
     p.fact(1, "built", "hook", { branch: "feature/pr1", commit: H2 });
-    const rows = { "Look again": { extra: "\nLook again: the guard reads this script" }, "Spec pass": { extra: "\nSpec pass: docs/specs/x.md" }, "resumed or recovered": { asking: false }, "Codex": { asking: null, requireBuilt: true } };
+    const rows = { "Look again": { extra: "\nLook again: the guard reads this script" }, "resumed or recovered": { asking: false }, "Codex": { asking: null, requireBuilt: true } };
     for (const [name, options] of Object.entries(rows)) assert.equal(p.atStart(1, options).refused, undefined, name);
     assert.equal(p.begin(1, "security-reviewer", "\nLook again: a doubt").status, 0);
   });

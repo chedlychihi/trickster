@@ -68,6 +68,17 @@ test("pr-shipper's ship check is the only full suite run; it never asks for a qa
   assert.match(notice, /full suite runs only in[^.]*ship check/i);
 });
 
+test("the one-sided form of assess: map, prove, rank in order; top 5; ideas not steps", () => {
+  const whole = flat("skills/assess/SKILL.md");
+  assert.match(whole, /one-sided/i); // #1190: skill module-review joined assess
+  const skill = whole.slice(whole.search(/one-sided/i));
+  const at = (w) => skill.search(new RegExp(`\\b${w}\\b`, "i"));
+  assert.ok(at("map") >= 0 && at("map") < at("prove") && at("prove") < at("rank"), "order");
+  assert.match(skill, /top 5/i);
+  assert.match(skill, /story idea/);
+  assert.match(skill, /no claim without proof/i);
+});
+
 // #1228 Part 1
 test("the screens-checker is gone: no agent file, and notice.md starts none", () => {
   assert.equal(fs.existsSync(path.join(ROOT, "agents/screens-checker.md")), false);

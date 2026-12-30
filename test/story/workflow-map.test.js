@@ -79,6 +79,12 @@ const fact = (p, id, kind) => p.record(id, kind, DATA[kind] || {}, kind === "tes
 /** the story at an extension stage: the view names it (an extension stage comes from no fact) */
 const atStage = (p, id, stage) => fs.writeFileSync(p.viewFile, JSON.stringify({ at: new Date().toISOString(), prs: {}, branches: {}, stages: { [id]: stage } }));
 
+test("#1490: a story with no settled spec, filed or not: next prints the small-change rule of step no-spec", { timeout: 180000 }, (t) => {
+  const p = project(t, [story(1, { kind: "feature", stage: "todo" }), story(2, { kind: "feature", stage: "inbox", inbox: true })], { branches: { base: "main" } });
+  const rule = W.stepOf("no-spec").line;
+  for (const [id, state] of [[1, "no-spec"], [2, "filed"]]) assert.ok(read(p, id, state).one.lines.includes(rule), state);
+});
+
 test("1. a story's facts, state by state: the next step, who and the command are the map's, Yours only where the owner acts, at most 6 lines", { timeout: 180000 }, (t) => {
   const states = ["not-started", ...Object.keys(FACTS)];
   const p = project(t, states.map((_, at) => story(at + 1))); // #973: a chore with no commits gets the short path line

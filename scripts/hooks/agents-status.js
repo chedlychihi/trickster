@@ -7,8 +7,7 @@
 // with no such line a builder's DONE first line still gives built; a reviewer's stop is judged in agent-gates.js (#84 Part 0:
 // no valid verdict line = a CHANGES verdict fact, never an approval; the rounds and the round-cap question; the card-reviewer's
 // APPROVED approves, with the hand-off's auto-ship, scripts/ship/auto-ship.js); the
-// story's stage and agent follow from the facts. The one refusal (exit 2): a builder or Codex job started on a story
-// whose card needs its tests-written fact (cards.js, the tests-first gate), a builder or test-writer start over an
+// story's stage and agent follow from the facts. The one refusal (exit 2): a builder or test-writer start over an
 // in-flight cap (mains.js heldBy; the capped fact is left), a gated role (agent-gates.js gatedRoles) whose brief ties to no
 // one story once the list holds a story (#707), or a builder or Codex naming none while prGate.testsFirst is set (a builder's
 // brief is `trickster story card brief`); and a builder's hand-back saying built without
@@ -76,7 +75,7 @@ function start(input, ctx) {
     return refuse(found.why, `a ${role} start ${found.why}: start its brief with "Job card on story #<id>, branch <b>" (a builder's brief is \`trickster story card brief <id>\`), so its facts land on that story`);
   }
   if (!story && BUILDS.includes(role) && (ctx.store.config.prGate?.testsFirst || []).length) {
-    return refuse(`a ${role} start names no story: its brief is \`trickster story card brief <id>\` ("Job card on story #<id>, branch <b>"), so the tests-first gate can check it`);
+    return refuse(`a ${role} start names no story: its brief is \`trickster story card brief <id>\` ("Job card on story #<id>, branch <b>"), so its facts land on that story`);
   }
   // a list that read as empty (set aside) while the facts name stories: the start passes, the main conversation is told
   if (!story && gated && list.next > 1) return unread("empty, but the facts name stories");
