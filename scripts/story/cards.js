@@ -17,9 +17,6 @@ const FORS = ["builder", "codex", "either"];
 // A card whose File column touches runtime.protected names how it fails: each mode, then its test or "none: <why>"
 const FAILURE_MODES = ["crash halfway", "stale state", "two at once", "a resumed agent", "a manual change"];
 const FAILURE_REFUSAL = 'A card touching runtime.protected paths needs "| Can fail | Test |" rows: crash halfway, stale state, two at once, a resumed agent, a manual change (each with its test or "none: <why>")';
-// The risky route's core (route.js): runtime.protected and prGate.router.riskyPaths extend, never replace these safety gates.
-const LIGHT_EXCLUDED = ["scripts/checks/**", "scripts/hooks/**", "scripts/ship/**", "scripts/git-guard.js",
-  "hooks/pinned.js", "scripts/lib/git-hooks.js", "trickster.config.json"];
 
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
 const plain = (name) => name.replace(/[’‘]/g, "'").toLowerCase();
@@ -249,4 +246,4 @@ function testsFirst(commits, config = {}) {
   return { ok: false, problem: late === first ? `"${late.subject}" is the "Tests first:" commit and changes code` : `"${late.subject}" changes code before the "Tests first:" commit` };
 }
 
-module.exports = { FORS, FAILURE_MODES, LIGHT_EXCLUDED, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, gateReasons, gateRefusal, testsRefusal, batchRefusal, kindFixed, readCard, saveCard, cardFiles, brief, targetComparison, covers, changedFiles, review, formatReview, labelled, commitsOf, testsFirst, pathsIn, testPaths, rules, isTest, isCode };
+module.exports = { FORS, FAILURE_MODES, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, gateReasons, gateRefusal, testsRefusal, batchRefusal, kindFixed, readCard, saveCard, cardFiles, brief, targetComparison, covers, changedFiles, review, formatReview, labelled, commitsOf, testsFirst, pathsIn, testPaths, rules, isTest, isCode };

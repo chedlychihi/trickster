@@ -15,7 +15,7 @@ const { ghJson } = require("../lib/gh");
 const { readChecks, report, refusal, clean } = require("./pr-checks");
 const { workflowCheck } = require("./ci-workflow");
 const { get, switchLine } = require("../lib/switches");
-const { LIGHT_EXCLUDED } = require("../story/cards");
+const { LIGHT_EXCLUDED } = require("../lib/risky-list");
 const { matches } = require("../story/route");
 
 const baseOf = (gate, pr) => pr.baseRefName || gate.config.branches.base;
