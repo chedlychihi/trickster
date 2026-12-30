@@ -65,12 +65,6 @@ test("lint: a bare none is refused, none with a reason of four words passes", { 
   assert.deepEqual(findings(t, withJourneys(journeys("none: the feature has no switch"))), []);
 });
 
-// ---------- Test plan 3, 8: warn
-
-// a warning never stops or skips an error-level check (security review of #896)
-const NO_CASES = (parts) => v4Text(1, { parts: { "Use cases": null, ...parts } });
-const errorsOf = (list) => list.filter((one) => one.level !== "warning");
-const gate = (text) => lib("scripts", "checks", "cheap-gates.js").lintFile(FILE, text, { specMarker: true, specCases: "warn" }).join("\n");
 
 // ---------- Test plan 5: heading order
 
@@ -155,19 +149,6 @@ test("doctor --audit: the normal profile lists the gap as a problem and exits 1"
   assert.match(done.stdout, /^- .*spec-fixture\.md.*section "## Use cases": line \d+ has no outcome/m);
   assert.doesNotMatch(done.stdout, /^warning:/m);
 });
-
-// ---------- Test plan 8: the check's cheap gate (lintFile, staged lint) reads normal's specCases
-
-/** A project with the gap staged; the clone's active profile is `active`; → the staged lint's refusal text or null */
-function stagedWith(t, { normal, active }) {
-  const work = { profiles: { normal: { specCases: normal }, night: { specCases: normal === "block" ? "warn" : "block" } } };
-  const p = project(t, { config: minimalConfig({ lint: { specMarker: true }, work }) });
-  fs.mkdirSync(path.join(p.main, "docs", "specs"), { recursive: true });
-  fs.writeFileSync(path.join(p.main, FILE), GAP);
-  gitIn(p.main, "config", "--local", "trickster.work", active);
-  gitIn(p.main, "add", FILE);
-  return lib("scripts", "checks", "staged-lint.js").stagedLint(p.main, { err: () => {} });
-}
 
 // ---------- Test plan 9: config
 

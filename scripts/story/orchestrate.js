@@ -119,7 +119,7 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   const lines = [];
   const section = (head, entries) => { if (entries.length) lines.push(head, ...[...new Set(entries)].map((one) => `  - ${one}`)); };
   lines.push(...require("./recap").returnLines(store, from, cwd)); // #1010: what is new, in place of the list of merges
-  if (require("./spec-ready").modeOf(store, "staleSpecs") !== "warn") section("Skipped, stale spec:", require("./stale-specs").pending(store, items).map((one) => `${name(one.item.id)}: ${one.line}`));
+  section("Skipped, stale spec:", require("./stale-specs").pending(store, items).map((one) => `${name(one.item.id)}: ${one.line}`));
   const shipped = of(["shipped", "pr", "approved"]).map((one) => ({ id: one.id, number: Number(one.data?.pr || byId.get(one.id)?.link?.pr) })).filter((one) => one.number > 0);
   if (shipped.length) {
     try {

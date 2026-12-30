@@ -3,7 +3,7 @@ const { execFileSync } = require("node:child_process");
 const { lintFile, countLines } = require("./cheap-gates");
 const { remoteBase } = require("../lib/branches");
 const { loadConfig } = require("../lib/config");
-const { specCasesOf, docsOf } = require("../lib/config-work");
+const { docsOf } = require("../lib/config-work");
 const { sizeProblem, NOT_JUDGED } = require("./doc-growth");
 
 /** #1208: the check's size refusals for the staged docs, against the fetched base's tip (no such ref: the check judges) */
@@ -43,7 +43,7 @@ function stagedLint(root, { budget = 3000, now = Date.now, err = (line) => proce
       maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
   };
   const config = loadConfig(root);
-  const lint = config && { ...config.lint, specCases: specCasesOf(config.work) };
+  const lint = config?.lint;
   try {
     const files = git("diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACMT", "-z").split("\0").filter((file) => /\.(js|md)$/.test(file));
     const problems = [];

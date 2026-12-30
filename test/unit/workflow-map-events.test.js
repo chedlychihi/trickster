@@ -11,7 +11,7 @@ const path = require("node:path");
 const FILE = path.join(__dirname, "..", "..", "scripts", "story", "workflow-map-events.js");
 const H = "a".repeat(40), N = "b".repeat(40);
 const base = { ci: "github", route: "normal", builders: 2, autoMerge: true, unattended: false, head: H };
-const spec = { critiqued: true, findings: 8, answered: 8, buildItems: 2, readAsBuilder: false, agreed: false, aboveLine: true, side: false, working: false };
+const spec = { critiqued: true, findings: 8, answered: 8, buildItems: 2, agreed: false, aboveLine: true, side: false, working: false };
 const agreed = { ...spec, agreed: true };
 const built = { head: H, concerns: false, openPart: false };
 const ship = (status = "green") => ({ head: H, status });
@@ -22,9 +22,8 @@ const shipped = { built, ship: ship(), pr: 34 };
 const ROWS = [
   ["spec-committed", "spec-reviewer", { spec: { ...spec, critiqued: false } }, { spec }, [{ spec: { ...spec, critiqued: false, working: true } }, { spec: { ...spec, critiqued: false, side: true } }, { spec: { ...spec, critiqued: false, aboveLine: false } }]],
   ["spec-critiqued", "main", { spec: { ...spec, answered: 7 } }, { spec }, [{ spec: { ...spec, findings: 0, answered: 0 } }]],
-  ["spec-unread", "spec-reviewer", { route: "risky", spec }, { route: "risky", spec: { ...spec, readAsBuilder: true } }, [{ spec: { ...spec, buildItems: 4 } }]],
   ["spec-answered", "owner", { spec }, { spec: agreed }, []],
-  ["spec-ready", "test-writer", { route: "risky", spec: { ...agreed, readAsBuilder: true } }, { route: "risky", spec: { ...agreed, readAsBuilder: true }, testsWritten: true }, []],
+  ["spec-ready", "test-writer", { route: "risky", spec: agreed }, { route: "risky", spec: agreed, testsWritten: true }, []],
   ["spec-ready", "main", { spec: agreed }, { spec: agreed, card: true }, []],
   ["tests-written", "main", { spec: agreed, testsWritten: true }, { spec: agreed, testsWritten: true, card: true }, [{ route: "tiny", testsWritten: true }]],
   ["card-saved", "builder", { card: true }, { card: true, agents: [{ role: "builder", head: H }] }, []],

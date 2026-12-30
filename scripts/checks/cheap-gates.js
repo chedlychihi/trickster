@@ -74,7 +74,7 @@ const linesOnBase = (root, base, file) => () => {
 
 /** Text lint of pre-commit, the merge gates and size tests, by the config's `lint` (off without it). A file over the limit
  *  passes with no more lines than `was()`, asked only then */
-function lintFile(file, text, { maxLines = 0, specMarker = false, specCases = "block" } = {}, was = () => 0) {
+function lintFile(file, text, { maxLines = 0, specMarker = false } = {}, was = () => 0) {
   file = file.replace(/\\/g, "/");
   if (FINISHED.includes(file)) return []; // the built file (#948), docs/specs/built-file-exception.md
   if (!/\.(?:js|md)$/.test(file)) return [];
@@ -82,8 +82,8 @@ function lintFile(file, text, { maxLines = 0, specMarker = false, specCases = "b
   const lines = countLines(text);
   const problems = maxLines && lines > limit && file !== "CHANGELOG.md" && lines > was() ? [`${file}: ${lines} lines (limit ${limit})`] : [];
   if (specMarker && /^docs\/specs\/.*\.md$/.test(file) && !new RegExp(`^<!-- template: (?:${SPEC_MARKS.join("|")}) -->\\r?$`, "m").test(text)) problems.push(`${file}: missing marker (<!-- template: ${SPEC_MARKS.join(" | ")} -->)`);
-  // a newest-mark spec: its Use cases and User journeys (#896); a warn profile lists nothing here (the gate has no warnings)
-  if (specMarker && /^docs\/specs\/.*\.md$/.test(file) && text.startsWith(`<!-- template: ${SPEC_MARKS.at(-1)} -->`)) problems.push(...templateProblems({ [file]: text }, TEMPLATES, { specCases }).filter((one) => one.level !== "warning").map((one) => one.text));
+  // a newest-mark spec also checks its Use cases and User journeys (#896)
+  if (specMarker && /^docs\/specs\/.*\.md$/.test(file) && text.startsWith(`<!-- template: ${SPEC_MARKS.at(-1)} -->`)) problems.push(...templateProblems({ [file]: text }, TEMPLATES).map((one) => one.text));
   return problems;
 }
 module.exports = { cheapGates, lintFile, countLines, linesOnBase };

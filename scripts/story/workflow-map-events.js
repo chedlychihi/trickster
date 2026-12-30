@@ -3,7 +3,6 @@
 // test/unit/workflow-map-events.test.js.
 const critic = (s) => s.spec && s.route !== "tiny" && !s.spec.side && !s.spec.working;
 const unanswered = (spec) => spec.answered < spec.findings;
-const needsRead = (s) => (s.route === "risky" || s.spec.unroutedRisky) && !s.spec.readAsBuilder;
 const started = (s, role, head = s.head) => Boolean(s.agents?.some((one) => one.role === role && one.head === head));
 const local = (s) => s.ci !== "github";
 /** The route's reviewers with no start at this head */
@@ -23,8 +22,7 @@ const baseRed = (s, required) => !local(s) && s.baseRun?.state === "red" && s.ba
 const ROWS = [
   ["spec-committed", (s) => critic(s) && !s.spec.critiqued && s.spec.aboveLine && "spec-reviewer"],
   ["spec-critiqued", (s) => s.spec?.critiqued && unanswered(s.spec) && "main"],
-  ["spec-unread", (s) => s.spec?.critiqued && !unanswered(s.spec) && !s.spec.agreed && needsRead(s) && "spec-reviewer"],
-  ["spec-answered", (s) => s.spec?.critiqued && !unanswered(s.spec) && !s.spec.agreed && !needsRead(s) && (s.unattended ? "main" : "owner")],
+  ["spec-answered", (s) => s.spec?.critiqued && !unanswered(s.spec) && !s.spec.agreed && (s.unattended ? "main" : "owner")],
   ["spec-ready", (s) => s.spec?.agreed && !s.card && !s.testsWritten && (s.route === "risky" ? "test-writer" : "main")],
   ["tests-written", (s) => s.testsWritten && !s.card && s.route !== "tiny" && "main"],
   ["card-saved", (s) => s.card && !s.built && !started(s, "builder") && "builder"],

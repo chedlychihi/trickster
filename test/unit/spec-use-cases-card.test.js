@@ -1,5 +1,5 @@
 // #896 spec template v4 (docs/features/reviews-and-building.md), Test plan 4: `card save` by the spec's mark (value 10) and by the clone's
-// profile (`specCases`). The doc lint, config and text tests: test/unit/spec-use-cases.test.js.
+// profile. The doc lint, config and text tests: test/unit/spec-use-cases.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

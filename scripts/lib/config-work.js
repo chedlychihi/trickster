@@ -28,8 +28,8 @@ const NAMES = ["normal", "night"];
 const PLAN_DEFAULTS = { cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, partLines: 150, quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto", maxMemory: 40 };
 const DEFAULTS = {
   profiles: {
-    normal: { shortLines: 150, builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 } },
-    night: { shortLines: 0, builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "never", uxFindings: { proposals: 3, rounds: 1 }, until: "12:00" },
+    normal: { shortLines: 150, builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", uxFindings: { proposals: 3, rounds: 1 } },
+    night: { shortLines: 0, builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", uxFindings: { proposals: 3, rounds: 1 }, until: "12:00" },
   },
 };
 for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS, { codexReviews: [], wideRun: "refuse" });
@@ -42,7 +42,7 @@ const chatTitles = { type: "custom", direction: "any", check: (value, at) => (va
 const until = { type: "custom", direction: "any", check: (value, at) => (typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? [] : [`${at}: must be HH:MM, 24 h (${JSON.stringify(value)})`]) }; // #1072: a night's end
 const archiveDays = { type: "custom", check: (value, at) => (value === 0 || (Number.isInteger(value) && value >= 7 && value <= 365) ? [] : [`${at}: archiveDays must be 0 (off) or an integer from 7 to 365 (${JSON.stringify(value)})`]) }; // #1175
 const pointsDays = { type: "custom", check: (value, at) => (value === 0 || (Number.isInteger(value) && value >= 7 && value <= 90) ? [] : [`${at}: pointsDays must be 0 (off) or an integer from 7 to 90 (${JSON.stringify(value)})`]) }; // #689
-const knobs = { type: "object", required: [], keys: { builders: { type: "integer", min: 0, max: 8, direction: "any" }, heavy, priority: { type: "enum", values: ["low", "normal"], direction: "any" }, stories: { type: "integer", min: 1, max: 20, direction: "any" }, builderCheck: { type: "enum", values: ["new", "none", "related", "touched", "all"], direction: { none: ["new", "touched", "all"], new: ["touched", "all"], related: ["touched", "all"], touched: ["all"] } }, specCases: { type: "enum", values: ["block", "warn"], direction: "down" }, // #896
+const knobs = { type: "object", required: [], keys: { builders: { type: "integer", min: 0, max: 8, direction: "any" }, heavy, priority: { type: "enum", values: ["low", "normal"], direction: "any" }, stories: { type: "integer", min: 1, max: 20, direction: "any" }, builderCheck: { type: "enum", values: ["new", "none", "related", "touched", "all"], direction: { none: ["new", "touched", "all"], new: ["touched", "all"], related: ["touched", "all"], touched: ["all"] } },
   builderCheckOn: { type: "enum", values: ["pc", "github"] },
   wideRun: { type: "enum", values: ["refuse", "allow"], direction: "down" }, // #1208: a whole test run on this PC where GitHub checks (hooks/wide-run.js)
   shortLines: { type: "integer", min: 0, direction: "down" }, // #973: a text change of at most this many lines takes the short path; 0: off
@@ -60,13 +60,11 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
   runTokens: { type: "enum", values: ["off", "on"], direction: "any" },
   waitDays: { type: "integer", min: 0, max: 90, direction: "any" }, // #931: a hold in words is asked again after this many days (7, 14, 28); 0 asks never
   cleanup: { type: "enum", values: ["on", "local", "off"] }, // #877: a merge removes the story's folder, local branch and GitHub branch (on), not the GitHub branch (local), nothing (off)
-  specReady: { type: "enum", values: ["block", "warn"], direction: "down" }, refinement: { type: "enum", values: ["always", "ask", "never"], direction: "down" }, // #857
-  staleSpecs: { type: "enum", values: ["block", "warn"], direction: "down" }, // #894
   lessonMin, uxFindings: { type: "object", required: [], keys: { proposals: { type: "integer", min: 1, max: 10 }, rounds: { type: "integer", min: 0, max: 3 } } }, // #892, #1181
   docs: { type: "object", required: [], keys: { growth: { type: "enum", values: ["block", "warn", "off"] }, // #910
     fold: { type: "enum", values: ["on", "ask", "off"] }, // #906
     sizes: { type: "object", required: [], keys: Object.fromEntries(DOC_KINDS.map((kind) => [kind, { type: "integer", min: 1, max: 1000 }])) } } },
-  codexNever: { type: "array", items: { type: "enum", values: ["screen", "prompts", "risky"] } }, codexPromptPaths: { type: "array", items: { type: "string" } }, // #889
+  codexNever: { type: "array", items: { type: "enum", values: ["screen", "prompts", "risky"] } }, // #889
   codexReviews: { type: "array", items: { type: "enum", values: ["card", "security"] } }, // #1025: local, off by default
   agents: AGENTS, // #1101: model, effort and number per kind of agent
   handoffDir: { type: "string", test: (value) => require("../story/handoff-folder").validFolder(value), says: "must be a relative path inside the repository" },
@@ -123,13 +121,20 @@ function dropGone(raw) {
   return next;
 }
 
-// #1483 (docs/specs/ship-simpler.md): the merge choices that went, as [config key, the value that goes (unset: any), what changes]
+// #1483, #1490: removed settings as [config key, the value that goes (unset: any), what changes]
 const SHIP_GONE = [
   ...["trainMax", "trainWaitMinutes", "trainRebuilds"].map((name) => [`merge.${name}`, undefined, "the merge train is gone"]),
   ...["syncMax", "syncScope", "syncTimeoutSeconds"].map((name) => [`merge.${name}`, undefined, "the catch-up after a merge is gone"]),
   ["merge.behindOk", undefined, "a behind PR with no shared file now merges (also where it was off)"],
   ["work.awayMerge", undefined, "away merging follows autoMerge alone (also where it was none or train)"],
   ...["quick", "standard", "strict"].map((name) => [`prGate.profiles.${name}.proof`, undefined, "the proof follows prGate.ci alone"]),
+  ...NAMES.flatMap((name) => [
+    [`work.profiles.${name}.refinement`, undefined, "one spec reader now covers each plan"],
+    [`work.profiles.${name}.specReady`, undefined, "the spec readiness check always blocks"],
+    [`work.profiles.${name}.staleSpecs`, undefined, "a stale spec always blocks"],
+    [`work.profiles.${name}.specCases`, undefined, "use cases and user journeys always block"],
+    [`work.profiles.${name}.codexPromptPaths`, undefined, "the default prompt paths decide"],
+  ]),
 ];
 const at = (raw, parts) => parts.reduce((node, part) => node?.[part], raw);
 // an empty `merge` block goes too: the format allowed it
@@ -150,7 +155,7 @@ const goneShip = (key) => SHIP_GONE.some(([gone, value]) => gone === key && valu
 /** Keys of removed parts, dropped at every read: a branch or worktree keeps its old config until the update's PR merges */
 const dropOld = (raw) => dropShip(dropGone(dropIsolation(raw)));
 
-/** REPAIRS step (migrations.js): the removed merge choices go from the config and the clone's settings, a notice per key */
+/** REPAIRS step (migrations.js): the removed settings go from the config and the clone's settings, a notice per key */
 const REPAIR_SHIP = {
   notice: (raw) => heldShip(raw).map(([key, , why]) => `removed ${key}: ${why}`).join("; ") || null,
   config: (raw) => dropShip(raw),
@@ -245,13 +250,10 @@ function withDefaults(raw = {}) {
   return work;
 }
 
-/** The spec-use-case strictness of the committed `normal` profile (the cheap gates: a local green is a CI green, #896) */
-const specCasesOf = (work) => work?.profiles?.normal?.specCases ?? DEFAULTS.profiles.normal.specCases;
-
 /** The docs settings of the committed `normal` profile, defaults filled in (#910, #906) */
 const docsOf = (work) => {
   const own = work?.profiles?.normal?.docs;
   return { growth: own?.growth ?? "block", sizes: { ...DOC_SIZES, ...own?.sizes }, fold: own?.fold ?? "on" };
 };
 
-module.exports = { loosens, MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropOld, goneShip, REPAIR_ISOLATION, REPAIR_GONE, REPAIR_SHIP, REPAIR_STORY_DENY, UX_FINDINGS, ROUNDS_ZERO, dropAgents };
+module.exports = { loosens, MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, docsOf, dropKind, dropOld, goneShip, REPAIR_ISOLATION, REPAIR_GONE, REPAIR_SHIP, REPAIR_STORY_DENY, UX_FINDINGS, ROUNDS_ZERO, dropAgents };

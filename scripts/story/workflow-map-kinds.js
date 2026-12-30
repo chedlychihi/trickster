@@ -6,7 +6,7 @@ const MODES = [
 ];
 const PROFILES = [
   { id: "normal", kind: "profile", name: "normal", line: "2 builders, 6 stories in flight; before a push, only the new and changed tests." },
-  { id: "night", kind: "profile", name: "night", line: "2 builders, 8 stories, no refinement questions. A night run is no profile: its phrase keeps your own; cap sets modes.usageCap for day and night." },
+  { id: "night", kind: "profile", name: "night", line: "2 builders, 8 stories in flight. A night run is no profile: its phrase keeps your own; cap sets modes.usageCap for day and night." },
 ];
 const ROUTES = [
   { id: "local", kind: "route", name: "local gate", line: "The lanes run on this machine and decide the merge." },

@@ -74,7 +74,7 @@ test("the change list of the spec's example, word for word", { timeout: 120000 }
     "jobs at once / stories: 2 / 6 -> 3 / 8",
     "better versions of a screen: 3 -> 1",
     "message length: 6 -> 12 lines",
-    "7 answers stay as they are",
+    "6 answers stay as they are",
   ]);
 });
 

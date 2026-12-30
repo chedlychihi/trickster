@@ -15,7 +15,7 @@ const EXEMPT = SPEC_MARKS.slice(0, -1); // the older marks: valid only when the 
  * (`designProbe.kinds`, default feature, by likeOf; a risky route always). Fails closed: no spec found or git failing is a refusal.
  * `git` is specSources' option.
  */
-function cardRefusal(store, item, { route, git, warn = () => {}, all = false } = {}) {
+function cardRefusal(store, item, { route, git, all = false } = {}) {
   const kinds = store.config?.designProbe?.kinds ?? ["feature"];
   const probeOff = kinds === false; // turns off the probe check only: the mark rule and the use-case checks stay
   if (route === "tiny" || !hasSpecStage(item.kind, extensionKinds(store.config))) return null;
@@ -37,7 +37,6 @@ function cardRefusal(store, item, { route, git, warn = () => {}, all = false } =
     onBase ||= specSources(store, chain.map((one) => ({ ...one, level: "story", stage: "todo", link: { ...one.link, branch: baseName } })), { shared: false, ...(git ? { git } : {}) });
     return chain.some((one) => (onBase.get(one.id)?.sources || []).some((other) => other.key === file && other.mark === mark));
   };
-  const specCases = store.config?.work ? require("../lib/workflow-mode").profileOf(store.root, store.config).specCases : "block"; // the clone's active profile (#896, value 11)
   const reasons = [];
   for (const [file, source] of specs) reasons.push(...require("./reason-list").ask(`design probe ${file}`, () => {
     const problems = [];
@@ -45,8 +44,7 @@ function cardRefusal(store, item, { route, git, warn = () => {}, all = false } =
     if (["spec", "spec v2"].includes(source.mark)) return problems; // written before the probe: skipped on the base
     if (!probeOff && source.section.problems.length) problems.push(...(source.section.missing ? [refuse(`spec ${file} has no "${HEADING}" section`)] : source.section.problems.map((problem) => refuse(`spec ${file}: ${problem}`))));
     const gaps = (source.cases || []).map((line) => `spec ${file}: ${line}`);
-    if (specCases !== "warn") problems.push(...gaps.map(refuse));
-    else gaps.forEach((line) => warn(line));
+    problems.push(...gaps.map(refuse));
     return problems;
   }));
   return all ? reasons : reasons[0] || null;

@@ -38,7 +38,7 @@ function specOf(store, list, item, facts, sources) {
   const open = read.find((one) => !one.agreed) || read[0]; // one spec at a time: the first the owner has not agreed
   return {
     file: open.key, ref: open.ref, critiqued: open.critiqued, findings: open.findings, answered: open.answered, agreed: open.agreed,
-    readAsBuilder: !Ready.readRefusal(store, item), unroutedRisky: !item.route && Ready.riskySpec(store, undefined, open.text), aboveLine: isAbove(list, item),
+    aboveLine: isAbove(list, item),
   };
 }
 
@@ -141,7 +141,6 @@ function textOf(store, { item, story, row, who, missing }, facts, session) {
   switch (row) {
     case "spec-committed": return `spec committed, no critique. ${start("spec-reviewer", `Story #${id}: read ${spec} on ${story.branch}`)}`;
     case "spec-critiqued": return `main conversation: answer the findings in ${spec}'s Critique`;
-    case "spec-unread": return `not read as its builder. ${start("spec-reviewer", `Story #${id}: read ${spec} on ${story.branch}. Pass: builder`)}`;
     case "spec-answered": return who === "owner" ? `waits for your yes to ${spec}`
       : require("./spec-ready").firstRound(store, item, { night: true }) ? "needs your answer: questions wait for you" : `no owner here: trickster story spec-ready ${id} --unattended`;
     case "spec-ready": return who === "test-writer" ? `spec agreed. ${start("test-writer", card())}` : `spec agreed: save its job card (trickster story card save ${id} <file>)`;
@@ -218,7 +217,7 @@ function callLines(store, session, options) {
 }
 
 const LATE = { // row: [what happened, what did not]
-  "spec-committed": ["spec committed", "not read by a critic"], "spec-critiqued": ["critiqued", "findings not answered"], "spec-unread": ["critiqued", "not read as its builder"],
+  "spec-committed": ["spec committed", "not read by a critic"], "spec-critiqued": ["critiqued", "findings not answered"],
   "spec-ready": ["spec agreed", "not started"], "tests-written": ["tests written", "no job card"], "card-saved": ["card saved", "no builder"],
   built: ["built", "not shipped"], "built-open": ["built", "not shipped"], "ship-stopped": ["ship stopped", "no pr-shipper"], shipped: ["shipped", "not reviewed"],
   "round-due": ["changes", "no fix started"], "run-red": ["run red", "no fix started"], "run-missing": ["shipped", "no run"], approved: ["approved", "not merged"], "merge-refused": ["merge refused", "not merged"],
