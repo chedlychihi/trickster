@@ -16,6 +16,8 @@ const SD = require("./settings-diff");
 const SECOND = new Set([...["facts", "round-cap", "verdict", "verdict-record", "verdict-lows", "verdict-lens", "fact-lines", "call-log", "clone"].map((one) => `scripts/story/${one}.js`),
   ...["config", "config-check", "config-base", "branches", "source", "main-checkout"].map((one) => `scripts/lib/${one}.js`),
   "scripts/lanes/runner.js", "scripts/lanes/approve-cli.js", "bin/trickster.js"]);
+/** SECOND, the files that judge an approval (GATE_FILES, read late: the two modules require each other) and every step list */
+const second = (file) => SECOND.has(file) || require("./approval-carry").GATE_FILES.includes(file) || /^scripts\/story\/steps[^/]*\.js$/.test(file);
 /** Installs, builds or starts something, by name in any folder (a version-only package.json is no changed path) */
 const BY_NAME = /(?:^|\/)(?:\.claude-plugin|\.trickster-baselines)\/|(?:^|\/)(?:package\.json|npm-shrinkwrap\.json|go\.sum|\.mcp\.json|\.npmrc|\.gitattributes|dockerfile[^/]*|makefile|[^/]*[.-]lock(?:\.json|\.yaml|b)?|[^/]*\.(?:ya?ml|toml|sh|ps1|cmd|bat|config\.[^/]*))$/i;
 const specsAndTests = (file, config) => /\.md$/i.test(file) || isDocsFile(file, config) || HARMLESS.test.test(file);
@@ -32,7 +34,7 @@ function asker(root, config, revs, files, git, settled) {
   return (file) => {
     if (odd.has(file) || steers(file)) return true;
     if (settled && file === SD.FILE) return riskyHit([file], config, root, { settings: true }) !== null; // its name is a by-name one
-    return SECOND.has(file.toLowerCase()) || BY_NAME.test(file) || riskyHit([file], config, root) !== null;
+    return second(file.toLowerCase()) || BY_NAME.test(file) || riskyHit([file], config, root) !== null;
   };
 }
 

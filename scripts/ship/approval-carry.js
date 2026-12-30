@@ -256,4 +256,4 @@ function atHead(ctx, store, story, headRefOid, read = null) {
   } catch { return null; } finally { bound = outer; }
 }
 
-module.exports = { pathsOf, deltaSince, lookCalled, carryOf, approvedShas, atGate, atHead, approvedAt, staleRefusal, behind, openChanges, forcedAccept, latestAccept, holds };
+module.exports = { pathsOf, deltaSince, lookCalled, carryOf, approvedShas, atGate, atHead, approvedAt, staleRefusal, behind, openChanges, forcedAccept, latestAccept, holds, GATE_FILES };
