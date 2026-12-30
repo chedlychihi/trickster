@@ -16,19 +16,7 @@ skills `feature-build`, `orchestrate`, `codex`, `extend`. File names without a f
 
 ## Agreed to go (28-12)
 
-Still in the product; the removal story takes them out and deletes this list.
-
-- The second spec read (`Pass: builder`, the `refinement` knob) and the security reviewer's spec pass.
-- The tiny route, the direct path and the short path, as three separate ways.
-- The two lens reviews and `trickster:module-reviewer`.
-- The recorded `tests-written` line as a gate.
-- Round-cap answers `split` and `drop`; `review.fixRounds`.
-- The `probe:` report lines and `designProbe.kinds`.
-- `specReady`, `staleSpecs`, `specCases`; `codexPromptPaths`.
-- Instead: one spec reader, who also lists the attacks (the security review of the built code stays); one small-change
-  rule (small or text-only and not risky: no spec, one reader).
-- Not going (29-12): the risky list stays, with the same files, and moves to one place; the code reviewer may still call
-  the security reviewer.
+- Round-cap answers `split` and `drop`, with their two dashboard buttons (#1493).
 
 ## Spec before build
 
@@ -47,14 +35,18 @@ Still in the product; the removal story takes them out and deletes this list.
 
 | Case | Builder |
 |---|---|
+| Small change (the one rule: step `no-spec`, `workflow-map-steps.js`) | no spec, one reader |
 | Normal | `trickster:builder`: failing tests first, then code |
-| Risky route | `trickster:test-writer` writes the tests, then the builder |
+| Risky route (one core list, `scripts/lib/risky-list.js`, plus your own paths) | `trickster:test-writer` writes the tests, then the builder |
 | `builders` 0 | the main conversation |
 | Codex on and the kind allowed | Codex, from the same job card |
 | Tiny route (docs only, or at most 20 lines; never a risky path, `CLAUDE.md` or `AGENTS.md`) | one builder, then one card review |
 | Text only in a `docs` or `chore` story | the main conversation, then one reader |
 
 - One card shape, checked at save; the spec is linked, never copied (`card-shape.js`, skill `orchestrate`, `job-card.md`).
+- The order of the commits proves the test came first; the `tests-written` fact is recorded, never a condition. A part's tests
+  are committed when that part starts.
+- A hotfix's steps: `trickster next hotfix`.
 - A branch of only tests, or only documents under `docs/`, needs no failing test (`scripts/checks/feature-tests.js`).
   A `docs` or `chore` story that holds code counts as a fix.
 - A story may start on top of an unmerged one (`story set <id> --after <other>`, branched from it); its ship waits for that merge (`on-top.js`).
@@ -82,13 +74,12 @@ Still in the product; the removal story takes them out and deletes this list.
 
 | Reviewer | Asked for |
 |---|---|
-| `spec-reviewer` (critic) | every spec, before your yes |
+| `spec-reviewer` (the one spec reader: findings, attacks, cases no test covers) | every spec, before your yes |
 | `card-reviewer` | every build, unless the check profile's review is `none` and nothing else asks |
 | one reader only | a short change (text only, at most `shortLines`: 150, at night 0): the security reviewer if a steering text changed, else the card reviewer (`scripts/checks/short-path.js`) |
-| `security-reviewer` | a risky route or file, a text that steers agents, or a card reviewer's call |
+| `security-reviewer` (built code only) | a risky route or file, a text that steers agents, or a card reviewer's call |
 | `ux-reviewer` | a screen change, before the other reviewers |
 | a project's own agent with result `stop` | a change under its `files` (read from the base; it can only add a stop) |
-| lens pair, `module-reviewer` | at the end of a batch; on your word |
 
 - A reviewer starts on the pushed head beside the check, in its own copy of that sha (`scripts/hooks/review-gate.js`).
 - An APPROVED counts only once the check at its sha is green; until then it is held, never lost.
@@ -106,4 +97,5 @@ Still in the product; the removal story takes them out and deletes this list.
 - A bug class seen again needs `--design-fix` from round 2.
 - After two fix rounds a question on the story holds every start and the merge: `more`, `accept`, `split`, `drop`.
   Unattended, one answer per story and night, never `drop`; over open security CHANGES only `more`, in a night run.
+  The question closes by itself when every role that said CHANGES approved one later head.
 - A red check and CHANGES on one head are one round.
