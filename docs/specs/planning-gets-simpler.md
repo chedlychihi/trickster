@@ -146,6 +146,7 @@ Two entries join `MOMENTS` (skill `orchestrate`); printing, phrase rule and `tri
 | `skills/regroup/` | deleted | B |
 | `scripts/story/points.js`, `points-apply.js` | deleted; callers `codex/jobs.js`, `hooks/start-list.js`, `cli-cards.js`, `cli-status.js`, `cli.js`, `orchestrate.js`, `status.js`, `lib/config-work.js` | C |
 | `scripts/lib/migrations.js`, `config.js`, `usage.js` | format 28, help | C, D |
+| `scripts/hooks/agent-verbs.js` | the gone verbs leave its list; every other refusal stays | C, D |
 | `scripts/story/memory.js`, `track-todo.js` | deleted; callers `cli-more.js`, `cli.js`, `cli-status.js`, `tracks.js`, `checklist.js`, `steps.js` | D |
 | `scripts/story/`: `extras`, `management`, `print`, `stories`, `store`, `restore`, `one-list`, `cli`, `cli-line`; `scripts/dashboard/actions-panel.js`, `rows.js` | milestone, `nextUp`, `release` | D |
 | `scripts/story/`: `watcher`, `watcher-merge`, `print`, `restore`, `store` | copied stories; the refusal of another clone's facts stays | D |
