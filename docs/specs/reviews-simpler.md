@@ -150,10 +150,10 @@ Gone, agreed:
 
 - A: `hooks/agent*.js`, `review-notes.js`, `story/verdict*.js` (not `verdict-lens`), `handoffs.js`, `worktrees.js`, `ship/accept.js`, `hooks/band/rows.mjs`
 - B: `story/spec-ready.js`, `steps-*.js`, `ready-list.js`, `workflow-map-*.js`, `design-probe.js`, `card-spec-reasons.js`, `needs-you.js`, `orchestrate.js`, `codex/kinds.js`, `audit/*`, `checks/cheap-gates.js`, `staged-lint.js`, `lanes/end-check.js`, `ship/ci-merge.js`, `merge-gate.js`, `lib/config-work.js`, `settings.js`, `migrations.js`, `settings/ready-table.js`, `ready.js` (the second-reader question)
-- C, H: `story/round-cap.js`, `steps.js`, `cards.js`, `card-list.js`, `cli-inbox.js`, `retro-log.js`, `hooks/agent-gates.js`, `agents-status.js`, `lib/config-workflow.js`
+- C, H: `story/round-cap.js`, `verdict-lows.js`, `steps.js`, `cards.js`, `card-list.js`, `cli-inbox.js`, `retro-log.js`, `hooks/agent-gates.js`, `agents-status.js`, `lib/config-workflow.js`
 - D: `story/cards.js`, `route.js`, `lib/config-router.js`, `ship/ci-merge.js`, new `lib/risky-list.js`
 - E: `story/steps-ship.js`, `spec-parts.js`, `fact-lines.js`, `checks/old-parts.js`, `ship/ship.js`
-- F: `story/spec-agree.js`, `verdict-lows.js`, `ship/approval-*.js`, `hooks/review-settle.js`
+- F: `story/spec-agree.js`, `ship/approval-*.js`, `hooks/review-settle.js`
 - G: `agents/*`, rules and skills naming a removed part, the area page (it keeps one line under "Agreed to go": the round-cap answers `split` and `drop` with their two dashboard buttons, #1493), `docs/parity.md`, `story/workflow-*.js`
 
 **Gone or changed**: gone `Pass: builder` (B, G); gone `Lens:` (A, G); gone `module-reviewer` (G); gone `--probe` (C, G); gone `specReady` (B); gone `staleSpecs` (B); gone `specCases` (B); gone `codexPromptPaths` (B); gone `fixRounds` (C); gone `refinement` (B); gone `designProbe.kinds` (C)
@@ -188,7 +188,7 @@ Loop: none: a one-time removal; every update runs the key repair
 ## Contract
 
 - Removed config keys: as in "The agreed removals". Kept: `prGate.router.*`, `runtime.protected`, `shortLines`, `codexNever`.
-- CLI: `story idea --probe` and `worktree --lens` go; the built line takes `part=A,B`.
+- CLI: `story idea --probe` and `worktree --lens` go (a `--lens` given to `worktree` is ignored, as any unknown flag); the built line takes `part=A,B`.
 - Old data: `pass=builder` facts never count as the critic.
 - Output: `next hotfix` prints steps; update prints a notice per key.
 

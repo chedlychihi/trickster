@@ -58,6 +58,16 @@ Part of `reviews-simpler.md`.
 | `test/story/agents-per-profile.test.js` | update | no lens lines | A |
 | `test/story/open-steps.test.js` | update | no lens lines | A |
 | `test/story/watch-green-once.test.js` | update | no lens lines | A |
+| `test/story/gaps-run-22-12-loops.test.js` | update | no lens lines | A |
+| `test/story/gaps-run-22-12-starts.test.js` | update | no lens lines | A |
+| `test/story/gaps-run-22-12-unattended.test.js` | update | no lens lines | A |
+| `test/story/push-first.test.js` | update | no lens lines | A |
+| `test/story/review-notes.test.js` | update | no lens lines | A |
+| `test/story/reviewers-once.test.js` | update | no lens lines | A |
+| `test/story/watch-alive.test.js` | update | no lens lines | A |
+| `test/story/facts-kept.test.js` | update | no lens lines | A |
+| `test/ship/verdict-head-local.test.js` | update | no lens lines | A |
+| `test/unit/workflow-map-events.test.js` | update | no lens lines | A |
 | `test/unit/design-probe-followup.test.js` | update | no `--probe` | C |
 | `test/unit/design-probe-text.test.js` | update | no `--probe` | C |
 | `test/dashboard/status-handoff-folder.test.js` | update | no module agent | G |
