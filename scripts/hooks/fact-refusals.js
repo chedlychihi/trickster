@@ -31,7 +31,7 @@ function logCause(ctx, id, agentId, cause, passed) {
 }
 
 const SAYS_NOT_RUN = /^[ \t*-]*Not run:[ \t]*\S/mi;
-const NOT_RUN = 'The report does not say what it did not run: add, before "probe:", the line "Not run: <test files or lanes>: <why>" or "Not run: none", then report again';
+const NOT_RUN = 'The report does not say what it did not run: add, before "Processes left", the line "Not run: <test files or lanes>: <why>" or "Not run: none", then report again';
 
 /** #1208: a builder's and a test-writer's hand-back without the line is asked for it, once per agent (a note on the story remembers) */
 function notRunAsk(ctx, { id, role, agentId, message }) {
