@@ -146,7 +146,7 @@ Two entries join `MOMENTS` (skill `orchestrate`); printing, phrase rule and `tri
 
 - Old migrations keep reading the old fields.
 
-**Gone or changed**: gone `skills/regroup` (B); gone `story points` (C); gone `pointsDays` (C); gone `story decision` (D); gone `story decisions` (D); gone `story round` (D); gone `--from-track` (D); gone `story step move --to track` (D); gone `--next-up` (D); gone `--release` (D); gone `story release-import` (D); gone `story track todo` (D)
+**Gone or changed**: gone `skills/regroup` (B); gone `story points` (C); gone `pointsDays` (C); gone `story decision` (D); gone `story decisions` (D); gone `story round` (D); gone `--from-track` (D); gone `--to track` (D); gone `--next-up` (D); gone `--release` (D); gone `story release-import` (D); gone `story track todo` (D)
 
 **Old tests**: the table in `planning-gets-simpler-data.md`.
 - Stay green: `start-list`, `before-build`, `ready-list`, `spec-ready-journeys` (the first-round gate).
