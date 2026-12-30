@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { ROOT, PIN, project, minimalConfig } = require("../helpers/project");
+const { ROOT, PIN, project, minimalConfig, tryGit } = require("../helpers/project");
 const { rules } = require("../../scripts/story/cards");
 const { FORMAT, withDefaults } = require("../../scripts/lib/config");
 
@@ -34,11 +34,15 @@ test("setup makes git ignore the work folder once; a folder outside the project 
   const lines = (wanted) => fs.readFileSync(path.join(p.main, ".gitignore"), "utf8").split(/\r?\n/).filter((line) => line.includes(wanted));
   apply();
   apply();
-  assert.deepEqual(lines("worktrees"), [".claude/worktrees/"]);
+  assert.deepEqual(lines("worktrees"), ["/.claude/worktrees/"]);
   const file = path.join(p.main, "trickster.config.json");
   fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), devEnv: { worktreeRoot: "../work é" } }));
   apply();
   assert.deepEqual(lines("work é"), []);
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), devEnv: { worktreeRoot: "work" } }));
+  apply();
+  const ignored = (name) => tryGit(p.main, "check-ignore", "-q", "--no-index", "--", name).status === 0;
+  assert.deepEqual([ignored("work/a/x.js"), ignored("lib/work/x.js")], [true, false], "the folder at the top, never a source folder of the same name");
 });
 
 test("doctor --setup warns while git does not ignore the work folder", { timeout: 120000 }, (t) => {
