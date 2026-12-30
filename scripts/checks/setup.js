@@ -13,6 +13,12 @@ const { repoState, repoLine } = require("../install/repo-state");
 
 const same = (a, b) => { const real = (file) => { try { return fs.realpathSync.native(file).toLowerCase(); } catch { return path.resolve(file).toLowerCase(); } }; return real(a) === real(b); };
 
+/** The .gitignore line of the work folder, "" for one outside the project; the leading / ties it to the top: `work/` alone would hide every source folder named work */
+function workFolderLine(main, config) {
+  const inside = path.relative(main, path.resolve(main, config.devEnv.worktreeRoot)).replace(/\\/g, "/");
+  return !inside || /^\.\.(\/|$)/.test(inside) || path.isAbsolute(inside) ? "" : `/${inside}/`;
+}
+
 /** [{ level: "ok" | "warn" | "fail", text }] for the checkout at root */
 function setupChecks(root, { env = process.env } = {}) {
   const checks = [];
@@ -56,6 +62,10 @@ function setupChecks(root, { env = process.env } = {}) {
   add(cloneIdOf(dir) ? "ok" : "warn", cloneIdOf(dir) ? `this clone is ${cloneIdOf(dir)}` : "no clone letter yet. Fix: trickster story clone a (b for a second clone)");
   const worktrees = path.resolve(state.main, config.devEnv.worktreeRoot);
   if (worktrees.length > 180) add("warn", `worktree folder ${worktrees} is ${worktrees.length} characters: Windows paths over 240 break; choose a shorter devEnv.worktreeRoot`);
+  const line = workFolderLine(state.main, config);
+  if (line && spawnSync("git", ["check-ignore", "-q", "--no-index", "--", line.slice(1)], { cwd: state.main, windowsHide: true, timeout: 10000 }).status === 1) {
+    add("warn", `the work folder ${line.slice(1)} is not gitignored: git lists every worktree in it as untracked. Fix: add ${line} to .gitignore`);
+  }
   return checks;
 }
 
@@ -72,4 +82,4 @@ function main(args = []) {
   return checks.some((one) => one.level === "fail") ? 1 : 0;
 }
 
-module.exports = { setupChecks, setupLines, main };
+module.exports = { setupChecks, setupLines, workFolderLine, main };

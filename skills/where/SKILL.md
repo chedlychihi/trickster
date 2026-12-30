@@ -40,7 +40,7 @@ Everything else, ask in your own words ("give me a checkup", "where is the dashb
 - The audit ratchets: `.trickster-baselines/` (committed).
 - Audit: `trickster audit` picks what is left over (rows you declined: `.trickster-baselines/audit.json`); before a take
   over it reads how the project works today (`takeover.json`). `trickster doctor --audit` measures docs and code.
-- Worktrees: the scratchpad of the agent that made them, or `devEnv.worktreeRoot`.
+- Worktrees: `devEnv.worktreeRoot`, in the main checkout.
 - A new version: update the plugin, then /trickster:update.
 - The dashboard: `trickster dashboard` prints its address.
 

@@ -25,7 +25,7 @@ Done when  <the finish>
 | Know this | |
 |---|---|
 | Spec | `docs/specs/<feature>.md`, Spec values |
-| Work in | branch `fix/12-total`, worktree `<scratchpad>/cart-total` |
+| Work in | branch `fix/12-total`, worktree `.claude/worktrees/cart-total` |
 ```
 
 - **Steps**: Change names the function; File holds backticked paths, folders or globs, `(new)` outside them; Test is a test or `none: <why>`. Old tests to update are rows too (git grep the old value or name). The test-writer drafts the rows where it runs.
@@ -45,8 +45,8 @@ The project: {{brief}} Other agents work in parallel: stay inside your own workt
 1. [codex] Read the project's `AGENTS.md` or `CLAUDE.md`, its team playbook (`playbook.team`, when the file exists) and the files this job names.
 1. [builder] Read only this card, the agent traps (`trickster rule rule:agent-traps`), the project's team playbook (`playbook.team`, when the file exists) and the card's `Spec` sections; other docs only when the card names them.
 2. [builder] Your own worktree and branch, never the main checkout (skill `worktree`): `git fetch origin`, then
-   `git worktree add -b <branch> {{wt}} origin/<base>` for a new branch; the branch the brief names already exists (it
-   holds the spec and the failing tests): `git worktree add {{wt}} <branch>`. Never commit, merge or push on a protected branch; never `--no-verify`; no `git stash`.
+   `git worktree add -b <branch> "{{wt}}" origin/<base>` for a new branch; the branch the brief names already exists (it
+   holds the spec and the failing tests): `git worktree add "{{wt}}" <branch>`. Never commit, merge or push on a protected branch; never `--no-verify`; no `git stash`.
 3. Tests first: run the card's tests once, see them fail for the right reason, then code until they pass.
 4. Before you finish: {{builderCheck}}
    For `touched` and `all`, the card names PC or GitHub; affected test files run on the PC first in both settings. GitHub takes 3 to 8 minutes (at most 9); with GitHub that is the only Windows run before merge. The `end check:` line says where `new`, `touched` and `all` run; `none` runs nothing. Without the base's `prGate.ci: github`, both act as `touched`.

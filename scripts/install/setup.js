@@ -197,8 +197,8 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
   const state = withDefaults(config).state.dir;
   if (saveSettings()) note(`${SETTINGS}: the plugin follows the ${config.channel === "dev" ? "dev tags (branch main)" : "branch stable"}; Claude Code asks you before each trickster approve`);
   if (saveSettings.added.length) out(`${SETTINGS}: allowed ${saveSettings.added.length} of trickster's own commands (permissions.allow)`);
-  if (gitignore(top, state)) note(`Added ${state}/ to .gitignore`);
-  if (gitignore(top, REFERENCES, REFERENCES_PROBE)) note(`Added ${REFERENCES}/ to .gitignore`);
+  const work = require("../checks/setup").workFolderLine(top, withDefaults(config));
+  for (const [dir, probe, line] of [[state], [REFERENCES, REFERENCES_PROBE], ...(work ? [[work, work.slice(1), work]] : [])]) if (gitignore(top, dir, probe, line)) note(`Added ${line || `${dir}/`} to .gitignore`);
   if (!same) {
     writeJson(path.join(top, CONFIG_FILE), config);
     note(`Wrote ${CONFIG_FILE}: commit it and ${SETTINGS} in a PR`);

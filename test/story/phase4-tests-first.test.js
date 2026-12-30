@@ -133,10 +133,10 @@ test("card review: the 'Tests first:' commit touches a test file and comes befor
 test("card rules: the project bits come from project.brief and codex.worktreeRoot, nothing of another project", (t) => {
   const config = minimalConfig({ project: { name: "shop-web", brief: "A web shop: an Express API and a React front end." }, codex: { worktreeRoot: "D:/codex-wt" } });
   const { main } = project(t, { config });
-  const builder = story(main, ["card", "rules", "builder", "--scratchpad", "D:/scratch"]);
+  const builder = story(main, ["card", "rules", "builder"]);
   assert.equal(builder.status, 0, builder.stderr);
   assert.match(builder.stdout, /A web shop: an Express API and a React front end\./);
-  assert.match(builder.stdout, /D:\/scratch\/<short-name>/);
+  assert.match(builder.stdout, /\.claude\/worktrees\/<short-name>/);
   assert.doesNotMatch(builder.stdout, /\[codex\]|\{\{/);
   const codex = story(main, ["card", "rules", "codex"]);
   assert.match(codex.stdout, /D:\/codex-wt/);

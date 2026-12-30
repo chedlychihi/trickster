@@ -1,16 +1,19 @@
 // The job-card rules shared by builder briefs and Codex jobs. Exported through cards.js.
 const fs = require("node:fs");
+const path = require("node:path");
 const { resolve } = require("../lib/overrides");
+const { gitPaths } = require("../../hooks/pinned");
 const { builderCheckText } = require("./builder-check");
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
 
 /**
  * The rules of job-card.md (skill orchestrate; a project's override of that skill can bring its own) for one agent:
  * lines tagged [codex] / [builder] only for that agent (an indented line follows its numbered line's tag); {{brief}}
- * the project's paragraph, {{wt}} the worktree (Codex: codex.worktreeRoot; a builder: its scratchpad), {{prbody}} and
+ * the project's paragraph, {{wt}} the worktree (Codex: codex.worktreeRoot; a builder: devEnv.worktreeRoot in the main checkout,
+ * a temp clean-up empties a folder in the scratchpad), {{prbody}} and
  * {{handoff}} the files to write
  */
-function rules(who, { root, config, scratchpad, kind } = {}) {
+function rules(who, { root, config, kind } = {}) {
   const goals = config.project?.goals ? `\nThe project's goals: ${config.project.goals}\n` : "";
   if (who === "codex") {
     const file = resolve(root, config, "skill", "codex/codex-prompt-rules");
@@ -21,9 +24,8 @@ function rules(who, { root, config, scratchpad, kind } = {}) {
   const file = resolve(root, config, "skill", "orchestrate/job-card");
   const text = lf(require("node:fs").readFileSync(file, "utf8"));
   const part = text.slice(text.indexOf("## Rules for this job"));
-  const codexRoot = (config.codex?.worktreeRoot || "<codex worktree root>").replace(/\\/g, "/");
-  const root_ = who === "codex" ? codexRoot : (scratchpad || "<scratchpad>").replace(/\\/g, "/");
-  const wt = who === "either" ? "<worktree root>/<short-name>" : `${root_}/<short-name>`;
+  const wt = who === "either" ? "<worktree root>/<short-name>"
+    : `${path.resolve(gitPaths(root)?.main || root, config.devEnv.worktreeRoot).replace(/\\/g, "/")}/<short-name>`;
   // the shared card (either) names a folder inside the job's own worktree; a builder's hand-off sits in the profile folder
   const reports = who === "either" ? "<worktree root>/handoff" : require("./handoff-folder").handoffDir(root, config).replace(/\\/g, "/");
   const fill = {
