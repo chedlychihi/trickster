@@ -56,6 +56,11 @@ function setupChecks(root, { env = process.env } = {}) {
   add(cloneIdOf(dir) ? "ok" : "warn", cloneIdOf(dir) ? `this clone is ${cloneIdOf(dir)}` : "no clone letter yet. Fix: trickster story clone a (b for a second clone)");
   const worktrees = path.resolve(state.main, config.devEnv.worktreeRoot);
   if (worktrees.length > 180) add("warn", `worktree folder ${worktrees} is ${worktrees.length} characters: Windows paths over 240 break; choose a shorter devEnv.worktreeRoot`);
+  const inside = path.relative(state.main, worktrees).replace(/\\/g, "/");
+  if (inside && !/^\.\.(\/|$)/.test(inside) && !path.isAbsolute(inside)
+    && spawnSync("git", ["check-ignore", "-q", "--no-index", "--", `${inside}/`], { cwd: state.main, windowsHide: true, timeout: 10000 }).status === 1) {
+    add("warn", `the work folder ${inside}/ is not gitignored: git lists every worktree in it as untracked. Fix: add ${inside}/ to .gitignore`);
+  }
   return checks;
 }
 
