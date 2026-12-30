@@ -41,6 +41,7 @@ Still in the product; the removal story takes them out and deletes this list.
 - The PR is found or created, never twice. A later ship sends a changed text, never over an edit made on GitHub (`pr-text.js`).
 - GitHub route: the PR opens as a draft and leaves draft once its head has a green run (`opens-green.js`).
 - A part of a big story ships with `--part` into one draft PR, which stays a draft while a part is open.
+- One built line may name several parts (`part=A,B`); one approval at that commit, or at one that holds it, ticks each.
 - One ship of a branch at a time (`queue.js`); on the local route, waiting ships go in the plan's order.
 - A reopened story ships a new PR, from its own branch only.
 - Trickster starts the ship itself at a built head (GitHub route) or an approved one (local route), never at `builders` 0, and gives up after two dead starts (`auto-ship.js`).
@@ -89,6 +90,7 @@ Every blocker is named in one refusal.
 ## Approvals carried to a new head (`approval-carry.js`)
 
 - An approval counts at the reviewed commit. It carries over clean merges of the base and Version commits.
+- A yes given before the PR was recorded counts as soon as the ship records it. Old lens verdicts never approve.
 - Over new commits the card approval stays for `CHANGELOG.md` and `docs/changes/` only.
 - The security approval stays over ordinary files; risky files, gate code, steering texts, build and start files ask again (`approval-subject.js`). Then the card reviewer reads the new head.
 - A rebase, a force push, a hand-resolved merge or anything unreadable carries nothing.
