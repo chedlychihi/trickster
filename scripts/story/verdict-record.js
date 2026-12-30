@@ -17,7 +17,7 @@ function record(ctx, { id, role, agentId = null, mine = null, said, lows = [], r
   said = { ...said, classes: classes.length ? classes : undefined };
   const refs = [String(id), require("./clone").refOf(id, store.clone())];
   const replay = !codex && finds.length && Facts.readFacts(store.factsFile).facts.some((fact) => fact.kind === "verdict" && refs.includes(String(fact.story))
-    && fact.data?.role === (said.lens ? `${role}/${said.lens}` : role) && (fact.data.agentId || null) === agentId && fact.data.verdict === said.verdict
+    && fact.data?.role === role && !Object.hasOwn(fact.data, "lens") && (fact.data.agentId || null) === agentId && fact.data.verdict === said.verdict
     && String(fact.data.sha).toLowerCase() === said.sha.toLowerCase() && JSON.stringify(fact.data.classes || []) === JSON.stringify(classes));
   const lib = require("../hooks/agents-status-lib");
   const before = said.verdict === "CHANGES" ? lib.changesBefore(ctx, id, role) : 0;
@@ -37,7 +37,7 @@ function record(ctx, { id, role, agentId = null, mine = null, said, lows = [], r
   if (failed) return fail(`not recorded: ${failed}`);
   if (!done?.duplicate && said.verdict === "CHANGES") lib.rounds(ctx, id, role, said.sha, before);
   lib.flush(ctx);
-  out(`verdict ${done?.duplicate ? "already" : "recorded"}: ${role}${said.lens ? `/${said.lens}` : ""} ${said.verdict} on #${id} at ${said.sha.slice(0, 9)}`);
+  out(`verdict ${done?.duplicate ? "already" : "recorded"}: ${role} ${said.verdict} on #${id} at ${said.sha.slice(0, 9)}`);
   if (finds.length) {
     try {
       const added = lowNotes.add(store, id, noted);

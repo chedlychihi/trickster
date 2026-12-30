@@ -7,8 +7,7 @@ const { SHIPPED, MODELS } = require("../lib/config-work");
 
 const MINUTE = 60000;
 const SIGN_MS = 30 * MINUTE; // no sign for this long: the agent is gone
-const PER_LENS = ["card-reviewer", "security-reviewer", "ux-reviewer"]; // counted per story and lens
-const PER_STORY = [...PER_LENS, "pr-shipper", "ci-fixer"]; // #1256 value 6: a place per story
+const PER_STORY = ["card-reviewer", "security-reviewer", "ux-reviewer", "pr-shipper", "ci-fixer"]; // #1256 value 6: a place per story
 const SEVERAL = { "test-writer": 2, "spec-reviewer": 2, "spec-writer": 3, "explore-cheap": 3, researcher: 3 }; // every other kind: 1
 
 /** Refused for every start, whatever the kind and whether or not the list can be read */
@@ -40,7 +39,7 @@ function running(ctx, entries, entry, now) {
   return entries.filter((one) => one.role === entry.role && !one.cloud && !one.other && !gone(one, ctx.now)
     && now - Date.parse(one.doingAt || one.since) < (one.agentId ? SIGN_MS : CLAIM_MS)
     // a reviewer on no known story holds no place; a pr-shipper or ci-fixer on none shares one
-    && (!PER_STORY.includes(entry.role) || ((lib.jobId(entry.job) !== null || !PER_LENS.includes(entry.role)) && lib.jobId(one.job) === lib.jobId(entry.job) && (one.lens || "") === (entry.lens || ""))));
+    && (!PER_STORY.includes(entry.role) || ((lib.jobId(entry.job) !== null || !entry.role.endsWith("-reviewer")) && lib.jobId(one.job) === lib.jobId(entry.job))));
 }
 
 function full(others, entry, profile, most, now) {
@@ -48,7 +47,7 @@ function full(others, entry, profile, most, now) {
   if (others.length < most) return null;
   if (!most) return `The ${profile} profile starts no ${role} agent (work.profiles.${profile}.builders is 0): the main conversation builds.`;
   const who = others.map((one) => `${one.job} (${Math.max(0, Math.round((now - Date.parse(one.since)) / MINUTE))} min)`).join(", ");
-  const on = PER_STORY.includes(role) ? ` on this story${entry.lens ? ` with lens ${entry.lens}` : ""}` : "";
+  const on = PER_STORY.includes(role) ? " on this story" : "";
   return `${others.length} ${role}${others.length === 1 ? " runs" : "s run"}${on}: ${who}. Start it when one is done.`;
 }
 

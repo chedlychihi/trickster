@@ -3,14 +3,14 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const lib = require("./agents-status-lib");
-const { briefOf, briefFields } = require("./agents-status-recover");
+const { briefOf } = require("./agents-status-recover");
 const { linesOf, openOf, factLines, strayOf, findingsOf, gapLinesOf, gapsOf } = require("../story/fact-lines");
 
 const KEPT = ["report", "lines", "handed", "findings", "stray", "callId", "gaps", "open", "refused"];
 const drop = (entry) => KEPT.forEach((key) => delete entry[key]);
 const firstLine = (text) => lib.clip(String(text || "").split("\n").find((line) => line.trim()) || "", 200);
 
-/** The event's entry: its own by id, else the unclaimed one of its role with its brief's story and `Lens:` line.
+/** The event's entry: its own by id, else the unclaimed one of its role with its brief's story.
  *  → { mine } (null: none), or { mine: null, wait: true }: the brief is not on disk and it could be any of several */
 function find(entries, input, ctx) {
   const claimed = entries.find((entry) => !entry.cloud && input.agent_id && entry.agentId === input.agent_id);
@@ -20,34 +20,28 @@ function find(entries, input, ctx) {
   if (!waiting.length) return { mine: null };
   const brief = briefOf(input, ctx);
   if (typeof brief !== "string") {
-    const several = brief === null && new Set(waiting.map((entry) => `${lib.jobId(entry.job)}|${entry.lens || ""}`)).size > 1;
+    const several = brief === null && new Set(waiting.map((entry) => lib.jobId(entry.job))).size > 1;
     return several ? { mine: null, wait: true } : { mine: waiting[0] };
   }
   const id = require("./agent-gates").storyIn(brief, ctx.store.read().items, { done: true }).story?.id ?? null;
-  const lens = briefFields(brief, id).lens;
-  return { mine: waiting.find((entry) => lib.jobId(entry.job) === id && (id === null || entry.lens === lens)) || null };
+  return { mine: waiting.find((entry) => lib.jobId(entry.job) === id) || null };
 }
 
-/** `trickster verdict` has no transcript: the entry with the agent's id; else, for an agent the facts know, its own story and its
- *  own recorded lens; else find() with no brief, then the running starts of its role.
- *  → { ref, lens, mine }; null: it could be either of two, or nothing made for this agent says its lens */
+/** `trickster verdict` has no transcript: the entry with the agent's id; else its own story's facts;
+ *  else find() with no brief, then the running starts of its role. → { ref, mine }; null: several stories could match */
 function pick(entries, input, ctx) {
   const claimed = entries.find((entry) => !entry.cloud && input.agent_id && entry.agentId === input.agent_id);
   const own = claimed ? null : lib.ownStory(input, ctx);
   const { mine, wait } = claimed ? { mine: claimed } : own ? {} : find(entries, input, { ...ctx, brief: null });
-  if (wait || mine?.lensUnknown) return null;
-  if (mine) return { ref: /^#((?:[a-z]-)?\d+)(?!\d)/.exec(String(mine.job))?.[1], lens: mine.lens || null, mine };
+  if (wait) return null;
+  if (mine) return { ref: /^#((?:[a-z]-)?\d+)(?!\d)/.exec(String(mine.job))?.[1], mine };
+  if (own) return { ref: own, mine: null };
   const { facts } = require("../story/facts").readFacts(ctx.store.factsFile);
-  if (own) {
-    const said = facts.findLast((one) => one.data?.agentId === input.agent_id && "lens" in one.data);
-    return said ? { ref: own, lens: said.data.lens || null, mine: null } : null;
-  }
   const running = facts.filter((one, at) => one.kind === "agent-started" && one.data?.role === input.agent_type
     && !facts.slice(at + 1).some((later) => later.kind === "agent-stopped" && later.story === one.story && later.data?.role === input.agent_type));
-  const distinct = [...new Set(running.map((one) => JSON.stringify([one.story, one.data.lens || null])))];
+  const distinct = [...new Set(running.map((one) => one.story))];
   if (distinct.length > 1) return null;
-  const [ref, lens] = distinct.length ? JSON.parse(distinct[0]) : [null, null];
-  return { ref, lens, mine: null };
+  return { ref: distinct[0] || null, mine: null };
 }
 
 /** The hand-back's report onto its entry, in place of an earlier one */

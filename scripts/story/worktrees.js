@@ -13,7 +13,7 @@ const { dropFolder, handoffsIn, went, worktree } = require("./worktree-do");
 
 const MAX_PATH = 180; // as trickster doctor warns today: 60 stay for the project's own files
 
-const USAGE = "worktree add <story> [--at <folder>] | worktree remove <story> | worktree add|remove <story> --review <sha> --as <role> [--lens <name>] | worktree repair <folder>";
+const USAGE = "worktree add <story> [--at <folder>] | worktree remove <story> | worktree add|remove <story> --review <sha> --as <role> | worktree repair <folder>";
 const norm = (text) => String(text).replace(/\\/g, "/");
 
 /** The worktrees git lists: [{ path, branch }] (the main folder first) */
@@ -47,17 +47,17 @@ function link(ctx, main, folder) {
 }
 
 /**
- * #1208: a reviewer's own detached copy, `<ref>-review-<role>[-<lens>]`, so the builder can go on committing. `remove` is
+ * #1208: a reviewer's own detached copy, `<ref>-review-<role>`, so the builder can go on committing. `remove` is
  * refused only for changed files or a commit no branch has; a forgotten one goes with `trickster cleanup`, as any folder
  */
 function review(ctx, command, args) {
   const option = (name) => { const at = args.indexOf(name); return at < 0 ? undefined : args[at + 1]; };
-  const sha = option("--review"), role = option("--as"), lens = option("--lens");
+  const sha = option("--review"), role = option("--as");
   const arg = args.find((one, i) => !one.startsWith("--") && !String(args[i - 1]).startsWith("--"));
   const word = /^[a-z][a-z0-9-]{0,39}$/;
-  if (!arg || !/^[0-9a-f]{7,40}$/i.test(sha || "") || !word.test(role || "") || (args.includes("--lens") && !word.test(lens || ""))) throw new Error(`usage: ${USAGE}`);
+  if (!arg || !/^[0-9a-f]{7,40}$/i.test(sha || "") || !word.test(role || "")) throw new Error(`usage: ${USAGE}`);
   const { story, store } = storyOf(ctx, arg), trees = listed(ctx.root), main = trees[0].path;
-  const folder = path.resolve(main, ctx.config.devEnv.worktreeRoot, `${refOf(story.id, store.clone())}-review-${role}${lens ? `-${lens}` : ""}`);
+  const folder = path.resolve(main, ctx.config.devEnv.worktreeRoot, `${refOf(story.id, store.clone())}-review-${role}`);
   const same = (a, b) => { try { return fs.realpathSync.native(a).toLowerCase() === fs.realpathSync.native(b).toLowerCase(); } catch { return false; } };
   const held = trees.some((one) => same(one.path, folder));
   if (command === "remove") {
@@ -73,7 +73,7 @@ function review(ctx, command, args) {
   if (held) {
     const at = local(folder, "rev-parse", "HEAD").trim();
     // never moved silently: a second round would approve commits it did not read
-    if (!at.startsWith(sha.toLowerCase())) throw new Error(`${norm(folder)} stands at ${at}, not ${sha}: read git diff ${at.slice(0, 9)}..${sha.slice(0, 9)} and move it (git -C "${norm(folder)}" switch --detach ${sha}), or trickster worktree remove ${story.id} --review ${at.slice(0, 9)} --as ${role}${lens ? ` --lens ${lens}` : ""} and add it again`);
+    if (!at.startsWith(sha.toLowerCase())) throw new Error(`${norm(folder)} stands at ${at}, not ${sha}: read git diff ${at.slice(0, 9)}..${sha.slice(0, 9)} and move it (git -C "${norm(folder)}" switch --detach ${sha}), or trickster worktree remove ${story.id} --review ${at.slice(0, 9)} --as ${role} and add it again`);
     console.log(`Review copy of #${story.id}: ${norm(folder)} (at ${at})`);
     return 0;
   }

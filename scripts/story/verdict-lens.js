@@ -26,9 +26,9 @@ function parse(value) {
   return { error: `lens ${lens}: "${clip(text, 60)}" has none of the forms` };
 }
 
-/** Is this a verdict on a built screen with a round in play? (a draft read, a lens review or a Words: spec: no) */
-function built(ctx, { role, id, sha, lensReview }) {
-  if (role !== "ux-reviewer" || lensReview) return false;
+/** Is this a verdict on a built screen with a round in play? (a draft read or a Words: spec: no) */
+function built(ctx, { role, id, sha }) {
+  if (role !== "ux-reviewer") return false;
   const { store } = ctx, G = require("../ship/design-gate"), base = store.config.branches.base;
   if (!G.on(store.root, store.config) || !G.screenAt(store.root, store.config, base, sha.toLowerCase())) return false;
   const story = store.read().items.find((one) => one.id === id);
@@ -36,9 +36,9 @@ function built(ctx, { role, id, sha, lensReview }) {
 }
 
 /** The verdict's lenses → { proposals } or { error }; nothing is written here */
-function check(ctx, { role, id, sha, value, values, lensReview }) {
+function check(ctx, { role, id, sha, value, values }) {
   const no = (why) => ({ error: `${why}; the form: ${FORM}` });
-  const asked = built(ctx, { role, id, sha, lensReview });
+  const asked = built(ctx, { role, id, sha });
   if (!asked && !values.length) return { proposals: [] };
   if (role !== "ux-reviewer") return no("--lens is the ux-reviewer's");
   const parsed = values.map(parse);

@@ -82,9 +82,8 @@ function start(input, ctx) {
   if (!story && gated && list.next > 1) return unread("empty, but the facts name stories");
   if (!story) return place(byDescription()) ? 2 : say();
   const gate = recover().startGates(ctx, role, story, prompt, ctx.mark);
-  // the brief's `Lens: <name>` line (a risky route's lens review): its verdict's lens= must equal it (agent-gates.js)
-  const { branch, lens } = recover().briefFields(prompt, story.id);
-  const entry = entryFor(role, story, since, { ...ctx.session, ...(lens ? { lens } : {}) });
+  const { branch } = recover().briefFields(prompt, story.id);
+  const entry = entryFor(role, story, since, ctx.session);
   if (gate.why) {
     const { why, held } = require("./start-list").refused(ctx, role, story, input.tool_input || {}, entry, gate); // #1208: all at once
     if (held) fact(ctx, story.id, "agent-started", { role }); // the cap fact keeps the story in To do
@@ -93,7 +92,7 @@ function start(input, ctx) {
   }
   const head = require("../story/steps-start").startHead(ctx, role, story, { gate, branch, reviewer: gates.reviewersOf(config).includes(role) }); // #1256 value 6
   if (place(entry, story.id)) return 2;
-  fact(ctx, story.id, "agent-started", { role, ...(ctx.session.session_id ? { session: ctx.session.session_id } : {}), ...(branch ? { branch } : {}), ...(lens ? { lens } : {}), ...(head ? { head } : {}) });
+  fact(ctx, story.id, "agent-started", { role, ...(ctx.session.session_id ? { session: ctx.session.session_id } : {}), ...(branch ? { branch } : {}), ...(head ? { head } : {}) });
   ctx.mark("start recorded");
   const seen = gates.reviewersOf(config).includes(role) ? [...gates.earlierClasses(ctx, story.id).values()] : [];
   if (seen.length) notes.push(`Classes of #${story.id}'s earlier review rounds: ${seen.join("; ")}. Name each finding's class with trickster verdict --classes '<a>;<b>', reusing these spellings; a repeated class needs --design-fix <file or function>.`);
@@ -159,7 +158,6 @@ function stopped(input, ctx) {
   if (mine?.stoppedAt && !require("../story/fact-lines").factLines(input.last_assistant_message).length && !built().saysDone(own().firstLine(input.last_assistant_message))) return 0;
   const role = mine?.role || input.agent_type;
   const found = recover().identify(mine, input, ctx, role), id = found.id;
-  if (found.lens && mine) mine.lens = found.lens;
   own().settleKept(mine, input, ctx, { id, role });
   const report = mine?.report || own().firstLine(input.last_assistant_message);
   // The report's own fact and verdict lines: the hand-back's (kept on the entry), else the last message's
@@ -173,10 +171,7 @@ function stopped(input, ctx) {
   const agentId = input.agent_id || mine?.agentId || null;
   // #1386: no hand-back that counted: the last message is the review's notes (no entry left: a saved one stays)
   if (!mine?.handed) notes().save(ctx, input, { id, role, mine, text: input.last_assistant_message, overwrite: Boolean(mine) });
-  // #1172: a reviewer's lens stays on its own record, for a resume that cannot read its brief
-  const lens = mine ? (mine.lensUnknown ? undefined : mine.lens || null) : found.lens;
-  const lensed = lens !== undefined && agentId && require("./agent-gates").reviewersOf(require("../lib/own-gates").configFor(ctx.root, ctx.store.config, role)).includes(role);
-  fact(ctx, id, "agent-stopped", { role, agentId, ...(lensed ? { lens } : {}), ...(["ci-fixer", "pr-shipper"].includes(role) && /^\W*DONE/.test(report || "") ? { done: true } : {}) });
+  fact(ctx, id, "agent-stopped", { role, agentId, ...(["ci-fixer", "pr-shipper"].includes(role) && /^\W*DONE/.test(report || "") ? { done: true } : {}) });
   const bad = [...parsed.bad];
   // a fact or verdict line before other text counts for nothing: one finding says where they belong
   const stray = mine?.stray || (mine?.handed || mine?.lines?.length ? null : lines().strayOf(input.last_assistant_message)[0]);

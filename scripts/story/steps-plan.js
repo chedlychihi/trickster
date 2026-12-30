@@ -55,11 +55,10 @@ function planMore(store, list, { sources = new Map(), seen = {}, unread = new Se
     const starts = facts.filter((one) => one.kind === "agent-started");
     const head = story.head || (starts.length ? headOf(store, branch) : ""); // git only where a start is compared with it (1000 stories)
     const counted = require("./steps-ship").sinceBuilt(item, facts);
-    const agents = [...new Set(starts.map((one) => (one.data.lens ? `${one.data.role}/${one.data.lens}` : one.data.role)))].flatMap((key) => {
-      const [role, lens = ""] = key.split("/");
-      const busy = running.some((one) => one.role === role && (one.lens || "") === lens);
+    const agents = [...new Set(starts.map((one) => one.data.role))].flatMap((role) => {
+      const busy = running.some((one) => one.role === role);
       const seen = /-reviewer\b/.test(role) && role !== "spec-reviewer" ? counted : facts; // the others' results are no verdicts
-      return busy || resultAt(seen, key, head) ? [{ role: key, head }] : []; // a lens's result is its own verdict
+      return busy || resultAt(seen, role, head) ? [{ role, head }] : [];
     });
     const more = { head, branch, agents, running, unattended: story.unattended || unattended, roundCap: Boolean(require("./round-cap").openOf(item)) };
     Object.assign(more, card && { card: true }, facts.some((one) => one.kind === "tests-written" && (!branch || one.data?.branch === branch)) && { testsWritten: true });
@@ -193,7 +192,7 @@ function callLines(store, session, options) {
         const why = require("../ship/auto-ship").whyNot(store.root, store, id);
         if (why && !(story.running.length && why.includes("still working"))) lines.push(`${name}main conversation: ${why.replace("auto-ship: ", "")}`); // that agent's end asks again
       }
-      if (options?.watch && step.missing && story.running.some((one) => one.role === who && !one.lens)) continue; // #1375: that reviewer is at work, not only a lens of it; `next` still shows the wait
+      if (options?.watch && step.missing && story.running.some((one) => one.role === who)) continue; // #1375: that reviewer is at work; `next` still shows the wait
       if ((who === "trickster" && !step.waits) || (!step.missing && story.running.some((one) => one.role === who))) continue;
       // #1385: the watch asks for no job card the story does not need
       if (options?.watch && who === "main" && ((row === "spec-ready" && item.route?.path === "tiny") || (row === "tests-written" && !Cards.needsTests(item, store.config)))) continue;
