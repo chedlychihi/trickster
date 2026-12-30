@@ -1,6 +1,7 @@
 // The round-cap question (#84 Part 0; work-router Part 3): the question step
 // the agent-stop hook writes after `review.fixRounds` fix rounds, and the owner's four answers to it. Only
-// `trickster story answer` (never under TRICKSTER_AGENT) and the dashboard's answer button close it; each answer resolves
+// `trickster story answer` (never under TRICKSTER_AGENT) and the dashboard's answer button rule on it (approvals and a
+// merge only close it); each answer resolves
 // the step first (a story with an open step can neither merge nor be resolved), then does its effects.
 // Tests: test/story/guardrails-answers.test.js, guardrails-rounds.test.js, guardrails-threats.test.js.
 const S = require("./stories");
