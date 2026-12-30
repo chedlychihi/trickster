@@ -47,6 +47,35 @@ test("#1490: every CHANGES role approves a later head: the question closes by it
   assert.equal(p.open().length, 1, "the next CHANGES asks at once");
 });
 
+test("#1490: the question stays open on an APPROVED at the asked head, and on one of a role that never said CHANGES", T, (t) => {
+  const p = asked(t);
+  p.verdict("card-reviewer", "APPROVED");
+  p.verdict("security-reviewer", "APPROVED");
+  assert.equal(p.open().length, 1, "the head the question was asked on");
+  p.fix();
+  p.verdict("ux-reviewer", "APPROVED");
+  assert.equal(p.open().length, 1, "a role that said no CHANGES");
+});
+
+test("#1490: the question stays open over approvals at two heads and over a later CHANGES; once closed, a further APPROVED asks nothing", T, (t) => {
+  const p = asked(t);
+  p.fix();
+  p.verdict("card-reviewer", "APPROVED");
+  p.fix();
+  p.verdict("security-reviewer", "APPROVED");
+  assert.equal(p.open().length, 1, "two heads");
+  p.fix();
+  p.verdict("card-reviewer", "APPROVED");
+  p.changes(["src/f4.js:4 problem 4"]);
+  p.verdict("security-reviewer", "APPROVED");
+  assert.equal(p.open().length, 1, "CHANGES again before the other approved");
+  p.fix();
+  p.verdict("card-reviewer", "APPROVED");
+  p.verdict("security-reviewer", "APPROVED");
+  p.verdict("ux-reviewer", "APPROVED");
+  assert.deepEqual([p.open().length, p.questions().length], [0, 1]);
+});
+
 test("answer accept: each open finding is one Inbox idea, the step resolved, approved via forced", T, (t) => {
   const p = asked(t);
   const done = p.answer("accept");
