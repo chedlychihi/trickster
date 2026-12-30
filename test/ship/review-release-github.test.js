@@ -134,6 +134,7 @@ for (const state of ["MERGED", "CLOSED"]) {
 // #1490 part E
 test("#1490 an approval held because the story had no PR fact is settled when ship writes it", T, (t) => {
   const p = github(t, { link: false });
+  p.env.FAKE_GH_FOLLOW = "1";
   assert.equal(p.approve().status, 0);
   none(p);
   const shipped = p.run("ship", [...p.args, "--story", "1"]);
