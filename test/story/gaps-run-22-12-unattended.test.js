@@ -116,9 +116,9 @@ test("over an open security-reviewer CHANGES --unattended allows more in a night
   assert.equal(p.factsOf("approved").length, 0, "no approval is written");
 });
 
-test("in a night run --unattended allows more over an open CHANGES of a security lens", { timeout: 120000 }, (t) => {
+test("in a night run --unattended allows more over an open security CHANGES", { timeout: 120000 }, (t) => {
   const p = capped(t);
-  p.verdict("security-reviewer", "CHANGES", { lens: "permissions", findings: ["src/p.js:1 too open"] });
+  p.verdict("security-reviewer", "CHANGES", { findings: ["src/p.js:1 too open"] });
   night(p);
   for (const word of ["accept", "split"]) refused(p, unattended(p, word));
   byOrchestrator(p, unattended(p, "more"), "more");

@@ -24,6 +24,20 @@ test("approvedShas gives null for a role with no APPROVED ancestor: a CHANGES, a
   assert.deepEqual(shas(r, facts, r.H), { card: null, security: null });
 });
 
+test("old role/lens and lens-field verdicts never approve or carry, and leave the plain CHANGES open", { timeout: 120000 }, (t) => {
+  const r = repo(t);
+  const Facts = require("../../scripts/story/facts"), AC = require("../../scripts/ship/approval-carry");
+  for (const role of ["card-reviewer", "security-reviewer"]) {
+    for (const data of [{ role: `${role}/performance` }, { role, lens: "performance" }, { role, lens: null }]) {
+      const old = verdict(role, "APPROVED", r.H);
+      Object.assign(old.data, data);
+      assert.equal(Facts.verdictAt([old], ["1"], role, r.H), null, JSON.stringify(data));
+      assert.deepEqual(shas(r, [old], r.H), { card: null, security: null }, JSON.stringify(data));
+      assert.equal(AC.openChanges([verdict(role, "CHANGES", r.H), old], ["1"], r.work, r.H).length, 1, JSON.stringify(data));
+    }
+  }
+});
+
 test("an APPROVED overturned by a CHANGES at the same H is not H: no carry over a clean merge-in (2e)", T, (t) => {
   const r = repo(t);
   r.onMain("main moves", { "src/app.js": "// app, moved\n" });

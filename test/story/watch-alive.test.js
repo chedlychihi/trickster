@@ -7,7 +7,6 @@ const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
 const { world, until, script, put, shipped, stoppedSecond } = require("../helpers/next-step");
 const { ROOT } = require("../helpers/project");
-const { routeOf } = require("../helpers/review-hook");
 const { pidAlive } = require("../../scripts/lib/parent-watch");
 const results = require("../../scripts/story/watch-results");
 
@@ -101,16 +100,6 @@ test("a watch whose parent is gone ends and frees its marker", T, async (t) => {
   parent.kill();
   await until(() => !pidAlive(pid));
   assert.equal(fs.existsSync(file), false);
-});
-
-test("a running lens review does not hide the call for the card-reviewer", T, async (t) => {
-  const p = world(t);
-  shipped(p, "pending");
-  routeOf(p, 1, "risky");
-  stoppedSecond(p);
-  p.fact(1, "agent-started", { role: "card-reviewer", lens: "performance", session: "s1" });
-  put(p.state, "agents-active.json", JSON.stringify([{ role: "card-reviewer", lens: "performance", job: "#1 A change", since: new Date().toISOString(), session_id: "s1" }]));
-  assert.match((await p.watching().done).output, /"A change" \(#1\).*Start trickster:card-reviewer/);
 });
 
 test("a reviewer call at a new head is news", T, async (t) => {

@@ -2,12 +2,13 @@
 // is told to push first at its start and at its verdict, also when only docs changed. Real hook and CLI, the fake gh.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { gitIn } = require("../helpers/project");
+const { gitIn, twoAtOnce } = require("../helpers/project");
 const { gating } = require("../helpers/review-gate");
 const { command } = require("../helpers/verdict-command");
 
 test("a docs-only commit that is not on the pull request holds the reviewer's start and verdict until it is pushed", { timeout: 240000 }, (t) => {
   const p = gating(t);
+  twoAtOnce([p.main, p.wt], "card-reviewer");
   p.baseGate();
   const push = () => gitIn(p.wt, "push", "-q", "origin", "feature/x");
   p.commit("docs/notes.md", "one é\n");
@@ -15,7 +16,7 @@ test("a docs-only commit that is not on the pull request holds the reviewer's st
   p.openPr();
   assert.equal(p.start("card-reviewer").status, 0);
   p.commit("docs/notes.md", "two é\n");
-  const late = p.start("card-reviewer", { lens: "edges" });
+  const late = p.start("card-reviewer");
   assert.equal(late.status, 2, late.stderr);
   assert.match(late.stderr, /not on (origin|PR #1)/);
   // the verdict of the reviewer started above: a new start at this head is refused
@@ -23,6 +24,6 @@ test("a docs-only commit that is not on the pull request holds the reviewer's st
   assert.match(`${p.verdictRun.stdout}${p.verdictRun.stderr}`, /push first: [0-9a-f]+ is not on PR #1 yet/);
   assert.deepEqual(p.verdicts(), []);
   push();
-  const again = p.start("card-reviewer", { lens: "races" });
+  const again = p.start("card-reviewer");
   assert.equal(again.status, 0, again.stderr);
 });

@@ -1,5 +1,5 @@
 // #84 Part 0, the security pre-check's counting rows (84-threats-security-reviewer.md classes 1, 2, 4, 7): which stops count as
-// a round, a lens that must equal the brief's `Lens:` line, two stops at once, a missing question written by the next stop,
+// a round, ignored old lens text, two stops at once, a missing question written by the next stop,
 // and an unreadable store that never approves. The answers and the ruling's guards: guardrails-threats.test.js.
 // #884: a BLOCKED report is text only (no verdict command, no fact, no round); a refused verdict command records nothing.
 const test = require("node:test");
@@ -52,9 +52,12 @@ for (const role of ["ux-reviewer"]) {
 function lensOfBrief(name, { brief, lens }, role) {
   test(`a verdict is the plain role's: ${name}`, T, (t) => {
     const p = rounding(t);
-    p.verdict("card-reviewer", "APPROVED", { brief, lens, line: lens ? undefined : `verdict: APPROVED sha=${p.head()}` });
+    p.verdict("card-reviewer", "APPROVED", { brief: brief ? `Lens: ${brief}` : "", line: `verdict: APPROVED sha=${p.head()}${lens ? ` lens=${lens}` : ""}` });
     assert.deepEqual(p.verdicts().map((one) => [one.data.role, one.data.verdict]), [[role, "APPROVED"]]);
     assert.equal(p.factsOf("approved").length, 1, "the plain role approves");
+    assert.ok(p.factsOf("agent-started").every((one) => !Object.hasOwn(one.data, "lens")));
+    assert.ok(p.factsOf("agent-stopped").every((one) => !Object.hasOwn(one.data, "lens")));
+    assert.ok(p.verdicts().every((one) => !Object.hasOwn(one.data, "lens")));
   });
 }
 lensOfBrief("briefed performance, says windows-process", { brief: "performance", lens: "windows-process" }, "card-reviewer");

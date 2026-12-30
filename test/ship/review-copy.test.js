@@ -1,5 +1,5 @@
 // #1208 part F (docs/features/reviews-and-building.md value 6, Test plan "Journey review-copy"): a reviewer reads in a detached
-// folder of its own, `<ref>-review-<role>[-<lens>]`, so the builder can go on committing. The own-cleanup fixture: story
+// folder of its own, `<ref>-review-<role>`, so the builder can go on committing. The own-cleanup fixture: story
 // #1 on feature/pr1, `node_modules` linked, temp repositories only.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -8,7 +8,7 @@ const path = require("node:path");
 const { gitIn } = require("../helpers/project");
 const { cleaning, age } = require("../helpers/own-cleanup");
 
-/** p.copy(role) → the folder `worktree add --review` made; p.drop(role, lens) → the remove's run */
+/** p.copy(role) → the folder `worktree add --review` made; p.drop(role) → the remove's run */
 function reviewing(t) {
   const p = cleaning(t, { worktree: false });
   p.sha = p.git("rev-parse", "feature/pr1").trim();
@@ -45,8 +45,15 @@ test("a reviewer's copy is detached at the sha it read, linked folders in it, an
 
 test("worktree --lens is gone: it makes no folder of its own per lens", { timeout: 300000 }, (t) => {
   const p = reviewing(t);
-  p.run("worktree", ["add", "1", "--review", p.sha, "--as", "security-reviewer", "--lens", "speed"]);
-  assert.deepEqual(p.folders().filter((folder) => folder.endsWith("-speed")), []);
+  for (const value of [["speed"], ["../bad"], []]) {
+    const run = p.run("worktree", ["add", "1", "--review", p.sha, "--as", "security-reviewer", "--lens", ...value]);
+    assert.equal(run.status, 0, p.say(run));
+    assert.equal(p.folders().length, 1);
+    assert.ok(p.folders()[0].endsWith("-review-security-reviewer"));
+  }
+  const removed = p.run("worktree", ["remove", "1", "--review", p.sha, "--as", "security-reviewer", "--lens", "speed"]);
+  assert.equal(removed.status, 0, p.say(removed));
+  assert.deepEqual(p.folders(), []);
 });
 
 test("a copy with a changed file or a commit no branch has is not removed", { timeout: 300000 }, (t) => {

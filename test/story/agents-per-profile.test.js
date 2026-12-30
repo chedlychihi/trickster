@@ -233,9 +233,12 @@ test("with builders 0 a builder is refused because the main conversation builds,
   assert.doesNotMatch(why, /when one is done/, "there is none to wait for");
 });
 
-test("a Lens: brief line makes no second card-reviewer of a story", { timeout: 120000 }, (t) => {
+test("a Lens: brief line makes no second reviewer of a role on a story", { timeout: 120000 }, (t) => {
   const p = world(t, { stories: 2 });
-  p.passes("card-reviewer", { line: "Lens: security" });
-  p.passes("card-reviewer", { story: 2 });
-  assert.match(p.refused("card-reviewer", { line: "Lens: edges" }), /card-reviewer/);
+  for (const role of ["card-reviewer", "security-reviewer", "ux-reviewer"]) {
+    p.passes(role, { line: "Lens: security" });
+    p.passes(role, { story: 2 });
+    assert.ok(p.refused(role, { line: "Lens: edges" }).includes(role));
+  }
+  assert.ok(p.listed().every((one) => !Object.hasOwn(one, "lens")));
 });

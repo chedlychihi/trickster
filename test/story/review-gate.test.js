@@ -108,10 +108,10 @@ test("#715 row 1: a card-reviewer starts on a built story with no checks.json; a
   assert.equal(p.read(p.checks()), null); assert.equal(p.start("card-reviewer").status, 0);
   assert.equal(p.startedHeads().at(-1), p.head());
 });
-test("#715 row 2: a security-reviewer starts on a built story with no green, with and without a Lens", T, (t) => {
+test("#715 row 2: a security-reviewer starts on a built story with no green", T, (t) => {
   const p = built(t);
-  for (const lens of [undefined, "performance"]) assert.equal(p.start("security-reviewer", { lens }).status, 0, String(lens));
-  assert.deepEqual(p.startedHeads().slice(-2), [p.head(), p.head()]);
+  assert.equal(p.start("security-reviewer").status, 0);
+  assert.equal(p.startedHeads().at(-1), p.head());
 });
 test("#715 row 3: brief branch the base, a protected branch or HEAD (each alias) is refused with today's text, nothing started", T, (t) => {
   const p = built(t);

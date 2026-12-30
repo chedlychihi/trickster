@@ -22,15 +22,15 @@ function world(t) {
   p.notes = () => (fs.existsSync(p.folder) && fs.statSync(p.folder).isDirectory() ? fs.readdirSync(p.folder).filter((name) => name.endsWith(".md")).sort() : []);
   p.note = (name) => fs.readFileSync(path.join(p.folder, name), "utf8");
   let count = 0;
-  p.agent = (role, { branch = "feature/x", lens, brief = true, says } = {}) => {
+  p.agent = (role, { branch = "feature/x", brief = true, says } = {}) => {
     const id = `${role}-n${++count}`;
     fs.rmSync(path.join(p.main, ".trickster", "agents-active.json"), { force: true }); // agents here are not all stopped: none holds a place
-    const started = p.start(role, { branch, lens });
+    const started = p.start(role, { branch });
     assert.equal(started.status, 0, started.stderr);
     const own = path.join(session, "subagents", `agent-${id}.jsonl`);
     if (brief) {
       fs.mkdirSync(path.dirname(own), { recursive: true });
-      const content = says || `Job card on story #1, branch ${branch}. Read it with: trickster story card show 1${lens ? `\nLens: ${lens}` : ""}`;
+      const content = says || `Job card on story #1, branch ${branch}. Read it with: trickster story card show 1`;
       fs.writeFileSync(own, `${JSON.stringify({ isSidechain: true, agentId: id, type: "user", message: { role: "user", content } })}\n`);
     }
     const base = { session_id: "s-1", agent_id: id, agent_type: `trickster:${role}`, ...(brief ? { transcript_path: `${session}.jsonl` } : {}) };
@@ -71,6 +71,7 @@ test("notes: only a reviewer's passing hand-back is saved, one file per agent, i
   const [first] = p.note(NAME).split("\n");
   for (const part of ["card-reviewer", "CHANGES", p.head(), "feature/x"]) assert.ok(first.includes(part), `first line lacks ${part}: ${first}`);
   assert.match(first, /\d{4}-\d{2}-\d{2}/);
+  assert.doesNotMatch(first, /\blens=/);
   assert.match(p.note(NAME), /the second wording é/);
   assert.doesNotMatch(p.note(NAME), /the first wording/);
   assert.equal(roleOf(NAME)?.id, 1);
@@ -123,7 +124,7 @@ test("notes: a save that fails changes no verdict and no exit", T, (t) => {
   assert.equal(p.factsOf("verdict").length, 1);
 });
 
-test("notes: the next review of that role, lens and branch is told the file, until the story's merge or reopen", T, (t) => {
+test("notes: the next review of that role and branch is told the file, until the story's merge or reopen", T, (t) => {
   const p = world(t);
   const reviewer = p.agent("card-reviewer");
   assert.equal(reviewer.told, "", "nothing earlier, nothing told");
@@ -136,7 +137,6 @@ test("notes: the next review of that role, lens and branch is told the file, unt
   p.branch("feature/y");
   assert.doesNotMatch(p.agent("card-reviewer", { branch: "feature/y" }).told, /Earlier notes/, "another branch");
   assert.doesNotMatch(p.agent("security-reviewer").told, /Earlier notes/, "another role");
-  assert.doesNotMatch(p.agent("card-reviewer", { lens: "speed" }).told, /Earlier notes/, "another lens");
   assert.doesNotMatch(p.agent("card-reviewer", { brief: false }).told, /Earlier notes/, "a brief that cannot be read");
 
   // a file the reviewer wrote itself, newer than that review's start, is the one named
@@ -150,8 +150,8 @@ test("notes: the next review of that role, lens and branch is told the file, unt
   assert.ok(p.agent("card-reviewer").told.includes(NAME), "written after that review: not its file");
   written((at("start") + at("date")) / 2);
   const other = path.join(p.folder, "1-r9-card-reviewer.md");
-  fs.writeFileSync(other, `card-reviewer lens=speed verdict=CHANGES sha=${p.head()} branch=feature/x date=${new Date(at("date") + 1000).toISOString()} start=${new Date(at("start")).toISOString()} agent=other\n`);
-  assert.ok(p.agent("card-reviewer").told.includes(NAME), "another lens ran over that review: the file may be its own");
+  fs.writeFileSync(other, `card-reviewer verdict=CHANGES sha=${p.head()} branch=feature/y date=${new Date(at("date") + 1000).toISOString()} start=${new Date(at("start")).toISOString()} agent=other\n`);
+  assert.ok(p.agent("card-reviewer").told.includes(NAME), "another branch ran over that review: the file may be its own");
   fs.rmSync(other);
 
   p.fact({ kind: "merged", data: { pr: 1, branch: "feature/x" } });
@@ -165,6 +165,18 @@ test("notes: the next review of that role, lens and branch is told the file, unt
   const reopened = p.run("story", ["reopen", "1", "not done é"], { cwd: p.main });
   assert.equal(reopened.status, 0, reopened.stderr);
   assert.doesNotMatch(p.agent("card-reviewer").told, /Earlier notes/, "after the reopen");
+});
+
+test("notes: an older header with lens= is readable by the next review of that role and branch", { timeout: 120000 }, (t) => {
+  const p = world(t);
+  const first = p.agent("card-reviewer");
+  first.stop("PARTIAL: waiting for evidence\nProcesses left: none");
+  assert.equal(p.verdicts().length, 0);
+  const file = path.join(p.folder, NAME);
+  fs.writeFileSync(file, p.note(NAME).replace(/^card-reviewer /, "card-reviewer lens=speed "));
+  const next = p.agent("card-reviewer").told;
+  assert.ok(next.includes(NAME), next);
+  assert.match(next, /none at [0-9a-f]{9}/);
 });
 
 test("notes: a stop's text never replaces a hand-back that went through, also after a wake or with an unreadable transcript", T, (t) => {
