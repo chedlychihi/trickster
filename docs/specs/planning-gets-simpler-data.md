@@ -33,3 +33,12 @@ Read with `planning-gets-simpler.md`.
 | test/story/track-todo.test.js | drop | ideas half into update-28 | D |
 | test/story/story-pipeline.test.js | update | no release, next up | D |
 | test/unit/two-clones.test.js | update | no copies | D |
+| test/helpers/legacy-phase3-3.js | update | the decision and round steps go; the rest stays | D |
+| test/story/phase3-stories.test.js | update | loads that helper | D |
+| test/story/story-agent-guard.test.js | update | no points, release import or track todo verbs | C, D |
+| test/story/story-set-parent.test.js | update | its flag hint names another flag | D |
+| test/install/hook-timeouts-attacks.test.js | keep | the word is a log kind | D |
+| test/lib/story-migration.test.js | keep | the word is a log kind | D |
+| test/story/story-types.test.js | keep | the word is a log kind | D |
+| test/unit/story-management-mains.test.js | keep | the word is a log kind | D |
+| test/unit/story-readers.test.js | keep | the word is a log kind | D |
