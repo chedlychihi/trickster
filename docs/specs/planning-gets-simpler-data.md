@@ -1,7 +1,29 @@
 <!-- template: spec -->
-# Planning gets simpler (#1492): the old tests
+# Planning gets simpler (#1492): printed lines and old tests
 
 Read with `planning-gets-simpler.md`.
+
+## The moments
+
+| `planning` | Opens on "replan", "sweep", "regroup", "regroup the stories", "plan the line", "plan the next stories" |
+|---|---|
+| `facts` | `trickster story orchestrate --fix`; open GitHub issues become ideas (`batch.md`) |
+| `read` | read the ideas and open stories, in full with the log where you want to merge or drop; move nothing yet |
+| `cut` | for each, ask first what can go: drop, merge or make it smaller |
+| `table` | one table: take in, merge, drop, next order, each with its reason; one question. Unattended: a proposal |
+| `write` | after the yes, in the safe order of `plan.md`; say how many were taken in, merged and dropped |
+| `go` | start the first story of the new order |
+
+| `session-start` | Opens on "orchestrate", "/orchestrate", "/trickster:orchestrate" |
+|---|---|
+| `sync` | bring this clone up to date, silently (skill sync) |
+| `health` | `trickster doctor`: fix what it names; say the mode only when it is not Normal |
+| `dashboard` | `trickster dashboard --ensure`: say its address |
+| `list` | `trickster story orchestrate --fix` |
+| `due` | start the weekly job a `Due:` line names |
+| `go` | say in a few lines what is next and go on; ask only what is under "Needs you", or when planning is due |
+
+## Old tests
 
 **Old tests**:
 
@@ -42,3 +64,5 @@ Read with `planning-gets-simpler.md`.
 | test/story/story-types.test.js | keep | the word is a log kind | D |
 | test/unit/story-management-mains.test.js | keep | the word is a log kind | D |
 | test/unit/story-readers.test.js | keep | the word is a log kind | D |
+| test/helpers/legacy-phase3-1.js | update | no next up | D |
+| test/dashboard/new-story-actions.test.js | update | no milestone in edit and undo | D |

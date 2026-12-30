@@ -78,38 +78,28 @@ Leaving and off:
    - when at most three stories above the line can still start: not started, not held, waiting for nothing;
    - before a night run.
 9. A blocker or a wanted idea moves one story with `story move`; it starts no planning. Agreed stories join the line at once.
-10. At session start Claude says in a few lines what is next and carries on. It asks only when something under "Needs you" waits or planning is due.
+10. At session start Claude says in a few lines what is next and carries on. It asks only when something under "Needs you" waits or planning is due. Planning is due only while an idea or a story below the line exists, and is asked at most once a session.
 11. The steps of both stand in the one step list, as moments.
 
 **What goes**
 
-12. Every line under "Agreed to go" in `docs/features/planning.md` is out of the product. The update turns a track's open "still to do" lines into ideas of that track, removes copied stories of another clone and `pointsDays`, and prints one line per kind with its count.
+12. Every line under "Agreed to go" in `docs/features/planning.md` is out of the product. The update prints one line per kind with its count, and loses nothing typed:
+   - open "still to do" lines, also of a dropped story, become ideas of their track (a retired track: ideas without one);
+   - `nextUp`, `release` and `milestone` values become a note on their story;
+   - `decisions.json` and `rounds.json` stay where they are, their path is printed;
+   - copied stories of another clone and `pointsDays` (project and clone settings) go.
 13. The user's plan commands in help and docs are `trickster story status` and `trickster next`; the others stay for Claude.
 
 ## The moments
 
 Two entries join `MOMENTS` (skill `orchestrate`); printing, phrase rule and `trickster next <moment>` stay as they are.
 
-| `planning` | Opens on "replan", "sweep", "regroup", "regroup the stories", "plan the line", "plan the next stories" |
-|---|---|
-| `facts` | `trickster story orchestrate --fix`; open GitHub issues become ideas (`batch.md`) |
-| `read` | read the ideas and open stories, in full with the log where you want to merge or drop; move nothing yet |
-| `cut` | for each, ask first what can go: drop, merge or make it smaller |
-| `table` | one table: take in, merge, drop, next order, each with its reason; one question. Unattended: a proposal |
-| `write` | after the yes, in the safe order of `plan.md`; say how many were taken in, merged and dropped |
-| `go` | start the first story of the new order |
-
-| `session-start` | Opens on "orchestrate", "/orchestrate", "/trickster:orchestrate" |
-|---|---|
-| `sync` | bring this clone up to date, silently (skill sync) |
-| `health` | `trickster doctor`: fix what it names; say the mode only when it is not Normal |
-| `dashboard` | `trickster dashboard --ensure`: say its address |
-| `list` | `trickster story orchestrate --fix` |
-| `due` | start the weekly job a `Due:` line names |
-| `go` | say in a few lines what is next and go on; ask only what is under "Needs you", or when planning is due |
-
+- `planning`: correct the list; read ideas and stories; ask what can go; one table and one question; write it in the safe order; start the first story.
+- `session-start`: bring the clone up to date; doctor; dashboard; correct the list; start a due weekly job; say what is next and go on.
+- The phrases and printed lines: `planning-gets-simpler-data.md`.
+- No list printed ("continue", other words): the skill has `trickster next session-start` run, once, never on a completion notice.
 - The hotfix moment's `report` step loses "ask the assess question".
-- `next-start.js` ends its line with `Planning is due: trickster next planning`: on "Line reached", and on a new line `Line nearly reached: <n> can still start.` for one to three. Unattended text stays.
+- `next-start.js` ends its line with `Planning is due: trickster next planning`: on "Line reached", and on a new line `Line nearly reached: <n> can still start.` for three or fewer, zero too while work runs. The count is taken before the spec, overlap and places checks. Unattended text and a clone without a line stay as today.
 
 ## What goes, and what stays possible
 
@@ -122,7 +112,7 @@ Two entries join `MOMENTS` (skill `orchestrate`); printing, phrase rule and `tri
 | `story points`, `pointsDays`, `Points due on` | have a story checked before its build ("Start check") | Rules |
 | Milestone, "next up", release priority, the release gap import | order by the list; mark a ship blocker (`--tag ship-blocker`) | `test/story/story-pipeline.test.js` |
 | A track's "still to do", `add --from-track`, `step move --to track` | keep a later wish as an idea on a track | update-28 |
-| Copied stories of the other clone | tell clones apart by letter; its facts stay refused here | `test/unit/two-clones.test.js` |
+| Copied stories of the other clone | tell clones apart by letter; the watcher still records its merges, any other fact of it is refused | `test/unit/two-clones.test.js` |
 
 ## Not included
 
@@ -138,9 +128,11 @@ Two entries join `MOMENTS` (skill `orchestrate`); printing, phrase rule and `tri
 |---|---|---|
 | `rules/feature-spec.md` | holds the round once (values 1 to 7) | A |
 | skills `feature-build`, `orchestrate` (`idea`, `list`, `notice`, `modes`, `preparation`, `SKILL`) | their copies go, a pointer stays | A |
-| agents `spec-reviewer`, `spec-writer`; skills `assess`, `references`, `questions`; rules `playbook-loop`, `story-writing`, `design-probe`, `visual-templates`, `chat-messages`, `ux-references`; `CLAUDE.md`, `docs/rules/team-playbook.md` | the old rounds' words | A |
+| agents `spec-reviewer`, `spec-writer`; skills `assess`, `references`, `questions`; rules `playbook-loop`, `story-writing`, `design-probe`, `visual-templates`, `chat-messages`, `ux-references`, `collaborating`; `CLAUDE.md`, `docs/rules/team-playbook.md` | the old rounds' words | A |
 | `scripts/hooks/guided-collab.js`, `scripts/story/spec-ready.js` | printed words; `firstRound` keeps its logic and text | A |
 | `scripts/story/workflow-map-steps.js`, `workflow-map-others.js` | hotfix step, two moments, no `regroup` row | A, B |
+| `scripts/story/next.js` | its usage names the moments | B |
+| `agents/explore-cheap.md` | no points brief | C |
 | `scripts/story/next-start.js` (caller `orchestrate.js`: cleanup on "Line reached" only) | the planning line | B |
 | skills `orchestrate` (`SKILL`, `list`, `plan`, `batch`, `preparation`), `checkup` | "The sweep", "When" and the start text go; `plan.md` takes regroup's safe order | B |
 | `skills/regroup/` | deleted | B |
@@ -149,12 +141,12 @@ Two entries join `MOMENTS` (skill `orchestrate`); printing, phrase rule and `tri
 | `scripts/hooks/agent-verbs.js` | the gone verbs leave its list; every other refusal stays | C, D |
 | `scripts/story/memory.js`, `track-todo.js` | deleted; callers `cli-more.js`, `cli.js`, `cli-status.js`, `tracks.js`, `checklist.js`, `steps.js` | D |
 | `scripts/story/`: `extras`, `management`, `print`, `stories`, `store`, `restore`, `one-list`, `cli`, `cli-line`; `scripts/dashboard/actions-panel.js`, `rows.js` | milestone, `nextUp`, `release` | D |
-| `scripts/story/`: `watcher`, `watcher-merge`, `print`, `restore`, `store` | copied stories; the refusal of another clone's facts stays | D |
+| `scripts/story/`: `watcher`, `watcher-merge`, `print`, `restore`, `store` | copied stories only; merge facts and refusals stay | D |
 | `docs/features/`: `planning`, `board`, `reviews-and-building`, `night-and-away` | the new way; "Agreed to go" deleted | A to D |
 
 - Old migrations keep reading the old fields.
 
-**Gone or changed**: gone `skills/regroup` (B); gone `story points` (C); gone `pointsDays` (C); gone `story decision` (D); gone `story decisions` (D); gone `story round` (D); gone `--from-track` (D); gone `--next-up` (D); gone `--release` (D); gone `story release-import` (D); gone `story track todo` (D)
+**Gone or changed**: gone `skills/regroup` (B); gone `story points` (C); gone `pointsDays` (C); gone `story decision` (D); gone `story decisions` (D); gone `story round` (D); gone `--from-track` (D); gone `story step move --to track` (D); gone `--next-up` (D); gone `--release` (D); gone `story release-import` (D); gone `story track todo` (D)
 
 **Old tests**: the table in `planning-gets-simpler-data.md`.
 - Stay green: `start-list`, `before-build`, `ready-list`, `spec-ready-journeys` (the first-round gate).
@@ -189,7 +181,7 @@ Loop: opened by the story's turn, closed by the `Owner:` line; an open round sho
 ## Contract
 
 - New: `trickster next planning`, `trickster next session-start`.
-- Gone (list above): each refuses with the command that replaces it, or "gone". Config key `pointsDays`: gone, format 28.
+- Gone (list above): each refuses with the command that replaces it, or "gone"; for `step move --to track` and the ten-line refusal: `story idea`, then `step drop`. Config key `pointsDays`: gone, format 28.
 - Kept: `story log --kind decision --first-round`, `spec-ready --agreed`.
 
 ## Test plan
@@ -202,10 +194,11 @@ Journey session-start (`test/story/moments.test.js`):
   1. "orchestrate" → the six steps in order; an agent's report with that word → none.
 Journey planning (`test/story/moments.test.js`, `test/story/next-start.test.js`):
   1. "replan" and `trickster next planning` → the same six steps.
-  2. Four startable stories → no line; three → the planning line; none → "Line reached" with it.
-  3. A held or waiting story is not counted; unattended → today's text.
+  2. Four startable stories → no line; three, or none while work runs → the planning line; nothing open → "Line reached" with it.
+     Three unstarted without a spec, or with all places taken → the planning line.
+  3. Nothing below the line and no idea → no planning line. A held or waiting story is not counted; unattended → today's text.
 Journey update-28 (`test/install/format-28.test.js`):
-  1. A list with two open "still to do" lines, one built line, a copied story and `pointsDays` → two ideas on their track, the rest gone, counts printed.
+  1. A list with two open "still to do" lines, one of a dropped story, one built line, a retired track, a next up value, a copied story and `pointsDays` in the project and in the clone → ideas and note as in value 12, the rest gone, counts printed.
   2. A second run changes nothing; a failed write puts the backup back.
 Rules: each gone command names its replacement; help names the user's two plan commands; `plan.md` holds the safe merge order and "Start check".
 Test files: `test/docs/one-round-texts.test.js`, `test/story/moments.test.js`, `test/story/next-start.test.js`, `test/install/format-28.test.js`
@@ -216,8 +209,16 @@ None.
 
 ## Critique
 
-Not read yet.
+Critic (Opus) on b98f832ae, 8 findings, all taken in:
+- 1: typed values would vanish unnamed → Spec value 12
+- 2: no planning line at zero while work runs → The moments
+- 3: planning due never closed → Spec value 10
+- 4: session start without a printed list → The moments
+- 5: `step move --to track` not listed as gone → Gone or changed, Contract
+- 6: three callers missing → Files and callers
+- 7: two old tests missing → data file
+- 8: what stays of the other clone's facts → What goes
 
 ## Status
 
-- 30-12: draft written from the user's answers of 30-12. Nothing built, no test run.
+- 30-12: draft written from the user's answers of 30-12. Critic's findings taken in. Nothing built, no test run.
