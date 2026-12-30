@@ -103,10 +103,10 @@ function ignoredHere(top, target) {
   return path.basename(source) === ".gitignore" && !path.relative(top, source).startsWith("..");
 }
 
-/** Adds `<dir>/` to .gitignore (one atomic write) unless git already ignores it there or it lies outside the project; `probe`: a path the line must ignore; `line`: a line other than `<dir>/` */
+/** Adds `<dir>/` to .gitignore (one atomic write) unless git already ignores it there; `probe`: a path the line must ignore; `line`: a line other than `<dir>/` */
 function gitignore(top, dir, probe, line) {
-  const name = path.relative(top, path.resolve(top, dir)).replace(/\\/g, "/");
-  if (!name || /^\.\.(\/|$)/.test(name) || path.isAbsolute(name) || ignoredHere(top, probe || `${name}/`)) return false;
+  const name = dir.replace(/\\/g, "/").replace(/\/$/, "");
+  if (ignoredHere(top, probe || `${name}/`)) return false;
   const file = path.join(top, ".gitignore");
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
   writeText(file, `${text}${text && !text.endsWith("\n") ? "\n" : ""}${line || `${name}/`}\n`);
@@ -197,8 +197,8 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
   const state = withDefaults(config).state.dir;
   if (saveSettings()) note(`${SETTINGS}: the plugin follows the ${config.channel === "dev" ? "dev tags (branch main)" : "branch stable"}; Claude Code asks you before each trickster approve`);
   if (saveSettings.added.length) out(`${SETTINGS}: allowed ${saveSettings.added.length} of trickster's own commands (permissions.allow)`);
-  for (const dir of [state, withDefaults(config).devEnv.worktreeRoot]) if (gitignore(top, dir)) note(`Added ${dir}/ to .gitignore`);
-  if (gitignore(top, REFERENCES, REFERENCES_PROBE)) note(`Added ${REFERENCES}/ to .gitignore`);
+  const work = require("../checks/setup").workFolderLine(top, withDefaults(config));
+  for (const [dir, probe, line] of [[state], [REFERENCES, REFERENCES_PROBE], ...(work ? [[work, work.slice(1), work]] : [])]) if (gitignore(top, dir, probe, line)) note(`Added ${line || `${dir}/`} to .gitignore`);
   if (!same) {
     writeJson(path.join(top, CONFIG_FILE), config);
     note(`Wrote ${CONFIG_FILE}: commit it and ${SETTINGS} in a PR`);
