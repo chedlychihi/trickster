@@ -209,7 +209,7 @@ None.
 
 ## Critique
 
-Critic (Opus) on b98f832ae, 8 findings, all taken in:
+Critic: spec-reviewer opus at b98f832ae, 8 findings
 - 1: typed values would vanish unnamed → Spec value 12
 - 2: no planning line at zero while work runs → The moments
 - 3: planning due never closed → Spec value 10

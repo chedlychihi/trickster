@@ -1,7 +1,7 @@
 <!-- template: spec -->
 # Planning gets simpler (#1492): printed lines and old tests
 
-Read with `planning-gets-simpler.md`.
+Belongs to `planning-gets-simpler.md`.
 
 ## The moments
 
