@@ -20,7 +20,7 @@
 ## On every completion notice
 
 Read rule `story-writing` before updating the list (`trickster rule rule:story-writing`).
-1. The hook took the agent off its story (fact `agent-stopped`). Read the report, then its whole hand-off (a card or security reviewer writes none); it says
+1. The hook took the agent off its story (fact `agent-stopped`). Read the report, then its whole hand-off (a card or security reviewer writes none: the hook saves its report in `<handoff-dir>/`); it says
    "Processes left: none", else stop them first. The report's first line is its status: DONE → continue;
    DONE_WITH_CONCERNS → settle each concern or hand it to the reviewer;
    PARTIAL → the skipped part goes back to the same agent; NEEDS_CONTEXT → answer the question from the spec and card,
