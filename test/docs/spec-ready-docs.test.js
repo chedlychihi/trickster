@@ -1,7 +1,6 @@
 // Spec ready (docs/features/reviews-and-building.md, story #857): the texts and tables around the gate. Values 3, 4, 5, 9, 13 and 16: the
-// four rule texts say draft, critic, Q&A (a Feature's scope round first), the critic's last line and its fix checks, the
-// refinement offer; the fact lines and kinds of the critic and the
-// owner's yes; `spec-ready` is a story command. The gate itself: test/story/spec-ready-*.test.js.
+// critic's last line, its fix checks and the refinement offer (the texts' order: one-round-texts.test.js, #1492); the fact
+// lines and kinds of the critic and the owner's yes; `spec-ready` is a story command. The gate itself: test/story/spec-ready-*.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -10,23 +9,14 @@ const { ROOT } = require("../helpers/project");
 
 const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8").replace(/\r\n?/g, "\n");
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
-const ORDER = /draft[^.\n]*critic[^.\n]*Q&A/i;
 
-test("the four texts name the order draft, critic, Q&A (value 13)", { timeout: 60000 }, () => {
-  for (const file of [["rules", "feature-spec.md"], ["skills", "feature-build", "SKILL.md"], ["skills", "orchestrate", "notice.md"], ["agents", "spec-reviewer.md"]]) {
-    assert.match(read(...file), ORDER, file.join("/"));
-  }
-});
+// The order of the four texts: test/docs/one-round-texts.test.js (#1492).
 
-test("feature-spec: a Feature's scope round comes before its draft: at most 3 questions on the goal, what you get and what stays out; a fix that changes how something works gets it too (value 16, #1406)", { timeout: 60000 }, () => {
+test("#1492 A: feature-spec records the one round as the story's first round, and the yes is written by the command", { timeout: 60000 }, () => {
   const text = read("rules", "feature-spec.md");
-  assert.match(text, /scope round/i);
-  assert.match(text, /at most 3 questions/i);
-  assert.match(text, /goal[\s\S]{0,80}what you get[\s\S]{0,80}(stays out|left out|out of scope)/i);
-  assert.doesNotMatch(text, /a Fix has none/i);
-  assert.match(text, /changes how (something|it) works/i);
   assert.match(text, /--first-round/);
-  assert.doesNotMatch(text, /Draft first: before round 1/, "one order: round, draft, critic, Q&A");
+  assert.match(text, /\bone round\b/i);
+  assert.doesNotMatch(text, /scope round/i);
   assert.doesNotMatch(read("skills", "orchestrate", "list.md"), /No spec: draft it now/);
   assert.match(text, /trickster story spec-ready/, "the owner's yes is written by the command (value 17)");
 });

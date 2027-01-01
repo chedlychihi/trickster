@@ -105,7 +105,7 @@ const ghEnv = (dir, prs) => {
 const trickster = (cwd, args, env) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", windowsHide: true, env });
 const mergedPr = (number, title, branch) => ({ number, state: "MERGED", title, headRefName: branch, baseRefName: "main", mergedAt: new Date().toISOString(), mergeCommit: { oid: "f".repeat(40) } });
 
-test("3. the story list deleted: doctor --restore rebuilds the stories from the facts log and the merged PRs", (t) => {
+test("#1492 D: 3. the story list deleted: doctor --restore rebuilds the stories from the facts log and the merged PRs", (t) => {
   const p = project(t);
   const env = ghEnv(p.dir, [mergedPr(4, "a-2: Fix the login", "fix/a-2-fix-the-login"), mergedPr(5, "b-9: Their docs", "docs/b-9-their-docs")]);
   const run = (...args) => { const done = trickster(p.wt, args, env); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
@@ -120,7 +120,7 @@ test("3. the story list deleted: doctor --restore rebuilds the stories from the 
   assert.deepEqual(list.items.map((item) => [item.id, item.title, stageOf(item)]), [[1, "Add the cart page", "todo"], [2, "Fix the login", "done"]]);
   assert.equal(list.items[0].details, "with totals");
   assert.equal(list.next, 3);
-  assert.deepEqual(list.foreign.map((one) => one.ref), ["b-9"]);
+  assert.deepEqual(list.foreign || [], []); // #1492: no copy of another clone's story
   const again = trickster(p.wt, ["doctor", "--restore"], env);
   assert.equal(again.status, 1, "a list with stories is never written over");
   assert.match(again.stderr, /already holds 2 stories/);

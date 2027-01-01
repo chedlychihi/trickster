@@ -132,9 +132,9 @@ test("guided-collab: a pasted brief or a build request gets the spec-first conte
   for (const prompt of ["sync", "tour", "build a feature"]) assert.doesNotMatch(promptContext(prompt), GNG_WORDS);
 });
 
-test("guided-collab: an idea or a wish gets the play-back line, before the build request (#1104)", () => {
+test("#1492 A: guided-collab: an idea or a wish gets the one-round line, before the build request (#1104)", () => {
   const { promptContext } = lib("hooks", "guided-collab.js");
-  const idea = /play it back as a table/;
+  const idea = /spec now or save/;
   const long = "the board should show what is stuck and why ".repeat(15);
   for (const prompt of ["new idea : show the age of a card", "idea: a dark mode", "I have an idea", "what if we add dark mode?", "I wish the board loaded faster", "it would be nice to add a feature for tags", "we should show the age", "ok.\nwhat if we drop it", long])
     assert.match(promptContext(prompt), idea, prompt);
@@ -146,9 +146,9 @@ test("guided-collab: an idea or a wish gets the play-back line, before the build
   assert.match(both, /user is leaving/);
 });
 
-test("guided-collab: a wish said as \"X should …\" is an idea too, and its line asks the first questions at once (#1435)", () => {
+test("#1492 A: guided-collab: a wish said as \"X should …\" is an idea too, and its line asks its one round (#1435)", () => {
   const { promptContext } = lib("hooks", "guided-collab.js");
-  const idea = /play it back/;
+  const idea = /spec now or save/;
   for (const prompt of ["The helper should review sometimes not only build", "the track section should move better, it is a bit sloppy", "ok, but later we agree. The tool should search for good colours", "one more idea, tags on cards", "also i have an unclear idea about tags"])
     assert.match(promptContext(prompt) || "", idea, prompt);
   for (const prompt of ["it should work now", "that should do", "the tests should be green", "what should we do next", "which one should come first?", "why should the board wait", "fix this, the button should open the panel", "the board should load faster, right?", "i have no idea why it fails", "show me one more time the idea list"])
@@ -158,8 +158,8 @@ test("guided-collab: a wish said as \"X should …\" is an idea too, and its lin
   assert.match(promptContext(long) || "", /feature-build/, "a long order still gets the spec-first line");
   const line = promptContext("what if we add tags?");
   assert.match(line, /an order for a feature or fix goes through skill feature-build, spec first; a bug, an answer or a plain question: ignore this line/, "a wrong match does no harm");
-  assert.match(line, /first questions.*same question-tool call/, "the questions come with the play-back");
-  assert.match(line, /never only a yes or no/);
+  assert.match(line, /one round/i, "the questions come in the one round");
+  assert.doesNotMatch(line, /play it back/i);
   const filler = "It writes one file per day. ".repeat(30);
   for (const prompt of ["Please add an export feature. We should keep the old format too.", `Your mission: add the export. ${filler}We should reuse the table.`, `Please update the export page so it lists every file. ${filler}`])
     assert.match(promptContext(prompt) || "", /skill feature-build/, prompt);
