@@ -223,3 +223,4 @@ Owner: agreed 30-12, values 248ba555, main aade011d4
 ## Status
 
 - 30-12: draft written from the user's answers of 30-12. Critic's findings taken in. Nothing built, no test run.
+- 01-01: tests first: 03ed692c2 (parts A to D).
