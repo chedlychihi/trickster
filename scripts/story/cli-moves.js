@@ -22,7 +22,7 @@ function restoreCopy(store, copy) {
     const lined = read.version < OneList.VERSION && !fs.existsSync(path.join(store.dir, "plan.json")) ? OneList.convert(read, { tracks: OneList.tracksOf(list), needs: list.needs || [] }) : read;
     lined.next = Math.max(lined.next, list.next); // an idea the conversion files takes no id of a story added after the copy
     const { converted, unfiled } = require("./restore");
-    const restored = converted(store, unfiled(lined, list));
+    const restored = converted(store, unfiled(lined, list, store.dir));
     const inCopy = new Set(restored.items.map((item) => item.id));
     const kept = list.items.filter((item) => !inCopy.has(item.id) && !gone.has(item.id));
     const stay = { ...restored, items: restored.items.filter((item) => !gone.has(item.id)) };
