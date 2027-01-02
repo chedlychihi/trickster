@@ -145,6 +145,7 @@ Critic: spec-reviewer opus at da1208779, 5 findings
 - 5: seven pictures for one text line: two stay → Spec value 1
 
 Draft read: ux-reviewer 02-01 at 076d32f96, 5 findings: test plan case 2, Recap shows its shorter words too (1); picture needs 3 agents (2); button row stays as today (3); no agents not drawn (4); "box." alone on line two, taste (5)
+Owner: agreed 02-01, values cc83f56d, main aade011d4
 
 ## Status
 
