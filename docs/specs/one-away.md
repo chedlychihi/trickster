@@ -19,7 +19,7 @@ Ends / cleanup: both go at an end phrase; no time limit ends Away by itself. The
 Settings: `work.profiles.normal.awayHours`, 2, whole hours 1 to 24; `modes.morning` (kept, the one end of a night); `modes.usageCap` (unchanged).
 Notifications: the start lines, the time-up line once per run, the report at "back".
 Reuse: `switch-chat.js:PHRASES`, `workflow-mode.js` (on one file), `away-merge.js` (the one merge rule), `night-status.js`, `config-work.js:dropOld`, the marker `night-over.json` (the once-only line), the 12.5 of the day estimate.
-Not included: gaming ("I'm gaming, keep working" still sets heavy 1 and low priority, no Away); the gaps moved in from #1268; which loosening sentences are held (#1494, its value 6); storing switches and settings (#1494).
+Not included: gaming ("I'm gaming, keep working" still sets heavy 1 and low priority, no Away); the gaps moved in from #1268; held loosening sentences ("auto merge on" applies at once), storing switches and settings (#1494).
 
 ## Use cases
 - You want to leave for a while without a Q&A → Spec value 2
@@ -195,7 +195,7 @@ Test files: `test/unit/away-phrases.test.js`, `test/lib/unattended-prep.test.js`
 - Case cap and the other end phrases → Spec value 4
 - Case two days with no "back" → Spec value 7
 - Low fifth end phrase → Spec value 7
-- Low "auto merge on" passes the hold → owner: being asked; sentence left out, #1494 value 6
+- Low "auto merge on" passes the hold → owner: it applies at once, the only loosening that does (02-01)
 - Low "1 hour", cap without comma → Spec value 2
 - Low unreadable `away.json` → declined: no new value, as `switches.json` (Contract)
 
