@@ -3,9 +3,9 @@
 ## Merging
 
 - Merge a green, approved PR yourself with `trickster merge <pr> --auto`: it merges only when the owner's autoMerge switch is on
-  (`trickster switch`), and a risky PR only in a night run (the nightRun switch; it lapses by itself at its clock time and starts no Away) or, never in Away, with the owner's riskyMerge switch ("risky merge on").
+  (`trickster switch`), a reviewed, green risky PR included, away or not.
   A refused or risky PR stays open and your reply says "ready, waits for you". Never run a plain merge without the owner's yes.
-- Several approved PRs merge one at a time. Away merges under the autoMerge switch (`modes.md`), never a `ship-blocker` or `hotfix` story's PR: it is built and reviewed, and its merge waits under Needs you.
+- Several approved PRs merge one at a time. Away's merge rules are in `modes.md`: while away never a `ship-blocker` or `hotfix` story's PR: it is built and reviewed, and its merge waits under Needs you.
 - The PR without shared code first; work held for a merge (file moves, shared refactors) starts once nothing open uses
   those files.
 
@@ -19,7 +19,7 @@
 
 `trickster story orchestrate` prints `Line reached: …` once nothing above the line is open. Day: `Planning is due` (also on `Line nearly reached`)
 means `trickster next planning`; its one table proposes the next stretch. Only the user's yes moves the line (`trickster story line after <id>
---goal "<goal>" --new`). Night run or Away: no new build, and no spec is written ahead. Also every in-flight branch,
+--goal "<goal>" --new`). Away past its end: no new build; no spec is written ahead. Also every in-flight branch,
 worktree and question in its story, no agent or process running, then `trickster cleanup` (it sweeps what crashes and merges on GitHub left behind; the first
 sweep in a clone only prints its list: running it for real is the owner's yes, an agent only shows the list; `--dry-run` shows it any time).
 Then the recap when the user is there (skill `recap`), and one line to the user: "Line reached: /clear, then orchestrate".

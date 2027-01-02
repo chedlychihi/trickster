@@ -1,19 +1,19 @@
 ---
 name: recap
-description: "See what is new and what it does for you. Use when the user asks what is new or changed, when a night run or Away block ends, or the line is reached."
+description: "See what is new and what it does for you. Use when the user asks what is new or changed, when Away ends, or the line is reached."
 ---
 
 # Recap
 
 What is new and what it does for the user, printed by the command. Put the output into the answer as it is, never in a code block: it is Markdown.
 A story marked "merged on your standing yes" was not looked at by the user: send its pictures with it.
-After a night run one goal line ("6 planned, 5 merged", and why the rest is not) comes before it; the output itself stays unchanged.
+After Away one goal line ("6 planned, 5 merged", and why the rest is not) comes before it; the output itself stays unchanged.
 
 ## When
 
 | When | Command |
 |---|---|
-| A night run or an Away block ends | `trickster story recap --next`, one recap of the whole block |
+| Away ends | `trickster story recap --next`, one recap of the whole block |
 | Line reached, only when the user is there | `trickster story recap --next` |
 | The user asks | `trickster story recap`, the last 24 hours; `/recap 7d` is `--since 7d` (also `24h`, `handoff`, a date) |
 

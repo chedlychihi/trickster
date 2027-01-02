@@ -28,16 +28,17 @@ A fresh session resumes from it. **Every change of state is a fact in the same t
 branch is built, a PR opens or merges; a wrong one is repaired with `story fact … --force "<reason>"`; a true fact line the hand-back refused: `trickster story refact <id>`, main conversation only): facts move stage, agent and PR; reports use the log, never steps. Nothing lives only in the
 conversation; long output goes to files. Related stories are a round: one branch and one PR. Details: `list.md`.
 
-## Leaving: the Away block
+## Leaving: Away
 
-The same call prints the view, what waits under "Needs you:", and "Then Away for up to 5 h: #a, #b" (the stories that fit,
+The same call prints the view, what waits under "Needs you:", and "Then Away for up to 2 h: #a, #b" (the stories that fit,
 with specs done). Say both, then **one** question (question tool):
-"Do the block now / later / skip". The same offer comes when the user says they are leaving (the hook adds it), unless they only ask
-about Away. The block, one question-tool round each, in this order, nothing skipped silently: (a) merges: every green,
+"Do the block now / later / skip". A leaving phrase gets one question instead (the hook adds it): answer the open points now ("Now": the block below), or
+'Go at once: type "away" now'. The block, one question-tool round each, in this order, nothing skipped silently: (a) merges: every green,
 reviewed PR in one multi-select; (b) the `later` log entries (proposals waiting for you) and each UI story's Look OK, (a) and (b) by skill `questions`; (c)
 planning (`plan.md`): its one table, one yes; (d) the spec rounds or yes for every story the Away plan
-needs. Then one question: "Night run until <clock> / Away for 1 h / 3 h / 5 h" (the config's `modes.awayLengths`; the clock time
-defaults to `modes.morning`). A night is offered as its question round, not a finished plan; both: `modes.md`. A night run and an Away block open with its Preparation (`story orchestrate --ready`, every open question in one message). Only a whole-message "back", "stop away" or "normal mode" ends Away (any other message keeps it): at return (or when its time ran out) show the `story status --since …` the hook names and what it adds,
+needs. Its last line: `Send "away" (<awayHours> h) or "away until HH:MM".` The rules of Away (start and end phrases such as
+"back", "stop away" and "night run off", limits, what merges): `modes.md`; question rounds before leaving: `preparation.md`.
+At "back" show the `story status --since …` the hook names and what it adds,
 never the backlog. Idea and spec rounds: `list.md`. A look back answer: `ux-built.md`.
 
 ## Priorities

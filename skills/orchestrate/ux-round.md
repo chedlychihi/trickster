@@ -25,7 +25,7 @@ The main conversation never draws. One run after the other.
 
 The critic is tested too: a remark of the user on a drawing the critic let through is logged, one entry each: `trickster story retro log <id> --signal correction --subject "ux-round <n> <picture>@<sha7>" --evidence "<the user's words>"`.
 
-## Away and night
+## Away
 - Before the build: the problems, the content and the parts that exist are listed and the three looks are drawn; the looks' pick waits in the return report and no section is drafted. A change with no looks: its section drafts are made; the brief is answered from the story and the user's words, marked as guessed; no offer is built. Nothing is confirmed.
 - After the build the round runs and no answer is waited for: breaks and `small` proposals are built, a commit each (`Polish: <part> (#<id>)`); `big` ones are drawn and wait.
 - The target and its SHA stay. Each one built is a line under `## UX round`, `<element> <property>: target X, built Y`; the picture check and the card-reviewer take exactly these as agreed. One that turns a test red or reads worse is reverted and waits.
