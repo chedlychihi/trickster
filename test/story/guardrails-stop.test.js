@@ -3,12 +3,14 @@
 // closed by hand: GitHub (the fake gh) is never asked. The answers themselves: guardrails-answers.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const path = require("node:path");
 const { ROOT, gitIn } = require("../helpers/project");
 const { asking: asked, rounding } = require("../helpers/guardrails");
 const live = require("../helpers/dashboard-live");
 const { windowOf, shown, click } = require("../helpers/new-story-window");
 const { stageOf } = require("../../scripts/story/stages");
+const { startRefusal } = require("../../scripts/story/round-cap");
 
 const T = { timeout: 180000 };
 const say = (run) => `${run.stdout}\n${run.stderr}`;
@@ -101,3 +103,63 @@ for (const [how, kind, data] of [["merged", "merged", { pr: 7, files: "specs" }]
     assert.doesNotMatch(dialog.textContent, /stays open/);
   });
 }
+
+/** what the clone last saw of PR #7 on GitHub */
+const viewOf = (p, state) => fs.writeFileSync(path.join(p.state, "view.json"), JSON.stringify({ at: new Date().toISOString(), prs: { 7: { number: 7, state } }, branches: {} }));
+
+for (const state of ["MERGED", "CLOSED"]) {
+  test(`the window's close question names no pull request that the view shows as ${state}`, T, async (t) => {
+    const p = asked(t);
+    // a merged PR ends its story; only a reopened one still has a close button then
+    if (state === "MERGED") { drop(p); reopen(p); }
+    viewOf(p, state);
+    const { dialog } = await confirmOf(t, p);
+    assert.doesNotMatch(dialog.textContent, /stays open/);
+  });
+}
+
+test("a pull request the view shows as open is named although a closed fact is there", T, async (t) => {
+  const p = asked(t);
+  factOf(p, "closed", { pr: 7 });
+  viewOf(p, "OPEN");
+  const { dialog } = await confirmOf(t, p);
+  assert.match(dialog.textContent, LEFT_OPEN);
+});
+
+const reopen = (p) => {
+  const done = p.run("story", ["reopen", "1", "wanted after all é"], { cwd: p.main });
+  assert.equal(done.status, 0, say(done));
+};
+const drop = (p) => {
+  const done = p.run("story", ["end", "1", "dropped", "--why", "not now é"], { cwd: p.main });
+  assert.equal(done.status, 0, say(done));
+};
+/** exactly one round-cap question: open, no answer left on it, its needs-you line back, builders held */
+function asksAgain(p) {
+  assert.deepEqual([p.questions().length, p.open().length], [1, 1]);
+  const step = stepOf(p);
+  assert.deepEqual([step.answer, step.doneBy, step.doneAt, step.resolution], [null, undefined, undefined, undefined]);
+  assert.ok(String(p.item().needs).includes(`Answer step ${step.id}: Round cap: #1`), String(p.item().needs));
+  assert.match(String(startRefusal(p.item())), /open round-cap question/);
+}
+
+for (const [how, end] of [["story end dropped", drop], ["the window's close", (p) => assert.equal(notDoing(p).status, 200)]]) {
+  test(`a story reopened after ${how} asks its round-cap question again, each time`, T, (t) => {
+    const p = asked(t);
+    for (let times = 0; times < 2; times += 1) {
+      end(p);
+      stopped(p);
+      reopen(p);
+      asksAgain(p);
+    }
+  });
+}
+
+test("a question a person answered before the stop stays answered after reopening", T, (t) => {
+  const p = asked(t);
+  assert.equal(p.answer("more").status, 0);
+  drop(p);
+  reopen(p);
+  assert.deepEqual([p.questions().length, p.open().length], [1, 0]);
+  assert.match(stepOf(p).answer, /^more/);
+});
