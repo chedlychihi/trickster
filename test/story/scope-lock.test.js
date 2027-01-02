@@ -83,7 +83,8 @@ test("an idea is no planned step and not counted by the line; it is one more ope
   const model = status();
   assert.deepEqual(model.goal.steps.map((step) => step.story).filter((id) => id === p.id("Rename the badge ü")), []);
   assert.equal(total(model), open + 1, "counted in the open number");
-  assert.equal(p.ok("line"), line, "the line's count and its stories are as before");
+  // #1492: an idea makes planning due; that line comes on top, the count and the stories stay
+  assert.equal(p.ok("line").replace(/^Line nearly reached: .*\r?\n/m, ""), line, "the line's count and its stories are as before");
 });
 
 test("an idea accepted by an agent does not come above the line", T, (t) => {

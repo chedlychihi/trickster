@@ -69,9 +69,14 @@ function migrate(dir, now = Date.now()) {
   if (fs.existsSync(file)) withLock(file, () => {
     const stored = readState(file, null);
     if (!Array.isArray(stored?.items)) return;
+    // normalize numbers every entry; an idea stored without a place keeps none
+    const unplaced = new Set(stored.items.filter((item) => item?.inbox && !Number.isFinite(item.order)).map((item) => item.id));
+    const strip = (items) => items.map((item) => { if (!unplaced.has(item.id)) return item; const { order, ...idea } = item; return idea; });
     const list = normalize(stored);
+    list.items = strip(list.items);
     const before = JSON.stringify(list);
     const counts = convert(list, now);
+    list.items = strip(list.items);
     if (JSON.stringify(list) === before) return;
     writeJson(file, list, { flush: true });
     require("./copies").baseline(dir);
