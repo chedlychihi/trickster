@@ -91,3 +91,9 @@ test("no skill or agent text says an idea expires or is declined after 14 days, 
     }
   }
 });
+
+test("rule story-writing: a problem is compared with what is built before it is filed", () => {
+  const text = read("rules", "story-writing.md").replace(/\s+/g, " ");
+  assert.match(text, /compare.{0,120}built/i);
+  assert.match(text, /never.{0,20}already built/i);
+});

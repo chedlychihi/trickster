@@ -69,6 +69,28 @@ test("restore: a copy is refused when the call log's latest call in the window i
   assert.equal(p.item(1).title, "Cart page");
 });
 
+test("restore: a copy made before the format 28 update is converted, and takes no id of a story added after it (#1492)", LIMIT, (t) => {
+  const p = storyProject(t);
+  p.ok("add", "Cart é");
+  const file = path.join(p.state, "stories.json");
+  const list = JSON.parse(fs.readFileSync(file, "utf8"));
+  Object.assign(list.items[0], { nextUp: "then the totals é", release: "p1", milestone: "v-one é" });
+  list.tracks = [{ id: "shop", name: "Shop", direction: "Where it goes", retiredAt: null, todo: [{ n: 1, text: "Export the orders é" }] }];
+  list.foreign = [{ ref: "b-9", title: "Other clone work é", pr: 5 }];
+  fs.writeFileSync(file, JSON.stringify(list));
+  p.ok("add", "Added later é"); // takes a copy of the list it replaces, old fields and all
+  const [copy] = fs.readdirSync(listDir(p)).filter((name) => name.endsWith(".json") && fs.readFileSync(path.join(listDir(p), name), "utf8").includes("Export the orders"));
+  const restored = p.run("restore", copy);
+  assert.equal(restored.status, 0, restored.stderr);
+  const after = JSON.parse(fs.readFileSync(file, "utf8"));
+  assert.deepEqual(after.items.map((one) => one.title).sort(), ["Added later é", "Cart é", "Export the orders é"]);
+  assert.equal(new Set(after.items.map((one) => one.id)).size, 3);
+  const cart = after.items.find((one) => one.title === "Cart é");
+  assert.deepEqual([cart.nextUp, cart.release, cart.milestone, after.foreign, after.tracks[0].todo], [undefined, undefined, undefined, undefined, undefined]);
+  const notes = JSON.stringify(cart.log);
+  for (const text of ["Next up was: then the totals é", "Release priority was: p1", "Milestone was: v-one é"]) assert.ok(notes.includes(text), notes);
+});
+
 // ---------- security high 2: a restore keeps the stories the copy lacks
 
 test("restore: a story added after the copy stays listed and is named; one removed after the copy does not come back", LIMIT, (t) => {

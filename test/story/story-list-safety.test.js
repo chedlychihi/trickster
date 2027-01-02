@@ -141,3 +141,50 @@ function moved(t, env) {
 }
 const forcedOf = (p) => p.facts().filter((one) => one.kind === "forced");
 
+// ---------- a copy made before the format 28 update, restored after it (#1492)
+
+const WISH = "Export the orders é";
+/** A list from before format 28 with one open "still to do" line, and the name of its copy */
+function beforeUpdate(t) {
+  const p = storyProject(t);
+  p.ok("add", "Cart é");
+  const file = path.join(p.state, "stories.json");
+  p.list = () => JSON.parse(fs.readFileSync(file, "utf8"));
+  p.write = (list) => fs.writeFileSync(file, JSON.stringify(list));
+  p.write({ ...p.list(), tracks: [{ id: "shop", name: "Shop", direction: "Where it goes", retiredAt: null, todo: [{ n: 1, text: WISH }] }] });
+  p.ok("add", "Added later é"); // takes a copy of the list it replaces
+  [p.copy] = fs.readdirSync(listDir(p)).filter((name) => name.endsWith(".json") && fs.readFileSync(path.join(listDir(p), name), "utf8").includes(WISH));
+  p.restore = () => { const done = p.run("restore", p.copy); assert.equal(done.status, 0, done.stderr); };
+  p.wishes = () => p.list().items.filter((one) => one.title === WISH);
+  return p;
+}
+const updateList = (p) => lib("migrate-planning").migrate(p.state);
+
+test("restore: a line the update already made an idea is not filed again, however often the copy comes back (#1492)", { timeout: 180000 }, (t) => {
+  const p = beforeUpdate(t);
+  updateList(p);
+  const [made] = p.wishes();
+  p.restore();
+  p.restore();
+  assert.deepEqual(p.wishes().map((one) => one.id), [made.id]);
+});
+
+test("restore: the idea of a line, ended since the update, does not come back open (#1492)", { timeout: 180000 }, (t) => {
+  const p = beforeUpdate(t);
+  updateList(p);
+  const list = p.list();
+  Object.assign(list.items.find((one) => one.title === WISH), { resolution: { kind: "dropped", reason: "no", by: "you", at: new Date().toISOString() }, doneAt: new Date().toISOString() });
+  p.write(list);
+  p.restore();
+  assert.deepEqual(p.wishes().map((one) => one.resolution?.kind), ["dropped"]);
+});
+
+test("restore: an idea of another track with the same words does not swallow a line (#1492)", { timeout: 180000 }, (t) => {
+  const p = beforeUpdate(t);
+  p.ok("idea", WISH);
+  const list = p.list();
+  Object.assign(list.items.find((one) => one.title === WISH), { by: "claude", track: "other" });
+  p.write(list);
+  p.restore();
+  assert.deepEqual(p.wishes().map((one) => one.track).sort(), ["other", "shop"]);
+});

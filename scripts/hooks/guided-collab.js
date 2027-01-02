@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Hook UserPromptSubmit: a brief or a feature/fix request goes to feature-build and orchestrate (spec, tests first,
-// story, job card, agents); an idea or wish gets its one-round line (#1104);
+// story, job card, agents); an idea or wish gets its question-rounds line (#1104);
 // a prompt that is just "sync" runs skill sync, just "tour" gives the 5-step tour. Questions,
 // reviews and read-only asks get nothing. Never blocks: always exit 0, the context goes out as JSON. With
 // TRICKSTER_RELOAD=<version> and TRICKSTER_LOADED (hooks/pinned.js), it compares the saved copies and adds a needed reload
