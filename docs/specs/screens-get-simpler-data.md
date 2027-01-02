@@ -1,6 +1,8 @@
 <!-- template: spec -->
 # Screens get simpler (#1493): old tests
 
+Belongs to `screens-get-simpler.md`.
+
 ## Spec values
 
 None: they are in the spec.
