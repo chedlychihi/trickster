@@ -121,8 +121,7 @@ function dropGone(raw) {
 
 // #1483, #1490: removed settings as [config key, the value that goes (unset: any), what changes]
 const SHIP_GONE = [
-  ["work.profiles.night", undefined, "there is one way to work unattended and one profile"],
-  ["modes.default", undefined, "Away is started by your own words"], ["modes.awayLengths", undefined, "work.profiles.normal.awayHours is the one length"],
+  ["work.profiles.night", undefined, "there is one way to work unattended and one profile"], ["modes.default", undefined, "Away is started by your own words"], ["modes.awayLengths", undefined, "work.profiles.normal.awayHours is the one length"],
   ...["trainMax", "trainWaitMinutes", "trainRebuilds"].map((name) => [`merge.${name}`, undefined, "the merge train is gone"]),
   ...["syncMax", "syncScope", "syncTimeoutSeconds"].map((name) => [`merge.${name}`, undefined, "the catch-up after a merge is gone"]),
   ["merge.behindOk", undefined, "a behind PR with no shared file now merges (also where it was off)"], ["designProbe", undefined, "feature and risky work always get the design probe check"],
