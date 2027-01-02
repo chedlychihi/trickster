@@ -171,3 +171,15 @@ The first-round gate stays: `start-list` and `before-build` change only its word
 | test/unit/story-readers.test.js | keep | the word is a log kind | D |
 | test/helpers/legacy-phase3-1.js | update | no next up | D |
 | test/dashboard/new-story-actions.test.js | update | no milestone in edit and undo | D |
+
+## Spec values
+
+In `planning-gets-simpler.md`.
+
+## Test plan
+
+In `planning-gets-simpler.md`; part A and B to D above.
+
+## Status
+
+In `planning-gets-simpler.md`.
