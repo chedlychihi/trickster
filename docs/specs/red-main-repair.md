@@ -32,6 +32,12 @@ Failure and recovery:
 Another person or machine: same as First and daily above
 Leaving and off: none: nothing is created or switched on
 
+## Parts
+
+| Part | One concern | Build items |
+|---|---|---|
+| A | the four repair faults | 5 |
+
 ## Spec values
 
 The user's answers, 1 Jan:
@@ -164,6 +170,15 @@ Rules (unit tests, `test/unit/red-main.test.js`):
   2. Race (guard, passes today): a repair added between the first read and the lock (the test wraps `store.change`; the fake gh cannot add it) → the other add is refused, one repair stands.
 
 Test files: `test/ship/reopened-story-ship.test.js`, `test/merge/red-main.test.js`, `test/unit/red-main.test.js`
+
+## Critique
+
+Critic: spec-reviewer opus at 4d349fe2f, 5 findings
+- 1: the printed fix command is refused while a line is set → Spec value 1
+- 2: the Done text was wrong for stories that are no repair → Spec value 2
+- 3: the same ship could be refused again: a new branch is named → Spec value 2
+- 4: the watch test could pass today; cases at 59 minutes and a second red added → Spec value 4
+- 5: the race test did not say how the second repair gets in → Spec value 3
 
 ## Status
 
