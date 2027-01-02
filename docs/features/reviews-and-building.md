@@ -22,7 +22,8 @@ skills `feature-build`, `orchestrate`, `codex`, `extend`. File names without a f
 
 | Rule | Held by |
 |---|---|
-| A feature, or a fix that changes how something works, starts with a first round of 1 to 3 questions (or your saved words); no spec writer starts without it, and unattended no build | `spec-ready.js` `firstRound`, `scripts/hooks/start-list.js` |
+| A feature, or a fix that changes how something works, gets one question round of at most 4 questions before its spec (or your saved words); no spec writer starts without it, and unattended no build | `spec-ready.js` `firstRound`, `scripts/hooks/start-list.js` |
+| One round: the smallest version or dropping the story, the recommended design, what stays out; then draft, critic, one yes. A story with one way only gets one line instead | rule `feature-spec` |
 | Card save, card brief and the start of a test-writer, builder or Codex job ask: a spec, its critic, an answer per finding, your yes, unchanged `## Spec values` (tests-first kinds; not the tiny route) | `spec-ready.js` |
 | Only the main conversation writes your yes (`story spec-ready <id> --agreed`, `--unattended`) | `spec-agree.js`, `scripts/hooks/fact-guard.js` |
 | A spec is stale after merges in its area or changed values: compare (`--changes`), then `--still-right "<why>"` or a new round | `stale-specs.js` |

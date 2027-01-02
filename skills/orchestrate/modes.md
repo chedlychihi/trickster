@@ -31,7 +31,7 @@ Away or a night run: the UX round waits for no answer: breaks and `small` propos
   - "night", "until morning" or a yes to the offer: the attended block (`SKILL.md`), then in order:
     1. Round, at most 4 questions: focus (tracks or the line), how many stories, until when (else `modes.morning`), what if done
        early; recommend from the line and last night's merges. Answers go on the line (`story line after <id> --goal --until`).
-    2. Prep, until the night phrase: first questions of every planned story, then specs and critiques, then one answer session; a table: build order, size, ready.
+    2. Prep, until the night phrase: the round of every planned story, then specs and critiques, then one answer session; a table: build order, size, ready.
     3. Build, from the typed phrase: ready stories only; others are specced beside, named.
   - Order (specs, builds, ships), in the focus: enabler first (others wait for it, or it slows every later one), then ready
     before not ready, small before big. A big one starts beside and holds none back. After each merge, order again.

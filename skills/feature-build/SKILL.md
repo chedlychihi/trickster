@@ -9,22 +9,18 @@ user-invocable: false
 Rules: `trickster rule rule:feature-spec`; this is their order. Before
 skipping a step or coding yourself, read rule `no-shortcuts` (excuses, comments); end with its proofs.
 
-An idea of the owner that joins a story (`story log … --idea`) goes back to its spec, same turn: test of worth and the four states in `list.md`, only after the yes to its play-back (`idea.md`).
+An idea of the owner that joins a story (`story log … --idea`) goes back to its spec, same turn: test of worth and the four states in `list.md`, only after its round (`idea.md`).
 
 0. **Continuing a feature?** Read its spec (`docs/specs/<feature>.md`): its `## Status` (done, next, open questions)
    and `## Test plan`, then `git log origin/<base>..` on its branch. Carry on from the Status.
-1. **Spec Q&A**: a Feature, or a fix changing how something works, starts with its scope round (rule `feature-spec`: at most 3 questions), recorded with `--first-round`; then run `trickster references list --story <id>`. Read the area's picks (including `*`), Worth
+1. **The round** (rule `feature-spec`: one call, at most 4 questions, before the draft), recorded with `--first-round`. First read the code it touches and where the same concept already exists (skill `reuse-first`; wide: `trickster:explore-cheap`), and `trickster story decisions --path <path>` for the paths it changes
+   (a "changed 2 times since" warning joins the question). Run `trickster references list --story <id>`: read the area's picks (including `*`), Worth
    taking first, the rest on demand. No pick, or only dates older than `referenceMaxAgeDays` (default 180 days):
-   offer suggestions with skill `references` before the first question tool round; offer new research for stale
-   picks. The user picks in one round, recorded by the CLI; `trickster:researcher` runs in the background while the
-   Q&A continues. Quote its file when it lands; cite taken patterns as `from <name>: <pattern>` in the spec's Reuse
-   line. Read the code it touches and where the same concept already exists (skill `reuse-first`; wide: `trickster:explore-cheap`);
-   before each question, `trickster story decisions --path <path>` for the paths it changes
-   (a "changed 2 times since" warning joins the question). Then short rounds in the rule's order (goal and daily
-   use, flow and screens, who may do what, lifecycle, reuse, edge cases), one UX round for a UI. Decide the Test plan
-   from the answers (never ask about tests); show it before "build it / change something".
-   The first round offers what `trickster story notes --for <id>` prints (open punch-list notes on the spec's files); a picked one is taken with `--take <list>.<n>` and its line joins the spec.
-   - Record the assess question's answer (rule `feature-spec`). A yes: its Done-when line first, then `trickster story step add <id> task "Assess the result" --serves <n>`.
+   when it pays off, suggest references (skill `references`; new research for stale picks) in one line of the round, with the reason. The picks are recorded by the CLI; `trickster:researcher` runs in the background while the
+   work goes on. Quote its file when it lands; cite taken patterns as `from <name>: <pattern>` in the spec's Reuse
+   line. Decide the Test plan from the answers (never ask about tests).
+   The round offers what `trickster story notes --for <id>` prints (open punch-list notes on the spec's files); a picked one is taken with `--take <list>.<n>` and its line joins the spec.
+   - Assess (rule `feature-spec`), offered in the round only when it pays off. A yes: its Done-when line first, then `trickster story step add <id> task "Assess the result" --serves <n>`.
    - A new screen: research, three rough looks, the user's pick, then section drafts, never a full page (`ux-draw.md`). A draft is critiqued before the owner sees it, then improved (`ux-round.md`). The long way (it starts with `Problems:`) runs for a change that adds or replaces a page, a section or a flow; a change inside one existing part keeps the short way. The spec's head says which ran (`Way:`); the user says what's off.
    - Design before drawing, on every screen story, even when the user only asked for "cheap": its kind needs a section
      in `ux-references` (none: skill `ux-research` first, before any drawing); the `trickster:ux-reviewer` makes the
@@ -33,10 +29,10 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
    - Would it copy a pattern once more? Ask whether to build it on a refactor (one shared piece) or the quick way, with
      the size of each.
 2. **Branch** `feature/<name>` from a fresh `origin/<base>`, local only; save the spec with `## Test plan` and
-   `## Status` (`<!-- template: spec v4 -->` on its first line; `## Use cases` and `## User journeys` drafted before round 1; `## Design probe`, rule design-probe). A spec agent: `trickster:spec-writer`.
-3. **Spec review**, in the order draft, critic, Q&A: commit the draft on the branch, then the `trickster:spec-reviewer` (the critic) always runs
+   `## Status` (`<!-- template: spec v4 -->` on its first line; `## Use cases` and `## User journeys` from the code and the round; `## Design probe`, rule design-probe). A spec agent: `trickster:spec-writer`.
+3. **Spec review**, in the order round, draft, critic, yes: commit the draft on the branch, then the `trickster:spec-reviewer` (the critic) always runs
    on that commit: at most 8 findings, its stop records the `critiqued` fact. The critic is never part of the offer below. Each finding gets a line in
-   `## Critique` (taken, declined with the reason, or an owner question); the owner's points join the Q&A round as one multi-select, the spec file is sent (rule `chat-messages`, point 3), then "build it / change something".
+   `## Critique` (taken, declined with the reason, or an owner question); the spec file is sent (rule `chat-messages`, point 3), then "build it / change something", once; a question joins that yes only for something new.
    A risky spec's value added or reversed after the critique gets one more read by a new `trickster:spec-reviewer` (its findings start no further read). `trickster story spec-ready <id> --agreed` writes the `Owner:` line (rule `feature-spec`; unattended: `--unattended`, and the return report lists those points).
    Every spec of the story must be ready; a side spec says `Belongs to <spec>` or `Replaced by <spec>`. Commit nothing on the branch until a started ux-reviewer stops.
    The critic's `## Cases` go to the tests; tests already committed, or `Cases: no file` after it listed some: `trickster:test-writer` adds them first, the cases in its brief.

@@ -33,7 +33,7 @@ with specs done). Say both, then **one** question (question tool):
 "Do the block now / later / skip". The same offer comes when the user says they are leaving (the hook adds it), unless they only ask
 about Away. The block, one question-tool round each, in this order, nothing skipped silently: (a) merges: every green,
 reviewed PR in one multi-select; (b) the `later` log entries (proposals waiting for you) and each UI story's Look OK, (a) and (b) by skill `questions`; (c) the
-sweep (`list.md`, "The sweep"): ideas to take in, stories to end and the path in one round; (d) spec and re-spec Q&A for every story the Away plan
+sweep (`list.md`, "The sweep"): ideas to take in, stories to end and the path in one round; (d) the spec round or yes for every story the Away plan
 needs. Then one question: "Night run until <clock> / Away for 1 h / 3 h / 5 h" (the config's `modes.awayLengths`; the clock time
 defaults to `modes.morning`). A night is offered as its question round, not a finished plan; both: `modes.md`. A night run and an Away block open with its Preparation (`story orchestrate --ready`, every open question in one message). Only a whole-message "back", "stop away" or "normal mode" ends Away (any other message keeps it): at return (or when its time ran out) show the `story status --since …` the hook names and what it adds,
 never the backlog. Idea and spec rounds: `list.md`. A look back answer: `ux-built.md`.
@@ -62,7 +62,7 @@ A result came back wrong, or the user corrected you: fix the rule it ran on, not
 rule:playbook-loop`), and in the same turn tell them: `Playbook: <file> now says …`.
 A problem that holds work up (a bug, a workflow problem, a redundant step) gets its root cause first: the story's first
 goal is why it happened and improving that cause, then the fix of today's case (`Root cause:`, `Improve:`, `Fix:`).
-The scope, the order, the lesson's home and the Q&A round: rule `playbook-loop`.
+The scope, the order, the lesson's home and the round: rule `playbook-loop`.
 
 ## Codex jobs
 

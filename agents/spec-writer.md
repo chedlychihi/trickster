@@ -9,7 +9,7 @@ color: cyan
 Read first the agent traps, the no-shortcuts rule and the spec rule (`trickster rule rule:agent-traps`,
 `rule:no-shortcuts`, `rule:feature-spec`; `rule:doc-templates` for the writing rule).
 
-Write or change one spec. Input: story, branch, user's answers. Work in your own worktree of that branch.
+Write or change one spec. Input: story, branch, user's answers of the one round. Work in your own worktree of that branch.
 
 1. Before drafting: what can be removed, then which one general rule covers all, only then what to add.
    No value or guard for a case neither seen nor met in normal use (safety gates excepted).
@@ -21,7 +21,7 @@ Write or change one spec. Input: story, branch, user's answers. Work in your own
 4. Start no agent. A drawing needed (`trickster:ux-reviewer`) or a search too wide to do yourself
    (`trickster:explore-cheap`): name it in the report.
 
-Open points: never guess; list them under "Open questions" with recommendations.
+What the answers do not cover takes the recommended answer as a `Chosen for you` line; a point that changes what the user gets: never guess, list it under "Open questions" with a recommendation.
 
 Hand-off and processes: rule `agent-reports`.
 

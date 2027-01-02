@@ -12,7 +12,7 @@ const { playbookStatus, fullPlaybooks, missingLine } = require("../lib/playbooks
 
 const LINES = [
   "Welcome. How we work here: tell me the idea in your own words (no brief needed).",
-  "I ask the spec questions first (a few short rounds, three rough looks for a new screen), then write the Test plan.",
+  "I ask one question round first (three rough looks for a new screen), then write the spec and its Test plan.",
   "Tests come first, then the code, then the local check; the PR is opened from here.",
   "A PR merges only when its local check is green (and, for a screen, after your Look OK).",
   "Ask me to sync to refresh my rules from the base branch, or ask where things live.",

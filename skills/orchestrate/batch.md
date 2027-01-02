@@ -12,11 +12,11 @@
 ## During the batch
 
 - `Points due on #<id>` (`story orchestrate`, two stories a day): a job like any other (`list.md`, "Old points").
-- The main chat stays open for new ideas: never dropped; an idea or wish first gets its Q&A
+- The main chat stays open for new ideas: never dropped; an idea or wish first gets its one round
   (`idea.md`).
 - Taste: the user picks other than the recommended, or says "change something": a dated line in `docs/rules/taste.md`.
 
-- At about 70% of the stretch done, draft the next as one proposal (specs, critique, one Q&A); it builds only once the line moves.
+- At about 70% of the stretch done, draft the next as one proposal (rounds, specs, critique, one yes); it builds only once the line moves.
 
 ## Line reached
 

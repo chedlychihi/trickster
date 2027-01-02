@@ -62,7 +62,7 @@ const MOMENTS = [
     ] },
   { id: "hotfix", kind: "moment", name: "Hotfix", line: "fix a live bug now", skill: "hotfix", opens: ["/hotfix", "/trickster:hotfix"],
     steps: [
-      { id: "report", line: 'Record the report as the first round (`trickster story log <id> --kind decision --first-round --source "<their words>" "<what>"`), ask the assess question; a spec only if the change is not small.' },
+      { id: "report", line: 'Record the report as the first round (`trickster story log <id> --kind decision --first-round --source "<their words>" "<what>"`); a spec only if the change is not small.' },
       { id: "branch", line: "`git fetch`, then a `fix/` branch from `origin/<live>` in its own worktree." },
       { id: "test", line: 'Commit the failing regression test ("Tests first: …"), then fix the cause.' },
       { id: "ship", line: "`trickster ship --base <live>`; the full local check, never a light one." },

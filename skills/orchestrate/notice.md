@@ -55,7 +55,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 - A session the main conversation starts asks and reports in its own chat: the main one repeats nothing of it, not even that it waits, and speaks only when that session needs its help.
 - A project's own agents: once a story's branch has a commit, `trickster next <id>` names each one the change asks for
   (`also start <name> … with: <brief>`), documents only too: start each with that brief.
-- Normal route: `trickster:builder` writes failing tests first, then code; `trickster:card-reviewer` reviews. Spec order: draft, critic, Q&A; no test-writer, card, builder or Codex job starts before the spec's `Owner:` line (`spec-ready <id>` says what is missing, lists related stories; stale: `--changes`, then `--still-right "<why>"` or a round). Unattended runs take the recommended answers (`--unattended`), close duplicates only; the report lists the rest.
+- Normal route: `trickster:builder` writes failing tests first, then code; `trickster:card-reviewer` reviews. Spec order: round, draft, critic, yes; no test-writer, card, builder or Codex job starts before the spec's `Owner:` line (`spec-ready <id>` says what is missing, lists related stories; stale: `--changes`, then `--still-right "<why>"` or ask again). Unattended runs take the recommended answers (`--unattended`), close duplicates only; the report lists the rest.
   An open normal story on the full chain finishes on it.
 - Risky chain: spec-reviewer (skill `feature-build` step 3), test-writer, builder, card-reviewer, security-reviewer.
   `trickster:card-reviewer` and `trickster:security-reviewer` review the same diff; the security-reviewer's blocking findings go to the builder as the card-reviewer's do.

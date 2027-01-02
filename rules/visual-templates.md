@@ -12,8 +12,8 @@ For a new screen, or a big change (sections, columns, buttons or their order, wh
 2. **A new screen or redesign: 3 rough looks**, different in idea, not in colour, the recommended one first; the user picks one or mixes, and only its sections are drafted (`ux-draw.md`), each with sample data that fills it
    (long names, many items, the empty state). No full page is drawn.
 3. **Look first**: shoot each drawing (`trickster shot`, desktop first) and fix anything crowded before the owner sees it.
-4. **Show them** with one line on what each is; the owner picks, or says what is off. In a spec Q&A the drawings
-   go with that round's questions; never an undrawn layout question.
+4. **Show them** with one line on what each is; the owner picks, or says what is off. In a spec the drawings
+   go with its round's questions; never an undrawn layout question.
 5. What is off is fixed and drawn again. Then build it tests-first from the accepted sections and the layout note; shoot the built screen and check it against them; once approved it becomes the approved screen of its kind.
 6. A small change (a text, a count, a fix that keeps the layout) follows the template, is drawn and self-checked.
 

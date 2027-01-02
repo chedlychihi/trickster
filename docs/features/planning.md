@@ -52,7 +52,7 @@ Still in the product; the removal story takes them out and deletes this list.
 
 | Case | Rule |
 |---|---|
-| Idea or wish | discussed first, then "spec now" or "save" (`idea.md`); no spec and no build before your answer |
+| Idea or wish | recorded at once, then its one round, ending in "spec now" or "save" (`idea.md`); no spec and no build before your answer |
 | Idea that joins a story | the spec answers it first (`story log --idea`, rule `feature-spec`) |
 | Workflow gap | placed at once without a yes; asked only when it changes what you agreed to |
 | Open questions | skill `questions`; an answer closes its source in the same turn |

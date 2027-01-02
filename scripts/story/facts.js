@@ -138,7 +138,7 @@ const WRITERS = { "look-back": "the session start (look-back.js)", "look-standin
   verdict: "trickster verdict (a reviewer agent) or trickster codex review (the script's own answer)",
   low: "trickster verdict or trickster codex review (--low, --risk)", "low-answer": "trickster story low <id>.<n> (the main conversation)",
   built: "the agent-stop hook or trickster codex collect (the builder's report ends with `fact: built branch=<b> commit=<sha>`)", hold: "the hook or tool that holds the story",
-  critiqued: "the agent-stop hook (the spec-reviewer's report ends with `fact: critiqued branch=<b> commit=<sha> spec=<path> findings=<n>`)", "spec-agreed": "trickster story spec-ready <id> --agreed (the main conversation, after the Q&A round)" };
+  critiqued: "the agent-stop hook (the spec-reviewer's report ends with `fact: critiqued branch=<b> commit=<sha> spec=<path> findings=<n>`)", "spec-agreed": "trickster story spec-ready <id> --agreed (the main conversation, after the user's yes)" };
 const isCore = (kind) => [...KINDS, ...STORYLESS].includes(kind);
 
 // Allowed by hand besides an extension's kinds (owner 29-11): the owner's own Look OK, refused for a subagent (cli.js, hooks/fact-guard.js)

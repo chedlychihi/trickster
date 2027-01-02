@@ -12,7 +12,7 @@ https://github.com/chedlychihi/trickster/blob/main/docs/onboarding.md
 
 ## Walkthrough
 
-Daily loop: tell Claude the idea in your own words. It is saved as an idea or becomes a story; a feature gets a spec Q&A, a fix a short spec.
+Daily loop: tell Claude the idea in your own words. It is saved as an idea or becomes a story; a feature gets one question round and a spec, a fix a short spec.
 `trickster:test-writer` commits the failing tests first, then `trickster:builder` (or Codex when it is on) writes the code, a
 reviewer checks it, the local check runs only the lanes the change touches, and the PR merges once its commit status
 is green and every line of the checklist is ticked, moved or dropped (and, for a screen, after your Look OK). The watcher records the merge.
