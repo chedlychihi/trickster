@@ -72,7 +72,7 @@ Leaving and off: none: nothing is stored or switched on
 | `hooks/band/register.tsx` | `press` passes a redraw to `askWhy` | the drawn lines |
 | `dashboard-src/board/done/Done.jsx` | the effect and `toggle` | `Board.jsx` |
 | `scripts/dashboard/assets/app.js` | rebuilt (`npm run build` in `dashboard-src/`), never by hand | the dashboard page |
-| `test/helpers/section-kit.ts` | a refused `command.run` answers as `prompt.submit` does | `hooks/band/section-*.test.tsx` |
+| `test/helpers/section-kit.ts` | with `refuse` on, `command.run` throws (the real one rejects; only `prompt.submit` answers `drop`) | `hooks/band/section-*.test.tsx` |
 | `docs/features/screens.md` | one rules row: a refused press says what to type | none |
 
 **Gone or changed**: changed `recap`, `questions`, `nightStatus`, `askWhy` (one more argument)
@@ -108,26 +108,24 @@ Loop: the line opens on a refusal, Close ends it; the user sees it
 ## Test plan
 
 Journey band-refused (`hooks/band/section-refused.test.tsx`, new; `section-ask.test.tsx` is at 250 lines):
-  1. Refused: Recap, Questions, Status and Ask why, each with `refuse` on → its title and what to type, no Try again; Close removes it. Fails today: no line.
-  2. The same with a thrown call for one of them → the same line. Fails today.
-  3. Terminal 80 columns, compact → the shorter words are shown. Fails today.
+  1. Refused: Recap, Questions, Status and Ask why, each with `refuse` on (a throw or a `drop`) → its title and what to type, no Try again; Close removes it. Fails today: no line.
+  2. Terminal 80 columns, compact, one agent → Questions shows its shorter words, Recap keeps the long ones. Fails today.
+  3. `section-height.test.tsx` gets the Questions line (the longest): it stays on one line at terminal 75 and app 65.
 Journey done-retry (`test/dashboard/done-section-list.test.js`):
   1. Reads fail, open Small fixes, then Closed; reads work, press Try again → both show rows, no grey row. Fails today: Closed stays grey.
-  2. Reads keep failing, press Try again → one read per press, then none: no loop. Passes today, kept.
-Rules: a day closed by its name button keeps its rows while it glides (`test/dashboard/board-one-glide.test.js`). It passes today, so it only guards; fault 2 has no failing test.
-Test files: `hooks/band/section-refused.test.tsx`, `test/dashboard/done-section-list.test.js`, `test/dashboard/board-one-glide.test.js`
+  2. Reads keep failing, press Try again → one read per open unread list per press, then none: no loop.
+  3. Small fixes fails, then an earlier day is opened; reads work, Try again → the day's stories show. Fails today.
+  4. The same with a day's own Closed line → its rows show. Fails today.
+Rules: a day closed by its name button keeps its rows while it glides (`test/dashboard/board-one-glide.test.js`). The test holds the animation open with its own `animate` stub (`glideLog` ends it at once): 3 rows, then 0 after its end. It passes today, so it only guards; fault 2 has no failing test.
+Test files: `hooks/band/section-refused.test.tsx`, `hooks/band/section-height.test.tsx`, `test/dashboard/done-section-list.test.js`, `test/dashboard/board-one-glide.test.js`
 
 **Pictures** (the Recap line, by the builder):
 
-| Surface | Wide | Narrow | Compact |
-|---|---|---|---|
-| Terminal | 115 columns | 80 columns | 80 columns |
-| App | 95 columns | 80 columns | 80 columns |
-
-- One more: the Ask why line, terminal 80 columns, its words being the longest.
+- Terminal, 80 columns.
+- App, 80 columns.
 
 ## Status
 
-- Done: spec, causes checked.
-- Next: tests first, then the build.
-- Not tried: what a real Claude Code answers to a refused `command.run`; the browser.
+- Done: spec, causes checked, critic (5 findings, all taken).
+- Next: the user's yes, tests first, then the build.
+- Not tried: a real refused press; the browser.
