@@ -86,4 +86,7 @@ const kinds = (p, kind) => p.facts().filter((one) => one.kind === kind);
 /** Tests-written as a forced test setup (the test-writer's own record is not under test here) */
 const written = (p, id = 1, branch = `feature/${id}-ready`) => p.run("fact", String(id), "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", JSON.stringify({ branch, commit: "abc1234", failing: 2 }));
 
-module.exports = { hash8, critiqueOf, specText, withCritique, readySpec, elsewhere, hook, start, stop, critic, doors, kinds, written, cardFile, VALUES };
+/** The story CLI call that records story `id`'s first round; recommended answers follow it, by day too (#1491) */
+const firstRoundLog = (id = 1) => ["log", String(id), "--kind", "decision", "--first-round", "--source", "their words é", "what they want é"];
+
+module.exports = { firstRoundLog, hash8, critiqueOf, specText, withCritique, readySpec, elsewhere, hook, start, stop, critic, doors, kinds, written, cardFile, VALUES };

@@ -19,7 +19,7 @@ function mayRetry(root, store, { item, story }) {
 }
 
 /** Starts `merge <pr> --auto` for story `id` when its approved row is trickster's and green (value 7), once per head;
- * once more for a row held as `risky` (#1289), and again for one held by a red main once it is green (#1288) */
+ * once more for a row an older copy marked `risky` (#1289), and again for one held by a red main once it is green (#1288) */
 function startMerge(root, store, id) {
   if (require("../lib/switches").get(root, "autoMerge").value !== "on") return;
   if (!factsBy(store.read(), store.clone()).get(id)?.some((fact) => fact.kind === "verdict" && fact.data?.verdict === "APPROVED")) return;

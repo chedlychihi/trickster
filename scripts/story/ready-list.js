@@ -13,7 +13,7 @@ const Facts = require("./facts");
 const { mergedStories } = require("./recap");
 
 /** The line a prepare request adds (#1491 value 6) */
-const PREPARATION = 'Preparation (read `trickster rule skill:orchestrate/preparation`): planning, the question rounds of every planned story, then specs and critiques, then ONE answer session. 1. run `trickster story orchestrate --ready` and show it. 2. ask what is open in one plain message (never the question tool), each with a recommendation. 3. start what is ready at once, and the spec and critic of the "spec first" rows. 4. start a 10-minute timer; when the answer session ends, the recommended answers are taken (screens too), never for a story with unfinished rounds and never for loosening a safety check. 5. then the user sends the start phrase.';
+const PREPARATION = 'Preparation (read `trickster rule skill:orchestrate/preparation`): planning, the question rounds of every planned story, then specs and critiques, then ONE answer session. 1. run `trickster story orchestrate --ready` and show it. 2. ask what is open in one plain message (never the question tool), each with a recommendation. 3. start what is ready at once, and the spec and critic of the "spec first" rows. 4. give the start phrase; the user sends it. 5. only once the start phrase was sent, the recommended answers are taken for what is still open (screens too), never for a story with unfinished rounds and never for loosening a safety check; until then an open question waits.';
 
 const STARTED = ["tests", "building", "checks", "look", "merge"];
 const GROUPS = ["ready", "needs your answer", "spec first", "running", "goes on", "left out"];

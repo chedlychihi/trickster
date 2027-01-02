@@ -18,6 +18,7 @@ const STATES = (full) => `States: full ${full}; empty none: never empty; narrow 
 /** the ready-check scene with the design way on, and p.add(file) for one more committed picture → "<file>@<sha7>" */
 function scene(t) {
   const p = base(t, undefined, { uxReviewer: true });
+  assert.equal(p.cli(require("../helpers/spec-ready").firstRoundLog()).status, 0);
   p.add = (file) => {
     fs.writeFileSync(path.join(p.wt, ...file.split("/")), `${file} é`);
     p.git("-C", p.wt, "add", "--", file);

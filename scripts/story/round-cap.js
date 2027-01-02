@@ -32,7 +32,7 @@ function unattendedRefusal(store, item, step, value, now) {
   if (!step || step.by !== "hook" || !isRoundCap(step)) return no("it answers the hook's round-cap question only");
   const word = parse(value).word;
   if (!word) return null; // answer() names the usage
-  if (item.steps.some((one) => isRoundCap(one) && one.doneBy === "orchestrator" && Date.parse(one.doneAt) >= since)) return no(`#${item.id} had its one unattended answer this night: it waits for the owner`);
+  if (item.steps.some((one) => isRoundCap(one) && one.doneBy === "orchestrator" && Date.parse(one.doneAt) >= since)) return no(`#${item.id} had its one unattended answer this run: it waits for the owner`);
   const AC = require("../ship/approval-carry");
   const refs = [String(item.id), require("./clone").refOf(item.id, store.clone())];
   const read = (ref) => require("node:child_process").spawnSync("git", ["rev-parse", "--verify", "--quiet", ref], { cwd: store.root, encoding: "utf8", windowsHide: true }).stdout.trim();

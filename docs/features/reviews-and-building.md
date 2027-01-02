@@ -94,7 +94,7 @@ skills `feature-build`, `orchestrate`, `codex`, `extend`. File names without a f
 - Each low is answered before the merge: an idea or `drop <reason>`; a risk is never dropped.
 - A bug class seen again needs `--design-fix` from round 2.
 - After two fix rounds a question on the story holds every start and the merge: `more` or `accept`.
-  Unattended, one answer per story and night; over open security CHANGES only `more`, while away.
+  Unattended, one answer per story and run; over open security CHANGES only `more`, while away.
   To split, file a follow-up idea (`story idea … --from <id>`). To stop, `story end <id> dropped` (or "Close as not
   doing") closes the question with no ruling; close the pull request by hand.
   The question closes by itself when every role that said CHANGES approved one later head.

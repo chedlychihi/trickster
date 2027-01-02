@@ -41,7 +41,7 @@ Not done yet; the removal story does it and deletes this list.
 | Whole test run | a full run on this PC where the base checks on GitHub | everyone | `wide-run.js` |
 | Lost worktree | git in a worktree that lost its `.git` file | everyone | `lost-worktree.js` |
 | PR text | a `gh pr create` body that does not fit the template | everyone | `pr-format.js` |
-| One change alone | a trickster change joined with other commands; while away, a change that is not a way out | everyone | `ask-gate.js` |
+| One change alone | a trickster change joined with other commands; while away, any change | everyone | `ask-gate.js` |
 | Trust files | a shell call naming approvals, profile, switches or the trust folder that is not a plain read | helper agents | `trust-guard.js` |
 | Trickster's folders | writes into the state or trust folder, except `handoffs/`, `reports/`, `pictures/`, `tmp/` | helper agents | `own-folders.js` |
 | Story ends and records | closing, dropping or merging stories, forced facts, `look-ok`, answers, decisions, restore | helper agents | `fact-guard.js`, `agent-verbs.js` |

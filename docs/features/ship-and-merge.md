@@ -110,7 +110,7 @@ Every blocker is named in one refusal.
 | A risky PR merges the same way, away or not; an agent's ask for it is refused (the main conversation or trickster's own start); a ship-blocker's or hotfix's fix waits while away, and a risky one at the PC too | `auto-merge.js`, `own-start.js` |
 | A PR that changes the config, a workflow or `.claude/settings*.json` is the owner's (one exception: version or test-file lines in the config) | `away-merge.js`, `settings-diff.js` |
 | In Away: `autoMerge` on, the main conversation or trickster's own start, no config or workflow change, no ship-blocker fix | `away-merge.js` |
-| Trickster starts `merge --auto` once per approved, green head; a start held by risk or a red main is made again when the hold ends | `auto-next.js` |
+| Trickster starts `merge --auto` once per approved, green head; a start held by a red main is made again when the hold ends | `auto-next.js` |
 
 ## Red main (`main-red.js`, GitHub route)
 

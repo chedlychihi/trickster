@@ -94,6 +94,8 @@ function away(root, now = Date.now()) {
 }
 /** Why an away.json that is there does not count, or null */
 const awayWhy = (root) => readAway(root).why;
+/** That reason as an answer prints it, or "" (as a switch's line names its unreadable file) */
+const awayNote = (root) => { const why = awayWhy(root); return why ? ` (away.json unreadable: ${why})` : ""; };
 
 const currentMode = (root) => (readAway(root).state ? "Away" : "Normal");
 
@@ -184,4 +186,4 @@ function isOwner({ config, user = "" }) {
 /** The playbook's owner file on the owner's clone, else null */
 const ownerPlaybook = ({ config, user }) => (isOwner({ config, user }) ? config.playbook.owner : null);
 
-module.exports = { checksSetting, checksOf, setChecks, settingsOf, keptSettings, profileName, profileOf, away, awayWhy, timeUp, runLimit, startAwayFromChat, endAwayFromChat, statusCommand, awayHold, gitConfig: read, MODES, currentMode, nextMorning, isOwner, ownerPlaybook };
+module.exports = { checksSetting, checksOf, setChecks, settingsOf, keptSettings, profileName, profileOf, away, awayWhy, awayNote, timeUp, runLimit, startAwayFromChat, endAwayFromChat, statusCommand, awayHold, gitConfig: read, MODES, currentMode, nextMorning, isOwner, ownerPlaybook };
