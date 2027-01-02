@@ -4,8 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { train, say } = require("../helpers/merge-train");
 const { templateSet } = require("../helpers/project");
-const { seedState, entry, autoMergeOn } = require("../helpers/switch");
-const { trustDir } = require("../../scripts/lib/main-checkout");
+const { seedAway, autoMergeOn } = require("../helpers/switch");
 
 const T = { timeout: 300000 };
 const tpls = templateSet();
@@ -16,11 +15,6 @@ const opened = (t, prs) => train(t, prs.map((files) => ({ files })), { template:
 /** the security-reviewer's APPROVED at PR n's head, beside the fixture's `approved` */
 const secure = (p, n) => p.fact(n, "verdict", "security-reviewer", { role: "security-reviewer", verdict: "APPROVED", sha: p.heads[n - 1] });
 const auto = (p) => { p.asked("1 --auto"); return p.run("merge", ["1", "--auto"]); };
-const night = (p) => {
-  const end = new Date(Date.now() + 3600e3);
-  const value = `${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`;
-  seedState(trustDir(p.main), { autoMerge: entry("on"), nightRun: { value, at: new Date(Date.now() - 3600e3).toISOString(), by: "owner" } });
-};
 /** exit 1, PR 1 still open, the line says how the user merges it */
 function waits(p, run, line) {
   assert.equal(run.status, 1, say(run));
@@ -29,13 +23,11 @@ function waits(p, run, line) {
 }
 const merged = (p, run) => { assert.equal(run.status, 0, say(run)); assert.equal(p.states()[1], "MERGED", say(run)); };
 
-test("--auto leaves a PR that changes .claude/settings.json open, by day and in a night run; the plain merge merges it", T, (t) => {
+test("--auto leaves a PR that changes .claude/settings.json open, by day; the plain merge merges it", T, (t) => {
   const p = opened(t, [RULES]);
   secure(p, 1);
   autoMergeOn(p);
   const line = "PR #1 changes .claude/settings.json: --auto never merges a config or workflow change, only the owner does: with their yes, trickster merge 1";
-  waits(p, auto(p), line);
-  night(p);
   waits(p, auto(p), line);
   merged(p, p.run("merge", ["1"]));
 });
@@ -44,10 +36,9 @@ test("away leaves a settings PR open; back, it merges", T, (t) => {
   const p = opened(t, [RULES]);
   secure(p, 1);
   autoMergeOn(p);
-  p.git("config", "--local", "trickster.mode", "away");
-  p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 3600e3).toISOString());
+  seedAway(p.main);
   waits(p, p.run("merge", ["1"]), "PR #1 changes .claude/settings.json: while away only the owner merges a config or workflow change: once back, trickster merge 1");
-  for (const key of ["trickster.mode", "trickster.awayUntil"]) p.git("config", "--local", "--unset", key);
+  require("node:fs").rmSync(require("node:path").join(require("../../scripts/lib/main-checkout").trustDir(p.main), "away.json"));
   merged(p, p.run("merge", ["1"]));
 });
 

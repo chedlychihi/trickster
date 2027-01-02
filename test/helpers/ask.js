@@ -40,12 +40,10 @@ const setSwitch = (main, name, value) => {
   const held = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
   fs.writeFileSync(file, JSON.stringify({ ...held, [name]: { value, at: new Date().toISOString(), by: "owner" } }));
 };
-const hhmm = (at) => `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
-const nightOn = (main) => setSwitch(main, "nightRun", hhmm(new Date(Date.now() + 2 * 3600e3)));
 const awayOn = (p) => setAway(p);
 const shipAsk = (main, { file = "settings.json", rules = require("../../scripts/install/ship-ask").RULES, text } = {}) => {
   fs.mkdirSync(path.join(main, ".claude"), { recursive: true });
   fs.writeFileSync(path.join(main, ".claude", file), text ?? JSON.stringify({ permissions: { ask: rules } }));
 };
 
-module.exports = { judge, asked, refused, silent, literal, setSwitch, nightOn, awayOn, shipAsk };
+module.exports = { judge, asked, refused, silent, literal, setSwitch, awayOn, shipAsk };

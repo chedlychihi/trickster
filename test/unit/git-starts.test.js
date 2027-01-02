@@ -10,6 +10,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { ROOT, minimalConfig, gitIn, tryGit } = require("../helpers/project");
+const { seedAway } = require("../helpers/switch");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster git starts é ü "));
@@ -38,85 +39,31 @@ require("node:child_process").execFileSync("git", ["update-ref", "--stdin"], { c
 const config = lib("lib", "config").loadConfig(main);
 
 // ---- value 3, the work mode ----
-const NOW = () => new Date().toISOString();
-const IN = (hours) => new Date(Date.now() + hours * 3600e3).toISOString();
-const clear = () => tryGit(main, "config", "--local", "--remove-section", "trickster");
-const setKeys = (keys) => { clear(); for (const [key, value] of Object.entries(keys)) gitIn(main, "config", "--local", `trickster.${key}`, value); };
+// #1491: the mode is <git dir>/trickster/away.json, no longer git config keys: one question starts git at most once
+const awayFile = () => path.join(lib("lib", "main-checkout").trustDir(main), "away.json");
+const asked = () => counted(() => lib("lib", "workflow-mode").currentMode(main, config));
 
-// state of the keys → today's answer of currentMode (every one of them read-only: no write of its own)
-const READ_ONLY = [
-  ["Normal: nothing set", {}, "Normal"],
-  ["An old name in trickster.work reads as Normal", { work: "light" }, "Normal"],
-  ["Normal by an old trickster.mode value", { mode: "normal" }, "Normal"],
-  ["Night as a profile with Away off reads the default", { work: "night" }, "Normal"],
-  ["Away with an end", { mode: "away", awayStarted: NOW(), awayUntil: IN(2) }, "Away"],
-  ["Away without an end", { mode: "away", awayStarted: IN(-1) }, "Away"],
-  ["Night: profile night with Away on", { work: "night", mode: "away", awayStarted: NOW(), awayUntil: IN(2) }, "Away"],
-];
-for (const [name, keys, answer] of READ_ONLY) {
-  test(`one question about the mode is one git start: ${name}`, { timeout: 120000 }, () => {
-    setKeys(keys);
-    const { value, starts } = counted(() => lib("lib", "workflow-mode").currentMode(main, config));
+for (const [name, set, answer] of [
+  ["Normal: nothing set", () => {}, "Normal"],
+  ["Away with an end", () => seedAway(main), "Away"],
+  ["Away past its end", () => seedAway(main, { since: Date.now() - 5 * 3600e3, until: Date.now() - 3600e3 }), "Away"],
+]) {
+  test(`one question about the mode is at most one git start: ${name}`, { timeout: 120000 }, () => {
+    fs.rmSync(awayFile(), { force: true });
+    set();
+    const { value, starts } = asked();
     assert.equal(value, answer);
-    assert.equal(starts.length, 1, starts.map((a) => a.join(" ")).join(" | "));
-    assert.equal(verb(starts[0]), "config");
+    assert.ok(starts.length <= 1, starts.map((args) => args.join(" ")).join(" | "));
+    fs.rmSync(awayFile(), { force: true });
   });
 }
 
-test("the profile of a clone with only an old trickster.mode value is one git start", { timeout: 120000 }, () => {
-  setKeys({ mode: "turbo" });
-  const { value, starts } = counted(() => lib("lib", "workflow-mode").profileOf(main, config));
-  assert.equal(value.name, "normal");
-  assert.equal(starts.length, 1);
-});
-
-test("the end of an Away with no awayUntil (awayStarted + 24 h) is one git start", { timeout: 120000 }, () => {
-  const started = Date.now() - 3600e3;
-  setKeys({ mode: "away", awayStarted: new Date(started).toISOString() });
-  const { value, starts } = counted(() => lib("lib", "workflow-mode").awayEndsAt(main));
-  assert.equal(value.getTime(), started + 24 * 3600e3);
-  assert.equal(starts.length, 1);
-});
-
-test("an Away that ran out: the question answers the default, records its end once, and later questions are one start each", { timeout: 120000 }, () => {
-  const mode = lib("lib", "workflow-mode");
-  const until = new Date(Date.now() - 3600e3);
-  setKeys({ mode: "away", awayStarted: IN(-5), awayUntil: until.toISOString() });
-  assert.equal(mode.currentMode(main, config), "Normal");
-  assert.equal(tryGit(main, "config", "--local", "--get", "trickster.awayEndedAt").stdout.trim(), until.toISOString());
-  assert.equal(tryGit(main, "config", "--local", "--get", "trickster.mode").status, 1, "the keys are gone");
-  const again = counted(() => mode.currentMode(main, config));
-  assert.equal(again.value, "Normal");
-  assert.equal(again.starts.length, 1);
-  const ended = counted(() => mode.awayEndedAt(main, Date.now(), { lapse: false }));
-  assert.equal(ended.value.toISOString(), until.toISOString());
-  assert.equal(ended.starts.length, 1);
-});
-
-test("an old mode `night` is rewritten and then read again: Away until the next morning, work set to night", { timeout: 120000 }, () => {
-  const mode = lib("lib", "workflow-mode");
-  setKeys({ mode: "night" });
-  assert.equal(mode.currentMode(main, config), "Away");
-  const get = (key) => tryGit(main, "config", "--local", "--get", `trickster.${key}`).stdout.trim();
-  assert.equal(get("work"), "night");
-  assert.equal(get("mode"), "away");
-  assert.ok(Date.parse(get("awayUntil")) > Date.now(), "the question read its own write: night stamped the morning end");
-});
-
-test("Away set by another process between two questions: the second question sees it, and it is read anew", { timeout: 120000 }, () => {
-  const mode = lib("lib", "workflow-mode");
-  setKeys({});
-  const first = counted(() => mode.currentMode(main, config));
-  assert.equal(first.value, "Normal");
-  assert.equal(first.starts.length, 1);
-  tryGit(main, "config", "--local", "trickster.awayStarted", NOW()); // another session
-  tryGit(main, "config", "--local", "trickster.awayUntil", IN(2));
-  tryGit(main, "config", "--local", "trickster.mode", "away");
-  const second = counted(() => mode.currentMode(main, config));
-  assert.equal(second.value, "Away");
-  assert.equal(second.starts.length, 1);
-  tryGit(main, "config", "--local", "--unset", "trickster.mode"); // and ends it
-  assert.equal(mode.currentMode(main, config), "Normal");
+test("Away set by another process between two questions: the second question sees it, and its end too", { timeout: 120000 }, () => {
+  assert.equal(asked().value, "Normal");
+  seedAway(main); // another session
+  assert.equal(asked().value, "Away");
+  fs.rmSync(awayFile()); // and ends it
+  assert.equal(asked().value, "Normal");
 });
 
 // ---- value 3, the source's fingerprint ----

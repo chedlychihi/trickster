@@ -123,9 +123,8 @@ function merges(t) {
     try { AM.mayMerge({ root: p.main, config, caller }, { config }, { number, headRefOid: head, headRefName: `feature/pr${number}`, baseRefName: "main", title: `PR ${number} change` }, got); return null; } catch (error) { return error.message; }
   };
   p.away = (on) => {
-    if (!on) { p.git("config", "--local", "--unset", "trickster.mode"); p.git("config", "--local", "--unset", "trickster.awayUntil"); return; }
-    p.git("config", "--local", "trickster.mode", "away");
-    p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 3600e3).toISOString());
+    if (on) require("../helpers/switch").seedAway(p.main);
+    else fs.rmSync(path.join(require("../../scripts/lib/main-checkout").trustDir(p.main), "away.json"), { force: true });
   };
   return p;
 }

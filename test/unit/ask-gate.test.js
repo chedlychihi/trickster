@@ -8,7 +8,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, templateSet, minimalConfig } = require("../helpers/project");
 const { fire, withCopy } = require("../helpers/fast-hooks");
-const { judge, asked, refused, silent, literal, nightOn, awayOn, shipAsk, setSwitch } = require("../helpers/ask");
+const { judge, asked, refused, silent, literal, awayOn, shipAsk, setSwitch } = require("../helpers/ask");
 
 delete process.env.CLAUDE_PROJECT_DIR; // the gate reads the input's cwd
 const tpls = templateSet();

@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { templateSet, minimalConfig } = require("../helpers/project");
-const { asked, refused, silent, shipAsk, nightOn } = require("../helpers/ask");
+const { asked, refused, silent, shipAsk, awayOn } = require("../helpers/ask");
 
 delete process.env.CLAUDE_PROJECT_DIR; // the gate reads the input's cwd
 const tpls = templateSet();
@@ -45,11 +45,11 @@ test("parts: set --ready says from and to; a setup call the command refuses gets
   for (const words of ["setup --ship ask --statusline", "setup --rtk --shim", "setup --statusline --replace --ship free"]) silent(p.main, `trickster ${words}`);
 });
 
-test("parts: ship --queue only reads, also in a night run", { timeout: 120000 }, (t) => {
+test("parts: ship --queue only reads, also in Away", { timeout: 120000 }, (t) => {
   const p = repo(t);
   shipAsk(p.main);
   for (const tool of ["Bash", "PowerShell"]) silent(p.main, "trickster ship --queue", { tool });
-  nightOn(p.main);
+  awayOn(p);
   silent(p.main, "trickster ship --queue");
 });
 
