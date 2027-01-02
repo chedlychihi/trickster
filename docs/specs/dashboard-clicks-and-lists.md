@@ -75,7 +75,7 @@ Leaving and off: none: nothing is stored or switched on
 | `test/helpers/section-kit.ts` | with `refuse` on, `command.run` throws (the real one rejects; only `prompt.submit` answers `drop`) | `hooks/band/section-*.test.tsx` |
 | `docs/features/screens.md` | one rules row: a refused press says what to type | none |
 
-**Gone or changed**: changed `recap`, `questions`, `nightStatus`, `askWhy` (one more argument)
+**Gone or changed**: none: four functions of the box take one more argument, no name or text goes
 **Old tests**: none dropped or changed; the retry tests in `done-section-list.test.js` stay green.
 **Lanes**: `dashboard` and the lanes that list `test/helpers/**`; band tests run through `test/unit/agents-band.test.js`.
 **Build items**: 2.
