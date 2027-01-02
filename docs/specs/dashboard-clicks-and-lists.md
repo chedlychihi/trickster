@@ -3,6 +3,7 @@
 
 Feature: Dashboard clicks and lists (#1514)
 Targets: `docs/specs/pictures/clicks-refused-line.png@5c9fd14` (owner confirmed)
+Built: docs/specs/pictures/dashboard-clicks-and-lists-built-1.png@244c028, docs/specs/pictures/dashboard-clicks-and-lists-built-2.png@3cf2f01 (#1514, replaces 5c9fd14-clicks-refused-line.png)
 States: full `docs/specs/pictures/clicks-refused-line.png`; empty none: with no agents the line takes the button row until Close, as the questions of today do; narrow none: the narrow words are the short column of the table below
 Goal: A press that fails says nothing, and a finished list can stay grey.
 Done when: a refused press shows one line with what to type, and every open Done list loads after Try again.
@@ -151,5 +152,5 @@ Owner: agreed 02-01, values cc83f56d, main aade011d4
 
 - Done: spec, causes checked, critic (5 findings, all taken).
 - Tests first: 129eeb4f5.
-- Next: the build.
+- Built: see the change note; the row in `docs/features/screens.md` follows after #1492.
 - Not tried: a real refused press; the browser.
