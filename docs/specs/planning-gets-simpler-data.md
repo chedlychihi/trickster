@@ -42,15 +42,26 @@ Two entries join `MOMENTS` (skill `orchestrate`); printing, phrase rule and `tri
 
 - `planning`: correct the list; read ideas and stories; ask what can go; one table and one question; write it in the safe order; start the first story.
 - `session-start`: bring the clone up to date; doctor; dashboard; correct the list; start a due weekly job; say what is next and go on.
-- The phrases and printed lines: `planning-gets-simpler-data.md`.
 - No list printed ("continue", other words): the skill has `trickster next session-start` run, once, never on a completion notice.
 - The hotfix moment's `report` step loses "ask the assess question".
 - `next-start.js` ends its line with `Planning is due: trickster next planning`: on "Line reached", and on a new line `Line nearly reached: <n> can still start.` for three or fewer, zero too while work runs. The count is taken before the spec, overlap and places checks. A clone without a line stays as today.
+
+## Counting settled findings
+
+Value 6. One rule in `critiqueOf` and its callers (`spec-ready.js`, `steps-plan.js`).
+
+| Case | Result |
+|---|---|
+| a second read is recorded, its head not written yet (either commit may be the short form) | 0 settled |
+| no recorded read (another clone) | the newest head's number, not the sum of all heads |
+| another "- " line under the newest head | counts as a settled finding, so notes are written without "- "; numbered lines are not required |
+| the spec is agreed and its `Owner:` hash still matches | the commit match is not asked |
 
 ## Files of B to D
 
 | File | Change | Part |
 |---|---|---|
+| `scripts/lib/migrations.js` (old steps) | keep reading the old fields | C, D |
 | `scripts/story/next.js` | its usage names the moments | B |
 | `agents/explore-cheap.md` | no points brief | C |
 | `scripts/story/next-start.js` (caller `orchestrate.js`: cleanup on "Line reached" only) | the planning line | B |
@@ -63,7 +74,29 @@ Two entries join `MOMENTS` (skill `orchestrate`); printing, phrase rule and `tri
 | `scripts/story/`: `extras`, `management`, `print`, `stories`, `store`, `restore`, `one-list`, `cli`, `cli-line`; `scripts/dashboard/actions-panel.js`, `rows.js` | milestone, `nextUp`, `release` | D |
 | `scripts/story/`: `watcher`, `watcher-merge`, `print`, `restore`, `store` | copied stories only; merge facts and refusals stay | D |
 
+## Test plan of A
+
+Journey deep-rounds:
+  1. The rule holds the rounds in one place: no limit, the four topics, when they end. No text orders a separate scope or assess step, limits the questions of a spec, or says "no other round".
+  2. The order reads rounds, draft, critic, yes; a finding that changes what the user gets is a round before the yes.
+  3. Refused: a spec-writer start by day without the recorded round, as today.
+  4. "Chosen for you" stands only beside unattended, and only for what the critic opens after finished rounds.
+  5. No text writes a spec before the story's turn or the night's preparation, or goes on with the next ready stories; unattended "Line reached" names no specs to write.
+  6. The rule says who decides what, what "enough" does, and that a big or risky story of a group gets rounds of its own; the prompt hook and the welcome line say rounds.
+  7. By day, a held story, a waiting one, then one without a spec → `next:` names the third, "its question rounds", also while another builds; no place free → no such line.
+  8. `preparation.md` step 4: after the preparation a `needs` line of a critic's round (the finished rounds are recorded) takes the recommended answer and is cleared, named in the recap; one from before the draft stays and the story waits.
+
+Journey open-findings:
+  1. Three findings, two with a line → `--agreed` is refused, the story does not wait for the yes. The third line → it does.
+  2. Eight settled findings, then a second read with three → not settled until three lines stand under the new head; also not while the new read's head is not written. A note without "- " is no line.
+  3. Round 1 kept as a note, rounds not finished → no spec-writer by day, no spec at night.
+  4. No recorded read: two heads of 8, eight lines under the second → settled. An agreed spec with its hash unchanged stays agreed.
+
 ## Test plan of B to D
+
+Rules: each gone command names its replacement; help names the user's two plan commands; `plan.md` holds the safe merge order and "Start check".
+
+Not proven (rollout): that it saves tokens or time. The retro compares ten stories with the ten before; worse: the order of round and draft is looked at again, never the depth.
 
 Journey session-start (`test/story/moments.test.js`):
   1. "orchestrate" → the six steps in order; an agent's report with that word → none.
@@ -76,7 +109,22 @@ Journey update-28 (`test/install/format-28.test.js`):
   1. A list with two open "still to do" lines, one of a dropped story, one built line, a retired track, a next up value, a copied story and `pointsDays` in the project and in the clone → ideas and note as in value 12, the rest gone, counts printed.
   2. A second run changes nothing; a failed write puts the backup back.
 
+## Gone commands
+
+- Each refuses with the command that replaces it, or "gone"; for `step move --to track` and the ten-line refusal: `story idea`, then `step drop`. Config key `pointsDays`: gone, format 28.
+
+## Alternatives
+
+| Option | Verdict |
+|---|---|
+| Round first, critic on the written spec (chosen) | design faults show before writing; the critic reads what will be built |
+| One round of at most 4 questions per spec | agreed 30-12, rejected by the user 02-01: the rounds must be deep, a limit cuts the part that changes the result most |
+| Critic reads the designs before the user | rejected by the user 30-12: two runs |
+| Draft, critic, questions, as today | rejected: designs were dropped after drawings and text existed |
+
 ## Old tests
+
+The first-round gate stays: `start-list` and `before-build` change only its words.
 
 **Old tests**:
 
@@ -97,7 +145,7 @@ Journey update-28 (`test/install/format-28.test.js`):
 | test/docs/orchestrate-skill.test.js | update | no start question | B |
 | test/lib/attended-away-rules.test.js | update | "planning", not "sweep" | B |
 | test/unit/workflow-map.test.js | update | no `regroup` | B |
-| test/story/next-start.test.js | update | the planning line | B |
+| test/story/next-start.test.js | update | A: `Write the specs of` goes, "question rounds" comes; B: the planning line | A, B |
 | test/story/points-alarm.test.js | drop | part gone | C |
 | test/story/points-marks.test.js | drop | part gone | C |
 | test/story/points-net.test.js | drop | part gone | C |
