@@ -29,7 +29,7 @@ const STEPS = [
   { id: "review", kind: "step", name: "review it", line: "Run trickster check --light; an agent that did not build it reviews beside it; a red check and the findings are one fix round.", actor: "a reviewer that did not build it",
     agent: "card-reviewer", yours: null, after: "approved", usedBy: "verdict", settings: [] },
   { id: "approved", kind: "step", name: "get it approved", line: "A reviewer's APPROVED counts once the check at its sha is green.", actor: "the reviewers and the check",
-    yours: null, after: "shipped", usedBy: "approved", settings: ["prGate.ci"], byRoute: { risky: { yours: "be at hand: a risky story is not left to Away" } } },
+    yours: null, after: "shipped", usedBy: "approved", settings: ["prGate.ci"], byRoute: { risky: { yours: "be at hand: a risky story with no agreed spec is not left to Away" } } },
   { id: "shipped", kind: "step", name: "ship it", line: "Run trickster ship to open the PR.", actor: "the pr-shipper", skill: "ship-a-branch", agent: "pr-shipper",
     command: "trickster ship --story <id> --title TITLE --body FILE", yours: null, after: "waiting-merge", usedBy: "shipped", settings: ["prGate.ci"] },
   { id: "look", kind: "step", name: "look at the picture", line: "A screen change waits for the owner to look at its picture and say OK.", actor: "you", yours: "look at the picture and say OK",
@@ -58,7 +58,7 @@ const MOMENTS = [
       { id: "handoff", line: 'Save the hand-off: trickster story handoff session "<text>"' },
       { id: "learn", line: "Learn from this session, asking nothing: trickster story learn", offs: [{ key: "learn.enabled", value: false }] },
       { id: "lessons", line: "Turn repeated refusals into lessons: trickster story lessons", offs: [{ key: `${P}.lessonMin`, value: 0 }] },
-      { id: "away", line: "If the user is leaving, not only clearing, and no Away or night run is on: offer the block, then a night run or Away." },
+      { id: "away", line: "If the user is leaving, not only clearing, and Away is not on: offer the block in one question (modes.md)." },
     ] },
   { id: "session-start", kind: "moment", name: "Session start", line: "pick up the work", skill: "orchestrate", opens: ["orchestrate", "/orchestrate", "/trickster:orchestrate"],
     steps: [

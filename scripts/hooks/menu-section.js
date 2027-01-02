@@ -8,17 +8,21 @@ const path = require("node:path");
 const attempt = (read, fallback) => { try { return read(); } catch { return fallback; } };
 
 function state(root) {
-  const { get, nightOn } = require("../lib/switches");
+  const { get } = require("../lib/switches");
+  const mode = require("../lib/workflow-mode");
   const { githubRepo } = require("../dashboard/prs");
   const { shortOf } = require("../story/short");
   const store = attempt(() => require("../story/store").openStore(root), null);
   const list = attempt(() => store.read(), null);
-  const night = attempt(() => (nightOn(root) ? get(root, "nightRun").entry : null), null);
+  const away = attempt(() => mode.away(root), null);
+  const clock = (at) => at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   return {
     dir: path.resolve(__dirname, "..", ".."),
-    night: night ? night.value : null,
-    nightSince: night ? night.at : null,
-    nightTable: true, // #1270: this copy knows `story status --night`
+    night: away ? clock(away.until) : null,
+    nightSince: away ? away.since.toISOString() : null,
+    ...(away?.over ? { over: true } : {}),
+    awayHours: attempt(() => mode.profileOf(root, require("../lib/config").loadConfig(root)).awayHours, 2),
+    nightTable: true, // #1270: this copy knows `story status --away`
     autoMerge: attempt(() => get(root, "autoMerge").value === "on", false),
     repo: attempt(() => githubRepo(root), null),
     titles: attempt(() => Object.fromEntries(list.items.map((item) => [item.id, shortOf(item)])), {}),

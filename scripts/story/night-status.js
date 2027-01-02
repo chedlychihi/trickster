@@ -1,8 +1,8 @@
-// #1270 (docs/specs/recap-in-chat.md, value 4): `story status --night`, the night run as one short Markdown table. Local
-// data and one `gh pr list`; it writes nothing. Tests: test/story/night-status.test.js.
+// #1270 (docs/specs/recap-in-chat.md, value 4), #1491: `story status --away` (`--night` is a second spelling), the run as one
+// short Markdown table. Local data and one `gh pr list`; it writes nothing. Tests: test/story/night-status.test.js.
 const path = require("node:path");
 const { readJson } = require("../lib/artifacts");
-const { get, nightOn } = require("../lib/switches");
+const { away, runLimit } = require("../lib/workflow-mode");
 const { oneLine } = require("./text");
 const { mergedStories, cell, shortName, NAME } = require("./recap");
 
@@ -14,27 +14,6 @@ const WORDS = { "tests-written": "tests written", building: "being built", revie
 const PROBLEMS = { BLOCKED: "blocked", NEEDS_CONTEXT: "needs an answer", RED: "check red" };
 
 const clock = (at) => new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-
-// shortcut: nightOn's end rule again (switches.js is another story's file now); export it from there once that merged
-function endOf(value, setAt) {
-  const end = new Date(setAt);
-  const [h, m] = value.split(":").map(Number);
-  end.setHours(h, m, 0, 0);
-  if (end.getTime() <= setAt) end.setDate(end.getDate() + 1);
-  return end.getTime();
-}
-
-/** The first switch-on of the unbroken night: moving the end of a night that is on does not restart it */
-function startOf(store, entry) {
-  let run = null;
-  for (const fact of require("./facts").readFacts(store.factsFile).facts) {
-    if (fact.kind !== "switch-set" || fact.data?.name !== "nightRun") continue;
-    const set = Date.parse(fact.ts);
-    run = fact.data.to === "off" ? null : { at: run && set < endOf(run.value, run.set) ? run.at : set, value: fact.data.to, set };
-  }
-  const known = run?.value === entry.value && Math.abs(run.set - Date.parse(entry.at)) < 60000; // else the facts do not tell this night
-  return known ? run.at : Date.parse(entry.at);
-}
 
 /** The recap name when it fits, else the title's short name */
 function nameOf(item) {
@@ -119,9 +98,9 @@ function waiting(store, list) {
 }
 
 function run({ store, out }, build) {
-  if (!nightOn(store.root)) { out("No night run is on"); return 0; }
-  const night = get(store.root, "nightRun").entry;
-  const since = startOf(store, night);
+  const state = away(store.root);
+  if (!state) { out("Away is off"); return 0; }
+  const since = state.since.getTime();
   const list = store.read();
   const agents = agentStories(store);
   const merged = mergedStories(store, new Date(since).toISOString()).map(({ item }) => nameOf(item));
@@ -130,11 +109,12 @@ function run({ store, out }, build) {
     ["In work", some(inWork(store, list, agents, build), 5)],
     ["Failed", failed(store, list, agents, since)],
     ["Waits for you", some(waiting(store, list), 3)],
+    ["Run limit", runLimit(store.root).split("\n").map((line) => line.replace(/^run limit: /, ""))],
   ];
   // several entries are several table rows, the name in the first only: a terminal shows `<br>` as text
   const table = rows.flatMap(([name, values]) => values.map((value, at) => `| ${at ? "" : `**${name}**`}${at ? "" : " "}| ${cell(value)} |`));
-  out([`**Night run until ${night.value}** (since ${clock(since)})`, "", "| | |", "|---|---|", ...table].join("\n"));
+  out([`**Away until ${clock(state.until)}** (since ${clock(since)})${state.over ? ", time is up" : ""}`, "", "| | |", "|---|---|", ...table].join("\n"));
   return 0;
 }
 
-module.exports = { run, endOf };
+module.exports = { run };

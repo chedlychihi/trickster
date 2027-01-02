@@ -105,7 +105,7 @@ export function buttonRow($: any, ui: any, view: View) {
   const gap = terminal ? 1 : pictures ? SPACE.buttons : 'xs'
   // one violet block: what runs and its two actions, as pictures without a gap so that its corners stay round
   const block = (text: string, actions: any[]) => {
-    const piece = pictures && picture({ icon: 'Start night', words: text, tone: 'night', corners: actions.length ? 'left' : undefined })
+    const piece = pictures && picture({ icon: 'Away', words: text, tone: 'night', corners: actions.length ? 'left' : undefined })
     return (
       <Box key="night" flexDirection="row" alignItems={middle} gap={pictures || (terminal && narrow) ? undefined : 1} backgroundColor={terminal ? NIGHT_GROUND : undefined}>
         {piece ? <Svg source={piece.svg} alt={text} width={piece.width} height={piece.height} /> : <Text color={VIOLET} wrap="truncate-end">{terminal && narrow ? `☾ ${text} ` : text}</Text>}
@@ -115,16 +115,16 @@ export function buttonRow($: any, ui: any, view: View) {
   }
   // what runs now, in its button's place
   const busy = (key: string, icon: string, text: string) => <Box key={key} flexDirection="row" alignItems={middle} gap={1}>{pictures && <Svg source={chipSvg(icon)} alt={icon} width={14} height={14} />}<Text dimColor>{text}</Text></Box>
-  const left = wait ? [block(wait === 'start' ? 'Night starting…' : 'Night ending…', [])]
+  const left = wait ? [block(wait === 'start' ? 'Away starting…' : 'Away ending…', [])]
     : !menu.state ? []
-      : !night ? [chip('night', 'Start night', () => question('start', view.redraw), { lit: open === 'start' })]
+      : !night ? [chip('night', 'Away', () => question('start', view.redraw), { lit: open === 'start' })]
         : [
-          block(narrow ? night : `Night to ${night}`, [
-            action('endNight', 'End night', terminal && narrow ? '[x]' : 'x', () => question('stop', view.redraw), 'none', open === 'stop'),
-            action('status', 'Night status', 'Status', () => nightStatus($, view.redraw), 'right'),
+          block(menu.state?.over ? 'Away: time is up' : narrow ? night : `Away to ${night}`, [
+            action('endNight', 'End away', terminal && narrow ? '[x]' : 'x', () => question('stop', view.redraw), 'none', open === 'stop'),
+            action('status', 'Away status', 'Status', () => nightStatus($, view.redraw), 'right'),
           ]),
-          hoverName('endNight', 'End night'),
-          hoverName('status', 'Night status'),
+          hoverName('endNight', 'End away'),
+          hoverName('status', 'Away status'),
         ]
   const asked = Number.isInteger(menu.state?.questions) && menu.state.questions > 0 ? menu.state.questions : 0
   const pair = (key: string, ...buttons: any[]) => <Box key={key} flexDirection="row" alignItems={middle} gap={terminal && narrow ? 0 : gap}>{buttons}</Box>
