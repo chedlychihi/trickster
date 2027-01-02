@@ -9,6 +9,7 @@ const { ROOT } = require("./project");
 const { world, until, put } = require("./next-step");
 const { gating } = require("./merge-gate");
 const { openPr } = require("./ship");
+const { setAway, endAway } = require("./switch");
 const { withLock, tryMachineLock } = require("../../scripts/lib/artifacts");
 
 const merges = (p) => p.calls().filter((args) => args[0] === "pr" && args[1] === "merge");
@@ -167,10 +168,6 @@ async function ownMerges(t, p) {
 const later = () => { const d = new Date(Date.now() + 2 * 3600000); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 
 /** Away on or off for this clone */
-const away = (p, on) => {
-  if (!on) { p.git("config", "--local", "--unset", "trickster.mode"); p.git("config", "--local", "--unset", "trickster.awayUntil"); return; }
-  p.git("config", "--local", "trickster.mode", "away");
-  p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 3600000).toISOString());
-};
+const away = (p, on) => (on ? setAway(p) : endAway(p));
 
 module.exports = { ready, merges, rowOf, logOf, launch, startAs, own, marked, again, holdLock, holdByChild, queued, drain, refusedAsAgent, ownMerges, later, away, until };

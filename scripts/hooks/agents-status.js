@@ -35,12 +35,12 @@ const refusalCause = (ctx, reason, story = null) => { ctx.cause = { command: HOO
 function start(input, ctx) {
   // no subagent_type: Claude Code's general-purpose agent (#386)
   const role = input.tool_input?.subagent_type || "general-purpose";
-  // Away's time ran out (switch part D, value 3): nothing new builds until the owner is back; running agents finish their step
-  if (["builder", "test-writer", "codex"].includes(role)) {
-    const mode = require("../lib/workflow-mode");
-    try { mode.currentMode(ctx.root, ctx.store.config); } catch (error) { failed(ctx, error); } // an unreadable mode never blocks
-    if (mode.awayEndedAt(ctx.root, Date.now(), { lapse: false })) { const why = "Away's time is up: nothing new starts until the owner is back"; process.stderr.write(`Blocked: ${why} (their next message clears this)\n`); refusalCause(ctx, why); return 2; }
-  }
+  // past Away's end nothing new starts; running work goes on (#1491 value 5)
+  const late = (story) => {
+    const why = BUILDS.concat("test-writer").includes(roleOf(role)) && require("../lib/workflow-mode").timeUp(ctx.root, story);
+    if (why) { process.stderr.write(`Blocked: ${why} ("back" ends Away)\n`); refusalCause(ctx, why, story?.id ?? null); }
+    return Boolean(why);
+  };
   const prompt = input.tool_input?.prompt || "";
   const since = new Date(ctx.now).toISOString();
   const gates = require("./agent-gates");
@@ -58,16 +58,17 @@ function start(input, ctx) {
   };
   const byDescription = () => ({ role, job: clip(input.tool_input?.description || role, 60), since, ...ctx.session });
   const unread = (why) => { // fail open (#707): the agent is listed by its description and the main conversation is told
+    if (late(null)) return 2;
     if (place(byDescription())) return 2;
     notes.push(`trickster: the story list could not be read (${why}): this agent's facts will not be recorded; run trickster doctor`);
     return say();
   };
-  ctx.mark("away mode");
   let list;
   try { list = ctx.store.read(); } catch (error) { if (!gated && !require("./agent-slots").tooHigh(input.tool_input?.effort)) throw error; failed(ctx, error); return unread(clip(require("../lib/error-line")(error), 120)); }
   const found = list.items.length ? gates.storyIn(prompt, list.items, { done: gates.reviewersOf(config).includes(role) }) : {};
   const story = found.story || null;
   ctx.mark("story list");
+  if (late(story)) return 2;
   const refuse = (why, text = why) => { process.stderr.write(`Blocked: ${text}\n`); lib.problem(ctx, null, "brief-refused", role, why); refusalCause(ctx, why); return 2; };
   // the list's first story turns the gate on; for a builder it no longer depends on prGate.testsFirst
   if (!story && gated && list.items.length) {

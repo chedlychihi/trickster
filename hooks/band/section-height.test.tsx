@@ -17,8 +17,8 @@ for (const [surface, columns, room] of [['terminal', 75, 71], ['desktop', 65, 81
       const count = (await buttons(ui, /^(Yes|No$|Close$|Try again$|Start$)/)).length
       expect([shown.join(' '), shown.join(' ').length + count * 4 <= room + (compact && surface === 'terminal' ? 4 : 0)]).toEqual([shown.join(' '), true])
     }
-    await press(ui, /^Start night$/)
-    await fits(/Night to 12:00\? Merges risky work unasked\./)
+    await press(ui, /^Away$/)
+    await fits(/Go away for 2 h\?/)
     w.box = 'my draft'
     await press(ui, /^(Yes|Start$)/)
     await fits(/Send or clear your text first\./)
@@ -33,7 +33,7 @@ for (const [surface, columns, room] of [['terminal', 75, 71], ['desktop', 65, 81
     await ui.redraw()
     await press(ui, /^End( session)?$/)
     await press(ui, /^Yes/)
-    await fits(surface === 'terminal' ? /Esc, then Enter (ends session and night|to end the session and the night run)\./ : /Press Enter to end the session and the night run\./)
+    await fits(surface === 'terminal' ? /Esc, then Enter (ends session and away|to end the session and away)\./ : /Press Enter to end the session and away\./)
     await press(ui, /^Close$/)
     await press(ui, /^Questions/) // the longest line of a refused press (#1514)
     await fits(/Questions did not start\./)

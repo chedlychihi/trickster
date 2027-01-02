@@ -3,7 +3,7 @@
 The planner proposes the session's goal, an ordered path to it and the work that can run in parallel now. Only the user confirms or changes it; agents never change the order or the line.
 
 It runs as the `planning` moment (`trickster next planning`): when the user says "replan", "sweep", "regroup" or "plan
-the line", when at most three stories above the line can still start, and before a night run. A blocker or a wanted idea only
+the line", when at most three stories above the line can still start, and before a preparation. A blocker or a wanted idea only
 moves one story (`trickster story move <id> first` or `--before <id>`); agreed stories join the line at once. Never after a
 merge on its own; Away keeps the confirmed plan (a blocker in Away becomes a needs-you line).
 
@@ -14,7 +14,7 @@ the next start (`next:`) and why a held-back story waits (`waits for #n`, `share
 Planning reads each open story's spec (from its branch, else the base branch) and saved card:
 a line starting `Depends on #N` waits for #N as an `after` link does; two stories that change the same file or claim the
 same config FORMAT clash (`shares <file> with #n`, `shares config FORMAT <n> with #n`; `planner.sharedFiles` never do).
-A night or Away run takes the stories above the line in order while they fit its length and the cap, and names what it left out.
+An Away run takes the stories above the line in order while they fit its length and the cap, and names what it left out.
 
 Stories that share files, an area or a spec are merged by context into one round: one host story, one spec, one
 branch and PR (the others with `story put <x> into <host>`, their steps with `story step move`), proposed in the same question.
@@ -23,7 +23,7 @@ A story grown by merging 3+ stories or over ~3 h is built in ordered parts: one 
 reviewed before the next, the part the owner sees most first; the order is proposed and confirmed when the merge
 happens and written on the story; one branch and one draft PR per story (steps `Part <letter>:`), never a part PR or a part merge; each part gets its tests first, its own card, CI and review on that branch; the one merge is the whole story. The PR body grows by one part each time.
 
-**Flow order** (day and night; specs, builds and ships): first the story that speeds up the next ones (enabler first), then
+**Flow order** (specs, builds and ships): first the story that speeds up the next ones (enabler first), then
 shortest job first: ready before not ready, small before big (build items). A big story starts beside the small ones
 and never holds a finished one back. After each merge, order again which ready story is taken
 next: no planning, the list's order stays the user's.

@@ -5,27 +5,26 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { storyProject } = require("../helpers/story-mgmt");
-const { seedState, entry, ghEnv } = require("../helpers/switch");
+const { seedAway, ghEnv } = require("../helpers/switch");
 const { readySpec } = require("../helpers/spec-ready");
 const { CARD } = require("../helpers/codex");
 const { saveCard } = require("../../scripts/story/cards");
-const { trustDir } = require("../../scripts/lib/main-checkout");
 
 const T = { timeout: 120000 };
 /** The owner's first-round answers as the log holds them (#1406) */
 const mark = (source = "their words é") => ({ at: new Date().toISOString(), by: "claude", type: "decision", kind: "decision", source, text: "what é", firstRound: true });
 
-/** A project with no night run */
+/** A project at the PC */
 function day(t, config = {}) {
   const env = {};
   const p = storyProject(t, config, env);
   Object.assign(env, ghEnv(p.dir));
   return p;
 }
-/** A project with the night run on, so the list is read as unattended work reads it */
+/** A project in Away, so the list is read as unattended work reads it */
 function night(t, config = {}) {
   const p = day(t, config);
-  seedState(trustDir(p.main), { nightRun: entry("12:00") });
+  seedAway(p.main);
   p.marks = true; // add() records each story's first round, else a night run only says its questions wait
   return p;
 }

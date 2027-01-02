@@ -121,7 +121,6 @@ async function main(args, cwd = process.cwd(), cause) {
   const ctx = context(cwd); ctx.auto = auto;
   ctx.caller = cause.fromQueue ? process.env.TRICKSTER_AGENT || null : AM.agent(ctx, typed); require("./own-start").begin(ctx, args[0], auto, cause); // #934 R7; a queued run is judged as who queued it; #1289
   if (auto) require("./auto-merge").enabled(ctx); // #978: the owner's switch, before any repository work
-  AM.early(ctx); // away's time up
   const repo = requireRepo(ctx);
   let lock;
   try { lock = await mergeLock(ctx.root, `#${args[0]}`); } catch (error) { // #756: a held lock queues this merge; the running one takes it
@@ -154,7 +153,7 @@ async function main(args, cwd = process.cwd(), cause) {
     if (pr.isDraft) pr = require("./opens-green").open({ ...ctx, config: gate.config }, repo, pr); // #1282: a reader of a green run opens it, whatever a later gate says
     const github = gate.config.prGate.ci === "github";
     if (github) cause.head = (pr = await require("./bring-in").bringIn(ctx, gate, repo, pr, PR_FIELDS, () => { // #756: behind, cleanly, our own branch: the gates at the old head, then merged in and pushed
-      const at = CS.atMerge(ctx.root, repo, gate, base), got = ready(ctx, at, repo, pr, { wait, approved: away || auto });
+      const at = CS.atMerge(ctx.root, repo, gate, base), got = ready(ctx, at, repo, pr, { wait, approved: away || auto, plain: !auto });
       if (auto) require("./auto-merge").mayMerge(ctx, at, pr, got); // #1256 S3: a PR that waits for the owner is pushed nothing
     })).headRefOid;
     const judged = git(ctx.root, "rev-parse", remoteBase(base)); // as baseGate fetched it, before any gate runs
@@ -165,7 +164,7 @@ async function main(args, cwd = process.cwd(), cause) {
     const plain = gate; // #957: what a merge waits for follows the systems `pr` runs
     gate = CS.atMerge(ctx.root, repo, plain, base);
     const own = gate.config; // #1288: main is judged by the base's own checks, without the PR's strict adds
-    const got = ready(ctx, gate, repo, pr, { ...route, wait, show: true, approved: away || auto }), { checks, story, store } = got;
+    const got = ready(ctx, gate, repo, pr, { ...route, wait, show: true, approved: away || auto, plain: !auto }), { checks, story, store } = got;
     if (auto) require("./auto-merge").mayMerge(ctx, gate, pr, got); // #978: config and workflow PRs always, a risky PR by day wait
     require("./proof").prepare(gate, route);
     gate = requiring(gate, added = got.added);
@@ -223,7 +222,7 @@ async function main(args, cwd = process.cwd(), cause) {
     } catch (error) { console.log(`Story repair skipped: ${error.message}; run trickster story watch --once`); }
     if (!auto) require("../lib/offers").offer(store, "autoMerge", ctx.caller); return 0;
   } catch (error) {
-    error.message = keyed(error.message, added); if (error.risky) require("./own-start").mark(ctx); // #677 C3, #1289
+    error.message = keyed(error.message, added); // #677 C3
     throw error;
   } finally { lock.release(); }
 }

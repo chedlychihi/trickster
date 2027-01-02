@@ -11,11 +11,9 @@ const { mergedOf, shortName } = require("./planner");
 const { oneLine } = require("./text");
 const Facts = require("./facts");
 const { mergedStories } = require("./recap");
-const { endOf } = require("./night-status");
-const { get, nightOn } = require("../lib/switches");
 
-/** The line an accepted night phrase and `work --away` add */
-const PREPARATION = 'Preparation (read `trickster rule skill:orchestrate/preparation`). Before the night phrase: the question rounds of every planned story, then specs and critiques, then ONE answer session. After the phrase: 1. run `trickster story orchestrate --ready` and show it. 2. ask only what is still open, in one plain message (never the question tool), each with a recommendation; the night\'s four questions join that message. 3. start what is ready at once, and the spec and critic of the "spec first" rows. 4. start a 10-minute timer; when the answer session ends, the recommended answers are taken (in a night run screens too), never for a story with unfinished rounds and never for loosening a safety check. 5. a list already shown in this conversation: only take the new end time.';
+/** The line a prepare request adds (#1491 value 6) */
+const PREPARATION = 'Preparation (read `trickster rule skill:orchestrate/preparation`): planning, the question rounds of every planned story, then specs and critiques, then ONE answer session. 1. run `trickster story orchestrate --ready` and show it. 2. ask what is open in one plain message (never the question tool), each with a recommendation. 3. start what is ready at once, and the spec and critic of the "spec first" rows. 4. start a 10-minute timer; when the answer session ends, the recommended answers are taken (screens too), never for a story with unfinished rounds and never for loosening a safety check. 5. then the user sends the start phrase.';
 
 const STARTED = ["tests", "building", "checks", "look", "merge"];
 const GROUPS = ["ready", "needs your answer", "spec first", "running", "goes on", "left out"];
@@ -29,7 +27,7 @@ function rowOf(store, item, wait) {
   if (hold) return ["left out", "left out: on hold"];
   const started = item.agent || STARTED.includes(item.stage); // work under way is never left out
   const held = started ? null : riskyHeld(store, item, { always: true });
-  const why = held === "risky route" ? held : heldBig(item) ? "too big" : ""; // #1289: in a night run its spec decides
+  const why = heldBig(item) ? "too big" : ""; // #1289: a risky story's spec decides
   const out = !started && why ? `left out: ${why}` : "";
   // both reasons: an answer does not make a left-out story one to start
   const ask = (what) => ["needs your answer", `needs your answer: ${oneLine(what).slice(0, 160)}${out ? `; ${out}` : ""}`];
@@ -82,11 +80,12 @@ function usualNight(store, minutes, now) {
 /** The rows in line order, the usual night, then the counts */
 function lines(store) {
   const now = store.now();
-  const night = nightOn(store.root, now) ? get(store.root, "nightRun").entry : null;
-  const [hours, mins] = (night?.value || store.config.modes.morning).split(":").map(Number);
+  const state = require("../lib/workflow-mode").away(store.root, now);
+  const night = state && !state.over ? state : null; // hours and spares only while away
+  const [hours, mins] = (night ? night.until.toTimeString().slice(0, 5) : store.config.modes.morning).split(":").map(Number);
   const minutes = hours * 60 + mins || 24 * 60; // midnight ends a full day, never a zero-hour night
   const usual = usualNight(store, minutes, now);
-  const end = night ? endOf(night.value, Date.parse(night.at)) : null;
+  const end = night ? night.until.getTime() : null;
   const list = store.read();
   const merged = new Set(mergedOf(list, Facts.readFacts(store.factsFile).facts, store.clone()).map((one) => one.id));
   // an empty `ready`: without it a list with no line has no blocked rows, and every row would read ready

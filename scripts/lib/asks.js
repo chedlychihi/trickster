@@ -4,7 +4,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const hhmm = (at) => `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
 const undo = (what, how = "tell Claude") => ` Undo: ${how} "${what}".`;
 const same = (value) => `It is already ${value}, so that does not change.`; // a call that names the value in force
 const Switches = () => require("./switches");
@@ -16,13 +15,9 @@ const shownValue = (value) => (value === undefined || value === null || value ==
 const SWITCH_WORDS = { localGate: "check risky changes on this PC first", approvalCarry: "keep a review after a clean update", dashboardStart: "start the dashboard with a session" };
 /** `<name> <to>`; before: the value the hook reads now */
 const SWITCH = {
-  nightRun: (to, before, root) => (to === "off"
-    ? `Turn off the night run?${Switches().get(root, "riskyMerge").value === "off" ? " Risky work waits for you again." : ""}${Switches().nightOn(root) ? undo(`night run until ${before}`, "type") : ""}`
-    : `Let trickster also add risky work to the main version without asking, until ${to}? It only does this while auto merge is on (now ${Switches().get(root, "autoMerge").value}). Checks still run.${undo("night run off", "type")}`),
   autoMerge: (to) => (to === "on"
-    ? `Let trickster add checked and reviewed work to the main version without asking you? Risky work waits for you, unless you allowed that too.${undo("auto merge off", "type")}`
+    ? `Let trickster add checked and reviewed work to the main version without asking you? Risky PRs merge by themselves too.${undo("auto merge off", "type")}`
     : `Stop trickster adding work to the main version without asking? Work already added stays.${undo("auto merge on", "type")}`),
-  riskyMerge: (to, before) => `Set "add risky work without asking" to ${to}? It only does this while auto merge is on. Checks still run.${undo(`switch riskyMerge ${before}`, "type")}`,
 };
 
 const PLACE = { github: "on GitHub", pc: "on this PC", default: "where the project says" };
@@ -30,26 +25,13 @@ function work(args, root) {
   const config = configOf(root), said = [];
   for (let at = 0; at < args.length; at++) {
     const arg = args[at];
-    if (arg === "--away") {
-      const given = String(args[++at] ?? ""), away = require("../work/cli").awayValue(given);
-      if (away.off) {
-        const ends = WM().currentMode(root, config) === "Away" ? WM().awayEndsAt(root) : null;
-        said.push(`End away? Trickster asks you questions again.${ends ? undo(`away until ${hhmm(ends)}`) : ""}`);
-      } else {
-        const until = away.open ? "you type back (24 hours at most)" : given.includes(":") ? given : hhmm(away.until);
-        said.push(`Set trickster to away until ${until}? It works without asking you; some changes wait for you.${undo("back", "type")}`);
-      }
-    } else if (arg === "--checks") {
+    if (arg === "--checks") {
       const to = args[++at];
       if (!PLACE[to]) return null;
       const now = WM().checksOf(root, config), github = to === "github";
       const extra = !github ? "" : now.ci === "github" ? " Your branch is uploaded to GitHub (public in a public project) and it may cost GitHub minutes."
         : " This project does not check on GitHub, so they still run on this PC.";
       said.push(`Let agents test their finished work ${PLACE[to]}? The checks before a merge stay where they are.${extra}${undo(`let agents test ${PLACE[now.set]}`)}`);
-    } else if (WM().PROFILES.includes(arg.toLowerCase())) {
-      const before = WM().profileName(root, config);
-      const to = arg.toLowerCase(), stays = "This sets how much runs at once, how plans are checked and which tests run while building. The required tests and reviews before a merge stay.";
-      said.push(to === before ? `Change the work speed? ${same(before)} ${stays}` : `Change the work speed from ${before} to ${to}? ${stays}${undo(`work speed ${before}`)}`);
     } else return null;
   }
   return said.join(" ") || null;

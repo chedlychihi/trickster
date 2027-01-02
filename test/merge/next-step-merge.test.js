@@ -10,7 +10,7 @@ const H = require("../helpers/own-start");
 const Queue = require("../../scripts/ship/merge-queue");
 const { pidAlive } = require("../../scripts/lib/parent-watch");
 
-const { ready, merges, rowOf, logOf, launch, own, holdLock, holdByChild, queued, drain, ownMerges, later, away } = H;
+const { ready, merges, rowOf, logOf, launch, own, holdLock, holdByChild, queued, drain, ownMerges, away } = H;
 
 const T = { timeout: 400000 };
 test("approved and green with autoMerge on: the merge starts by itself, once, and the recap is asked for", T, async (t) => {
@@ -49,34 +49,31 @@ test("a config change is never merged by itself: the refusal is the call", T, as
 /** waits for the merge trickster started: merged, or its process gone */
 const ended = (p) => until(() => p.factsOf("merged").length > 0 || Boolean(rowOf(p) && !pidAlive(rowOf(p).pid)));
 
-for (const [name, key, value] of [["riskyMerge on", "riskyMerge", "on"], ["a night run", "nightRun", later()]]) {
-  test(`own start: an approved, green risky pull request merges by itself with ${name}`, T, async (t) => {
+// #1491 value 8: auto merge alone, away or at the PC; with it off, nothing merges
+for (const what of ["by day", "in Away"]) {
+  test(`own start: an approved, green risky pull request merges by itself ${what}`, T, async (t) => {
     const p = ready(t, { risky: "route" });
-    p.owner(key, value);
+    if (what === "in Away") away(p, true);
     p.approveIt();
     await ended(p);
     assert.equal(merges(p).length, 1, logOf(p));
   });
 }
 
-test("own start: in Away, with or without a night run, it merges nothing; after Away it does", T, async (t) => {
-  const p = ready(t, { risky: "route" });
-  p.owner("riskyMerge", "on");
+test("own start: in Away with autoMerge off it merges nothing; turned on, it does", T, async (t) => {
+  const p = ready(t, { on: false, risky: "route" });
   p.approved();
   away(p, true);
-  for (const what of ["Away", "Away and a night run"]) {
-    if (what !== "Away") p.owner("nightRun", later());
-    const done = await own(t, p).done;
-    assert.notEqual(done.code, 0, `${what}: ${done.output}`);
-    assert.equal(merges(p).length, 0, what);
-  }
-  away(p, false);
+  const done = await own(t, p).done;
+  assert.notEqual(done.code, 0, done.output);
+  assert.match(done.output, /autoMerge is off/);
+  assert.equal(merges(p).length, 0);
+  p.owner("autoMerge", "on");
   await ownMerges(t, p);
 });
 
 test("own start: queued, then asked by the main conversation: one queued run, judged as main", T, async (t) => {
   const p = ready(t, { risky: "route" });
-  p.owner("riskyMerge", "on");
   const release = await queuedOwn(t, p);
   const asked = await launch(t, p, ["merge", "1", "--auto"], { CLAUDE_CODE_SESSION_ID: "s-main" }).done;
   assert.equal(asked.code, 0, asked.output);
@@ -84,24 +81,6 @@ test("own start: queued, then asked by the main conversation: one queued run, ju
   release();
   const said = await drain(t, p);
   assert.equal(merges(p).length, 1, said);
-});
-
-test("own start: refused by day, it merges the same head once when a night run starts and another story has an event", T, async (t) => {
-  const p = ready(t, { risky: "files" });
-  p.add("Second", "--branch", "feature/y");
-  // #1406: a build under a night run waits for the owner's first round
-  p.story("log", "2", "--kind", "decision", "--first-round", "--source", "a second story", "first round answered");
-  p.approveIt();
-  await ended(p);
-  assert.equal(merges(p).length, 0);
-  assert.match(p.next(), /merge refused: risky: waits for you, type "risky merge on".*trickster merge 1 --auto/, logOf(p));
-  const head = p.head();
-  p.owner("nightRun", later());
-  p.idle({ id: 2 });
-  p.idle({ id: 2 });
-  await until(() => merges(p).length > 0 && p.factsOf("merged").length > 0);
-  assert.equal(merges(p).length, 1);
-  assert.ok(merges(p)[0].includes(head), "the same head");
 });
 
 /** story #1's own merge queued behind a held lock, its process over → the release of the lock */
@@ -116,9 +95,11 @@ test("queued refusal: the story's line says why and what to run, also while anot
   const p = ready(t, { risky: "route" });
   const release = await queuedOwn(t, p);
   assert.doesNotMatch(p.next(), /merge refused/, "queued: the running merge takes it");
+  p.story("set", "1", "--done-when", "it works");
+  p.story("step", "add", "1", "task", "Build the part é", "--serves", "1");
   release();
   await drain(t, p);
-  const refused = /merge refused: risky: waits for you, type "risky merge on".*trickster merge 1 --auto/;
+  const refused = /merge refused: .*trickster merge 1 --auto/;
   assert.match(p.next(), refused, logOf(p));
   await holdLock(t, p);
   assert.match(p.next(), refused, "another merge runs");
@@ -146,16 +127,16 @@ test("queued refusal: one that waits for the owner keeps its own words and gets 
 });
 
 test("queued refusal: one refused in Away gets no command, also after Away ends", T, async (t) => {
-  const p = ready(t, { risky: "route" });
-  p.owner("riskyMerge", "on");
+  const p = ready(t);
   const release = await queuedOwn(t, p);
+  p.story("set", "1", "--tag", "ship-blocker"); // value 9: its merge waits for the user while away
   away(p, true);
   release();
   await drain(t, p);
   for (const what of ["Away", "back"]) {
     if (what === "back") away(p, false);
     const said = p.next();
-    assert.match(said, /merge refused: Away.*never/, `${what}: ${logOf(p)}`);
+    assert.match(said, /merge refused: .*ship-blocker.*while away/, `${what}: ${logOf(p)}`);
     assert.doesNotMatch(said, /trickster merge 1 --auto/, what);
   }
 });

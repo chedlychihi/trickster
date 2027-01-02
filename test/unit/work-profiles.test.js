@@ -1,5 +1,5 @@
-// #813 (spec work-profiles): the work profile (how much runs) and away (a switch with an end) are two choices:
-// the config keys and their migration, `trickster work`, the storage in git config, "back", and who may change it.
+// #813 (spec work-profiles): the work profile (how much runs) and away are two things:
+// the config keys and their migration, what `trickster work` still does (#1491: --checks only) and who may change it.
 // Merging while away: test/merge/away-merge.test.js. Every child ends before its test does.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -7,16 +7,12 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, PIN, project, minimalConfig } = require("../helpers/project");
 
-const H = 3600e3;
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const lib = (name) => require(path.join(ROOT, "scripts", "lib", name));
 const valid = (extra = {}) => ({ version: lib("config").FORMAT, trickster: PIN, ...extra });
 const owned = (t, extra = {}) => project(t, { config: minimalConfig({ project: { name: "x", owner: "t" }, branches: { base: "main" }, ...extra }) });
 const env = (p, extra = {}) => ({ ...process.env, CLAUDE_PROJECT_DIR: p.main, TRICKSTER_AGENT: "", ...extra });
 const get = (p, key) => { const r = spawnSync("git", ["config", "--local", "--get", key], { cwd: p.main, encoding: "utf8", windowsHide: true }); return r.status === 0 ? r.stdout.trim() : null; };
-const set = (p, key, value) => p.git("config", "--local", key, value);
-const away = (p) => ({ mode: get(p, "trickster.mode"), until: get(p, "trickster.awayUntil"), started: get(p, "trickster.awayStarted") });
-
 /** `trickster work <args>`; a missing command is never a "refusal" */
 function work(p, args = [], extra = {}) {
   const run = spawnSync(process.execPath, [CLI, "work", ...args], { cwd: p.main, encoding: "utf8", windowsHide: true, env: env(p, extra), timeout: 60000 });
@@ -24,11 +20,6 @@ function work(p, args = [], extra = {}) {
   return run;
 }
 const ok = (p, ...args) => { const run = work(p, args); assert.equal(run.status, 0, `work ${args.join(" ")}: ${run.stdout}${run.stderr}`); return run.stdout; };
-const back = (p) => {
-  const run = spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "guided-collab.js")], { cwd: p.main, input: JSON.stringify({ cwd: p.main, prompt: "back" }), encoding: "utf8", windowsHide: true, env: env(p), timeout: 60000 });
-  assert.equal(run.status, 0, run.stderr);
-};
-
 // #973: shortLines has its own test below; the whole-table checks leave it out
 const noShort = (profiles) => Object.fromEntries(Object.entries(profiles).map(([name, { shortLines, ...rest }]) => [name, rest]));
 
@@ -36,24 +27,23 @@ const noShort = (profiles) => Object.fromEntries(Object.entries(profiles).map(([
 
 const NORMAL = { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", codexReviews: [], wideRun: "refuse", maxMemory: 40, partItems: 4, partLines: 150, uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, recap: "auto" };
 
-test("#1492 C: config: the two built-in profiles, normal and night and no work.default are the defaults", { timeout: 120000 }, () => {
+test("config: one built-in profile, normal with awayHours 2, and no work.default are the defaults (#1491)", { timeout: 120000 }, () => {
+  const errors = (work) => lib("config").validateConfig(valid({ work }));
   const { work: got } = lib("config").withDefaults(valid());
   assert.equal(got?.default, undefined);
-  assert.deepEqual(Object.keys(got.profiles).sort(), ["night", "normal"]);
-  // #1072 value 8: the night profile also carries its end (until); its rules are in test/lib/night-run-rules.test.js
-  const { until, ...nightKnobs } = got.profiles.night;
-  assert.equal(until, "12:00");
-  const { night, normal } = noShort({ ...got.profiles, night: nightKnobs });
+  assert.deepEqual(Object.keys(got.profiles), ["normal"]);
+  assert.equal(got.profiles.normal.awayHours, 2);
+  const { awayHours, ...normal } = noShort(got.profiles).normal;
   assert.deepEqual(normal, NORMAL);
-  assert.deepEqual(night, { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", codexReviews: [], wideRun: "refuse", maxMemory: 40, partItems: 4, partLines: 150, uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, recap: "auto" });
+  for (const value of [1, 24]) assert.deepEqual(errors({ profiles: { normal: { awayHours: value } } }), [], `awayHours ${value}`);
+  for (const value of [0, 25, 1.5, "2"]) assert.ok(errors({ profiles: { normal: { awayHours: value } } }).some((line) => line.startsWith("work.profiles.normal.awayHours: ") && !/unknown key/.test(line)), `awayHours ${value}`);
 });
 
 test("config: overriding one knob of a profile keeps its other knobs and the other profiles", { timeout: 120000 }, () => {
   const raw = valid({ work: { profiles: { normal: { builders: 0 } } } });
   assert.deepEqual(lib("config").validateConfig(raw), []);
   const { profiles } = lib("config").withDefaults(raw).work;
-  assert.deepEqual(noShort(profiles).normal, { ...NORMAL, builders: 0 }); // #857: the two new knobs, a spec miss
-  assert.equal(profiles.night.builders, 2);
+  assert.deepEqual(noShort(profiles).normal, { ...NORMAL, awayHours: 2, builders: 0 }); // #857: the two new knobs, a spec miss
 });
 
 test("config: knobs take their ranges; a bad value, another profile name and work.default are refused by key", { timeout: 120000 }, () => {
@@ -100,136 +90,29 @@ test("migration: an old modes.default of Light ends as Normal with one builder a
 
 // --- the command -------------------------------------------------------------------------------------------------
 
-test("work alone prints the profile and that away is off", { timeout: 120000 }, (t) => {
+test("work alone prints that away is off and writes nothing", { timeout: 120000 }, (t) => {
   const p = owned(t);
   const out = ok(p);
-  assert.match(out, /\bnormal\b/i);
-  assert.match(out, /away[^\n]*\boff\b/i);
+  assert.match(out, /^away: off$/m);
   assert.equal(get(p, "trickster.work"), null, "printing writes nothing");
-});
-
-test("work <profile> is kept in trickster.work and turns no away on; an unknown name changes nothing", { timeout: 120000 }, (t) => {
-  const p = owned(t);
-  ok(p, "night");
-  assert.equal(get(p, "trickster.work"), "night");
-  assert.deepEqual(away(p), { mode: null, until: null, started: null });
-  assert.match(ok(p), /\bnight\b/i);
-  assert.notEqual(work(p, ["fast"]).status, 0);
-  assert.equal(get(p, "trickster.work"), "night");
-});
-
-test("old trickster.mode values are read only while trickster.work is unset", { timeout: 120000 }, (t) => {
-  const p = owned(t);
-  set(p, "trickster.mode", "turbo");
-  assert.match(ok(p), /^work: normal$/m, "an old turbo reads as normal");
-  set(p, "trickster.work", "night");
-  assert.match(ok(p), /^work: night$/m);
-  p.git("config", "--local", "--unset", "trickster.work");
-  set(p, "trickster.mode", "night");
-  assert.match(ok(p), /\bnight\b/i);
-  assert.equal(get(p, "trickster.mode"), "away", "an old night is still away");
-});
-
-test("work night sets the profile only: it starts no away (#934; #1072's night start is gone)", { timeout: 120000 }, (t) => {
-  const p = owned(t, { work: { profiles: { night: { until: "07:30" } } } });
-  ok(p, "night");
-  assert.equal(get(p, "trickster.work"), "night");
-  assert.deepEqual(away(p), { mode: null, until: null, started: null });
-});
-
-test("--away takes hours, a clock time, open and off, stored in the keys an older copy reads", { timeout: 120000 }, (t) => {
-  const p = owned(t);
-  let before = Date.now();
-  ok(p, "--away", "3");
-  assert.equal(get(p, "trickster.mode"), "away");
-  const three = Date.parse(get(p, "trickster.awayUntil"));
-  assert.ok(three >= before + 3 * H && three <= Date.now() + 3 * H, "3 h from now");
-  const clock = new Date(Date.now() + 2 * H);
-  clock.setSeconds(0, 0);
-  ok(p, "--away", `${String(clock.getHours()).padStart(2, "0")}:${String(clock.getMinutes()).padStart(2, "0")}`);
-  assert.equal(Date.parse(get(p, "trickster.awayUntil")), clock.getTime(), "the next time the clock shows it");
-  before = Date.now();
-  ok(p, "--away", "open");
-  assert.equal(get(p, "trickster.mode"), "away");
-  assert.equal(get(p, "trickster.awayUntil"), null, "open-ended: the 24 h ceiling counts from the start");
-  assert.ok(Date.parse(get(p, "trickster.awayStarted")) >= before - 1000);
-  ok(p, "--away", "off");
-  assert.deepEqual(away(p), { mode: null, until: null, started: null });
-});
-
-test("--away over 24 h or unreadable is refused and changes nothing, the profile in the same call neither", { timeout: 120000 }, (t) => {
-  const p = owned(t);
-  for (const value of ["25", "24.5", "0", "soon", "25:00"]) {
-    assert.notEqual(work(p, ["night", "--away", value]).status, 0, value);
-    assert.equal(get(p, "trickster.mode"), null, value);
-    assert.equal(get(p, "trickster.work"), null, value);
-  }
-  ok(p, "--away", "24");
-  assert.equal(get(p, "trickster.mode"), "away");
-});
-
-test("a profile change never touches away: its mode, end and start stay", { timeout: 120000 }, (t) => {
-  const p = owned(t);
-  set(p, "trickster.mode", "turbo");
-  ok(p, "--away", "3");
-  assert.match(ok(p), /^work: normal$/m, "an old value reads as normal with away on");
-  const before = away(p);
-  ok(p, "night");
-  assert.deepEqual(away(p), before);
-  ok(p, "normal");
-  assert.deepEqual(away(p), before);
-});
-
-test("neither a profile change nor --away off lifts the hold of an away whose time ran out", { timeout: 120000 }, (t) => {
-  const p = owned(t);
-  const ended = new Date(Date.now() - H).toISOString();
-  set(p, "trickster.awayEndedAt", ended);
-  ok(p, "night");
-  assert.equal(get(p, "trickster.awayEndedAt"), ended);
-  ok(p, "--away", "off");
-  assert.equal(get(p, "trickster.awayEndedAt"), ended);
-});
-
-test("back ends away; from night it returns to normal", { timeout: 120000 }, (t) => {
-  const p = owned(t);
-  ok(p, "night", "--away", "open"); // #934: the profile alone starts no away
-  back(p);
-  assert.equal(get(p, "trickster.mode"), null);
-  assert.match(ok(p), /^work: normal$/m);
-});
-
-test("skills: modes.md maps the owner's words to the command (value 4)", { timeout: 120000 }, () => {
-  const modes = require("node:fs").readFileSync(path.join(ROOT, "skills", "orchestrate", "modes.md"), "utf8").replace(/\s+/g, " ");
-  assert.match(modes, /gaming.{0,200}heavy 1|heavy 1.{0,200}gaming/i);
-  assert.match(modes, /until 12.{0,120}--away 12:00|--away 12:00.{0,120}until 12/i);
-  assert.match(modes, /\bbrb\b.{0,160}--away open|--away open.{0,160}\bbrb\b/i);
 });
 
 // --- who may change it -------------------------------------------------------------------------------------------
 
-test("a subagent's `work` only prints: a profile or away change is refused and writes nothing", { timeout: 120000 }, (t) => {
+test("a subagent's `work` only prints: a change is refused and writes nothing", { timeout: 120000 }, (t) => {
   const p = owned(t);
-  ok(p, "night", "--away", "3");
-  const before = away(p);
-  for (const args of [["normal"], ["--away", "off"], ["--away", "open"], ["night"]]) {
-    const run = work(p, args, { TRICKSTER_AGENT: "builder" });
-    assert.notEqual(run.status, 0, args.join(" "));
-    assert.match(run.stderr, /agent|owner/i, args.join(" "));
-  }
-  assert.equal(get(p, "trickster.work"), "night");
-  assert.deepEqual(away(p), before);
+  const run = work(p, ["--checks", "github"], { TRICKSTER_AGENT: "builder" });
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /agent|owner/i);
+  assert.equal(get(p, "trickster.builderCheckOn"), null);
   const print = work(p, [], { TRICKSTER_AGENT: "builder" });
   assert.equal(print.status, 0, print.stderr);
 });
 
-test("guard: a subagent's `trickster work <change>` and writes of trickster.work are blocked", { timeout: 120000 }, (t) => {
+test("guard: a subagent's `trickster work <change>` is blocked", { timeout: 120000 }, (t) => {
   const p = owned(t);
   const guard = (command) => spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "fact-guard.js")], { cwd: p.main, input: JSON.stringify({ cwd: p.main, agent_id: "a1", tool_name: "Bash", tool_input: { command } }), encoding: "utf8", windowsHide: true, env: env(p), timeout: 60000 }).status;
   assert.equal(guard("trickster work"), 0, "printing passes");
   assert.equal(guard("git config --get trickster.base"), 0, "another key passes");
-  for (const command of ["trickster work turbo", "trickster work --away off", "trickster.cmd work night", "node bin/trickster.js work --away open",
-    "git config trickster.work turbo",
-    "trickster work --checks github", "git config --local trickster.builderCheckOn github"]) {
-    assert.equal(guard(command), 2, command);
-  }
+  for (const command of ["trickster work --checks github", "git config --local trickster.builderCheckOn github"]) assert.equal(guard(command), 2, command);
 });

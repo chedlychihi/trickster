@@ -10,7 +10,7 @@ const valid = (extra = {}) => ({ version: lib("config").FORMAT, trickster: PIN, 
 // #877 part 1 (spec own-cleanup, value 9): the cleanup knob is on | local | off per profile, on by default
 test("config: cleanup reads on, local or off per profile; any other value is refused naming its key", { timeout: 120000 }, () => {
   const { validateConfig, withDefaults } = lib("config");
-  assert.equal(withDefaults(valid()).work.profiles.night.cleanup, "on");
+  assert.equal(withDefaults(valid()).work.profiles.normal.cleanup, "on");
   for (const value of ["on", "local", "off"]) {
     const raw = valid({ work: { profiles: { normal: { cleanup: value } } } });
     assert.deepEqual(validateConfig(raw), [], value);

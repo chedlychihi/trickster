@@ -79,7 +79,7 @@ out.
 | End of a session | "wrap up", "finish the session", "end the session" | the wrap-up |
 | Hotfix | `/hotfix` | fix a live bug |
 
-Planning is also due before a night run, and once at a session start when the line says so. A blocker or a wanted idea only
+Planning is also due before a preparation, and once at a session start when the line says so. A blocker or a wanted idea only
 moves one story.
 
 ## Rule growth

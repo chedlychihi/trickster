@@ -118,12 +118,12 @@ test("merged with runTokens on: the line shows the tokens too", { timeout: 12000
 });
 
 test("an unattended merge queues the line once for the story's session", { timeout: 120000 }, (t) => {
-  const { seedState, entry, HOUR } = require("../helpers/switch");
+  const { seedState, seedAway, entry } = require("../helpers/switch");
   const { trustDir } = require("../../scripts/lib/main-checkout");
   const { p, merge } = shipping(t, 1);
   p.fact(1, "agent-started", "hook", { role: "builder", session: "story-session" });
-  const later = new Date(Date.now() + HOUR);
-  seedState(trustDir(p.main), { autoMerge: entry("on"), nightRun: { value: `${String(later.getHours()).padStart(2, "0")}:${String(later.getMinutes()).padStart(2, "0")}`, at: new Date(Date.now() - HOUR).toISOString(), by: "owner" } });
+  seedState(trustDir(p.main), { autoMerge: entry("on") });
+  seedAway(p.main);
   merge(["--auto"], { CLAUDE_CODE_SESSION_ID: "merging-session" });
   const all = Object.values(queued(p.state)).flat().filter((one) => MERGED.test(one));
   assert.equal(all.length, 1, JSON.stringify(queued(p.state)));

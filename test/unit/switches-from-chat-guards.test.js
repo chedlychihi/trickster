@@ -68,6 +68,13 @@ test("writes to switches.json stay refused", { timeout: 120000 }, (t) => {
   for (const tool of ["Write", "Edit"]) for (const agent of [false, true]) assert.equal(files(p.wt, p.file, tool, agent).status, 2, `${tool} ${agent}`);
 });
 
+test("writes to away.json are refused as writes to switches.json are (#1491)", { timeout: 120000 }, (t) => {
+  const p = chatProject(t);
+  const file = path.join(p.trust, "away.json");
+  assert.equal(shell('echo {} > "' + file + '"', p.dir, true).status, 2, "an agent's shell never writes away.json");
+  for (const tool of ["Write", "Edit"]) for (const agent of [false, true]) assert.equal(files(p.wt, file, tool, agent).status, 2, `${tool} ${agent}`);
+});
+
 test("the ask rules name the hook in both shells, and the repair adds them once to an existing install", { timeout: 180000 }, () => {
   const { ASK } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
   const { REPAIRS } = require(path.join(ROOT, "scripts", "lib", "migrations"));
@@ -136,11 +143,11 @@ test("the verb with a terminal sets despite a logged agent call; a TRICKSTER_AGE
 test("the terminal rule lives in callerAgent: trickster work also works in a terminal and refuses without one", { timeout: 180000 }, (t) => {
   const p = chatProject(t);
   p.agentCalled(5);
-  const refused = verb("work", ["night"], { cwd: p.wt, isTTY: false });
+  const refused = verb("work", ["--checks", "pc"], { cwd: p.wt, isTTY: false });
   assert.equal(refused.status, 1, refused.out); assert.match(refused.err, /a subagent may only print/);
-  const own = verb("work", ["night"], { cwd: p.wt, isTTY: true });
+  const own = verb("work", ["--checks", "pc"], { cwd: p.wt, isTTY: true });
   assert.equal(own.status, 0, own.err);
-  assert.match(own.out, /work: night/);
+  assert.match(own.out, /checks: pc/);
 });
 
 test("the terminal rule also covers profile --ci: refused for an agent call without a terminal, past the owner check with one", { timeout: 180000 }, (t) => {
@@ -155,7 +162,7 @@ test("the terminal rule also covers profile --ci: refused for an agent call with
 test("the terminal is read from the process alone: an isTTY option on change or a verb's main sets nothing while an agent call is logged", { timeout: 180000 }, (t) => {
   const p = chatProject(t);
   p.agentCalled(5);
-  for (const [module, args] of [["switch", ["autoMerge", "on"]], ["work", ["night"]]]) {
+  for (const [module, args] of [["switch", ["autoMerge", "on"]], ["work", ["--checks", "pc"]]]) {
     const done = verb(module, args, { cwd: p.wt, isTTY: false, forge: true });
     assert.equal(done.status, 1, `${module}: ${done.out}`);
   }

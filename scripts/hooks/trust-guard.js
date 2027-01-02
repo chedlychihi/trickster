@@ -1,5 +1,5 @@
 // The owner's proof files and folder, for hook fact-guard (#749, #750): fail closed. One loose test over the raw call text (any case, no
-// lookbehind): when profile.json, switches.json, approvals.json or the trust folder is mentioned anywhere, the call is refused if it holds
+// lookbehind): when profile.json, switches.json, approvals.json, away.json or the trust folder is mentioned anywhere, the call is refused if it holds
 // anything the guard cannot model (an escaped quote, `${`, `$(`, a backtick, `<(`, `>(`, a parenthesis, a brace, a here-doc). Otherwise
 // each statement that mentions a name (split on ; && || & and newlines, quotes honoured) needs every pipe stage to start with a reader
 // (a fixed list), no `>` redirect, and no writing or running flag. A shell wrapper (cmd /c, powershell -Command, bash -c) is judged by
@@ -8,7 +8,7 @@
 // Known limits (accepted, as for runs.jsonl): shell aliases and PATH tricks (`alias cat=cp`, `Set-Alias`, `./grep.bat`), a name built at run
 // time, a script file, a variable or `$var` path, a glob name (`switches.*`), an 8.3 short name, `-EncodedCommand`, `tail -f` and
 // `Get-Content -Wait` as long-running readers. Tests: test/unit/local-gate-switch-guard.test.js.
-const NAME = /(?:profile|switches|approvals|lanes-shown)\.json|trickster[\\/]+settings\.json|\.git[\\/]+trickster/i;
+const NAME = /(?:profile|switches|approvals|lanes-shown|away)\.json|trickster[\\/]+settings\.json|\.git[\\/]+trickster/i;
 /** The text with quotes, backslashes, backticks and empty $() / ${…} dropped: `sw""itches.json` and `sw\itches.json` read as the name */
 const plain = (text) => text.replace(/["'\\`]/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "");
 const mentions = (text) => NAME.test(text) || NAME.test(plain(text));
@@ -19,7 +19,7 @@ const GIT_READS = new Set(["diff", "log", "show", "status", "commit"]);
 const SKIP = new Set(["sudo", "env", "time", "call"]);
 const SHELLS = new Set(["cmd", "powershell", "pwsh", "bash", "sh"]);
 const WRITING = /^(?:--(?:output|pre|ext-diff|textconv|no-index|exec-path|open-files-in-pager)(?:=.*)?|-OutFile)$/i;
-const WHY = (name) => `${name} is the owner's (profile, approvals, switches, trust folder): a subagent never writes it; ask the owner. A read passes as a plain call to cat, head, tail, rg or ls. To edit a file that only names it, use the Edit tool`;
+const WHY = (name) => `${name} is the owner's (profile, approvals, switches, away, trust folder): a subagent never writes it; ask the owner. A read passes as a plain call to cat, head, tail, rg or ls. To edit a file that only names it, use the Edit tool`;
 const named = (call) => (NAME.exec(plain(call)) || NAME.exec(call) || ["a trust file"])[0];
 
 /** Statements → { raw, stages: [{ words, redirects: [{ op, word }] }] }; quotes join into the word, a quoted | ; & > never splits */

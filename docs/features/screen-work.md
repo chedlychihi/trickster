@@ -18,7 +18,7 @@ A screen story is drawn, read, agreed, built and checked. The steps stand in the
 
 | Step | Home |
 |---|---|
-| When the UX round runs, Away and night, story pictures | `skills/orchestrate/ux-round.md` |
+| When the UX round runs, Away, story pictures | `skills/orchestrate/ux-round.md` |
 | Problems, research, rough looks, sections | `skills/orchestrate/ux-draw.md`, `ux-looks.md`, rule `component-sheet` |
 | Draft read and the four lenses | `skills/orchestrate/ux-read.md` |
 | Check of the built screen, proposals | `skills/orchestrate/ux-built.md` |

@@ -25,12 +25,11 @@ function typed(t, config = {}, profile) {
     fs.writeFileSync(settings, JSON.stringify(Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { value, at: new Date().toISOString(), by: "owner" }]))));
   };
   p.said = (line, extra) => { const done = p.say(line, extra); assert.equal(done.status, 0, `${line}: ${done.stderr}`); return done.context; };
-  p.night = () => { p.said("night run until 12:00"); assert.equal(p.saved()?.nightRun?.value, "12:00", "night run on"); };
-  p.profile = () => spawnSync("git", ["config", "--local", "--get", "trickster.work"], { cwd: p.main, encoding: "utf8", windowsHide: true }).stdout.trim();
+  p.night = () => p.away(); // #1491: a night is Away
   return p;
 }
-const NIGHT = /^Not set: .+ loosens a check during a night run\. Type "night run off", or send it again after 12:00\.$/s;
-/** refused at night: the night text, and the clone's settings are as before */
+const NIGHT = /^Not set: .+ loosens a check while you are Away\. Type "back", then send it again\.$/s;
+/** refused while away: the Away text, and the clone's settings are as before */
 const refused = (p, line, text = NIGHT) => {
   const before = JSON.stringify(p.settings());
   assert.match(p.said(line), text, line);

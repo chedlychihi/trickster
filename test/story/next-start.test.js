@@ -12,7 +12,7 @@ const { put } = require("../helpers/ship");
 const { openStore } = require("../../scripts/story/store");
 const { saveCard } = require("../../scripts/story/cards");
 const { storyProject, CLI } = require("../helpers/story-mgmt");
-const { seedState, entry, ghEnv } = require("../helpers/switch");
+const { seedState, entry, ghEnv, seedAway, setAway, endAway } = require("../helpers/switch");
 const SR = require("../helpers/spec-ready");
 const { trustDir } = require("../../scripts/lib/main-checkout");
 
@@ -146,28 +146,19 @@ test("journey next-start: line reached by day names the next five stories with t
   assert.equal((line[1].match(/\d+ min/g) || []).length, 5, `an estimate each: ${line[1]}`);
 });
 
-for (const away of ["night run", "Away"]) {
-  test(`journey next-start: ${away}, when nothing above the line can start: no new build and the gaps, no specs to write`, T, (t) => {
-    const p = world(t, { n: 2 }); // #1 will be held
-    for (const n of [3, 4, 5, 6]) p.ok("add", `Feature ${n} é`, "--kind", "feature"); // no agreed spec
-    p.ok("line", "after", "3"); // #3: at its turn, without a spec
-    p.ok("end", "2", "answered", "--why", "built é");
-    p.ok("hold", "1", "waits for a key é", "--ask");
-    p.ok("idea", "Gap lost note é", "--gap"); // #7
-    if (away === "Away") {
-      p.git("config", "trickster.mode", "away");
-      p.git("config", "trickster.awayUntil", new Date(Date.now() + 3600000).toISOString());
-    } else {
-      const trust = require(path.join(ROOT, "scripts", "lib", "main-checkout.js")).trustDir(p.main);
-      fs.mkdirSync(trust, { recursive: true });
-      fs.writeFileSync(path.join(trust, "switches.json"), JSON.stringify({ nightRun: { value: "12:00", at: new Date().toISOString(), by: "owner" } }));
-    }
-    const text = p.ok("orchestrate", "--no-status");
-    assert.match(text, /^Line reached: no new build\. Open workflow gaps: Gap lost note é \(#7\)\.( Gaps: [^\n]*list\.)?\r?$/m, text);
-    assert.doesNotMatch(text, /question rounds/, "by day only");
-    below(p, p.start("builder", CARD(4)), 4);
-  });
-}
+test("journey next-start: Away, when nothing above the line can start: no new build and the gaps, no specs to write", T, (t) => {
+  const p = world(t, { n: 2 }); // #1 will be held
+  for (const n of [3, 4, 5, 6]) p.ok("add", `Feature ${n} é`, "--kind", "feature"); // no agreed spec
+  p.ok("line", "after", "3"); // #3: at its turn, without a spec
+  p.ok("end", "2", "answered", "--why", "built é");
+  p.ok("hold", "1", "waits for a key é", "--ask");
+  p.ok("idea", "Gap lost note é", "--gap"); // #7
+  setAway(p);
+  const text = p.ok("orchestrate", "--no-status");
+  assert.match(text, /^Line reached: no new build\. Open workflow gaps: Gap lost note é \(#7\)\.( Gaps: [^\n]*list\.)?\r?$/m, text);
+  assert.doesNotMatch(text, /question rounds/, "by day only");
+  below(p, p.start("builder", CARD(4)), 4);
+});
 
 test("an idea is refused with today's command to take it in, and that command works", T, (t) => {
   const p = world(t, { n: 1 });
@@ -193,7 +184,7 @@ test("a format that shipped is no clash, also when the config's version stays be
 
 const HELD = "risky: its spec needs your yes";
 
-/** Story #1: an agreed risky feature above the line, its spec's Owner line as `owner` says; the night run on */
+/** Story #1: an agreed risky feature above the line, its spec's Owner line as `owner` says; Away on */
 function risky(t, owner) {
   const env = {};
   const p = storyProject(t, {}, env);
@@ -207,8 +198,8 @@ function risky(t, owner) {
   const file = path.join(p.state, "stories.json"), list = JSON.parse(fs.readFileSync(file, "utf8"));
   list.items[0] = { ...list.items[0], route: { path: "risky" }, agreed: true };
   fs.writeFileSync(file, JSON.stringify(list));
-  seedState(trustDir(p.main), { nightRun: entry("12:00") });
-  p.dayAgain = () => seedState(trustDir(p.main), {});
+  seedAway(p.main);
+  p.dayAgain = () => endAway(p);
   p.next = () => {
     const done = require("node:child_process").spawnSync(process.execPath, [CLI, "next"], { cwd: p.main, env: { ...process.env, ...env }, encoding: "utf8", windowsHide: true, timeout: 120000 });
     assert.equal(done.status, 0, done.stderr);
@@ -217,15 +208,10 @@ function risky(t, owner) {
   return p;
 }
 
-test("journey night-start: in a night run the owner-agreed risky story is next and reads ready; Away or no night run holds it", T, (t) => {
+test("journey night-start: while away the owner-agreed risky story is next and reads ready, by day too", T, (t) => {
   const p = risky(t, "agreed");
   assert.match(p.ok("line"), /next: #1(?!\d)/);
   assert.match(p.ok("orchestrate", "--ready"), /#1 \([^)]*\): ready, (done about \d\d:\d\d|spare)$/m);
-  p.git("config", "trickster.mode", "away");
-  p.git("config", "trickster.awayUntil", new Date(Date.now() + 3600000).toISOString());
-  says(p.ok("line"), 1, "risky route");
-  p.git("config", "--unset", "trickster.mode");
-  p.git("config", "--unset", "trickster.awayUntil");
   p.dayAgain();
   assert.match(p.ok("orchestrate", "--ready"), /#1 \([^)]*\): ready$/m, "by day the agreed spec counts too");
 });
@@ -251,7 +237,7 @@ test("journey night-start: a Codex job on a risky story without the owner's yes 
   const recorded = p.store.record({ story: 1, kind: "critiqued", data: { branch: "feature/a-1-value", spec: "docs/specs/value.md", pass: "builder", commit: p.git("rev-parse", "HEAD").trim(), findings: 0 } });
   assert.equal(recorded.error, undefined);
   p.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => ({ ...item, route: { path: "risky" } })) } }));
-  seedState(trustDir(p.main), { nightRun: entry("12:00") });
+  seedAway(p.main);
   const done = p.run(["run", "1"]);
   assert.notEqual(done.status, 0, done.stdout);
   assert.ok((done.stdout + done.stderr).includes(HELD), done.stdout + done.stderr);

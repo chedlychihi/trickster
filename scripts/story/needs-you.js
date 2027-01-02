@@ -55,9 +55,9 @@ function needsYou({ prs = [], unlinked = [], stories = [], config, now = Date.no
 }
 
 /** { ids, minutes, hours, line, left }: the ready stories in path order while the sum of their estimates fits the longest
- * Away length (modes.awayLengths); line "" when none fits. ctx: { facts, clone, kindOf } for the estimates */
+ * Away length (work.profiles.normal.awayHours); line "" when none fits. ctx: { facts, clone, kindOf } for the estimates */
 function awayPlan({ stories = [], line: drawn, config, ctx = {} }) {
-  const hours = Math.max(...config.modes.awayLengths);
+  const hours = config.work.profiles.normal.awayHours;
   const ids = [];
   const stale = require("./stale-specs").pending(ctx.store, stories);
   const above = new Set(require("./one-list").aboveLine({ items: stories, line: drawn }).map((item) => item.id));
@@ -72,7 +72,7 @@ function awayPlan({ stories = [], line: drawn, config, ctx = {} }) {
     const item = stories.find((one) => one.id === entry.id);
     if (stale.some((one) => one.item.id === item.id)) continue;
     const waits = [...(item.after || []).filter((one) => !one.doneAt).map((one) => one.id), ...(ctx.specs?.get(item.id)?.depends || [])];
-    const why = item.route?.path === "risky" ? "risky route" : item.needs ? "needs you" : needsSpec(item, extensionKinds(config)) ? "no agreed spec"
+    const why = item.route?.path === "risky" && ctx.store && require("./spec-ready").riskyHeld(ctx.store, item, { always: true }) ? "risky route" : item.needs ? "needs you" : needsSpec(item, extensionKinds(config)) ? "no agreed spec"
       : !ready.has(item.id) ? "needs your decision" : waits.some((id) => open.has(id) && !ids.includes(id)) ? "waits on a story left out" : ids.length + (flying.has(item.id) ? 0 : [...flying].filter((id) => !ids.includes(id)).length) >= cap ? "in-flight cap" : null;
     if (why) { leftOut.push(`#${item.id}: ${why}`); continue; }
     const total = storyEstimate(item, ctx).total;
@@ -102,24 +102,20 @@ function mergeNeedsUser(store, item, facts = []) {
   const ship = require("../lib/runs").keptRows(path.join(store.dir, "runs.jsonl")).findLast((row) => row.kind === "ship" && (row.story ? String(row.story) === String(item.id) : row.branch === item.link?.branch));
   // a ship that ended before the newest build shipped an older one
   if (ship?.status !== "green" || Date.parse(ship.at) < Date.parse(mine.findLast((fact) => fact.kind === "built")?.ts)) return true;
-  const WM = require("../lib/workflow-mode"), settings = WM.keptSettings(root);
-  const away = WM.currentMode(root, config, Date.now(), settings) === "Away";
-  if (!away && WM.awayEndedAt(root, Date.now(), { lapse: false }, settings)) return true; // time up: every merge is the owner's
+  const WM = require("../lib/workflow-mode");
+  const away = WM.currentMode(root) === "Away";
   let risky = item.route?.path === "risky";
   const start = state.starts?.[item.id];
   if (start) {
     const head = item.link?.branch && require("../dashboard/branch-heads").headOf(root, item.link.branch);
     if (!head) return true;
     if ((start.from || start.head) === head) { // `head` follows the merge's own pushes, `from` stays
-      if (start.held === "risky") risky = true; // also by the check profile; its refusal marks owner, the switches decide it
+      if (start.held === "risky") risky = true; // a row an older copy held; its refusal marks owner
       // no second start at this head: a refusal of any reason leaves the merge to the owner
       if ((start.held !== "risky" || start.again) && (start.owner || Steps.keysOf(store, item, start.head, item.link?.pr).refusal)) return !Steps.running(store, item.id, start.head, { mergeState: state });
     }
   }
-  if (require("./one-list").blocker(item) && (away || risky || Switches.nightOn(root))) return true;
-  if (!risky) return false;
-  const { night, day } = require("../ship/auto-merge").riskyTimes({ root, config, settings });
-  return !night && !day;
+  return require("./one-list").blocker(item) && (away || risky);
 }
 
 /** #698 value 10, local data only: [{ text, story, source }] in order: each open story's `needs`, each one waiting for its merge
@@ -151,4 +147,14 @@ function needsLines(list, facts = [], { title = (item) => `#${item.id}`, clean =
   ];
 }
 
-module.exports = { needsYou, awayPlan, mergeable, needsSpec, latestOf, needsLines, mergeNeedsUser, openProposals };
+/** How many are open (#1197 value 5): the owner-filtered needs lines, the plan's open notes and the due holds.
+ * Throws on a part it cannot read */
+function openCount(store, list) {
+  const { localFacts } = require("./tracks");
+  const { due, waitDaysOf } = require("./waits");
+  const facts = localFacts(store);
+  const lines = needsLines(list, facts, { mergeNeedsUser: (item) => mergeNeedsUser(store, item, facts) });
+  return lines.length + (list.needs || []).length + due(list, { now: store.now(), waitDays: waitDaysOf(store) }).length;
+}
+
+module.exports = { openCount, needsYou, awayPlan, mergeable, needsSpec, latestOf, needsLines, mergeNeedsUser, openProposals };

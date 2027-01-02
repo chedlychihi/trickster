@@ -38,12 +38,10 @@ test("the Balanced line and the recommended answers follow the project and the s
   assert.match(refused.stderr, /pace/, "names the valid ids");
 });
 
-test("doctor --setup and `work <profile>` say the profile and the number of own values that apply to it", { timeout: 120000 }, (t) => {
+test("doctor --setup says the profile and the number of own values that apply to it", { timeout: 120000 }, (t) => {
   const p = settingsProject(t);
-  for (const [key, value] of [["work.profiles.night.messageLines", "3"], ["modes.usageCap", "75"], ["work.profiles.normal.recap", "ask"]]) ok(p.set([key, value]));
+  for (const [key, value] of [["modes.usageCap", "75"], ["work.profiles.normal.recap", "ask"]]) ok(p.set([key, value]));
   const LINE = "works as: normal, 2 values of your own (change it: /trickster:settings)";
-  const work = ok(cli(["work", "normal"], p.wt, { TRICKSTER_AGENT: "" }));
-  assert.ok(work.split(/\r?\n/).includes(LINE), work);
   const doctor = cli(["doctor", "--setup"], p.wt).stdout;
   assert.ok(doctor.split(/\r?\n/).includes(`ok   ${LINE}`), doctor);
   assert.doesNotMatch(ok(cli(["work"], p.wt)), /works as/);

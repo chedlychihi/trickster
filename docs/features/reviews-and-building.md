@@ -27,7 +27,7 @@ skills `feature-build`, `orchestrate`, `codex`, `extend`. File names without a f
 | Card save, card brief and the start of a test-writer, builder or Codex job ask: a spec, its critic, an answer per finding, your yes, unchanged `## Spec values` (tests-first kinds; not the tiny route) | `spec-ready.js` |
 | Only the main conversation writes your yes (`story spec-ready <id> --agreed`, `--unattended`) | `spec-agree.js`, `scripts/hooks/fact-guard.js` |
 | A spec is stale after merges in its area or changed values: compare (`--changes`), then `--still-right "<why>"` or new rounds | `stale-specs.js` |
-| Unattended, a risky story starts only in a night run and only with your own yes; in Away it does not start | `spec-ready.js` `riskyHeld` |
+| Unattended (Away), a risky story starts only with your own yes | `spec-ready.js` `riskyHeld` |
 | Every gate that stops a start is listed at once (`story can-start <id> --as <role>`); `story card save <id> <card.md> --check` lists what a card lacks and saves nothing | `scripts/hooks/start-list.js`, `card-list.js` |
 | A saved card keeps the files of earlier cards, which a spec with `## Parts` still claims; `story card save <id> <card.md> --replace` forgets them, so the new card names all the story's files | `cards.js` |
 | One critique and one yes cover every story the spec's first heading lists side by side, `(#12, #13)` | `spec-heading.js`, `specs.js` |
@@ -78,7 +78,7 @@ skills `feature-build`, `orchestrate`, `codex`, `extend`. File names without a f
 |---|---|
 | `spec-reviewer` (the one spec reader: findings, attacks, cases no test covers) | every spec, before your yes |
 | `card-reviewer` | every build, unless the check profile's review is `none` and nothing else asks |
-| one reader only | a short change (text only, at most `shortLines`: 150, at night 0): the security reviewer if a steering text changed, else the card reviewer (`scripts/checks/short-path.js`) |
+| one reader only | a short change (text only, at most `shortLines`: 150, `shortLines` 0 turns it off): the security reviewer if a steering text changed, else the card reviewer (`scripts/checks/short-path.js`) |
 | `security-reviewer` (built code only) | a risky route or file, a text that steers agents, or a card reviewer's call |
 | `ux-reviewer` | a screen change, before the other reviewers |
 | a project's own agent with result `stop` | a change under its `files` (read from the base; it can only add a stop) |
@@ -98,6 +98,6 @@ skills `feature-build`, `orchestrate`, `codex`, `extend`. File names without a f
 - Each low is answered before the merge: an idea or `drop <reason>`; a risk is never dropped.
 - A bug class seen again needs `--design-fix` from round 2.
 - After two fix rounds a question on the story holds every start and the merge: `more`, `accept`, `split`, `drop`.
-  Unattended, one answer per story and night, never `drop`; over open security CHANGES only `more`, in a night run.
+  Unattended, one answer per story and night, never `drop`; over open security CHANGES only `more`, while away.
   The question closes by itself when every role that said CHANGES approved one later head.
 - A red check and CHANGES on one head are one round.

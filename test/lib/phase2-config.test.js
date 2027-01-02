@@ -163,27 +163,6 @@ test("branches: the base and live branch stay guarded even when `protected` leav
 
 // --- modes and the owner -----------------------------------------------------------------------------------------
 
-test("modes: Normal unless this clone's git setting says Away; an old name reads as Normal", () => {
-  const { withDefaults } = lib("config");
-  const { resolveMode, MODES } = lib("workflow-mode");
-  assert.deepEqual(MODES, ["Normal", "Away"]);
-  const config = withDefaults(valid());
-  assert.equal(resolveMode({ config }), "Normal");
-  for (const configured of ["light", "turbo", "fast"]) assert.equal(resolveMode({ config, configured }), "Normal", configured);
-  assert.equal(resolveMode({ config, configured: "away" }), "Away");
-});
-
-test("setMode stores the mode in this clone only; an unknown mode is refused", (t) => {
-  const { withDefaults } = lib("config");
-  const { setMode, currentMode } = lib("workflow-mode");
-  const p = project(t);
-  const config = withDefaults(valid());
-  assert.equal(currentMode(p.wt, config), "Normal");
-  setMode(p.wt, "Away");
-  assert.equal(currentMode(p.main, config), "Away", "worktrees share the clone's setting");
-  assert.throws(() => setMode(p.wt, "Light"), /Normal \| Away/);
-});
-
 test("the owner: the playbook's owner part on the owner's clone only (project.owner, any case)", () => {
   const { withDefaults } = lib("config");
   const { ownerPlaybook, isOwner } = lib("workflow-mode");

@@ -38,7 +38,7 @@ const USAGE = `trickster ${VERSION}
                                       --dry-run prints what would go and what stays, removes nothing; also run when the line is reached
   next [<story>|<moment>] [--json]  where a story is and what comes next, what is yours; a moment (session-start, planning, session-end): its steps
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
-  story status [--json] [--no-file] [--since <ISO>]  the plan as one view (local data only), also written to <state>/status.md; --night: the night run as one short table
+  story status [--json] [--no-file] [--since <ISO>]  the plan as one view (local data only), also written to <state>/status.md; --away: Away as one short table
   story track add|set|retire|list    tracks of the plan view; story line, story move: the order and its line; story status need add|done: notes
   changelog join [--version <heading>]  move the story fragments (docs/changes) into CHANGELOG.md; commit it yourself
   references [<command>]            picked references: add, reject, list [--area <name> | --story <id>], researched, drop
@@ -46,7 +46,7 @@ const USAGE = `trickster ${VERSION}
   switch [<name> [<value> | --clear]]  list, print or set the clone's owner switches (the local merge gate: localGate on|off)
   set <key> <value> | set --unset <key> | set --reset | unset <key> | settings [--json] | settings|set --ready [<set>] [<id>=<option>]  clone workflow settings
   profile [<name> | --clear] [--story <id>]  print or choose quick, standard, strict for this clone or story
-  work [<profile>] [--away <hours|HH:MM|open|off>] [--checks github|pc|default]  work profile, away and builder's check
+  work [--checks github|pc|default]  builder's check, and whether Away is on
   agents [--session <id>] [--watch]   the running agents and background commands; --watch waits for a quiet one (exit 0 lines, 2 none, 3 off)
   hook <name>                         run one hook of this package (the plugin's hooks call it)
   dashboard [--port N] [--restart]    the local dashboard on 127.0.0.1: prints its address;

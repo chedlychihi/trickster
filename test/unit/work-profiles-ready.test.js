@@ -24,12 +24,12 @@ test("config: quietMinutes (#983) is 0 to 240 whole minutes per profile, default
   const { validateConfig, withDefaults } = lib("config");
   assert.equal(withDefaults(valid()).work.profiles.normal.quietMinutes, 10);
   for (const value of [0, 1, 10, 240]) {
-    const raw = valid({ work: { profiles: { night: { quietMinutes: value } } } });
+    const raw = valid({ work: { profiles: { normal: { quietMinutes: value } } } });
     assert.deepEqual(validateConfig(raw), [], String(value));
-    assert.equal(withDefaults(raw).work.profiles.night.quietMinutes, value);
+    assert.equal(withDefaults(raw).work.profiles.normal.quietMinutes, value);
   }
   for (const bad of [-1, 241, 1.5, "10"]) {
-    const found = validateConfig(valid({ work: { profiles: { night: { quietMinutes: bad } } } }));
-    assert.ok(found.some((line) => line.startsWith("work.profiles.night.quietMinutes: ")), `${bad}: ${found}`);
+    const found = validateConfig(valid({ work: { profiles: { normal: { quietMinutes: bad } } } }));
+    assert.ok(found.some((line) => line.startsWith("work.profiles.normal.quietMinutes: ")), `${bad}: ${found}`);
   }
 });

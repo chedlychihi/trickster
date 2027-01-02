@@ -10,10 +10,10 @@ function declaresNone(root, head, files, git) {
   return lines.length > 0 && lines.every((line) => /^Targets:[ \t]*none\b/i.test(line));
 }
 
-/** Why the reviewers wait for the user's answers, or null; unattended (Away, a night): no answer is waited for */
+/** Why the reviewers wait for the user's answers, or null; unattended (Away): no answer is waited for */
 function answers(ctx, story, facts, results) {
-  const { root, store } = ctx, WM = require("../lib/workflow-mode");
-  if (require("../story/round-cap").unattendedSince(root, store.config) !== null || WM.profileOf(root, store.config).name === "night") return null;
+  const { root, store } = ctx;
+  if (require("../story/round-cap").unattendedSince(root, store.config) !== null) return null;
   const asked = (store.read().items.find((one) => one.id === story.id)?.steps || []).filter((step) => step.type === "question" && /^Design, /.test(step.text));
   if (asked.some((step) => !step.done)) return `#${story.id}: an open design question: ask the user, then the reviewers`;
   const checked = Date.parse(results.at(-1).ts);

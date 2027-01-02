@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { simplify, story } = require("../helpers/simplify");
 const { openStore } = require("../../scripts/story/store");
-const { seedState, entry, nightEntry, ownerRefusals, shipsGreen } = require("../helpers/switch");
+const { seedState, entry, ownerRefusals, shipsGreen, seedAway } = require("../helpers/switch");
 const { legacyMove } = require("../helpers/stage-moves");
 const { gitIn } = require("../helpers/project");
 const { trustDir } = require("../../scripts/lib/main-checkout");
@@ -177,11 +177,11 @@ test("with auto merge on a `merge PR` line stays only where the merge waits for 
   };
   const on = { autoMerge: entry("on") };
   assert.deepEqual(lines({}), [1, 2, 3, 4], "auto merge off: every one waits");
-  assert.deepEqual(lines(on), [2, 3], "auto merge on: the risky one and the owner's refused one");
+  assert.deepEqual(lines(on), [3], "auto merge on: only the owner's refused one, a risky one merges by itself");
   ownerRefusals(p.state, [{ ...risky, risky: true }, owners, { ...moved, head: "f".repeat(40) }]);
-  assert.deepEqual(lines(on), [2, 3], "a risky refusal also carries owner: true");
-  assert.deepEqual(lines({ ...on, riskyMerge: entry("on") }), [3], "risky merge on");
-  assert.deepEqual(lines({ ...on, nightRun: nightEntry() }), [3], "a night run");
+  assert.deepEqual(lines(on), [3], "a hold an older copy marked risky is retried, not asked");
+  seedAway(p.main);
+  assert.deepEqual(lines(on), [3], "away: the same");
 });
 
 test("with auto merge on, a `merge PR` line stays wherever trickster is not known to merge it by itself", T, (t) => {
@@ -209,14 +209,9 @@ test("with auto merge on, a `merge PR` line stays wherever trickster is not know
     assert.equal(done.status, 0, done.stderr);
     return JSON.parse(done.stdout).needs.filter((line) => line.source === "merge").map((line) => line.story).sort((a, b) => a - b);
   };
-  assert.deepEqual(lines(), [1, 2, 3, 4, 5], "by day: no verdict, no green ship, risky by check profile, refused after the merge's own push, branch gone");
-  assert.deepEqual(lines({ nightRun: nightEntry() }), [1, 2, 4, 5, 6], "a night run merges the risky one, never a ship-blocker");
-  p.git("config", "--local", "trickster.mode", "away");
-  p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 3600e3).toISOString());
-  assert.deepEqual(lines(), [1, 2, 3, 4, 5, 6], "away: a ship-blocker waits");
-  for (const key of ["trickster.mode", "trickster.awayUntil"]) p.git("config", "--local", "--unset", key);
-  p.git("config", "--local", "trickster.awayEndedAt", new Date(Date.now() - 1000).toISOString());
-  assert.deepEqual(lines(), [1, 2, 3, 4, 5, 6, 7], "away's time ran out: every merge is the owner's");
+  assert.deepEqual(lines(), [1, 2, 4, 5], "no verdict, no green ship, refused after the merge's own push, branch gone; the risky one merges");
+  seedAway(p.main);
+  assert.deepEqual(lines(), [1, 2, 4, 5, 6], "away: a ship-blocker's merge waits too");
 });
 
 // #1534 (docs/specs/fix-round-1534.md, journey spec elsewhere).

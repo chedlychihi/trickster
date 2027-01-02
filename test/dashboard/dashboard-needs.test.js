@@ -14,7 +14,7 @@ const { legacyMove } = require("../helpers/stage-moves");
 const { storyProject, CLI } = require("../helpers/story-mgmt");
 const { board, openRow } = require("../helpers/new-board-sample");
 const { REFUSAL } = require("../helpers/guardrails");
-const { seedState, entry, nightEntry, ownerRefusals, shipsGreen } = require("../helpers/switch");
+const { seedState, entry, ownerRefusals, shipsGreen, seedAway } = require("../helpers/switch");
 const { gitIn } = require("../helpers/project");
 const { trustDir } = require("../../scripts/lib/main-checkout");
 
@@ -159,11 +159,11 @@ test("with auto merge on a merge row stays only where the merge waits for the ow
   };
   const on = { autoMerge: entry("on") };
   assert.deepEqual(await rows({}), [4, risky.id, owners.id, moved.id], "auto merge off: every one waits");
-  assert.deepEqual(await rows(on), [risky.id, owners.id], "auto merge on: the risky one and the owner's refused one");
+  assert.deepEqual(await rows(on), [owners.id], "auto merge on: only the owner's refused one, a risky one merges by itself");
   ownerRefusals(where.dir, [{ ...risky, risky: true }, owners, { ...moved, head: "f".repeat(40) }]);
-  assert.deepEqual(await rows(on), [risky.id, owners.id], "a risky refusal also carries owner: true");
-  assert.deepEqual(await rows({ ...on, riskyMerge: entry("on") }), [owners.id], "risky merge on");
-  assert.deepEqual(await rows({ ...on, nightRun: nightEntry() }), [owners.id], "a night run");
+  assert.deepEqual(await rows(on), [owners.id], "a hold an older copy marked risky is retried, not asked");
+  seedAway(where.main);
+  assert.deepEqual(await rows(on), [owners.id], "away: the same");
 });
 
 // short: the story commands and the list

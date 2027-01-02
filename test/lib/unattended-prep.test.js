@@ -1,5 +1,5 @@
-// #1318 (spec night-start), journey unattended-prep: an accepted night phrase and `work --away` print the
-// preparation line; `story orchestrate --ready` writes nothing. Real hooks and CLI in throwaway projects.
+// #1318, #1491 (docs/specs/one-away.md, value 6; journey "prepared"): the preparation text comes at a prepare request
+// only, never at a start phrase; `story orchestrate --ready` writes nothing. Real hooks and CLI in throwaway projects.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -7,15 +7,11 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT } = require("../helpers/project");
 const { chatProject } = require("../helpers/switch-chat");
-const { cli, entry, ghEnv } = require("../helpers/switch");
+const { cli, ghEnv } = require("../helpers/switch");
 
 const T = { timeout: 120000 };
 const HOOK = path.join(ROOT, "scripts", "hooks", "guided-collab.js");
 const PREP = /story orchestrate --ready/;
-// docs/features/reviews-and-building.md, "The preparation line" (#1406); #1492: deep rounds, and unfinished ones wait
-const BEFORE = /Before the night phrase: [^.]*rounds[^.]*every planned story[^.]*specs and critiques[^.]*ONE answer session\./i;
-const KEPT = /never for [^.]*(unfinished rounds|rounds (that )?(are |were )?not finished)[^.]*and never for loosening a safety check\./i;
-const LINE = "After the phrase: 1. run `trickster story orchestrate --ready` and show it. 2. ask only what is still open, in one plain message (never the question tool), each with a recommendation; the night's four questions join that message. 3. start what is ready at once, and the spec and critic of the \"spec first\" rows. 4. start a 10-minute timer; when the answer session ends, the recommended answers are taken (in a night run screens too),";
 
 /** One prompt through both hooks in their hooks.json order → [the switch hook's context, the guidance hook's context] */
 function say(p, prompt, extra = {}) {
@@ -27,19 +23,31 @@ function say(p, prompt, extra = {}) {
   return [first, run.stdout.trim() ? JSON.parse(run.stdout).hookSpecificOutput?.additionalContext || "" : ""];
 }
 
-test("unattended-prep: an accepted night phrase brings the switch line, then the preparation line", T, (t) => {
+test("unattended-prep: a prepare message about Away, a night or a run brings the preparation text and starts nothing", T, (t) => {
   const p = chatProject(t);
-  const [switched, prep] = say(p, "night run until 07:00");
-  assert.match(switched, /night run: until 07:00/);
-  assert.match(prep, PREP);
-  assert.ok(prep.includes(LINE), prep);
-  assert.match(prep, BEFORE);
-  assert.match(prep, KEPT);
-  assert.ok(prep.includes("5. a list already shown in this conversation: only take the new end time."), prep);
-  assert.match(prep, /10[- ]minute/);
-  assert.match(prep, /one plain message[^.]*never the question tool/);
-  assert.match(prep, /trickster rule skill:orchestrate\/preparation/);
-  assert.match(prep, /four questions/);
+  for (const prompt of ["prepare the night", "Prepare for a night run", "please prepare my Away", "prepare the run"]) {
+    const [, prep] = say(p, prompt);
+    assert.match(prep, PREP, prompt);
+    assert.match(prep, /trickster rule skill:orchestrate\/preparation/, prompt);
+  }
+  assert.equal(fs.existsSync(path.join(p.trust, "away.json")), false, "the start phrase comes after it");
+});
+
+test("unattended-prep: a start phrase brings no preparation and no question", T, (t) => {
+  const p = chatProject(t);
+  for (const prompt of ["away", "night run until 07:00, cap 90"]) {
+    const [started, guided] = say(p, prompt);
+    assert.match(started, /Away until \d\d:\d\d/, prompt);
+    assert.doesNotMatch(`${started}\n${guided}`, /skill:orchestrate\/preparation|question tool/, prompt);
+    fs.rmSync(path.join(p.trust, "away.json"), { force: true });
+  }
+});
+
+test("unattended-prep: no preparation for a subagent's prompt or a prepare message about something else", T, (t) => {
+  const p = chatProject(t);
+  assert.match(say(p, "prepare the night")[1], PREP, "the control: the user's own request");
+  assert.doesNotMatch(say(p, "prepare the night", { agent_id: "a1" })[1], PREP, "a subagent");
+  assert.doesNotMatch(say(p, "prepare the release notes")[1], PREP);
 });
 
 test("unattended-prep: --ready shows the rows and the counts and writes nothing", T, (t) => {
@@ -54,22 +62,4 @@ test("unattended-prep: --ready shows the rows and the counts and writes nothing"
   assert.ok(lines.some((line) => /#1(?!\d).*\bready, no spec needed/.test(line)), lines.join("\n"));
   assert.match(lines.at(-1), /\b1\b/, "the counts");
   assert.deepEqual(saved(), before, "nothing written");
-});
-
-test("unattended-prep: no preparation line for a subagent's prompt, a refused phrase or night run off", T, (t) => {
-  const p = chatProject(t);
-  assert.doesNotMatch(say(p, "night run until 07:00, cap 150")[1], PREP, "refused, switch off");
-  p.seed({ nightRun: entry("07:00") });
-  assert.doesNotMatch(say(p, "night run until 07:00, cap 150")[1], PREP, "refused, switch already on");
-  assert.match(say(p, "night run until 07:00")[1], PREP, "said again with the switch on");
-  assert.doesNotMatch(say(p, "night run until 07:00", { agent_id: "a1" })[1], PREP, "a subagent");
-  assert.doesNotMatch(say(p, "night run off")[1], PREP, "off");
-});
-
-test("unattended-prep: work --away prints the preparation line, work --away off and open do not", T, (t) => {
-  const p = chatProject(t);
-  const work = (value) => { const done = cli(["work", "--away", value], p.wt, { TRICKSTER_AGENT: "" }); assert.equal(done.status, 0, done.stderr); return done.stdout; };
-  assert.match(work("1"), PREP);
-  assert.doesNotMatch(work("off"), PREP);
-  assert.doesNotMatch(work("open"), PREP, "brb: no new plan");
 });
