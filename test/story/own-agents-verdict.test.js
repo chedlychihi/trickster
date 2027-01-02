@@ -168,7 +168,7 @@ test("unattended, the orchestrator cannot accept over an own agent's CHANGES", T
   }
   const item = JSON.parse(require("node:fs").readFileSync(path.join(p.state, "stories.json"), "utf8")).items[0];
   const step = item.steps.find((one) => one.type === "question" && !one.done);
-  put(p.trust, "switches.json", JSON.stringify({ nightRun: { value: new Date(Date.now() + 3600000).toTimeString().slice(0, 5), at: new Date(Date.now() - 3600000).toISOString(), by: "owner" } }));
+  require("../helpers/switch").seedAway(p.main);
   const answered = p.run("story", ["answer", `1.${step.id}`, "accept", "--unattended"], { cwd: p.main });
   assert.notEqual(answered.status, 0, p.say(answered));
   assert.match(p.say(answered), /command-tester's CHANGES is open/);
