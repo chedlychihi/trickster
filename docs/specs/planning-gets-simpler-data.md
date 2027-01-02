@@ -156,6 +156,7 @@ The first-round gate stays: `start-list` and `before-build` change only its word
 | test/unit/git-address-guard.test.js | update | no points | C |
 | test/docs/phase4b-docs.test.js | update | skill list, points | B, C |
 | test/story/story-caller-verbs.test.js | update | gone commands | C, D |
+| test/install/format-28.test.js | keep | new: names the old kinds on purpose, to prove the update converts or refuses them | C, D |
 | test/story/track-todo.test.js | drop | ideas half into update-28 | D |
 | test/story/story-pipeline.test.js | update | no release, next up | D |
 | test/unit/two-clones.test.js | update | no copies | D |
