@@ -1,6 +1,7 @@
 // The start check and the ship check (story #742). Tests: test/story/overlap-refuse.test.js,
 // test/story/overlap-inflight.test.js, test/ship/ship-undeclared-touches.test.js.
 const fs = require("node:fs");
+const path = require("node:path");
 const Cards = require("./cards");
 const { isOpen } = require("./planner");
 const { specSources, runGit } = require("./specs");
@@ -28,6 +29,13 @@ function changedOn(store, branch, run) {
   }
   return null;
 }
+
+/** The files an earlier green ship of `branch` held (runs.jsonl); a row git cannot read adds none */
+function shippedOn(store, branch, run) {
+  const rows = branch ? require("../lib/runs").read(path.join(store.dir, "runs.jsonl")).filter((row) => row.kind === "ship" && row.status === "green" && row.branch === branch && row.sha) : [];
+  return new Set(unique(rows.map((row) => row.sha)).flatMap((sha) => changedOn(store, sha, run) || []));
+}
+const shippedLines = (hits) => unique(hits.map((hit) => `#${hit.other} declares ${hit.mine}; this branch shipped it before, so it is no clash`));
 
 const specOrTest = (file) => /^docs\/specs\//.test(file) || /(^|\/)(tests?|__tests__)\//.test(file) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(file);
 /** A local story with no live card, only specs/tests committed or uncommitted, and no open PR has nothing built; unread git or gh still counts as built. */
@@ -63,10 +71,12 @@ const finishedBranches = (prs) => new Set([...prs].filter(([, pr]) => pr.state !
 const claimOf = (sources) => (sources.some((one) => one.key.startsWith("card:") && one.files.length) ? sources.filter((one) => !one.parted) : sources);
 
 /**
- * → { mine, later, hits, drafts }: both lists hold { other, file, branch, mine }; drafts only warn.
+ * → { mine, later, declares, hits, drafts, shipped }: the lists hold { other, file, branch, mine }; drafts and shipped only warn.
+ * `declares`: a card or spec names a file at all, shared ones too. `shipped`: this branch's green ship held the file and
+ * the other branch has not changed it. A story on the same branch is never a clash.
  * `mine` is `files` plus the story's own spec files (`exact`: `files` only),
  * a hit a file another in-flight story declares or changed (`declaredOnly`: declares) that clashes with one of mine.
- * Parent and part stories share a spec and never clash. Shared files never count.
+ * Parent and part stories share a spec and never clash. Shared files never clash.
  * `kept`: add the files of earlier cards (a parted spec only, specs.js). `branch`: the story's own, without origin/.
  * `later`: the files of the story's own parted spec, which count only once a card names them (none without card files).
  */
@@ -82,23 +92,31 @@ function scan(store, id, files, { git, items = store.read().items, env = process
   if (kept) files = unique([...files, ...(sources.get(id)?.sources.find((one) => one.key === `card:${id}`)?.files || [])]);
   const apart = files.length ? own.filter((one) => one.parted) : [];
   const later = apart.flatMap((one) => one.files);
-  const mine = unique([...files, ...(exact ? [] : own.filter((one) => !apart.includes(one)).flatMap((one) => one.files))]).filter((file) => !shared.includes(file));
+  const named = unique([...files, ...(exact ? [] : own.filter((one) => !apart.includes(one)).flatMap((one) => one.files))]);
+  const mine = named.filter((file) => !shared.includes(file)), declares = named.length > 0;
   const keys = new Set(own.map((one) => one.key));
-  const hits = [], drafts = [];
+  const hits = [], drafts = [], shipped = [];
+  let held;
   for (const item of others) {
     const entry = sources.get(item.id);
-    if (!entry?.branch) continue;
+    if (!entry?.branch || entry.branch.replace(/^origin\//, "") === branch) continue;
     const declared = claimOf(entry.sources).filter((one) => !keys.has(one.key)).flatMap((one) => one.files);
     const theirs = unique([...declared, ...(declaredOnly ? [] : changedOn(store, entry.branch, git || runGit) || [])]).filter((file) => !shared.includes(file));
     // exact: every file of mine a claim matches, so an area page cannot hide a second file
-    const clashes = theirs.flatMap((file) => mine.filter((name) => clash(name, file, folder)).slice(0, exact ? undefined : 1)
-      .map((name) => ({ other: item.id, file, branch: entry.branch, mine: name })));
-    if (clashes.length) (quiet(store, item, entry, { git, prMap }) ? drafts : hits).push(...clashes);
+    const clashes = theirs.map((file) => mine.filter((name) => clash(name, file, folder)).map((name) => ({ other: item.id, file, branch: entry.branch, mine: name })));
+    const first = (lists) => lists.flatMap((list) => list.slice(0, exact ? undefined : 1));
+    if (!clashes.some((list) => list.length)) continue;
+    if (quiet(store, item, entry, { git, prMap })) { drafts.push(...first(clashes)); continue; }
+    held ||= shippedOn(store, branch, git || runGit);
+    const changes = held.size ? [entry.branch, entry.pushed].filter(Boolean).map((ref) => changedOn(store, ref, git || runGit)) : [];
+    const passes = (hit) => held.has(hit.mine) && changes.every((list) => list && !list.includes(hit.mine));
+    hits.push(...first(clashes.map((list) => list.filter((hit) => !passes(hit)))));
+    shipped.push(...clashes.flat().filter(passes));
   }
-  if (!hits.length && !drafts.length) return { mine, later, branch, hits, drafts };
+  if (!hits.length && !drafts.length && !shipped.length) return { mine, later, declares, hits, drafts, shipped };
   const done = finishedBranches(prMap() || new Map());
   const open = (hit) => !done.has(hit.branch.replace(/^origin\//, ""));
-  return { mine, later, branch, hits: hits.filter(open), drafts: drafts.filter(open) };
+  return { mine, later, declares, hits: hits.filter(open), drafts: drafts.filter(open), shipped: shipped.filter(open) };
 }
 
 const draftWarnings = (drafts, key) => unique(drafts.map((hit) => `#${hit.other} has nothing built and declares ${hit[key]}; it must look again before it starts`));
@@ -109,8 +127,7 @@ const draftWarnings = (drafts, key) => unique(drafts.map((hit) => `#${hit.other}
  */
 function startCheck(store, id, files, options) {
   const planner = store.config?.planner || {};
-  const { mine, hits, drafts } = scan(store, id, files, options);
-  const result = decide(store, id, files, mine, hits, drafts, planner);
+  const result = decide(id, scan(store, id, files, options), planner);
   if (!result.refuse.length && !options?.readOnly) started(store, id);
   return result;
 }
@@ -122,15 +139,15 @@ function started(store, id) {
   if (own?.freed) return store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => { const { freed, ...rest } = item; return item.id === id ? rest : item; }) } }));
 }
 
-function decide(store, id, files, mine, hits, drafts, planner) {
+function decide(id, { mine, declares, hits, drafts, shipped }, planner) {
   const broad = mine.filter(wide);
   const refuse = broad.map((glob) => `refused: "${glob}" in #${id} is too wide; name folders or files`);
-  if (!mine.length && planner.requireTouches !== false) refuse.push(`refused: #${id} declares no Touches; add a "Touches: <files>" line to its spec or a File column step to its card, then run again`);
+  if (!declares && planner.requireTouches !== false) refuse.push(`refused: #${id} declares no Touches; add a "Touches: <files>" line to its spec or a File column step to its card, then run again`);
   const offer = planner.groupSmall !== false;
   const lines = unique(hits.map((hit) => `#${hit.other} declares ${hit.file}`));
   const folded = unique(hits.map((hit) => hit.other)).flatMap((other) => [...(offer ? [`or fold #${id} into #${other}: trickster story put ${id} into ${other}`] : []),
     `or, when #${id} is built on #${other}'s branch: trickster story set ${id} --after ${other}`]);
-  const warn = draftWarnings(drafts, "file").map((line) => `Warning: ${line}`);
+  const warn = [...shippedLines(shipped), ...draftWarnings(drafts, "file")].map((line) => `Warning: ${line}`);
   if (planner.overlap === "warn") return { refuse, warn: [...lines.map((line) => `Warning: ${line}`), ...folded, ...warn] };
   return { refuse: [...refuse, ...lines.map((line) => `refused: ${line}`), ...folded], warn };
 }
@@ -192,26 +209,27 @@ function mainChanged(tree, base, config, git = runGit) {
 function undeclaredChanges(store, id, changed, options) {
   const shared = store.config?.planner?.sharedFiles || [];
   const card = Cards.readCard(store.dir, id);
-  const { mine: declared, later, branch } = scan(store, id, card ? Cards.filesOf(card.text) : [], { ...options, declaredOnly: true, kept: true });
+  const { mine: declared, later, shipped } = scan(store, id, card ? Cards.filesOf(card.text) : [], { ...options, declaredOnly: true, kept: true });
   const outside = changed.filter((file) => !shared.includes(file) && !declared.some((one) => Cards.covers(one, file)));
-  if (!outside.length) return { lines: [], warnings: [], notes: [] };
-  const { hits, drafts } = scan(store, id, outside, { ...options, declaredOnly: true, exact: true });
+  const passed = (hits) => shippedLines(hits.filter((hit) => changed.includes(hit.mine)));
+  if (!outside.length) return { lines: [], warnings: passed(shipped), notes: [] };
+  const { hits, drafts, shipped: past } = scan(store, id, outside, { ...options, declaredOnly: true, exact: true });
   // #1273: a later part's file is held by another story's real change too; only an area page can pass a clean trial merge.
   const listed = outside.filter((file) => later.some((one) => Cards.covers(one, file)));
-  const changedScan = listed.length ? scan(store, id, listed, { ...options, declaredOnly: false, exact: true }) : { hits: [], drafts: [] };
+  const changedScan = listed.length ? scan(store, id, listed, { ...options, declaredOnly: false, exact: true }) : { hits: [], drafts: [], shipped: [] };
   const changedOnly = changedScan.hits
-    .filter((hit) => hit.branch.replace(/^origin\//, "") !== branch) // a story on this branch changed nothing of its own
     .filter((hit) => !hits.some((one) => one.mine === hit.mine && one.other === hit.other));
   const all = [...hits, ...changedOnly];
-  const draftHits = [...drafts, ...changedScan.drafts.filter((hit) => hit.branch.replace(/^origin\//, "") !== branch)];
-  const taken = new Set([...all, ...draftHits].map((hit) => hit.mine));
+  const draftHits = [...drafts, ...changedScan.drafts];
+  const before = [...shipped, ...past, ...changedScan.shipped];
+  const taken = new Set([...all, ...draftHits, ...before].map((hit) => hit.mine));
   const story = all.length > 0 && options?.tree ? store.read().items.find((item) => item.id === id) : null;
   const short = all.length > 0 && options?.tree && require("../checks/short-path").pathOf(options.tree, store, "HEAD").path === "short";
   const isFix = story && [story.kind, likeOf(story.kind, extensionKinds(store.config))].includes("fix");
   const clean = options?.tree ? all.filter((hit) => (/^docs\/features\/[^/]+\.md$/.test(hit.mine)
     || (!listed.includes(hit.mine) && (short || isFix))) && mergesCleanly(store, options.tree, hit.branch, hit.mine, options.git)) : [];
   const action = (hit) => changedOnly.includes(hit) ? "changed" : "declared";
-  const warnings = unique([...draftWarnings(draftHits, "mine"), ...clean.map((hit) => `Undeclared change: ${hit.mine} is ${action(hit)} by #${hit.other}; a trial merge of ${hit.branch} is clean`)]);
+  const warnings = unique([...passed(before), ...draftWarnings(draftHits, "mine"), ...clean.map((hit) => `Undeclared change: ${hit.mine} is ${action(hit)} by #${hit.other}; a trial merge of ${hit.branch} is clean`)]);
   const fix = later.length ? ": add it to the card and save it again, or" : ". Add it to Touches or";
   const lines = unique(all.filter((hit) => !clean.includes(hit)).map((hit) => `Undeclared change: ${hit.mine} is ${action(hit)} by #${hit.other}; #${id} did not declare it${fix} run: trickster story put ${id} into ${hit.other}`));
   const free = outside.filter((file) => !taken.has(file));

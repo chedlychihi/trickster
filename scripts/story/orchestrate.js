@@ -57,9 +57,11 @@ function leftOut({ stories, branches = [], prs = [], built = new Set(), shipped 
   return found.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
 }
 
-/** The process lines: a hook that failed in the last day, a merge that overrode a manual stage in the last day */
-function processWarnings({ stories = [], facts = [], now = Date.now() } = {}) {
-  const lines = facts.filter((one) => one.kind === "hook-failed" && age(one.ts, now) <= DAY).map((one) => `Hook failed: ${one.data?.hook || "?"}: ${one.data?.error || "?"}`);
+/** The process lines: a hook that failed in the last day, a merge that overrode a manual stage in the last day. A note the
+ *  hook could not save is printed whole; `keepNotes` (the return summary) lists it however old */
+function processWarnings({ stories = [], facts = [], now = Date.now(), keepNotes = false } = {}) {
+  const lines = facts.filter((one) => one.kind === "hook-failed" && (age(one.ts, now) <= DAY || (keepNotes && one.data?.note)))
+    .map((one) => `Hook failed: ${one.data?.hook || "?"}: ${one.data?.error || "?"}${one.data?.note ? `\n    ${one.data.note}` : ""}`);
   for (const story of stories) {
     const note = (story.log || []).filter((one) => one.kind === "report" && age(one.at, now) <= DAY && /^auto: (?:merged|closed): overrode\b/.test(String(one.text))).at(-1);
     if (note) lines.push(`#${story.id}: ${note.text.replace(/^auto: /, "")}`);
@@ -138,7 +140,7 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   const runs = require("../lib/runs").read(path.join(store.dir, "runs.jsonl")).filter((run) => ["check", "ship"].includes(run.kind));
   const redRuns = [...new Map(runs.map((run) => [`${run.kind} ${run.branch}`, run])).values()].filter((run) => run.status === "red" && since(run.at))
     .map((run) => `${run.kind} red on ${run.branch}: ${cut(run.red?.[0]?.lane || "red", 60)}`);
-  section("New failures:", [...of(["red", "codex-red"]).map((one) => name(one.id)), ...redRuns, ...processWarnings({ facts: recent, now: store.now() })]);
+  section("New failures:", [...of(["red", "codex-red"]).map((one) => name(one.id)), ...redRuns, ...processWarnings({ facts: recent, now: store.now(), keepNotes: true })]);
   return lines.length ? ["While you were away:", ...lines] : ["Nothing happened while you were away."];
 }
 

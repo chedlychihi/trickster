@@ -3,6 +3,8 @@
 // `story put` offer, and follows planner.overlapGranularity, planner.overlap=warn and planner.groupSmall. Each row fails
 // today because the check only warns (exit 0) and the planner.* keys are unknown to the config schema.
 const test = require("node:test");
+const fs = require("node:fs");
+const path = require("node:path");
 const assert = require("node:assert/strict");
 const { parallel } = require("../helpers/parallel-builds");
 const { cardText } = require("../helpers/planner-specs");
@@ -127,4 +129,42 @@ test("row 9 (guard, passes today): a Touches line that does not say stays out st
   const run = p.save(2, "src/a.js");
   assert.equal(run.status, 1, p.say(run));
   assert.match(run.stderr, /refused: [^\n]*\(#1\) declares src\/a\.js/);
+});
+
+// #1534 (docs/specs/fix-round-1534.md): journeys root file and replace card.
+const Overlap = require("../../scripts/story/overlap");
+
+test("#1534 root file: a card naming only a shared file (README.md) is saved", T, (t) => {
+  const p = parallel(t);
+  p.story();
+  const run = p.save(1, "README.md");
+  assert.equal(run.status, 0, p.say(run));
+  assert.match(run.stdout, /Card saved on/);
+});
+
+test("#1534 root file: a spec naming only a shared file counts as declaring", T, (t) => {
+  const p = parallel(t);
+  p.story({ branch: "feature/a-1-first", changed: { "docs/specs/mine-é.md": spec("- `README.md`") } });
+  assert.deepEqual(Overlap.startCheck(p.store, 1, [], { readOnly: true }).refuse, []);
+});
+
+const PARTED = spec("- `src/a.js`", "- `src/b.js`", "", "## Parts", "", "| Part | One concern | Build items |", "|---|---|---|", "| A | first | 1 |", "| B | second | 1 |");
+
+test("#1534 replace card: a narrow save keeps the earlier files claimed; --replace forgets them", T, (t) => {
+  const p = parallel(t);
+  p.story({ branch: "feature/a-1-first", changed: { ...BUILT, "docs/specs/parted-é.md": PARTED } });
+  p.story();
+  for (const files of [["src/a.js", "src/b.js"], ["src/a.js"]]) {
+    const saved = p.save(1, ...files);
+    assert.equal(saved.status, 0, p.say(saved));
+  }
+  const held = p.save(2, "src/b.js");
+  assert.equal(held.status, 1, p.say(held));
+  assert.match(held.stderr, /refused: [^\n]*\(#1\) declares src\/b\.js/);
+  const card = path.join(p.dir, "card narrow é.md");
+  fs.writeFileSync(card, cardText("src/a.js"));
+  const replaced = p.run("story", ["card", "save", "1", card, "--replace"]);
+  assert.equal(replaced.status, 0, p.say(replaced));
+  const free = p.save(2, "src/b.js");
+  assert.equal(free.status, 0, p.say(free));
 });

@@ -10,6 +10,7 @@
 // `--verdict`, `--role`, `--sha`, `--pr` for the type's fields.
 const test = require("node:test");
 const { commitFor } = require("../helpers/tick");
+const { gitIn } = require("../helpers/project");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -150,4 +151,33 @@ test("story add --step is typed too: refused without a line to serve, accepted w
   assert.deepEqual(p.item(p.id("One line ü")).steps.map((step) => [step.type, step.serves]), [["task", 1]]);
   p.ok("add", "Two lines", "--done-when", "a", "--done-when", "b", "--step", "Do b", "--serves", "2");
   assert.equal(p.item(p.id("Two lines")).steps[0].serves, 2);
+});
+
+// #1534 (docs/specs/fix-round-1534.md, tick twice): a ticked step keeps when and by whom it was ticked.
+const kept = ({ doneAt, doneBy, resolution }) => ({ doneAt, doneBy, resolution });
+
+test("ticking a ticked step keeps doneAt, doneBy and resolution; a newly named commit is saved", (t) => {
+  const p = setup(t);
+  p.ok("step", "add", "1", "task", "Write the page", "--serves", "1");
+  const first = commitFor(p.wt, 1);
+  p.ok("tick", "1.1", first);
+  const ticked = p.item(1).steps[0];
+  p.ok("tick", "1.1", first);
+  assert.deepEqual(kept(p.item(1).steps[0]), kept(ticked));
+  const branch = p.item(1).link.branch;
+  const next = gitIn(p.main, "commit-tree", `${branch}^{tree}`, "-p", branch, "-m", "more é").trim();
+  gitIn(p.main, "update-ref", `refs/heads/${branch}`, next);
+  p.ok("tick", "1.1", next, "--by", "you");
+  assert.deepEqual(kept(p.item(1).steps[0]), kept(ticked));
+  assert.equal(p.item(1).steps[0].commit, next);
+});
+
+test("stepStory, as the dashboard calls it, keeps the first tick of a ticked step", () => {
+  const Stories = require("../../scripts/story/stories");
+  const doneAt = "2026-11-20T09:00:00.000Z";
+  const step = { id: 1, type: "task", text: "line", done: true, doneAt, doneBy: "claude", resolution: { kind: "done", by: "claude", at: doneAt } };
+  const list = { ...Stories.emptyList(), items: [{ id: 1, title: "Cart é", kind: "feature", steps: [step], nextStep: 2, doneWhen: ["line"] }] };
+  const again = Stories.stepStory(list, "1", { step: 1, done: true }, { by: "you", now: Date.parse("2026-12-01T09:00:00.000Z") });
+  assert.ok(!again.error, again.error);
+  assert.deepEqual(kept(again.item.steps[0]), kept(step));
 });

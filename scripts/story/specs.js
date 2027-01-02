@@ -82,7 +82,7 @@ const firstLine = (text) => String(text ?? "").trim().split("\n")[0].trim();
  * `.note` the "Specs not read" reason. git(args, { cwd, timeout }) like spawnSync; one for-each-ref (one per `memo`), one
  * grep per commit, one show per spec, kept under the commit's sha; the first timeout or failure to run git ends the reads.
  */
-function specSources(store, items, { git = runGit, budgetMs = null, punch = false, memo = null, shared = false } = {}) { // shared (#1273 value 1): also read the other stories' branches and the base // punch (#1142): a punch list's spec is read too, by its heading id
+function specSources(store, items, { git = runGit, budgetMs = null, punch = false, memo = null, shared = false, anywhere = false } = {}) { // anywhere (#1534, status): a spec naming the story on any branch read; shared (#1273 value 1): also read the other stories' branches and the base // punch (#1142): a punch list's spec is read too, by its heading id
   const config = store.config || {};
   const deadline = budgetMs === null ? Infinity : Date.now() + budgetMs; // one deadline across the git calls (#698)
   const cwd = fs.realpathSync.native(store.root);
@@ -169,7 +169,7 @@ function specSources(store, items, { git = runGit, budgetMs = null, punch = fals
       if (!naming.length) continue;
       const listed = unique(naming.flatMap((one) => one.get(file) || []));
       const refs = shared ? unique([branch, ...peers.filter((one) => listed.includes(one.id)).map((one) => one.branch), baseRef].filter(Boolean)) : [branch || baseRef];
-      const ref = refs.find((one) => headings.get(one)?.has(file));
+      const ref = refs.find((one) => headings.get(one)?.has(file)) || (anywhere && [...headings.keys()].find((one) => headings.get(one).get(file)?.includes(item.id)));
       if (!ref) continue;
       const ids = headings.get(ref).get(file);
       if (!ids.includes(item.id)) {
