@@ -7,14 +7,13 @@ const path = require("node:path");
 const { gitIn, templateSet } = require("../helpers/project");
 const { train, say } = require("../helpers/merge-train");
 const { read, put } = require("../helpers/ship");
-const { seedState, entry, HOUR } = require("../helpers/switch");
+const { seedState, seedAway, entry, HOUR } = require("../helpers/switch");
 const { trustDir } = require("../../scripts/lib/main-checkout");
 
 const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
-const hhmm = (ms) => { const d = new Date(Date.now() + ms); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
-const night = (p) => seedState(trustDir(p.main), { autoMerge: entry("on"), nightRun: { value: hhmm(HOUR), at: new Date(Date.now() - HOUR).toISOString(), by: "owner" } });
-const day = (p) => seedState(trustDir(p.main), { autoMerge: entry("on") });
+const away = (p) => { seedState(trustDir(p.main), { autoMerge: entry("on") }); seedAway(p.main, { since: Date.now() - HOUR }); };
+const day = (p) => { seedState(trustDir(p.main), { autoMerge: entry("on") }); fs.rmSync(path.join(trustDir(p.main), "away.json"), { force: true }); };
 
 /** PR #1 whose story has no approved fact but a card-reviewer CHANGES, answered by the orchestrator's accept at its head */
 function accepted(t, extra = {}) {
@@ -42,29 +41,29 @@ function push(p, change) {
   put(p.dir, "github.json.statuses", JSON.stringify({ [sha]: [{ context: "local checks", state: "success" }] }));
 }
 
-test("in a night run merge --auto takes the orchestrator's approval at its head", { timeout: 300000 }, (t) => {
+test("in Away merge --auto takes the orchestrator's approval at its head", { timeout: 300000 }, (t) => {
   const p = accepted(t);
-  night(p);
+  away(p);
   merged(p, merge(p, "--auto"));
 });
 
 test("merge --auto takes it with only the base merged in since", { timeout: 300000 }, (t) => {
   const p = accepted(t, { behind: true });
-  night(p);
+  away(p);
   push(p, () => { gitIn(p.wt, "fetch", "-q", "origin", "main"); gitIn(p.wt, "merge", "-q", "--no-edit", "origin/main"); });
   merged(p, merge(p, "--auto"));
 });
 
 test("merge --auto refuses it once the PR has a change of its own since", { timeout: 300000 }, (t) => {
   const p = accepted(t);
-  night(p);
+  away(p);
   push(p, () => { put(p.wt, "A/more.txt", "more\n"); gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "more"); });
   open(p, merge(p, "--auto"), /open CHANGES: card-reviewer/);
 });
 
 test("a plain merge of it is refused while unattended, and merges by day", { timeout: 300000 }, (t) => {
   const p = accepted(t);
-  night(p);
+  away(p);
   open(p, merge(p), /answered by the orchestrator/);
   day(p);
   merged(p, merge(p));
@@ -76,7 +75,7 @@ test("the orchestrator's approval answers no security-reviewer CHANGES", { timeo
   const approval = lines.pop();
   lines.push(JSON.stringify({ ts: new Date().toISOString(), story: "1", kind: "verdict", by: "security-reviewer", data: { role: "security-reviewer", verdict: "CHANGES", sha: p.heads[0] } }), approval);
   fs.writeFileSync(file, `${lines.join("\n")}\n`);
-  night(p);
+  away(p);
   open(p, merge(p, "--auto"), /open CHANGES: security-reviewer/);
 });
 
