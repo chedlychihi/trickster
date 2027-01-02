@@ -183,6 +183,7 @@ All 7 taken in.
 Lows: ship test file and lane added; old tests have rows, not run.
 Cases: tick from the dashboard, tick with another commit, long title with a number → Test plan, Rules.
 Owner: agreed 02-01, values 0f64e79c, main aade011d4
+Checked: 02-01 at main 45a90073a, 1513 changed one message in ship.js, 1514 only the dashboard; neither touches what this spec changes
 
 ## Status
 - Done: critic's findings worked in; not agreed, no test run.
