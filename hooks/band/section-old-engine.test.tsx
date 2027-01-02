@@ -18,22 +18,22 @@ for (const version of ['2.1.353', null]) {
     world(on, { version, state: NIGHT })
     await startSession($)
     const ui = await mount($, 'desktop')
-    for (const label of [/^End night$/, /^Night status$/, /^Recap$/, /^End session$/]) expect(await buttons(ui, label)).toHaveLength(1)
+    for (const label of [/^End away$/, /^Away status$/, /^Recap$/, /^End session$/]) expect(await buttons(ui, label)).toHaveLength(1)
     await ui.unmount()
   })
 }
 
-test('(part C) at 115 columns the night says Night to 12:00; at 75 it says 12:00 and End', { timeoutMs: 120000 }, async ($: any, on: any) => {
+test('(part C) at 115 columns Away says Away to 12:00; at 75 it says 12:00 and End', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on, { state: NIGHT })
   w.live = [agent(w, 'Never stuck')]
   await startSession($)
   const wide = await mount($, 'terminal', 115)
-  expect(await screen(wide)).toMatch(/Night to 12:00/)
+  expect(await screen(wide)).toMatch(/Away to 12:00/)
   expect(await buttons(wide, /^End session$/)).toHaveLength(1)
   await wide.unmount()
   const narrow = await mount($, 'terminal', 75)
   expect(await screen(narrow)).toMatch(/12:00/)
-  expect(await screen(narrow)).not.toMatch(/run until|Night to/)
+  expect(await screen(narrow)).not.toMatch(/run until|Away to/)
   expect(await buttons(narrow, /^End$/)).toHaveLength(1)
   expect(await buttons(narrow, /^End session$/)).toHaveLength(0)
   await narrow.unmount()

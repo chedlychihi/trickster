@@ -21,22 +21,6 @@ gitIn(repo, "init", "-q", "-b", "main");
 fs.writeFileSync(path.join(repo, "trickster.config.json"), minimalConfig({ project: { name: "x" }, branches: { base: "main" } }));
 const config = lib("config").loadConfig(repo);
 const clear = () => tryGit(repo, "config", "--local", "--remove-section", "trickster");
-const get = (key) => tryGit(repo, "config", "--local", "--get", `trickster.${key}`);
-const hours = (h) => new Date(Date.now() + h * 3600e3).toISOString();
-
-test("an empty awayUntil counts as present: Away ends, not open-ended", { timeout: 120000 }, () => {
-  clear();
-  for (const [key, value] of [["mode", "away"], ["awayStarted", hours(-1)], ["awayUntil", ""]]) gitIn(repo, "config", "--local", `trickster.${key}`, value);
-  assert.equal(lib("workflow-mode").currentMode(repo, config), "Normal");
-  assert.equal(get("mode").status, 1, "Away is over and its keys are gone");
-});
-
-test("an empty awayStarted counts as present: Away ends, it is not stamped anew", { timeout: 120000 }, () => {
-  clear();
-  for (const [key, value] of [["mode", "away"], ["awayStarted", ""]]) gitIn(repo, "config", "--local", `trickster.${key}`, value);
-  assert.equal(lib("workflow-mode").currentMode(repo, config), "Normal");
-  assert.equal(get("mode").status, 1);
-});
 
 test("an empty trickster.work reads as not chosen: normal", { timeout: 120000 }, () => {
   clear();
@@ -53,12 +37,6 @@ test("a value with a line break is read right: it stays one value and never make
   assert.equal(mode.gitConfig(repo, "trickster.work"), "turbo\ntrickster.mode away");
   assert.equal(mode.currentMode(repo, config), "Normal", "not Away: the second line is no key");
   assert.equal(mode.gitConfig(repo, "trickster.mode"), "");
-});
-
-test("a leading line break in the work profile is trimmed as today", { timeout: 120000 }, () => {
-  clear();
-  gitIn(repo, "config", "--local", "trickster.work", "\nnight");
-  assert.equal(lib("workflow-mode").profileOf(repo, config).name, "night");
 });
 
 test("the main folder of a git folder is read from disk; what only git can say is asked once per process and folder", { timeout: 120000 }, () => {

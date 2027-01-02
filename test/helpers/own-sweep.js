@@ -7,6 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { put, read } = require("./ship");
 const { cleaning, J } = require("./own-cleanup");
+const { setAway } = require("./switch");
 
 const hoursAgo = (n) => new Date(Date.now() - n * 3600e3).toISOString();
 
@@ -32,8 +33,8 @@ function sweeping(t, opts = {}) {
     }
     return p.run("story", ["orchestrate"]);
   };
-  /** an unattended run: the clone's own settings say Away, as `trickster work away` leaves them */
-  p.away = () => { p.git("config", "trickster.mode", "away"); p.git("config", "trickster.awayStarted", new Date().toISOString()); };
+  /** an unattended run: the clone is away */
+  p.away = () => setAway(p);
   /** everything of PR #n is still there: its folder, its two branches */
   p.stays = (n = 1) => {
     assert.ok(fs.existsSync(path.join(p.treeOf(n), "A", `pr${n}.txt`)), `the folder of #${n}`);

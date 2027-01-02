@@ -1,5 +1,5 @@
 // #1317 (docs/specs/allow-questions.md): the gate behind a question. A change runs alone and its question carries
-// trickster's own sentence (lib/asks.js) as `description`; reading never asks; a night run or Away holds a change. It
+// trickster's own sentence (lib/asks.js) as `description`; reading never asks; Away holds a change. It
 // answers `ask` or refuses, never `allow`, and never changes `command`. If it throws, today's question stays.
 // Tests: test/unit/ask-gate.test.js.
 const fs = require("node:fs");
@@ -11,7 +11,6 @@ const TOKEN = /(?:[^\s'"]+|'[^']*'?|"(?:\\.|[^"\\])*"?)+/g;
 const bare = (word) => word.replace(/'([^']*)'?|"((?:\\.|[^"\\])*)"?/g, (all, single, double) => single ?? double);
 const SHELLS = /^(?:bash|sh|zsh|dash|pwsh|powershell|cmd|eval|iex|invoke-expression)(?:\.cmd)?$/;
 const CD = new Set(["cd", "chdir", "sl", "set-location", "pushd", "push-location"]);
-const WAY_OUT = new Set(["switch nightRun off", "switch nightRun --clear", "work --away off"]);
 
 /** The trickster call a command's words make ({ args, typed: as written from the program on, direct }), or null */
 function callOf(words) {
@@ -92,14 +91,10 @@ function typed1417(root, args) {
   } catch { return false; }
 }
 
-/** In a night run or Away: { text: the refusal, night }; else null */
+/** While away: the refusal; else null */
 function held(root) {
-  if (!root) return null;
-  const WM = require("../lib/workflow-mode"), C = require("../lib/config");
-  const night = require("../lib/switches").nightOn(root);
-  const word = night ? "night run off"
-    : WM.currentMode(root, C.loadConfig(root) || C.withDefaults({})) === "Away" ? "back" : null;
-  return word && { night, text: `Not run: put it in the morning report and go on with other work; do not try again. If the user is here, they type "${word}", then ask again.` };
+  if (!root || require("../lib/workflow-mode").currentMode(root) !== "Away") return null;
+  return 'Not run: put it in the morning report and go on with other work; do not try again. If the user is here, they type "back", then ask again.';
 }
 
 const refuse = (text) => ({ code: 2, message: `${text}\n` });
@@ -121,8 +116,8 @@ function gate(input) {
     if (kind === "all") return refuse("Approve one command at a time: trickster approve <lane>");
     const powershell = tool === "PowerShell", typed = powershell && /^['"]/.test(call.typed) ? `& ${call.typed}` : call.typed; // a quoted program needs its & there
     if (!alone(line, found, powershell)) return refuse(found.folder ? `Go to ${found.folder} first, as its own command. Then run alone: ${typed}` : `Run it alone: ${typed}`);
-    const wait = !WAY_OUT.has(call.args.join(" ")) && held(root);
-    if (wait) return refuse(wait.night && typed1417(root, call.args) ? `${wait.text}\nA setting: the user sends that line alone in chat.` : wait.text);
+    const wait = held(root);
+    if (wait) return refuse(typed1417(root, call.args) ? `${wait}\nA setting: the user sends that line alone in chat.` : wait);
     let description;
     try { description = require("../lib/asks").sentence(verb, call.args.slice(1), { root, cwd }); } catch (error) {
       if (error.refuse) return refuse(error.message);

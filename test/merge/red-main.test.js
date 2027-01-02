@@ -90,22 +90,17 @@ test("repair 6: main turns red while the merge waits for CI: nothing merges", T,
   assert.ok(p.waits() > 0, "it waited for CI first");
 });
 
-test("repair 7: a risky PR held by red waits with no command, and merges once only when red and risk are both clear", T, async (t) => {
+test("repair 7: a risky PR held by red waits with no command, and merges once only when main is green (#1491 value 8)", T, async (t) => {
   const p = redWorld(t);
   H.route(p, 1, "risky");
-  p.owner("riskyMerge", "on");
   autoReady(p, ["security-reviewer", "card-reviewer"]);
   runs(p, { red: RED });
   held(p, 1, "--auto");
   const line = p.next().split("\n").find((one) => one.includes("(#1)")) || "";
   assert.match(line, /main is red at/);
   assert.doesNotMatch(line, /merge refused|trickster merge 1/);
-  p.owner("riskyMerge", "off");
-  runs(p, { id: 11 }, { red: RED });
-  events(p);
-  assert.equal(merges(p).length, 0, "green, but risky work waits");
   assert.ok(rowOf(p)?.held, "still held");
-  p.owner("riskyMerge", "on");
+  runs(p, { id: 11 }, { red: RED });
   events(p);
   await mergedOnce(p);
 });

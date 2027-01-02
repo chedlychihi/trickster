@@ -7,7 +7,7 @@ const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
 const { ROOT, gitIn, minimalConfig, templateSet } = require("../helpers/project");
 const { CLI } = require("../helpers/story-mgmt");
-const { cli } = require("../helpers/switch");
+const { cli, seedAway } = require("../helpers/switch");
 const { settingsProject } = require("../helpers/session-settings");
 
 const template = templateSet();
@@ -38,7 +38,6 @@ test("Fast prints its changes without writing, then writes exactly those for eve
   assert.equal(p.own("work"), "");
 
   assert.match(ok(ready(p, ["fast"])), /in effect/);
-  assert.match(work(p), /^work: normal$/m);
   assert.deepEqual(Object.keys(p.saved()).sort(), [key("normal", "builders"), key("normal", "stories"), key("normal", "uxFindings.proposals")], "only what differs from the project is written");
   for (const cwd of [p.wt, p.main]) {
     const rows = JSON.parse(ok(p.settings(["--json"], {}, cwd))).rows;
@@ -59,23 +58,15 @@ test("a set leaves nothing of the set before it, and the profile's own values ar
   assert.deepEqual(picked(), [3, 8, 85, 150]);
 });
 
-test("Balanced takes the own profile and own values for the questions away and keeps the rest and Away", { timeout: 120000 }, (t) => {
+test("Balanced takes own values for the questions away and keeps the rest and Away", { timeout: 120000 }, (t) => {
   const p = project(t);
   ok(p.set([key("normal", "priority"), "low"]));
   ok(ready(p, ["fast", "lines=12"]));
-  work(p, "--away", "open");
+  const away = seedAway(p.main);
   ok(ready(p, ["balanced"]));
   assert.equal(p.own("work"), "");
-  assert.equal(p.own("mode"), "away", "a set never ends Away");
+  assert.ok(fs.existsSync(away), "a set never ends Away");
   assert.deepEqual(Object.keys(p.saved()), [key("normal", "priority")]);
-});
-
-test("Balanced reads the project's profile on a clone that still holds the old mode setting", { timeout: 120000 }, (t) => {
-  const p = project(t);
-  gitIn(p.main, "config", "trickster.mode", "turbo");
-  ok(ready(p, ["balanced"]));
-  assert.equal(p.own("mode"), "");
-  assert.match(work(p), /^work: normal$/m);
 });
 
 test("a set clears the model inside an own agents entry and keeps its other values", { timeout: 120000 }, (t) => {
@@ -85,14 +76,13 @@ test("a set clears the model inside an own agents entry and keeps its other valu
   assert.deepEqual(p.saved()[key("normal", "agents")].value, { builder: { effort: "low" } });
 });
 
-test("one answer without a set changes only that, in normal; night is left alone", { timeout: 120000 }, (t) => {
+test("one answer without a set changes only that", { timeout: 120000 }, (t) => {
   const p = project(t);
   assert.match(ok(ready(p, ["lines=12"])), /message length: 6 -> 12 lines/);
   assert.deepEqual(Object.keys(p.saved()).sort(), PROFILES.map((name) => key(name, "messageLines")));
   assert.equal(p.own("work"), "");
   const values = p.values();
   assert.equal(values[key("normal", "messageLines")], 12);
-  assert.equal(values[key("night", "messageLines")], 6);
 });
 
 test("topic answers reach the values their scripts read, and `project` removes the own one", { timeout: 120000 }, (t) => {
@@ -103,19 +93,6 @@ test("topic answers reach the values their scripts read, and `project` removes t
   for (const name of PROFILES) assert.deepEqual(knobs.map((knob) => values[key(name, knob)]), ["opus", "opus", "ask", "local", 5], name);
   ok(ready(p, ["lines=project"]));
   assert.equal(Object.keys(p.saved()).filter((one) => one.endsWith(".messageLines")).length, 0);
-});
-
-test("pace alone is refused during night; together with a set it goes to normal", { timeout: 120000 }, (t) => {
-  const p = project(t);
-  work(p, "night");
-  const done = ready(p, ["pace=many"]);
-  assert.notEqual(done.status, 0);
-  assert.match(done.stderr, /Night/);
-  assert.doesNotMatch(done.stderr, /Light/);
-  assert.equal(p.saved(), null);
-  ok(ready(p, ["careful", "pace=few"]));
-  assert.match(work(p), /^work: normal$/m);
-  assert.equal(p.values()[key("normal", "builders")], 2);
 });
 
 test("Careful does not loosen a lower weekly stop, and no second-reader question is asked", { timeout: 120000 }, (t) => {
@@ -166,21 +143,6 @@ test("a broken settings file: nothing is written, the profile stays, the message
   assert.equal(p.own("work"), "");
 });
 
-test("a failed profile write is said, and a second run completes it", { timeout: 120000 }, (t) => {
-  const p = project(t);
-  const lock = path.join(p.main, ".git", "config.lock"); // git refuses to write while it is there
-  fs.writeFileSync(lock, "");
-  const first = ready(p, ["fast", "lines=12"]);
-  assert.notEqual(first.status, 0);
-  assert.match(out(first), /settings written, work profile not: run it again/);
-  assert.doesNotMatch(out(first), /in effect/);
-  assert.equal(p.saved()[key("normal", "messageLines")].value, 12);
-  assert.equal(p.own("work"), "");
-  fs.rmSync(lock);
-  ok(ready(p, ["fast", "lines=12"]));
-  assert.match(work(p), /^work: normal$/m);
-});
-
 test("a project cap on stories in flight: `few` is written and in effect as the start check reads it", { timeout: 120000 }, (t) => {
   const p = project(t, { stories: { caps: { inFlight: 8 } } });
   const said = ok(ready(p, ["pace=few"]));
@@ -221,12 +183,3 @@ test("a value its reader reads differently is named `not in effect` and the exit
   assert.deepEqual(readBack("", "normal", { pace: [2, 6] }, read), { code: 1, bad: { pace: "not in effect: jobs at once / stories: this project allows 8" } });
 });
 
-test("with the night profile on, an answer without a set says night and never `in effect`", { timeout: 120000 }, (t) => {
-  const p = project(t);
-  work(p, "night");
-  const said = ok(ready(p, ["recap=ask"]));
-  assert.match(said, /^After this: night/);
-  assert.match(said, /saved; counts by day, night keeps its own/);
-  assert.doesNotMatch(said, /in effect/);
-  assert.equal(p.values()[key("night", "recap")], "auto");
-});

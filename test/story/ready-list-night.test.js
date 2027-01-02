@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { ROOT } = require("../helpers/project");
 const { storyProject } = require("../helpers/story-mgmt");
-const { seedState, entry, ghEnv } = require("../helpers/switch");
+const { entry, ghEnv, seedAway, endAway } = require("../helpers/switch");
 const { readySpec } = require("../helpers/spec-ready");
 const { openStore } = require("../../scripts/story/store");
 const { addStory } = require("../../scripts/story/stories");
@@ -70,7 +70,7 @@ test("--ready takes 12 for a usual night when none was measured, and says so", T
   assert.equal(out.at(-2), "A usual night merges 12 (default: no night measured): 2 ready, 10 short", out.join("\n"));
 });
 
-test("--ready gives hours and spares only while a night run is on", T, (t) => {
+test("--ready gives hours and spares only while away", T, (t) => {
   const p = world(t);
   const night = entry("12:00");
   const end = new Date(night.at).setHours(12, 0, 0, 0);
@@ -78,12 +78,12 @@ test("--ready gives hours and spares only while a night run is on", T, (t) => {
   ready(p, 4);
   merged(p, now, 1, 3);
   merged(p, now, 2, 4); // usual: 3.5 rounds down to 3, so one story every 4 hours of 00:00 to 12:00
-  seedState(trustDir(p.main), { nightRun: night });
+  seedAway(p.main, { since: Date.parse(night.at), until: now + 6 * HOUR });
   const on = listed(p, now);
   assert.match(on[0], /\bready\b.*done about 10:00.*no spec needed/, on.join("\n"));
   for (const row of on.slice(1, 4)) assert.match(row, /\bready\b.*\bspare\b/, on.join("\n"));
   assert.equal(on.at(-2), "A usual night merges 3: 4 ready, 0 short", on.join("\n"));
-  seedState(trustDir(p.main), {});
+  endAway(p);
   const off = listed(p, now);
   assert.doesNotMatch(off.join("\n"), /done about|\bspare\b/);
   assert.equal(off.at(-2), on.at(-2), "the usual-night line stays by day");

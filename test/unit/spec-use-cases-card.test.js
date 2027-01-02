@@ -14,12 +14,11 @@ const withCases = (cases, options = {}) => v4Text(options.id ?? 1, { ...options,
 // ---------- Test plan 4: card save by the spec's mark (value 10)
 
 /** A project with its card file; p.story(title, { text(id) → spec text | specs }) adds a feature story and commits its spec on its branch → id */
-function setup(t, config = {}, profile) {
+function setup(t, config = {}) {
   const env = {};
   const p = storyProject(t, { branches: { base: "main" }, ...config }, env);
   fs.writeFileSync(path.join(p.dir, "global gitconfig"), "");
   Object.assign(env, { HOME: p.dir, GIT_CONFIG_GLOBAL: path.join(p.dir, "global gitconfig") });
-  if (profile) gitIn(p.main, "config", "--local", "trickster.work", profile);
   p.card = cardFile(p, "card");
   p.story = (title, text) => { p.ok("add", title, "--kind", "feature"); const id = p.id(title); if (text) commitSpec(p, id, { file: "probe-0.md", text: text(id) }); return id; };
   p.onBase = (id, mark) => commitSpec(p, id, { branch: "main", file: "probe-0.md", text: specText(id, { mark }) });
@@ -85,13 +84,13 @@ test("card save: a spec v3 on the base re-marked spec v4 with valid sections is 
 });
 
 test("card save: a v4 use-case gap is refused under block, with the section line", { timeout: 120000 }, (t) => {
-  const p = setup(t, {}, "normal");
+  const p = setup(t);
   const id = p.story("Cart é", (one) => withCases("- A developer wants a spec when starting", { id: one }));
   refuses(p, id, p.save(id), 'section "## Use cases": line');
 });
 
 test("card save: a spec v4 with neither Use cases nor User journeys is refused under block, naming both", { timeout: 120000 }, (t) => {
-  const p = setup(t, {}, "normal");
+  const p = setup(t);
   const id = p.story("Cart é", (one) => v4Text(one, { parts: { "Use cases": null, "User journeys": null } }));
   refuses(p, id, p.save(id), 'section "## Use cases" is missing');
   assert.match(p.save(id).stderr, /section "## User journeys" is missing/);

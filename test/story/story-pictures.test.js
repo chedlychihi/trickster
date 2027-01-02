@@ -7,7 +7,7 @@ const path = require("node:path");
 const { ROOT } = require("../helpers/project");
 const { inbox, idea } = require("../helpers/inbox-work");
 const { storyProject } = require("../helpers/story-mgmt");
-const { readySpec, specText, critic } = require("../helpers/spec-ready");
+const { readySpec, specText, critic, firstRoundLog } = require("../helpers/spec-ready");
 
 const png = (mark) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.from(mark.padEnd(12, " "))]);
 const ago = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
@@ -46,6 +46,7 @@ test("agreed stores each Targets picture once, a changed one replaces it, a file
   const held = () => p.item(1).pictures || [];
   const bytes = (label) => held().filter((one) => one.label === label).map((one) => fs.readFileSync(one.path));
 
+  assert.equal(p.cli(firstRoundLog()).status, 0);
   const unattended = p.cli(["spec-ready", "1", "--unattended"]);
   assert.equal(unattended.status, 0, unattended.stderr);
   assert.deepEqual(held(), [], "--unattended attaches nothing");

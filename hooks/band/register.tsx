@@ -34,7 +34,7 @@ async function started($: any, e: any, next: any) {
   return next(e)
 }
 
-// The user sent a message: the stopped rows they have seen leave, and their Enter on the night's words shows as "Night starting…"
+// The user sent a message: the stopped rows they have seen leave, and their Enter on Away's words shows as "Away starting…"
 async function submitted($: any, e: any, next: any) {
   let night = false
   try {

@@ -144,16 +144,20 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   return lines.length ? ["While you were away:", ...lines] : ["Nothing happened while you were away."];
 }
 
-/** The weekly stop (this clone's) and the night run, read fresh before each job (#1003, #1417) */
-function limitLines(store, cwd) {
+/** The weekly stop (this clone's) and the run's own limit while away, read fresh before each job (#1003, #1491) */
+function limitLines(store, cwd, used) {
   const stop = store.config.modes.usageCap;
-  return [`weekly stop: ${stop === "off" ? "off" : `${stop}%`} (modes.usageCap)`, require("../lib/switches").switchLine(cwd, "nightRun")];
+  return [`weekly stop: ${stop === "off" ? "off" : `${stop}%`} (modes.usageCap)`, require("../lib/workflow-mode").runLimit(cwd, used)].filter(Boolean);
 }
 
-/** `trickster story orchestrate [--fix] [--no-status] [--limits] [--ready]` → exit code */
+/** `trickster story orchestrate [--fix] [--no-status] [--limits [--used <percent>]] [--ready]` → exit code */
 async function main(rest, { store, env, out, cwd = process.cwd(), caller = () => env.TRICKSTER_AGENT }) {
   // first: nothing below may hide them. --no-status leaves them out: --limits is read before each job
-  if (rest.includes("--limits") || !(rest.includes("--no-status") || rest.includes("--ready"))) for (const line of limitLines(store, cwd)) out(line);
+  if (rest.includes("--limits") || !(rest.includes("--no-status") || rest.includes("--ready"))) {
+    const at = rest.indexOf("--used"), used = at < 0 ? undefined : Number(rest[at + 1]);
+    if (at >= 0 && !(rest[at + 1] && used >= 0 && used <= 100)) { out("--used takes the week's plan usage in percent, 0 to 100"); return 1; }
+    for (const line of limitLines(store, cwd, used)) out(line);
+  }
   if (rest.includes("--limits")) return 0;
   if (rest.includes("--ready")) { for (const line of require("./ready-list").lines(store)) out(line); return 0; } // #1318: reads only, no lock
   let release;

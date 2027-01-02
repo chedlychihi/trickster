@@ -8,7 +8,7 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { inbox, story, line, CLI } = require("../helpers/inbox-work");
 const { bareRemote } = require("../helpers/project");
-const { seedState, HOUR } = require("../helpers/switch");
+const { seedAway, HOUR } = require("../helpers/switch");
 const { trustDir } = require("../../scripts/lib/main-checkout");
 
 const DAY = 24 * HOUR;
@@ -73,27 +73,14 @@ test("look-back 1b: two sessions at the same moment ask once", { timeout: 300000
   assert.deepEqual(p.asked(), [1, 2]);
 });
 
-const clock = (ms) => new Date(Date.now() + ms).toTimeString().slice(0, 5);
-/** the night run switch: on (ends in an hour), or lapsed (ended five hours ago) */
-const night = (p, on) => seedState(trustDir(p.main), { nightRun: { value: clock(on ? HOUR : -5 * HOUR), at: new Date(Date.now() - (on ? 1 : 10) * HOUR).toISOString(), by: "owner" } });
+const back = (p) => fs.rmSync(path.join(trustDir(p.main), "away.json"));
 
-test("look-back 2: nothing is asked in a night run; the next session with the user asks", { timeout: 300000 }, (t) => {
+test("look-back 2: nothing is asked in Away, past its time too; the next session with the user asks", { timeout: 300000 }, (t) => {
   const p = scene(t, TWO);
-  night(p, true);
+  seedAway(p.main, { since: Date.now() - 10 * HOUR, until: Date.now() - 5 * HOUR });
   assert.deepEqual(p.session(), []);
   assert.deepEqual(p.asked(), []);
-  night(p, false);
-  oneLineForBoth(p.session());
-});
-
-test("look-back 2b: nothing is asked in Away; the next session with the user asks", { timeout: 300000 }, (t) => {
-  const p = scene(t, TWO);
-  p.git("config", "--local", "trickster.mode", "away");
-  p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + HOUR).toISOString());
-  assert.deepEqual(p.session(), []);
-  assert.deepEqual(p.asked(), []);
-  p.git("config", "--local", "--unset", "trickster.mode");
-  p.git("config", "--local", "--unset", "trickster.awayUntil");
+  back(p);
   oneLineForBoth(p.session());
 });
 

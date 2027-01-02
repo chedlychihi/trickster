@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { templateSet, minimalConfig } = require("../helpers/project");
-const { asked, refused, silent, shipAsk, nightOn } = require("../helpers/ask");
+const { asked, refused, silent, shipAsk, awayOn } = require("../helpers/ask");
 
 delete process.env.CLAUDE_PROJECT_DIR; // the gate reads the input's cwd
 const tpls = templateSet();
@@ -33,7 +33,6 @@ test("parts: a profile call with a name, knobs or a task says every one of them"
 test("parts: a value that stays as it is says so, and offers no undo", { timeout: 120000 }, (t) => {
   const p = repo(t);
   assert.equal(asked(p.main, "trickster unset work.builderCheckOn"), `Change work.builderCheckOn, only in this copy of the project? ${SAME("pc")} The team's settings stay.`.replace("work.builderCheckOn,", `${label("builderCheckOn")},`));
-  assert.ok(asked(p.main, "trickster work normal").includes(SAME("normal")));
   const strict = asked(p.main, "trickster profile standard");
   assert.ok(strict.includes(SAME("standard")) && !/from standard|Undo/.test(strict), strict);
 });
@@ -45,11 +44,11 @@ test("parts: set --ready says from and to; a setup call the command refuses gets
   for (const words of ["setup --ship ask --statusline", "setup --rtk --shim", "setup --statusline --replace --ship free"]) silent(p.main, `trickster ${words}`);
 });
 
-test("parts: ship --queue only reads, also in a night run", { timeout: 120000 }, (t) => {
+test("parts: ship --queue only reads, also in Away", { timeout: 120000 }, (t) => {
   const p = repo(t);
   shipAsk(p.main);
   for (const tool of ["Bash", "PowerShell"]) silent(p.main, "trickster ship --queue", { tool });
-  nightOn(p.main);
+  awayOn(p);
   silent(p.main, "trickster ship --queue");
 });
 
@@ -63,7 +62,7 @@ test("parts: a Git Bash path to the answers file is read", { timeout: 120000, sk
 
 test("parts: PowerShell's call operator keeps a lone change asking and stays in the proposed command", { timeout: 120000 }, (t) => {
   const p = repo(t);
-  const program = "& 'C:\\a b\\trickster.cmd' work night";
-  assert.match(asked(p.main, program, { tool: "PowerShell" }), /^Change the work speed from normal to night\?/);
-  refused(p.main, `x; ${program}`, /Run it alone: & 'C:\\a b\\trickster\.cmd' work night\s*$/, { tool: "PowerShell" });
+  const program = "& 'C:\\a b\\trickster.cmd' profile quick";
+  assert.match(asked(p.main, program, { tool: "PowerShell" }), /^Change how strictly work is checked, in this copy of the project, from standard to quick\?/);
+  refused(p.main, `x; ${program}`, /Run it alone: & 'C:\\a b\\trickster\.cmd' profile quick\s*$/, { tool: "PowerShell" });
 });

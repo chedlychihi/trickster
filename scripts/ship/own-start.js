@@ -1,7 +1,7 @@
 // The proof that trickster itself started a `merge <pr> --auto` (#1289 part A, docs/specs/risky-by-itself.md): its process
 // id and PR stand in a merge-state.json `starts` row, written under the lock the child waits for. Such a merge counts as the
 // main conversation's for a risky PR, at the head of that row only. Anything unread is an agent. The row also follows the
-// merge's own pushes and keeps the `held: risky` mark of a by-day refusal. Tests: test/merge/own-start.test.js.
+// merge's own pushes. Tests: test/merge/own-start.test.js.
 const fs = require("node:fs");
 const { change, read, logOf } = require("../story/steps-merge");
 const { stateDir } = require("../lib/main-checkout");
@@ -51,9 +51,6 @@ function moved(ctx, head) {
   if (ctx.ownStart) ctx.ownCause.at = head;
 }
 
-/** A by-day risky refusal: the start is made once more when the switches allow it; a row made that way is never marked */
-const mark = (ctx) => onRow(ctx, (row) => { if (!row.again) row.held = "risky"; });
-
 /** Whether the refusal of the start of `pr` at `head` waits for the owner: its row then offers no command */
 function waits(root, pr, head, owner) {
   try {
@@ -73,4 +70,4 @@ function note(root, pr, head, line) {
   } catch (error) { console.error(`queued merge ${pr}: its refusal was not logged: ${error.message}`); }
 }
 
-module.exports = { begin, seen, moved, mark, waits, note };
+module.exports = { begin, seen, moved, waits, note };

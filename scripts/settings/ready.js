@@ -110,12 +110,9 @@ function plan(context, { set, answers }, view, entries) {
   return wanted;
 }
 
-/** The profile in use now and the one after the answers; `pace` alone is refused where the profile has its own number */
-function profiles(context, { set, answers }) {
-  const now = WM.profileName(context.root, effective(context, Store.readState(context.root).entries));
-  if (set) return { now, view: "normal" };
-  if (answers.pace && now === "night") throw new Error("Night has its own number: choose a set, or trickster work normal first");
-  return { now: "normal", view: "normal", night: now === "night" }; // night is left alone and nothing switches
+/** The profile in use now and the one after the answers */
+function profiles() {
+  return { now: WM.profileName(), view: "normal" };
 }
 
 const current = (root, profile, knob) => valueOf(Config.loadConfig(root) || Settings.apply(Config.withDefaults({}), Store.readState(root).entries), root, profile, knob);
@@ -136,7 +133,7 @@ function readBack(root, profile, wanted, read = current) {
 function run(root, args, { write, out }) {
   const context = contextOf(root), request = parse(context, args);
   const entries = structuredClone(Store.readState(root).entries), before = effective(context, entries);
-  const where = profiles(context, request);
+  const where = profiles();
   if (!write) {
     const old = structuredClone(entries);
     plan(context, request, where.view, entries);
@@ -144,32 +141,25 @@ function run(root, args, { write, out }) {
     for (const line of list.unchanged ? ["Nothing changes"] : [list.head, ...list.rows.map((row) => row.text), list.tail]) out(line);
     return 0;
   }
-  let wanted, old, fresh, failed = false;
+  let wanted, old, fresh;
   Store.update(root, (own) => {
     old = { entries: structuredClone(own), config: effective(context, own) };
     wanted = plan(context, request, where.view, own);
     fresh = { entries: structuredClone(own), config: effective(context, own) };
-  }, {
-    after: () => {
-      if (!request.set) return;
-      try { WM.clearProfile(root); } catch { failed = true; }
-    },
   });
   const list = changes(context, request, where, old, fresh);
   const { code, bad } = readBack(root, where.view, wanted);
-  if (list.unchanged && !code && !failed) { out("Nothing changes"); return 0; }
+  if (list.unchanged && !code) { out("Nothing changes"); return 0; }
   // only what was read back is called in effect: nothing without the profile, and only the profile in use
   const status = (row) => {
-    if (where.night && row.question?.id !== "stop") return "saved; counts by day, night keeps its own";
     if (row.other) return "saved";
     return row.question?.follow ? "saved; Claude follows it" : "in effect";
   };
   out(list.head);
-  for (const row of list.rows) if (row.other || !row.question || !bad[row.question.id]) out(failed ? row.text : `${row.text}: ${status(row)}`);
+  for (const row of list.rows) if (row.other || !row.question || !bad[row.question.id]) out(`${row.text}: ${status(row)}`);
   for (const line of Object.values(bad)) out(line);
   out(list.tail);
-  if (failed) out("settings written, work profile not: run it again");
-  return failed ? 1 : code;
+  return code;
 }
 
 /** `--json`: the questions with the value now and the recommended one (the set's, else the project's), for the skill to ask from */

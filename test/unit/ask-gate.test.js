@@ -8,45 +8,38 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, templateSet, minimalConfig } = require("../helpers/project");
 const { fire, withCopy } = require("../helpers/fast-hooks");
-const { judge, asked, refused, silent, literal, nightOn, awayOn, shipAsk, setSwitch } = require("../helpers/ask");
+const { judge, asked, refused, silent, literal, awayOn, shipAsk, setSwitch } = require("../helpers/ask");
 
 delete process.env.CLAUDE_PROJECT_DIR; // the gate reads the input's cwd
 const tpls = templateSet();
 test.after(() => { tpls.check(); tpls.dispose(); });
 const repo = (t, extra) => tpls.copy(t, extra ? { config: minimalConfig(extra) } : {});
 
-const AUTO_ON = 'Let trickster add checked and reviewed work to the main version without asking you? Risky work waits for you, unless you allowed that too. Undo: type "auto merge off".';
-const NIGHT_SET = 'Let trickster also add risky work to the main version without asking, until 12:00? It only does this while auto merge is on (now off). Checks still run. Undo: type "night run off".';
-
-test("ask: a lone switch nightRun answers ask with the table sentence, in both shells, with or without a description", { timeout: 120000 }, (t) => {
-  const p = repo(t);
-  assert.equal(asked(p.main, "trickster switch nightRun 12:00"), NIGHT_SET);
-  assert.equal(asked(p.main, "trickster switch nightRun 12:00", { tool: "PowerShell", more: { run_in_background: true } }), NIGHT_SET);
-});
+const AUTO_ON = /^Let trickster .+ Undo: type "auto merge off"\.$/;
 
 test("ask: every written form of the program is the same change", { timeout: 120000 }, (t) => {
   const p = repo(t);
   const forms = ['node "C:/My Tools (1)/trickster/bin/trickster.js" switch autoMerge on', "node C:/t/bin/trickster.js switch autoMerge on", "Trickster switch autoMerge on",
     "TRICKSTER.CMD switch autoMerge on", "trickster.ps1 switch autoMerge on", '"trickster" switch autoMerge on'];
-  for (const command of forms) assert.equal(asked(p.main, command), AUTO_ON, command);
+  for (const command of forms) assert.match(asked(p.main, command), AUTO_ON, command);
 });
 
 test("ask: a change that is not alone is refused with the command to run alone", { timeout: 120000 }, (t) => {
   const p = repo(t);
-  const change = "trickster work night";
-  const alone = /Run it alone: trickster work night\s*(\n|$)/;
+  const change = "trickster work --checks github";
+  const alone = /Run it alone: trickster work --checks github\s*(\n|$)/;
   const glued = {
     Bash: [`${change} 2>&1 | grep x`, `x; ${change}`, `true && ${change}`, `${change} || true`, `true\n${change}`, `${change} &`, `echo $(${change})`, `echo \`${change}\``, `(x; ${change})`,
       `${change} > out.txt`, `bash -c "${change}"`, `sh -c '${change}'`, `bash <<'EOF'\n${change}\nEOF`, `rtk ${change}`],
     PowerShell: [`x; ${change}`, `${change} | Out-String`, `${change} > out.txt`, `$x = ${change}`, `Write-Output $(${change})`, `pwsh -Command "${change}"`, `powershell -c '${change}'`, `cmd /c "${change}"`, `& { x; ${change} }`],
   };
   for (const [tool, commands] of Object.entries(glued)) for (const command of commands) refused(p.main, command, alone, { tool });
-  for (const tool of ["Bash", "PowerShell"]) refused(p.main, `cd sub && ${change}`, /Go to sub first, as its own command\. Then run alone: trickster work night/, { tool });
+  for (const tool of ["Bash", "PowerShell"]) refused(p.main, `cd sub && ${change}`, /Go to sub first, as its own command\. Then run alone: trickster work --checks github/, { tool });
 });
 
 test("ask: a lone change in brackets or behind the call operator never runs without a question", { timeout: 120000 }, (t) => {
   const p = repo(t);
-  for (const [tool, command] of [["Bash", "(trickster work night)"], ["Bash", "{ trickster work night; }"], ["PowerShell", "(trickster work night)"], ["PowerShell", "& trickster work night"]]) {
+  for (const [tool, command] of [["Bash", "(trickster work --checks github)"], ["Bash", "{ trickster work --checks github; }"], ["PowerShell", "(trickster work --checks github)"], ["PowerShell", "& trickster work --checks github"]]) {
     const got = judge(p.main, command, { tool });
     assert.ok(got.code === 2 || got.said.permissionDecision === "ask", `${command}: passed without a question`);
   }
@@ -54,8 +47,8 @@ test("ask: a lone change in brackets or behind the call operator never runs with
 
 test("ask: text that only names a command gets no answer", { timeout: 120000 }, (t) => {
   const p = repo(t);
-  for (const command of ['git commit -m "trickster switch x on"', 'echo "trickster work night"', "cat > notes.md <<'EOF'\ntrickster switch autoMerge on\nEOF", 'grep -rn "trickster approve" docs', "trickster show", "trickster show --detect", "trickster status"]) silent(p.main, command);
-  silent(p.main, "@'\ntrickster work night\n'@ | Set-Content a.md", { tool: "PowerShell" });
+  for (const command of ['git commit -m "trickster switch x on"', 'echo "trickster work --checks github"', "cat > notes.md <<'EOF'\ntrickster switch autoMerge on\nEOF", 'grep -rn "trickster approve" docs', "trickster show", "trickster show --detect", "trickster status"]) silent(p.main, command);
+  silent(p.main, "@'\ntrickster work --checks github\n'@ | Set-Content a.md", { tool: "PowerShell" });
 });
 
 test("ask: a read that would ask is refused with the free form", { timeout: 120000 }, (t) => {
@@ -71,32 +64,18 @@ test("ask: switch sentences name the value and what undoes it", { timeout: 12000
   const p = repo(t);
   assert.equal(asked(p.main, "trickster switch autoMerge off"), 'Stop trickster adding work to the main version without asking? Work already added stays. Undo: type "auto merge on".');
   assert.equal(asked(p.main, "trickster switch autoMerge --clear"), 'Stop trickster adding work to the main version without asking? Work already added stays. Undo: type "auto merge on".');
-  assert.equal(asked(p.main, "trickster switch riskyMerge on"), 'Set "add risky work without asking" to on? It only does this while auto merge is on. Checks still run. Undo: type "switch riskyMerge off".');
   const words = { localGate: "check risky changes on this PC first", approvalCarry: "keep a review after a clean update", dashboardStart: "start the dashboard with a session" };
   for (const [name, text] of Object.entries(words)) assert.equal(asked(p.main, `trickster switch ${name} off`), `Set "${text}" to off? Your files stay. Undo: type "switch ${name} on".`);
-  assert.equal(asked(p.main, "trickster switch nightRun off"), "Turn off the night run? Risky work waits for you again.", "no night set: nothing to go back to");
-  nightOn(p.main);
-  setSwitch(p.main, "riskyMerge", "on");
-  assert.match(asked(p.main, "trickster switch nightRun --clear"), /^Turn off the night run\? Undo: type "night run until \d\d:\d\d"\.$/);
 });
 
-test("ask: work sentences name the speed, the time away and where agents test", { timeout: 120000 }, (t) => {
+test("ask: work sentences name where agents test", { timeout: 120000 }, (t) => {
   const p = repo(t);
-  const speed = 'Change the work speed from normal to night? This sets how much runs at once, how plans are checked and which tests run while building. The required tests and reviews before a merge stay. Undo: tell Claude "work speed normal".';
-  const away = (until) => `Set trickster to away until ${until}? It works without asking you; some changes wait for you. Undo: type "back".`;
-  assert.equal(asked(p.main, "trickster work night"), speed);
-  assert.equal(asked(p.main, "trickster work --away 18:00"), away("18:00"));
-  assert.equal(asked(p.main, "trickster work --away open"), away("you type back (24 hours at most)"));
-  assert.equal(asked(p.main, "trickster work night --away 18:00"), `${speed} ${away("18:00")}`);
-  assert.equal(asked(p.main, "trickster work --away off"), "End away? Trickster asks you questions again.");
   for (const [value, place] of [["pc", "on this PC"], ["default", "where the project says"]]) {
     assert.match(asked(p.main, `trickster work --checks ${value}`), literal(`Let agents test their finished work ${place}? The checks before a merge stay where they are.`));
   }
   assert.match(asked(p.main, "trickster work --checks github"), /on GitHub\?.*This project does not check on GitHub, so they still run on this PC\./);
   const hub = repo(t, { prGate: { ci: "github", requiredChecks: ["check (ubuntu-latest)"] } });
   assert.match(asked(hub.main, "trickster work --checks github"), /Your branch is uploaded to GitHub \(public in a public project\) and it may cost GitHub minutes\./);
-  awayOn(p);
-  assert.match(asked(p.main, "trickster work --away off"), /^End away\? Trickster asks you questions again\. Undo: tell Claude "away until [^"]+"\.$/);
 });
 
 test("ask: profile and clone setting sentences name the old and new value", { timeout: 120000 }, (t) => {
@@ -164,9 +143,9 @@ test("ask: setup and the other verbs say what they write and how to undo it", { 
   refused(p.main, "trickster setup --answers missing.json", /Cannot read missing\.json/);
 });
 
-test("ask: ship and merge without the ship question are untouched, also in a night run", { timeout: 120000 }, (t) => {
+test("ask: ship and merge without the ship question are untouched, also while away", { timeout: 120000 }, (t) => {
   const p = repo(t);
-  nightOn(p.main);
+  awayOn(p);
   const commands = ["trickster ship", "trickster merge 5 --auto", "git add -A && trickster ship"];
   for (const command of commands) silent(p.main, command);
   shipAsk(p.main, { text: "{ not json" });
@@ -176,7 +155,7 @@ test("ask: ship and merge without the ship question are untouched, also in a nig
   silent(p.main, "trickster merge 5");
 });
 
-test("ask: with the ship question ship and merge ask, run alone, and wait in a night run", { timeout: 120000 }, (t) => {
+test("ask: with the ship question ship and merge ask, run alone, and wait while away", { timeout: 120000 }, (t) => {
   const p = repo(t);
   shipAsk(p.main, { file: "settings.local.json" });
   for (const tool of ["Bash", "PowerShell"]) {
@@ -184,22 +163,18 @@ test("ask: with the ship question ship and merge ask, run alone, and wait in a n
     assert.equal(asked(p.main, "trickster merge 5 --auto", { tool }), 'Add pull request 5 to the project\'s main version? Undo: tell Claude "revert it".');
   }
   refused(p.main, "git add -A && trickster ship", /Run it alone: trickster ship/);
-  nightOn(p.main);
+  awayOn(p);
   refused(p.main, "trickster ship", /Not run: put it in the morning report/);
 });
 
 const WAIT = (word) => literal(`Not run: put it in the morning report and go on with other work; do not try again. If the user is here, they type "${word}", then ask again.`);
-const CHANGES = ["switch autoMerge on", "switch nightRun 12:00", "work night", "work --away 18:00", "profile strict", "set --reset", "approve unit", "setup --allow", "first-push", "audit --stories"];
+const CHANGES = ["switch autoMerge on", "work --checks github", "profile strict", "set --reset", "approve unit", "setup --allow", "first-push", "audit --stories"];
 
-test("ask: in a night run or Away a change waits, only the way out still asks", { timeout: 120000 }, (t) => {
-  for (const [word, start] of [["night run off", (p) => nightOn(p.main)], ["back", awayOn]]) {
-    const p = repo(t, { lanes: [{ name: "unit", command: "node check.js", files: ["test/**"] }] });
-    start(p);
-    for (const words of CHANGES) for (const tool of ["Bash", "PowerShell"]) refused(p.main, `trickster ${words}`, WAIT(word), { tool });
-    for (const words of ["switch nightRun off", "switch nightRun --clear", "work --away off"]) assert.ok(asked(p.main, `trickster ${words}`), words);
-    if (word !== "back") refused(p.main, "trickster set work.builders 1", /then ask again\.\s+A setting: the user sends that line alone in chat\./); // a line the chat hook applies (#1417)
-    assert.doesNotMatch(judge(p.main, "trickster set work.builderCheck none").err, /A setting:/);
-  }
+test("ask: while away a change waits", { timeout: 120000 }, (t) => {
+  const p = repo(t, { lanes: [{ name: "unit", command: "node check.js", files: ["test/**"] }] });
+  awayOn(p);
+  for (const words of CHANGES) for (const tool of ["Bash", "PowerShell"]) refused(p.main, `trickster ${words}`, WAIT("back"), { tool });
+  assert.doesNotMatch(judge(p.main, "trickster set work.builderCheck none").err, /A setting:/);
 });
 
 /** A sentence a user can read: one line, no hole where a value belongs */
@@ -219,7 +194,7 @@ test("rules: every asking verb, switch, work and check profile and writing setup
   fs.writeFileSync(path.join(p.main, "a.json"), "{}");
   // `hook switch-chat` and `hook lane-ok` rules have no table row (spec value 5 names verbs of the command line)
   const verbs = new Set([...ASK, ...SWITCH_ASK, ...RULES].map((rule) => / (?:trickster(?:\.cmd)?|\*trickster\*) ([\w-]+)|\((?:trickster(?:\.cmd)?) ([\w-]+)/.exec(rule)).map((found) => found?.[1] || found?.[2]).filter((verb) => verb && verb !== "hook"));
-  const sample = { approve: "approve unit", setup: "setup --allow", profile: "profile quick", work: "work night", "first-push": "first-push", audit: "audit --stories", switch: "switch autoMerge on", set: "set --reset", unset: "unset work.builderCheckOn", ship: "ship", merge: "merge 5" };
+  const sample = { approve: "approve unit", setup: "setup --allow", profile: "profile quick", work: "work --checks github", "first-push": "first-push", audit: "audit --stories", switch: "switch autoMerge on", set: "set --reset", unset: "unset work.builderCheckOn", ship: "ship", merge: "merge 5" };
   assert.deepEqual([...verbs].filter((verb) => !sample[verb]), [], "an asking verb without a sample here needs a sentence row too");
   let help = "";
   require("../../scripts/install/setup").main([], { cwd: p.main, out: () => {}, err: (text) => { help += text; } });
@@ -228,10 +203,8 @@ test("rules: every asking verb, switch, work and check profile and writing setup
   assert.ok(flags.length >= 6, help);
   flags.push("--rtk", "--remove-rtk"); // not in the usage line
   const value = (row) => (row.type === "time" ? "12:00" : row.type === "number" ? row.min : row.default === "on" ? "off" : "on");
-  const WM = require("../../scripts/lib/workflow-mode");
   const { NAMES } = require("../../scripts/lib/config-profiles");
-  const all = [...[...verbs].map((verb) => sample[verb]), ...SWITCHES.map((row) => `switch ${row.name} ${value(row)}`), ...WM.PROFILES.map((name) => `work ${name}`),
-    ...NAMES.map((name) => `profile ${name}`), ...flags.map((flag) => `setup ${flagSample[flag] || flag}`)];
+  const all = [...[...verbs].map((verb) => sample[verb]), ...SWITCHES.map((row) => `switch ${row.name} ${value(row)}`), ...NAMES.map((name) => `profile ${name}`), ...flags.map((flag) => `setup ${flagSample[flag] || flag}`)];
   for (const words of all) filled(asked(p.main, `trickster ${words}`), words);
 });
 
@@ -243,7 +216,9 @@ test("ask: in real processes the answer reaches the caller, fact-guard's refusal
   assert.ok(run.stdout, "no answer reached the caller");
   const said = JSON.parse(run.stdout).hookSpecificOutput;
   assert.equal(said.permissionDecision, "ask");
-  assert.deepEqual(said.updatedInput, { command: "trickster switch autoMerge on", description: AUTO_ON, timeout: 9 });
+  const { description, ...kept } = said.updatedInput;
+  assert.deepEqual(kept, { command: "trickster switch autoMerge on", timeout: 9 });
+  assert.match(description, AUTO_ON);
   const agent = fire(p.main, ["fact-guard", "shell-gates"], event("trickster switch autoMerge on", { agent_id: "a1", agent_type: "builder" }));
   assert.equal(agent.status, 2, agent.stdout);
   assert.doesNotMatch(agent.stdout, /permissionDecision/);

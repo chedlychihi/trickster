@@ -112,19 +112,6 @@ test("missed change: a record rewritten in place rebuilds nothing at the next ti
   assert.equal(tick(60000), 1, "past the age limit");
 });
 
-test("a changed trickster.work, read from a worktree root, gives the new hand-off folder at once", { timeout: 120000 }, (t) => {
-  const where = fixture(t);
-  const { handoffDir } = require("../../scripts/story/handoff-folder");
-  const worktree = path.join(where.dir, "work tree é");
-  where.git("worktree", "add", "-q", "--detach", worktree);
-  const config = { work: { default: "normal", profiles: { normal: { handoffDir: "notes-normal" }, night: { handoffDir: "notes-night" } } } };
-  const at = Date.now();
-  t.mock.method(Date, "now", () => at); // no time passes: the change alone must count
-  assert.equal(path.basename(handoffDir(worktree, config)), "notes-normal");
-  where.git("config", "trickster.work", "night");
-  assert.equal(path.basename(handoffDir(worktree, config)), "notes-night");
-});
-
 test("an owner's refusal and a switch rebuild the state at the next tick", { timeout: 120000 }, (t) => {
   const { where, tick } = ticking(t);
   const { seedState, entry } = require("../helpers/switch");

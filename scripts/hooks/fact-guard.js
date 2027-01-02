@@ -15,14 +15,14 @@
 //    $() / ${...}; the launcher is not matched. A leading echo is text, unless the part holds a backtick or a parenthesis.
 //    Limits: variables, splatting and command substitution inside a word (the call log covers them). A commit message
 //    quoting the words is refused too (accepted).
-//    Switch part D: a subagent's command naming awayEndedAt, .git/config, a git config of trickster.mode, awayUntil or
-//    work (#813), `trickster work <anything>` but a bare print, or `--remove-section trickster` is refused, raw or
+//    Switch part D: a subagent's command naming .git/config, a git config of trickster's keys (those of Away before #1491
+//    too: awayEndedAt, mode, awayUntil, awayStarted; work, builderCheckOn), `trickster work <anything>` but a bare print, or `--remove-section trickster` is refused, raw or
 //    normalised. Limits: a script file, `node -e` building the words, a key built at run time, another tool writing
 //    .git/config.
-//    #448: awayStarted joins the mode keys; on Write|Edit a subagent's file_path naming .git/config is refused.
+//    #448: on Write|Edit a subagent's file_path naming .git/config is refused.
 // #420 Part 1: a subagent's write to runs.jsonl or checks.json outside the state folder is refused too (agent-verbs.js); the merge
 //    gate re-runs the base's lanes.
-// #749: a call naming profile.json, approvals.json, switches.json or .git/trickster is refused unless a reader (cat, grep,
+// #749, #1491: a call naming profile.json, approvals.json, switches.json, away.json or .git/trickster is refused unless a reader (cat, grep,
 //    Get-Content ...) starts it; limits: a name built at run time, a script file or a variable (the sloppy-agent limit).
 // #957: a subagent writing a repository variable with `gh` (`variable set|delete`, an `api` write on `.../variables`) or typing `profile --ci` is refused.
 // #1113, #1184: a subagent never ends a story or writes into trickster's own folders (agent-verbs.js, own-folders.js).
@@ -76,10 +76,10 @@ function refusalOf(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
   // the key file by its own name only (not a spec, a test, a branch or a source that holds the words), after line continuations are joined
   const keyText = String(command || "").replace(/\\\r?\n|`\r?\n/g, "");
   if (/(?<![\w-])dashboard\.json|x-trickster-token|(?<![\w.-])dashboard-key(?![\w.-])|\bdashboard\b[^\n;&|]*--(?:link|new-key)\b/i.test(keyText)) return "the dashboard's start token is the owner's: a subagent never reads or sends it; ask the owner";
-  // raw and with quotes, escapes and empty $() / ${…} dropped (`"trickster.away""EndedAt"`); the mode keys would dissolve
-  // the marker (switch part D, item 6)
+  // raw and with quotes, escapes and empty $() / ${…} dropped (`"trickster.away""EndedAt"`), so a split
+  // key's name is still seen (switch part D, item 6)
   const text = String(command || "");
-  if ([text, text.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "")].some((one) => /awayEndedAt|\.git[\\/]config|\bconfig\b.*\btrickster\.(?:mode|awayUntil|awayStarted|work|builderCheckOn)\b|--(?:remove|rename)-section\s+trickster\b/i.test(one))) return "Away's end marker, its mode keys and the git config are the owner's: a subagent never touches them (switch part D); ask the owner";
+  if ([text, text.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "")].some((one) => /awayEndedAt|\.git[\\/]config|\bconfig\b.*\btrickster\.(?:mode|awayUntil|awayStarted|work|builderCheckOn)\b|--(?:remove|rename)-section\s+trickster\b/i.test(one))) return "trickster's keys and the git config are the owner's: a subagent never touches them (switch part D); ask the owner";
   // a line continuation (\ or PowerShell's backtick, then a newline) joins the lines; CR separates statements in PowerShell
   const joined = String(command || "").replace(/\\\r?\n|`\r?\n/g, " ");
   // #749, #750: the owner's proof files and the trust folder: a call naming one needs a reader first (scripts/hooks/trust-guard.js)
@@ -118,8 +118,8 @@ function refusalOf(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
       const words = sw[1].trim().split(/\s+/).filter(Boolean);
       if (words.length > 1 || words[0]?.startsWith("--")) return "only the owner sets a switch: an agent may only print it; ask the owner to run it";
     }
-    const work = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+work(?=\s|$)(.*)/i.exec(part); // #813: printing passes; a profile or --away sets
-    if (work && work[1].trim()) return "only the owner chooses the work profile and away: an agent may only print it; ask the owner to run it";
+    const work = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+work(?=\s|$)(.*)/i.exec(part); // #813: printing passes; --checks sets
+    if (work && work[1].trim()) return "only the owner chooses where agents check: an agent may only print it; ask the owner to run it";
     if (/\bstory\s+retro\s+close\b/i.test(part)) return "a subagent never closes the retro's problems: only the main conversation does (#395); name the problem in your hand-off";
     if (/\bstory\s+(undo|restore|reopen)\b/i.test(part)) return "a subagent never undoes a move, restores the story list or reopens a story: only the main conversation does (#376); say in your hand-off what to undo, restore or reopen";
     if (/\bstory\s+refact\b/i.test(part)) return "a subagent never runs story refact: only the main conversation records a refused fact line again; say in your hand-off that the line is true";
@@ -164,7 +164,7 @@ function trustFile(file, cwd, real = fs.realpathSync.native) {
     // the typed name, and the file's real name when it exists (an 8.3 short name, a case alias); a stream path throws: the typed name stays
     const names = [clean(path.basename(full))];
     try { names.push(clean(path.basename(real(full)))); } catch { /* not an existing file */ }
-    return names.find((name) => /^(profile|approvals|switches|lanes-shown|settings)\.json$/.test(name)) || null;
+    return names.find((name) => /^(profile|approvals|switches|lanes-shown|settings|away)\.json$/.test(name)) || null;
   } catch { return null; }
 }
 
@@ -193,7 +193,7 @@ function main(raw) {
   // Write|Edit: only the path counts (#448); never logged, the call log is the shell's
   if (["Write", "Edit"].includes(input.tool_name)) {
     if (input.agent_id && isGitConfig(input.tool_input?.file_path, input.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd())) {
-      process.stderr.write("Blocked: the git config holds Away's mode keys and end marker, the owner's: a subagent never writes .git/config.\n");
+      process.stderr.write("Blocked: the git config is the owner's: a subagent never writes .git/config.\n");
       return 2;
     }
     const trust = trustFile(input.tool_input?.file_path, input.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd());

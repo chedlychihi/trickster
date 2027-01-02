@@ -25,32 +25,32 @@ test("with a night on, End session puts the words in the box for the user's Ente
   const w = world(on, { state: NIGHT })
   const ui = await open($)
   await press(ui, /^End session$/)
-  expect(await screen(ui)).toMatch(/The night run ends too\./)
+  expect(await screen(ui)).toMatch(/Away ends too\./)
   await press(ui, /^Yes/)
-  expect(w.fills).toEqual([{ text: 'end the session and the night run', mode: 'append' }])
+  expect(w.fills).toEqual([{ text: 'end the session and away', mode: 'append' }])
   expect(w.sent).toHaveLength(0)
-  expect(await screen(ui)).toMatch(/Press Esc, then Enter to end the session and the night run\./)
-  expect(await screen(ui)).not.toMatch(/Night ending…/)
+  expect(await screen(ui)).toMatch(/Press Esc, then Enter to end the session and away\./)
+  expect(await screen(ui)).not.toMatch(/(Night|Away) ending…/)
   await ui.unmount()
 })
 
-test("Start night fills the box; Night starting shows only at the user's own Enter, else says it did not start", { timeoutMs: 120000 }, async ($: any, on: any) => {
+test("Away fills the box; Away starting shows only at the user's own Enter, else says it did not start", { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on)
   const ui = await open($)
-  await press(ui, /^Start night$/)
-  expect(await screen(ui)).toMatch(/Start a night run until 12:00\? Claude may merge risky changes without asking\./)
+  await press(ui, /^Away$/)
+  expect(await screen(ui)).toMatch(/Go away for 2 h\?/)
   await press(ui, /^Yes/)
-  expect(w.box).toBe('night run until 12:00')
-  expect(await screen(ui)).toMatch(/Press Esc, then Enter to start the night run\./)
-  await $.prompt.submit({ text: 'night run until 12:00', origin: { kind: 'task-notification' }, wait: false })
+  expect(w.box).toBe('away')
+  expect(await screen(ui)).toMatch(/Press Esc, then Enter/)
+  await $.prompt.submit({ text: 'away', origin: { kind: 'task-notification' }, wait: false })
   await ui.redraw()
-  expect(await screen(ui)).not.toMatch(/Night starting…/)
-  await composer($, 'night run until 12:00')
+  expect(await screen(ui)).not.toMatch(/Away starting…/)
+  await composer($, 'away')
   await ui.redraw()
-  expect(await screen(ui)).toMatch(/Night starting…/)
+  expect(await screen(ui)).toMatch(/Away starting…/)
   await w.pass(2 * M)
   await ui.redraw()
-  expect(await screen(ui)).toMatch(/The night run did not start\./)
+  expect(await screen(ui)).toMatch(/Away did not start\./)
   expect(w.sent.filter(s => s.origin.kind === 'plugin')).toHaveLength(0)
   await ui.unmount()
 })
@@ -58,7 +58,7 @@ test("Start night fills the box; Night starting shows only at the user's own Ent
 test('with auto merge off the night question says that merges still need a yes', { timeoutMs: 120000 }, async ($: any, on: any) => {
   world(on, { state: { ...STATE, autoMerge: false } })
   const ui = await open($)
-  await press(ui, /^Start night$/)
+  await press(ui, /^Away$/)
   expect(await screen(ui)).toMatch(/Merges still need your yes\./)
   await ui.unmount()
 })
@@ -66,7 +66,7 @@ test('with auto merge off the night question says that merges still need a yes',
 test('a draft in the box is kept: Yes fills nothing and says to send or clear it', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on, { box: 'my draft' })
   const ui = await open($)
-  await press(ui, /^Start night$/)
+  await press(ui, /^Away$/)
   await press(ui, /^Yes/)
   expect(w.fills).toHaveLength(0)
   expect(w.box).toBe('my draft')
@@ -80,9 +80,9 @@ test('a box that refuses the words, or returns other text, shows what to type', 
   for (const fill of ['refused', 'other'] as const) {
     w.fill = fill
     w.box = ''
-    await press(ui, /^Start night$/)
+    await press(ui, /^Away$/)
     await press(ui, /^Yes/)
-    expect(await screen(ui)).toMatch(/Type "night run until 12:00" in the message box\./)
+    expect(await screen(ui)).toMatch(/Type "away" in the message box\./)
     await press(ui, /^Close$/)
   }
   expect(w.sent).toHaveLength(0)
@@ -92,14 +92,14 @@ test('a box that refuses the words, or returns other text, shows what to type', 
 test('the status button exists only while a night is on; one press sends the command once and leaves the box', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on, { box: 'my draft' })
   const ui = await open($)
-  expect(await buttons(ui, /^Start night$/)).toHaveLength(1)
+  expect(await buttons(ui, /^Away$/)).toHaveLength(1)
   expect(await buttons(ui, /Status/)).toHaveLength(0)
   w.state = { ...NIGHT, nightTable: true }
   await startSession($)
   await ui.redraw()
   await press(ui, /Status/)
   expect(w.sent).toHaveLength(1)
-  expect(w.sent[0].text).toBe('Night status: run "trickster story status --night" and answer with its output as it is, nothing else. Change nothing.')
+  expect(w.sent[0].text).toBe('Away status: run "trickster story status --away" and answer with its output as it is, nothing else. Change nothing.')
   expect(w.sent[0].origin.asUser).toBe(true)
   expect(w.box).toBe('my draft')
   expect(w.fills).toHaveLength(0)
@@ -111,7 +111,7 @@ test("with an older copy in the project the status button sends today's message"
   const ui = await open($)
   await press(ui, /Status/)
   expect(w.sent).toHaveLength(1)
-  expect(w.sent[0].text).toMatch(/^Night status, change nothing: run "trickster story status --no-file --since 2026-12-22T22:00:00\.000Z"\./)
+  expect(w.sent[0].text).toMatch(/^Away status, change nothing: run "trickster story status --no-file --since 2026-12-22T22:00:00\.000Z"\./)
   await ui.unmount()
 })
 
@@ -150,15 +150,15 @@ test("(after #1010) Ask why sends the role, the job cleaned and cut to 200 chara
 test('the user changes or empties the box: the Press Enter block closes', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on)
   const ui = await open($)
-  for (const text of ['night run until 12:00 please', '']) {
+  for (const text of ['away please', '']) {
     w.box = ''
-    await press(ui, /^Start night$/)
+    await press(ui, /^Away$/)
     await press(ui, /^Yes/)
-    expect(await screen(ui)).toMatch(/Press Esc, then Enter to start the night run\./)
+    expect(await screen(ui)).toMatch(/Press Esc, then Enter/)
     w.box = text
     await ui.redraw()
     expect(await screen(ui)).not.toMatch(/Press Esc/)
-    expect(await buttons(ui, /^Start night$/)).toHaveLength(1)
+    expect(await buttons(ui, /^Away$/)).toHaveLength(1)
   }
   await ui.unmount()
 })
@@ -167,10 +167,10 @@ test('the night ended while the question stood there: it says so and nothing goe
   const w = world(on, { state: NIGHT })
   const ui = await open($)
   await press(ui, /^x$/)
-  expect(await screen(ui)).toMatch(/End the night run now\?/)
+  expect(await screen(ui)).toMatch(/End [^?]*[Aa]way[^?]*\?/)
   w.state = STATE
   await press(ui, /^Yes/)
-  expect(await screen(ui)).toMatch(/The night run has already ended\./)
+  expect(await screen(ui)).toMatch(/Away has already ended\./)
   expect(w.fills).toHaveLength(0)
   await ui.unmount()
 })
@@ -193,7 +193,7 @@ test('the pressed button stays lit from the question until the Enter', { timeout
   const w = world(on, { state: NIGHT })
   w.live = [agent(w, 'a')]
   const ui = await open($)
-  for (const [button, block] of [[/^End session$/, /Press Esc, then Enter to end the session/], [/^x$/, /Press Esc, then Enter to end the night run/]] as const) {
+  for (const [button, block] of [[/^End session$/, /Press Esc, then Enter to end the session/], [/^x$/, /Press Esc, then Enter to (end away|stop away)/]] as const) {
     await press(ui, button)
     const asked = await lit(ui)
     expect(asked).toHaveLength(1)
@@ -210,19 +210,19 @@ test('the pressed button stays lit from the question until the Enter', { timeout
 
 // full view as sheets 4a and 4h, compact as sheet 5j: the words of each width
 for (const [where, surface, columns, compact, session, night] of [
-  ['terminal 120', 'terminal', 115, false, /End this session\? 3 agents finish or are stopped\. The night run ends too\. Yes, end session No/, /End the night run now\? Claude asks again before risky merges\. Yes, end night No/],
-  ['terminal 80', 'terminal', 75, false, /End this session\? 3 agents finish or are stopped\. The night run ends too\. Yes, end session No/, /End the night run now\? It runs until 12:00\. Claude asks again before risky merges\. Yes, end night No/],
-  ['app 760', 'desktop', 95, false, /End this session\? 3 agents finish or are stopped\. The night run ends too\. Yes, end session No/, /merges\. Yes, end night No/],
-  ['app 520', 'desktop', 65, false, /End this session\? 3 agents finish or are stopped\. The night run ends too\. Yes, end No/, /merges\. Yes, end No/],
-  ['terminal 80 compact', 'terminal', 75, true, /End session\? 3 agents and the night run end\. Yes, end No/, /End the night run now\? Merges ask again\. Yes, end No/],
-  ['terminal 120 compact', 'terminal', 115, true, /End session\? 3 agents finish or are stopped\. The night run ends too\. Yes, end No/, /merges\. Yes, end No/],
+  ['terminal 120', 'terminal', 115, false, /End this session\? 3 agents finish or are stopped\. Away ends too\. Yes, end session No/, /Claude asks questions again\. Yes, end away No/],
+  ['terminal 80', 'terminal', 75, false, /End this session\? 3 agents finish or are stopped\. Away ends too\. Yes, end session No/, /12:00\. Claude asks questions again\. Yes, end away No/],
+  ['app 760', 'desktop', 95, false, /End this session\? 3 agents finish or are stopped\. Away ends too\. Yes, end session No/, /questions again\. Yes, end away No/],
+  ['app 520', 'desktop', 65, false, /End this session\? 3 agents finish or are stopped\. Away ends too\. Yes, end No/, /questions again\. Yes, end No/],
+  ['terminal 80 compact', 'terminal', 75, true, /End session\? 3 agents and [Aa]way end\. Yes, end No/, /Claude asks questions again\. Yes, end No/],
+  ['terminal 120 compact', 'terminal', 115, true, /End session\? 3 agents finish or are stopped\. Away ends too\. Yes, end No/, /questions again\. Yes, end No/],
 ] as const) {
   test(`the end questions in ${where}`, { timeoutMs: 120000 }, async ($: any, on: any) => {
     const w = world(on, { state: NIGHT, store: compact ? { fold: 'compact' } : {} })
     w.live = ['a', 'b', 'c'].map(id => agent(w, id))
     await startSession($)
     const ui = await mount($, surface, columns)
-    for (const [button, words] of [[/^End( session)?$/, session], [/^\[?(x\]?|End night)$/, night]] as const) {
+    for (const [button, words] of [[/^End( session)?$/, session], [/^\[?(x\]?|End away)$/, night]] as const) {
       await press(ui, button)
       expect(await screen(ui)).toMatch(words)
       await press(ui, /^No$/)

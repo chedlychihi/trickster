@@ -37,6 +37,7 @@
       "Edit(**/trickster/profile.json)",
       "Edit(**/trickster/switches.json)",
       "Edit(**/trickster/lanes-shown.json)",
+      "Edit(**/trickster/away.json)",
       "Edit(.git/trickster/settings.json)",
       "Edit(**/trickster/settings.json)"
     ],

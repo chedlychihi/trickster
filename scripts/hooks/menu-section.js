@@ -8,22 +8,26 @@ const path = require("node:path");
 const attempt = (read, fallback) => { try { return read(); } catch { return fallback; } };
 
 function state(root) {
-  const { get, nightOn } = require("../lib/switches");
+  const { get } = require("../lib/switches");
+  const mode = require("../lib/workflow-mode");
   const { githubRepo } = require("../dashboard/prs");
   const { shortOf } = require("../story/short");
   const store = attempt(() => require("../story/store").openStore(root), null);
   const list = attempt(() => store.read(), null);
-  const night = attempt(() => (nightOn(root) ? get(root, "nightRun").entry : null), null);
+  const away = attempt(() => mode.away(root), null);
+  const clock = (at) => at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   return {
     dir: path.resolve(__dirname, "..", ".."),
-    night: night ? night.value : null,
-    nightSince: night ? night.at : null,
-    nightTable: true, // #1270: this copy knows `story status --night`
+    night: away ? clock(away.until) : null,
+    nightSince: away ? away.since.toISOString() : null,
+    ...(away?.over ? { over: true } : {}),
+    awayHours: attempt(() => mode.profileOf(root, require("../lib/config").loadConfig(root)).awayHours, 2),
+    nightTable: true, // #1270: this copy knows `story status --away`
     autoMerge: attempt(() => get(root, "autoMerge").value === "on", false),
     repo: attempt(() => githubRepo(root), null),
     titles: attempt(() => Object.fromEntries(list.items.map((item) => [item.id, shortOf(item)])), {}),
     prs: attempt(() => prsOf(list.items), {}),
-    questions: attempt(() => questionsOf(store, list), null),
+    questions: attempt(() => require("../story/needs-you").openCount(store, list), null),
   };
 }
 
@@ -35,17 +39,6 @@ function prsOf(items) {
     if (pr) found.set(String(pr), found.has(String(pr)) ? null : String(item.id));
   }
   return Object.fromEntries([...found].filter(([, id]) => id));
-}
-
-/** How many are open (value 5): the owner-filtered needs lines, the plan's open notes and the due holds.
- * Throws on a part it cannot read */
-function questionsOf(store, list) {
-  const { needsLines, mergeNeedsUser } = require("../story/needs-you");
-  const { localFacts } = require("../story/tracks");
-  const { due, waitDaysOf } = require("../story/waits");
-  const facts = localFacts(store);
-  const lines = needsLines(list, facts, { mergeNeedsUser: (item) => mergeNeedsUser(store, item, facts) });
-  return lines.length + (list.needs || []).length + due(list, { now: store.now(), waitDays: waitDaysOf(store) }).length;
 }
 
 async function answer(request, root) {

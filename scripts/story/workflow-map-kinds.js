@@ -2,11 +2,10 @@
 // Ids: the lower-case names of MODES (config.js), the work profiles (config-work), the routes (config-ci).
 const MODES = [
   { id: "normal", kind: "mode", name: "Normal", line: "The default: 2 builder agents at a time.", skill: "orchestrate" },
-  { id: "away", kind: "mode", name: "Away", line: "A plan for a length agreed before the owner leaves; merges need the autoMerge switch.", skill: "orchestrate" },
+  { id: "away", kind: "mode", name: "Away", line: "The one way to work while you are gone: your own words start and end it; merges need the autoMerge switch.", skill: "orchestrate" },
 ];
 const PROFILES = [
   { id: "normal", kind: "profile", name: "normal", line: "2 builders, 6 stories in flight; before a push, only the new and changed tests." },
-  { id: "night", kind: "profile", name: "night", line: "2 builders, 8 stories in flight. A night run is no profile: its phrase keeps your own; cap sets modes.usageCap for day and night." },
 ];
 const ROUTES = [
   { id: "local", kind: "route", name: "local gate", line: "The lanes run on this machine and decide the merge." },

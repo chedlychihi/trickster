@@ -25,7 +25,7 @@ Sort order: the first row that fits.
 
 ## The clean-up of a full playbook
 
-Nothing moves without a yes, and code never changes a playbook. Unattended (night run or Away): no table, no question, nothing moves.
+Nothing moves without a yes, and code never changes a playbook. Unattended (Away): no table, no question, nothing moves.
 A full playbook runs skill `setup`, file `audit.md`, on that playbook only; skill `audit`, topic documentation, runs it on all docs.
 
 1. The main conversation reads the playbook and makes the table itself; no agent. One row per rule sentence or bullet, its explanation with it; no text leaves without a row.

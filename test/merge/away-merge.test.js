@@ -1,20 +1,19 @@
 // #813 (spec work-profiles, values 8-10): what merges while away. the autoMerge switch
 // the base's config only; away also asks for an approval at the PR head, the autoMerge switch, no config or workflow
-// change and the main conversation; an away whose time ran out holds everything. Same fixtures as the merge trains
+// change and the main conversation; past Away's end running work still merges. Same fixtures as the merge trains
 // (test/helpers/merge-train.js). Each refusal is followed by the one change that lets the same merge through.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
-const { ROOT, gitIn } = require("../helpers/project");
+const { gitIn } = require("../helpers/project");
 const { train, say } = require("../helpers/merge-train");
 const { put, read } = require("../helpers/ship");
-const { autoMergeOn } = require("../helpers/switch");
+const { autoMergeOn, setAway, endAway } = require("../helpers/switch");
 
 const T = { timeout: 300000 };
-const goAway = (p, ms = 3600e3) => { p.git("config", "--local", "trickster.mode", "away"); p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + ms).toISOString()); };
-const comeBack = (p) => { for (const key of ["trickster.mode", "trickster.awayUntil"]) p.git("config", "--local", "--unset", key); };
+const goAway = (p, ms = 3600e3) => setAway(p, { since: Date.now() - 2 * 3600e3, until: Date.now() + ms });
+const comeBack = endAway;
 const autoMerge = autoMergeOn;
 const single = (p, number, env = {}) => p.run("merge", [String(number)], { env: { ...p.env, ...env } });
 const merges = (p, number) => { const run = single(p, number); assert.equal(run.status, 0, say(run)); assert.equal(p.states()[number], "MERGED"); };
@@ -89,20 +88,14 @@ test("away, any: a config or workflow PR and a hotfix's PR (under Needs you) wai
   merges(p, 2);
 });
 
-test("away's time ran out: merge <pr> waits for the owner's next message, then merge", T, (t) => {
+// one fixture for both (the file's fixture budget, #711): PR 2 is the leftover train PR, PR 1 the approved one
+test("past Away's end an approved PR still merges, with no message of the user's first (#1491 value 5); a leftover merge train PR is never merged by hand", T, (t) => {
   const p = train(t, [{}, {}]);
+  const list = read(p.file);
+  list.find((one) => one.number === 2).headRefName = "trickster-train/1";
+  put(p.dir, "github.json", JSON.stringify(list));
+  assert.match(held(p, 2, "a train PR"), /PR #2 is a merge train's own PR/);
   goAway(p, -1000);
   autoMerge(p);
-  assert.match(held(p, 1, "time is up"), /Away's time is up/);
-  const prompt = spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "guided-collab.js")], { cwd: p.main, input: JSON.stringify({ cwd: p.main, prompt: "ok" }), encoding: "utf8", windowsHide: true, env: { ...p.env, CLAUDE_PROJECT_DIR: p.main }, timeout: 60000 });
-  assert.equal(prompt.status, 0, prompt.stderr);
   merges(p, 1);
-});
-
-test("a leftover merge train PR is never merged by hand", T, (t) => {
-  const p = train(t, [{}]);
-  const list = read(p.file);
-  list.find((one) => one.number === 1).headRefName = "trickster-train/1";
-  put(p.dir, "github.json", JSON.stringify(list));
-  assert.match(held(p, 1, "a train PR"), /PR #1 is a merge train's own PR/);
 });

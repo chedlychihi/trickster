@@ -23,7 +23,8 @@ function answer(top, words, now) {
   const trust = trustDir(top), file = path.join(trust, FILE);
   const { list, error } = readShown(trust);
   if (!list && !error) return words === "approve lanes" ? NO_LIST : null;
-  const held = require("../lib/workflow-mode").awayHold(top, config, "approve"); // Away holds the record; the list stays
+  const WM = require("../lib/workflow-mode"), note = WM.awayNote(top);
+  const held = WM.awayHold(top, config, "approve"); // Away holds the record; the list stays
   if (held) return `Nothing approved: ${held}`;
   const drop = (text) => { fs.rmSync(file, { force: true }); return `Nothing approved: ${text} Show it again.`; };
   if (error) return drop("the shown list cannot be read.");
@@ -43,8 +44,8 @@ function answer(top, words, now) {
   }
   fs.rmSync(file, { force: true });
   const total = list.lanes.length;
-  if (failed.length) return `Approved ${total - failed.length} of ${total}: ${failed.join("; ")}. Show again.`;
-  return `Approved ${total} lane commands: ${list.lanes.map((lane) => `${lane.name} runs ${lane.command}`).join("; ")}`;
+  if (failed.length) return `Approved ${total - failed.length} of ${total}: ${failed.join("; ")}. Show again.${note}`;
+  return `Approved ${total} lane commands: ${list.lanes.map((lane) => `${lane.name} runs ${lane.command}`).join("; ")}${note}`;
 }
 
 const main = (input) => require("../lib/chat-hook").chatMain(wordsOf, answer, "Lane approval not recorded", input);

@@ -9,15 +9,9 @@ const { change, read, logOf } = require("../story/steps-merge");
 const { pidAlive } = require("../lib/parent-watch");
 const { factsBy } = require("../story/open-steps");
 
-/** May a risky PR merge by itself now (a night run or riskyMerge, and no Away hold)? */
-function riskyOpen(root, config) {
-  const { night, day } = require("./auto-merge").riskyTimes({ root, config });
-  return (night || day) && !require("../lib/workflow-mode").awayHold(root, config, "merge");
-}
-
 /** #1289: the one retry of a start refused for risk by day asks what the approved row asks, itself */
 function mayRetry(root, store, { item, story }) {
-  if (!riskyOpen(root, store.config) || story.waitingOnUser || story.mainRed) return false;
+  if (story.waitingOnUser || story.mainRed) return false;
   if (story.ci === "github" && story.run?.state !== "green") return false;
   if (story.review) return story.review === "APPROVED";
   const carried = require("./approval-carry").atHead({ root, config: store.config }, store, item, story.head);
@@ -25,7 +19,7 @@ function mayRetry(root, store, { item, story }) {
 }
 
 /** Starts `merge <pr> --auto` for story `id` when its approved row is trickster's and green (value 7), once per head;
- * once more for a row held as `risky` (#1289), and again for one held by a red main once it is green (#1288) */
+ * once more for a row an older copy marked `risky` (#1289), and again for one held by a red main once it is green (#1288) */
 function startMerge(root, store, id) {
   if (require("../lib/switches").get(root, "autoMerge").value !== "on") return;
   if (!factsBy(store.read(), store.clone()).get(id)?.some((fact) => fact.kind === "verdict" && fact.data?.verdict === "APPROVED")) return;
@@ -40,7 +34,6 @@ function startMerge(root, store, id) {
   change(store.dir, (state) => {
     const row = state.starts?.[id], same = row?.head === story.head;
     const red = same && row.held === "red" && !(row.pid && pidAlive(row.pid));
-    if (red && story.route === "risky" && !riskyOpen(root, store.config)) return; // a risky and red hold needs both
     if (same ? !(red || (retry && row.held === "risky" && !row.again)) : retry) return;
     const log = fs.openSync(logOf(store.dir, id), "w");
     try {
@@ -57,8 +50,7 @@ function startMerge(root, store, id) {
 function retryMarked(root, store, but) {
   if (require("./main-red").redOf(store.dir)) require("./main-red").refresh(root, store.config);
   const marked = Object.entries(read(store.dir).starts || {}).filter(([id, row]) => (row.held === "red" || (row.held === "risky" && !row.again)) && !(row.pid && pidAlive(row.pid)) && Number(id) !== but);
-  const open = marked.length && riskyOpen(root, store.config);
-  for (const [id, row] of marked) if (row.held === "red" || open) startMerge(root, store, Number(id));
+  for (const [id] of marked) startMerge(root, store, Number(id));
 }
 
 function autoShip(root, store, id, except = null) {

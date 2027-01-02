@@ -19,7 +19,7 @@ async function open($: any, on: any) {
 for (const [name, presses, words] of [
   ['Recap', [/^Recap$/], 'Recap did not start. Type "/trickster:recap" in the message box.'],
   ['Questions', [/^Questions/], 'Questions did not start. Type "/trickster:questions" in the message box.'],
-  ['Night status', [/Status/], 'Night status was not sent. Type "night status" in the message box.'],
+  ['Away status', [/Status/], 'Away status was not sent. Type "away status" in the message box.'],
   ['Ask why', [/Fix story/, /Ask why/], 'Ask why was not sent. Ask in your own words in the message box.'],
 ] as const) {
   test(`a refused ${name} says what to type, offers no Try again, and Close removes the line`, { timeoutMs: 120000 }, async ($: any, on: any) => {
@@ -61,12 +61,12 @@ test('in a compact view 60 columns wide a refused Ask why shows its shorter word
   await narrow.unmount()
 })
 
-test('at terminal 80 a refused Night status shows its shorter words', { timeoutMs: 120000 }, async ($: any, on: any) => {
+test('at terminal 80 a refused Away status shows its shorter words', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on, { state: NIGHT, refuse: true })
   await startSession($)
   const ui = await mount($, 'terminal', 75)
   await press(ui, /Status/)
-  expect(await screen(ui)).toContain('Night status was not sent. Type "night status".')
+  expect(await screen(ui)).toContain('Away status was not sent. Type "away status".')
   expect(w.sent).toHaveLength(0)
   await ui.unmount()
 })

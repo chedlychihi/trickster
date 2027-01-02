@@ -70,7 +70,7 @@ test("update takes the five out of two profiles in one line, and a second run ch
 
   const written = readJson(p.configFile);
   atNewest(written.version);
-  assert.deepEqual(written, { ...JSON.parse(p.text), version: written.version, work: { profiles: { normal: { stories: 5, waitDays: 3 }, night: { until: "11:00", cleanup: "local" } } } });
+  assert.deepEqual(written, { ...JSON.parse(p.text), version: written.version, work: { profiles: { normal: { stories: 5, waitDays: 3 } } } });
   Config.parseConfig(fs.readFileSync(p.configFile, "utf8"));
   assert.equal(first.named.length, 1, first.out);
   for (const name of NAMES) assert.match(first.named[0], new RegExp(`\\b${name}\\b`));
@@ -94,7 +94,7 @@ test("update of a project that set none of the five says nothing and leaves the 
 
 const CLONE = () => ({
   "work.profiles.normal.triage": entry("off"),
-  "work.profiles.night.weeklyCap": entry(70),
+  "work.profiles.normal.weeklyCap": entry(70),
   "work.profiles.normal.stories": entry(4),
 });
 
@@ -144,7 +144,7 @@ test("settings lists none of the five and still lists the settings that count", 
   const p = settingsProject(t);
   const done = p.settings();
   assert.equal(done.status, 0, done.stderr);
-  for (const key of ["work.profiles.night.until", "work.profiles.normal.cleanup", "work.profiles.normal.waitDays", "modes.usageCap"]) {
+  for (const key of ["work.profiles.normal.awayHours", "work.profiles.normal.cleanup", "work.profiles.normal.waitDays", "modes.usageCap"]) {
     assert.match(done.stdout, new RegExp(`^${key.replace(/\./g, "\\.")} `, "m"));
   }
   assert.deepEqual(done.stdout.split(/\r?\n/).filter((line) => ANY.test(line)), []);

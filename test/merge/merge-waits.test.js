@@ -9,7 +9,7 @@ const { templateSet, gitIn, ROOT } = require("../helpers/project");
 const { storyProject } = require("../helpers/story-mgmt");
 const { readySpec, critic } = require("../helpers/spec-ready");
 const { TABLE } = require("../helpers/parts-board");
-const { cli } = require("../helpers/switch");
+const { cli, seedAway } = require("../helpers/switch");
 const { openStore } = require("../../scripts/story/store");
 
 const tpls = templateSet(); // the git fixture built once per file
@@ -26,21 +26,22 @@ function refused(p, id, run) {
 }
 const merges = (p, id, run) => { assert.equal(run.status, 0, say(run)); assert.equal(p.states()[id], "MERGED", say(run)); };
 
-test("journey merge-waits: an open line stops a single merge and auto-merge at night with the three commands, and after each command it merges", { timeout: 300000 }, (t) => {
+test("journey merge-waits: an open line stops a single merge and auto-merge in Away with the three commands, and after each command it merges", { timeout: 300000 }, (t) => {
   const p = train(t, [{}, {}, {}], { template: tpls });
   for (const id of [1, 2, 3]) withLine(p, id, `Build the part ${id} é`);
   const single = p.run("merge", ["1"]);
   refused(p, 1, single);
   assert.equal(single.status, 1, say(single));
   const own = { ...p.env, TRICKSTER_AGENT: "" };
-  const later = new Date(Date.now() + 2 * 36e5);
-  for (const args of [["autoMerge", "on"], ["nightRun", `${String(later.getHours()).padStart(2, "0")}:${String(later.getMinutes()).padStart(2, "0")}`]]) {
-    const set = cli(["switch", ...args], p.wt, own);
-    assert.equal(set.status, 0, say(set));
-  }
+  const set = cli(["switch", "autoMerge", "on"], p.wt, own);
+  assert.equal(set.status, 0, say(set));
+  const away = seedAway(p.main);
   const auto = () => { p.asked("2 --auto"); return p.run("merge", ["2", "--auto"]); };
   refused(p, 2, auto());
   refused(p, 3, p.run("merge", ["3"]));
+  assert.match(ok(p, "step", "move", "2.1", "--to", "3"), /Proposed \(Away\)/, "while away a line is only proposed to move");
+  refused(p, 2, auto());
+  fs.rmSync(away); // "back": the lines are the user's to move or drop
 
   ok(p, "tick", "1.1", p.heads[0]);
   merges(p, 1, p.run("merge", ["1"]));

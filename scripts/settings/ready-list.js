@@ -29,7 +29,7 @@ const moveText = (question, from, to) => `${question.label}: ${shown(question, f
 
 /** The change list between two { entries, config }: the rows of the profile in use, then an `other` row for every difference in
  * normal those do not say; the first and last line; `unchanged` when not one own value differs */
-function changes(context, request, { now, view, night }, before, after) {
+function changes(context, request, { now, view }, before, after) {
   const rows = [], others = [];
   const read = (side, profile, question) => valuesOf(side.config, context.root, profile, question);
   const owns = (side, profile, question) => question.knobs.some((knob) => Object.hasOwn(side.entries, keyOf(profile, knob)));
@@ -49,7 +49,7 @@ function changes(context, request, { now, view, night }, before, after) {
   if (now !== view && !rows.some((row) => row.question.id === "pace")) rows.unshift({ text: `work profile: ${now} -> ${view}` });
   rows.push(...others);
   const own = Object.keys(request.answers).filter((id) => request.answers[id] !== "project").map((id) => context.questions.find((one) => one.id === id).label);
-  const head = `After this: ${request.set ? SETS[request.set].label : night ? "night" : view}${own.length ? `, with your own ${own.join(" and ")}` : ""}`;
+  const head = `After this: ${request.set ? SETS[request.set].label : view}${own.length ? `, with your own ${own.join(" and ")}` : ""}`;
   const same = context.questions.filter((one) => one.topic).length - new Set(rows.filter((row) => row.question?.topic).map((row) => row.question.id)).size;
   const values = ({ entries }) => Object.fromEntries(Object.entries(entries).map(([key, entry]) => [key, entry?.value])); // not the time of writing
   return { head, rows, tail: `${same} ${same === 1 ? "answer stays as it is" : "answers stay as they are"}`,

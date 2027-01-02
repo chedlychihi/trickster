@@ -8,7 +8,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, templateSet } = require("../helpers/project");
 const { intake } = require("../helpers/retro-intake");
-const { seedState, entry } = require("../helpers/switch");
+const { seedAway } = require("../helpers/switch");
 const { trustDir } = require("../../scripts/lib/main-checkout");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
@@ -153,12 +153,12 @@ test("a start below the line is told the command that exists: story accept", { t
 });
 
 // #1289 part B
-test("in a night run a risky story without the owner's yes says so to can-start and the hook; by day, or with tests written, it does not", { timeout: 300000 }, (t) => {
+test("in Away a risky story without the owner's yes says so to can-start and the hook; by day, or with tests written, it does not", { timeout: 300000 }, (t) => {
   const p = world(t);
   const held = /risky: its spec needs your yes/;
   p.mark(1);
   assert.doesNotMatch(p.canStart(1).text, held, "by day");
-  seedState(trustDir(p.main), { nightRun: entry("12:00") });
+  seedAway(p.main);
   const asked = p.canStart(1);
   assert.equal(asked.status, 1, asked.text);
   assert.equal(lineOf(p.startAgent("builder", 1).stderr, held), lineOf(asked.text, held));
@@ -187,12 +187,12 @@ test("first-round: a spec start is refused until the owner's answers are recorde
   }
 });
 
-test("first-round-build: in a night run builder, test-writer and Codex wait for the first round, also on a chore; a mark, built work or a recovery passes", { timeout: 120000 }, (t) => {
+test("first-round-build: in Away builder, test-writer and Codex wait for the first round, also on a chore; a mark, built work or a recovery passes", { timeout: 120000 }, (t) => {
   const p = world(t);
   p.set("builders", 3);
   p.ok("add", "Marked é", "--kind", "docs");
   p.ok("add", "Built é", "--kind", "docs");
-  seedState(trustDir(p.main), { nightRun: entry("12:00") });
+  seedAway(p.main);
   for (const role of ["builder", "test-writer", "codex"]) {
     const done = p.startAgent(role, 2);
     assert.equal(done.status, 2, `${role}: ${done.stderr}`);

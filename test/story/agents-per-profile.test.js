@@ -16,11 +16,9 @@ const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
 /** Stories #1..#n; p.set / p.cli run trickster as the owner; p.start feeds an agent's start (claimed unless claim: false) */
-function world(t, { stories = 1, profile } = {}) {
+function world(t, { stories = 1 } = {}) {
   const p = pulse(t, tpls);
   for (let n = 2; n <= stories; n += 1) p.ok("add", `Story ${n} é`, "--kind", "docs");
-  if (profile) p.git("config", "--local", "trickster.work", profile);
-  p.useProfile = (name) => p.git("config", "--local", "trickster.work", name);
   p.cli = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...p.env, TRICKSTER_AGENT: "" } });
   p.set = (key, value) => { const done = p.cli("set", `work.profiles.${key}`, String(value)); assert.equal(done.status, 0, `set ${key}: ${done.stderr}`); };
   let count = 0;
@@ -41,18 +39,16 @@ function world(t, { stories = 1, profile } = {}) {
   return p;
 }
 
-test("a setting holds in its profile alone: a given or missing model that differs is refused, and clearing it lifts that", { timeout: 120000 }, (t) => {
+test("a setting holds: a given or missing model that differs is refused, and clearing it lifts that", { timeout: 120000 }, (t) => {
   const p = world(t);
-  p.set("night.agents.card-reviewer.model", "haiku");
-  p.passes("card-reviewer", { model: "opus" }).stop(); // normal has no setting
+  p.set("normal.agents.card-reviewer.model", "haiku");
   const rows = p.cli("settings").stdout.split("\n").filter((line) => line.includes(".agents."));
   assert.equal(rows.length, 1, `only the set agent row: ${rows}`);
   assert.match(rows[0], /card-reviewer.*haiku/);
-  p.useProfile("night");
   assert.match(p.refused("card-reviewer", { model: "opus" }), /haiku/);
   assert.match(p.refused("card-reviewer"), /haiku/, "a missing model ends up as the agent file's sonnet");
   p.passes("card-reviewer", { model: "haiku" }).stop();
-  const cleared = p.cli("unset", "work.profiles.night.agents.card-reviewer.model");
+  const cleared = p.cli("unset", "work.profiles.normal.agents.card-reviewer.model");
   assert.equal(cleared.status, 0, cleared.stderr);
   p.passes("card-reviewer", { model: "opus" });
 });

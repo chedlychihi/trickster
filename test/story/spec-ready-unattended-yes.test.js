@@ -6,21 +6,20 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { inbox, idea } = require("../helpers/inbox-work");
 const { readySpec } = require("../helpers/spec-ready");
-const { seedState, entry } = require("../helpers/switch");
-const { trustDir } = require("../../scripts/lib/main-checkout");
+const { seedAway } = require("../helpers/switch");
 
 // `\)?`: the CLI prints "#1:" as "<title> (#1):"
 const LINE = /#1\)?: unattended and no answer of yours is recorded since the critic read this spec: record it \(trickster story log 1 --kind decision --source "<their words>" "<what>"\), or use --unattended/;
 
 const yesWith = (p) => (flag) => { const done = p.cli(["spec-ready", "1", flag]); return { status: done.status, text: `${done.stdout}${done.stderr}` }; };
 
-/** A story whose spec the critic has read, at night. The fact is recorded here (a critic start would want a first round) and the log entries follow it, so no case hangs on the clock's second */
+/** A story whose spec the critic has read, in Away. The fact is recorded here (a critic start would want a first round) and the log entries follow it, so no case hangs on the clock's second */
 function critiqued(t, log = []) {
   const p = inbox(t, [idea(1, { kind: "feature", link: { branch: "feature/x" }, log })]);
   const draft = readySpec(p, 1, { branch: "feature/x", critique: false });
   p.record(1, "critiqued", { branch: "feature/x", commit: draft.sha, spec: "docs/specs/ready-1.md", findings: 1 });
   readySpec(p, 1, { branch: "feature/x", at: draft.sha.slice(0, 9), owner: null });
-  seedState(trustDir(p.main), { nightRun: entry("12:00") });
+  seedAway(p.main);
   const say = (source, ...mark) => { const done = p.cli(["log", "1", "--kind", "decision", ...mark, "--source", source, "a choice é"]); assert.equal(done.status, 0, done.stderr); };
   return { p, draft, say, yes: yesWith(p) };
 }

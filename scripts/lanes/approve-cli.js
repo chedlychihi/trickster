@@ -22,8 +22,9 @@ function main(args, { cwd = process.cwd(), out = console.log, err = (line) => pr
   try { top = path.resolve(git(cwd, "rev-parse", "--show-toplevel")); } catch { /* not in a git checkout */ }
   const config = top && loadConfig(top);
   if (!config) { err(`trickster approve: no ${CONFIG_FILE} in ${top || cwd}: run /trickster:setup first`); return 1; }
-  const held = require("../lib/workflow-mode").awayHold(top, config, "approve"); // Away on, or its time ran out unseen (#448)
+  const held = require("../lib/workflow-mode").awayHold(top, config, "approve"); // Away on (#448)
   if (held) { err(`trickster approve: ${held}`); return 1; }
+  const note = require("../lib/workflow-mode").awayNote(top); if (note) err(`trickster approve: Away is off${note}`);
   const rows = laneRows(config);
   const selected = name === "--all" ? rows : [rows.find((one) => one.name === name)];
   if (name !== "--all" && !selected[0]?.command) {

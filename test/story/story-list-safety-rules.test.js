@@ -2,6 +2,7 @@
 // agent cleared by the watcher, old Done stories leaving `story list`, the idle-slot line of `story orchestrate` and
 // the move rules. Split from story-list-safety.test.js (the line limit); same fixed clock and throwaway project.
 const test = require("node:test");
+const { seedAway } = require("../helpers/switch");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -120,11 +121,7 @@ function ready(t) {
   for (const id of [1, 2, 3]) fact(store, id, "tests-written", { branch: `feature/a-${id}-x`, commit: "abc1234", failing: 1 }, "test-writer");
   return p;
 }
-const mode = (p, name) => {
-  git(p.main, "config", "--local", "trickster.mode", name);
-  if (name === "away") git(p.main, "config", "--local", "trickster.awayUntil", new Date(Date.now() + DAY).toISOString());
-  else git(p.main, "config", "--local", "--unset", "trickster.awayUntil");
-};
+const mode = (p, name) => { if (name === "away") seedAway(p.main, { until: Date.now() + DAY }); };
 const idleLines = (p) => {
   const ran = p.run("orchestrate");
   assert.equal(ran.status, 0, ran.stderr);
@@ -137,7 +134,6 @@ test("idle slot: story orchestrate prints one line per free builder slot with a 
     const set = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "set", "work.profiles.normal.builders", String(n)], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, TRICKSTER_AGENT: "" } });
     assert.equal(set.status, 0, set.stderr);
   };
-  mode(p, "normal");
   assert.match(idleLines(p)[0], /Idle slot: .*\(#1\) is ready/, "the first ready story on the path first");
   for (const n of [1, 2, 3]) {
     builders(n);

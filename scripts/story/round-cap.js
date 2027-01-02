@@ -19,33 +19,28 @@ const openOf = (item) => (item?.steps || []).find((step) => isRoundCap(step) && 
 /** #1172 value 14: why no builder, test-writer or Codex job starts on the story, or null */
 const startRefusal = (item) => (openOf(item) ? `#${item.id} has an open round-cap question: answer it first (trickster next ${item.id})` : null);
 
-/** #1172 value 16: from when the clone is unattended (the later turn-on of Away and the night run still on), in ms, or null */
+/** #1172 value 16: from when the clone is unattended (Away's start), in ms, or null */
 function unattendedSince(root, config, now = Date.now()) {
-  const WM = require("../lib/workflow-mode"), Switches = require("../lib/switches");
-  const since = [];
-  if (WM.currentMode(root, config, now) === "Away") since.push(Date.parse(WM.settingsOf(root).read("trickster.awayStarted")) || 0);
-  if (Switches.nightOn(root, now)) since.push(Date.parse(Switches.get(root, "nightRun").entry.at) || 0);
-  return since.length ? Math.max(...since) : null;
+  return require("../lib/workflow-mode").away(root, now)?.since.getTime() ?? null;
 }
 
 /** Why the orchestrator may not give this answer to the question step, or null (#1172 value 16) */
 function unattendedRefusal(store, item, step, value, now) {
   const no = (why) => `trickster story answer --unattended: ${why}`;
   const since = unattendedSince(store.root, store.config, now);
-  if (since === null) return no("only while unattended (Away, or a night run before its end)");
+  if (since === null) return no("only while unattended (Away)");
   if (!step || step.by !== "hook" || !isRoundCap(step)) return no("it answers the hook's round-cap question only");
   const word = parse(value).word;
   if (!word) return null; // answer() names the usage
   if (word === "drop") return no("drop is the owner's");
-  if (item.steps.some((one) => isRoundCap(one) && one.doneBy === "orchestrator" && Date.parse(one.doneAt) >= since)) return no(`#${item.id} had its one unattended answer this night: it waits for the owner`);
+  if (item.steps.some((one) => isRoundCap(one) && one.doneBy === "orchestrator" && Date.parse(one.doneAt) >= since)) return no(`#${item.id} had its one unattended answer this run: it waits for the owner`);
   const AC = require("../ship/approval-carry");
   const refs = [String(item.id), require("./clone").refOf(item.id, store.clone())];
   const read = (ref) => require("node:child_process").spawnSync("git", ["rev-parse", "--verify", "--quiet", ref], { cwd: store.root, encoding: "utf8", windowsHide: true }).stdout.trim();
   const branch = item.link?.branch, head = branch ? read(`refs/heads/${branch}`) || read(`refs/remotes/origin/${branch}`) : "";
   const roles = AC.openChanges(require("./facts").readFacts(store.factsFile).facts, refs, store.root, head, { config: require("../lib/own-gates").configFor(store.root, store.config) }).map((one) => String(one.data.role).split("/")[0]);
-  // #1289 part C: a night run may give one more round; the merge still needs the security-reviewer's approval
-  const night = () => require("../lib/switches").nightOn(store.root) && require("../lib/workflow-mode").currentMode(store.root, store.config, now) !== "Away";
-  if (roles.includes("security-reviewer") && !(word === "more" && night())) return no("the security-reviewer's CHANGES is open: only the owner answers over it (a night run may answer more)");
+  // #1289 part C: while away one more round may be given; the merge still needs the security-reviewer's approval
+  if (roles.includes("security-reviewer") && word !== "more") return no("the security-reviewer's CHANGES is open: only the owner answers over it (while away you may answer more)");
   if (word === "more") return null;
   const other = roles.find((role) => role !== "card-reviewer");
   if (other) return no(`${word} waits while the ${other}'s CHANGES is open (more is allowed)`);

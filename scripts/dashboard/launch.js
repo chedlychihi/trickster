@@ -90,8 +90,7 @@ async function main(args, cwd = process.cwd()) {
   const config = loadConfig(root) || withDefaults({});
   const wm = require("../lib/workflow-mode");
   const mode = opts.ensure ? wm.currentMode(root, config) : null;
-  // --restart: Away on, or its time ran out unseen (#448); --ensure (session start) runs during Away, held only after it ran out
-  const held = opts.restart ? wm.awayHold(root, config, "restart") : opts.ensure && mode !== "Away" && wm.awayHold(root, config, "restart");
+  const held = opts.restart && wm.awayHold(root, config, "restart"); // --ensure (session start) runs during Away
   if (held) throw new Error(held);
   const dir = stateDir(root, { config });
   if (!dir) throw new Error(`not in a git checkout: ${root}`);

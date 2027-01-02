@@ -41,10 +41,9 @@ test("each frame gets the line once, with the profile's number and the words for
   }
 });
 
-test("the default is 6 lines, and a clone on another profile gets that profile's number", { timeout: 120000 }, (t) => {
-  const p = owned(t, { profiles: { night: { messageLines: 9 } } });
-  assert.match(lineOf(prompt(p, FRAMES["a task notification"])), /at most 6 lines/);
-  p.git("config", "--local", "trickster.work", "night");
+test("the default is 6 lines, and the profile's own number counts", { timeout: 120000 }, (t) => {
+  assert.match(lineOf(prompt(owned(t), FRAMES["a task notification"])), /at most 6 lines/);
+  const p = owned(t, { profiles: { normal: { messageLines: 9 } } });
   assert.match(lineOf(prompt(p, FRAMES["a task notification"])), /at most 9 lines/);
 });
 
@@ -69,11 +68,9 @@ test("a message of the user that asks for a feature keeps the guided line and ge
   assert.equal(count(context), 0);
 });
 
-test("messageLines 0 gives none, for every frame, and the others still do", { timeout: 120000 }, (t) => {
-  const p = owned(t, { profiles: { normal: { messageLines: 0 }, night: { messageLines: 3 } } });
+test("messageLines 0 gives none, for every frame", { timeout: 120000 }, (t) => {
+  const p = owned(t, { profiles: { normal: { messageLines: 0 } } });
   for (const [kind, text] of Object.entries(FRAMES)) assert.equal(count(prompt(p, text)), 0, kind);
-  p.git("config", "--local", "trickster.work", "night");
-  assert.equal(count(prompt(p, FRAMES["a task notification"])), 1, "the other profile still adds it");
 });
 
 test("an unreadable config gives none and blocks nothing", { timeout: 120000 }, (t) => {

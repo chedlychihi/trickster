@@ -24,10 +24,9 @@ const DRY_RUN = { risk: [["First real run", "A dry run."]] };
 const TARGETS = { know: knowWith("Targets", "shots/cart.png@abcdef1 (owner confirmed)") };
 
 /** a project with the fake Codex on, the given work knobs, and a chore story #2 for the card CLI */
-function project(t, extra = {}, { profile } = {}) {
+function project(t, extra = {}) {
   const p = fixture(t, true, "dirty", extra);
   p.store.change((list) => require("../../scripts/story/stories").addStory(list, { title: "Chore é", kind: "chore" }));
-  if (profile) p.git("config", "--local", "trickster.work", profile);
   p.cli = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd: p.main, env: { ...p.env, TRICKSTER_AGENT: "" }, encoding: "utf8", windowsHide: true, shell: false, timeout: 60000 });
   p.save = (files, who = "codex", parts) => {
     const file = path.join(p.dir, "cards é", `${files[0].replace(/\W/g, "_")}.md`);
@@ -41,7 +40,7 @@ const NEVER = (name = "normal") => new RegExp(`work\\.profiles\\.${name}\\.codex
 
 test("config: codexNever is a valid work-profile key; an unknown kind is refused naming the key", { timeout: 120000 }, () => {
   const base = { version: require("../../scripts/lib/config").FORMAT, trickster: require("../helpers/project").PIN };
-  const ok = { ...base, work: { profiles: { night: { codexNever: ["screen", "risky"] } } } };
+  const ok = { ...base, work: { profiles: { normal: { codexNever: ["screen", "risky"] } } } };
   assert.deepEqual(validateConfig(ok), []);
   const bad = validateConfig({ ...base, work: { profiles: { normal: { codexNever: ["art"] } } } });
   assert.ok(bad.some((line) => line.startsWith("work.profiles.normal.codexNever")), bad.join(" | "));
@@ -95,16 +94,6 @@ test("#1490 codexPromptPaths is gone: a saved one is ignored, the default paths 
   assert.notEqual(old.status, 0, old.stdout);
   assert.match(old.stderr, /prompts/);
   assert.equal(p.saved(), false);
-});
-
-test("the clone's profile decides: the same card is taken under night (codexNever []) and refused under normal", { timeout: 120000 }, (t) => {
-  const knobs = { work: { profiles: { night: { codexNever: [] } } } };
-  const night = project(t, knobs, { profile: "night" });
-  assert.equal(night.save(["skills/orchestrate/SKILL.md"]).status, 0);
-  const normal = project(t, knobs);
-  const refused = normal.save(["skills/orchestrate/SKILL.md"]);
-  assert.notEqual(refused.status, 0);
-  assert.match(refused.stderr, NEVER("normal"));
 });
 
 test("codex run refuses an either card of a never kind, naming the setting, and starts no job", { timeout: 120000 }, (t) => {

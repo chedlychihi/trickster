@@ -22,7 +22,7 @@ test("denyRules keeps the prefix rules and the guarded-branch pushes, and no tex
 
 test("the settings deny rules are the Edit rules for approvals.json, the check profile's profile.json (#641) and the switches' switches.json (#749)", () => {
   const { DENY } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
-  assert.deepEqual(DENY, ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)", "Edit(**/trickster/switches.json)", "Edit(.git/trickster/settings.json)", "Edit(**/trickster/settings.json)", "Edit(**/trickster/lanes-shown.json)"]); // #972: the shown lane list; #631: the clone settings layer
+  assert.deepEqual(DENY, ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)", "Edit(**/trickster/switches.json)", "Edit(**/trickster/away.json)", "Edit(.git/trickster/settings.json)", "Edit(**/trickster/settings.json)", "Edit(**/trickster/lanes-shown.json)"]); // #972: the shown lane list; #631: the clone settings layer
 });
 
 // #641: Claude Code's Allow prompt is the owner's proof of a
@@ -75,7 +75,7 @@ test("setup and update write the ask rules of `trickster work` once, in both she
   const { ASK, prepareSettings } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
   for (const rule of WORK_ASK) assert.ok(ASK.includes(rule), rule);
   for (const shell of ["Bash", "PowerShell"]) {
-    for (const command of ["trickster work turbo", "trickster work --away off", "trickster.cmd work night", "node .trickster/pkg/v1/bin/trickster.js work --away open"]) {
+    for (const command of ["trickster work turbo", "trickster work --checks pc", "trickster.cmd work --checks github", "node .trickster/pkg/v1/bin/trickster.js work --checks default"]) {
       assert.equal(denies(ASK, shell, command), true, `${shell} asks: ${command}`);
     }
   }

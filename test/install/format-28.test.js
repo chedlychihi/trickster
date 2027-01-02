@@ -59,12 +59,12 @@ const updated = (p, src) => { const done = update(p, src); assert.equal(done.sta
 /** the printed lines that match `kind` */
 const linesOf = (text, kind) => text.split("\n").filter((line) => kind.test(line)).join("\n");
 
-test("#1492 C update-28: pointsDays goes from the project and the clone, the format is 28, and a second run changes nothing", T, (t) => {
+test("#1492 C update-28: pointsDays goes from the project and the clone, the format is the current one, and a second run changes nothing", T, (t) => {
   const p = oldProject(t);
   const src = sourceRepo(t);
   const out = updated(p, src);
   const config = read(p.config);
-  assert.equal(config.version, 28);
+  assert.equal(config.version, require("../../scripts/lib/config").FORMAT);
   assert.equal(config.work?.profiles?.normal?.pointsDays, undefined, "the project's setting");
   assert.deepEqual(Object.keys(read(p.settings)), ["work.profiles.normal.waitDays"], "only the clone's pointsDays went");
   assert.match(out, /pointsDays/);

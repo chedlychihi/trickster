@@ -14,7 +14,7 @@ function updated(t, value) {
   const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
   const src = sourceRepo(t);
   gitIn(p.wt, "config", "--local", "trickster.autoMerge", "true");
-  seedState(trustDir(p.main), { autoMerge: entry(value) });
+  seedState(trustDir(p.main), { autoMerge: entry(value), ...(value === "on" ? { riskyMerge: entry("on") } : {}) });
   const done = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "update", "--source", src.dir], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 100000 });
   assert.equal(done.status, 0, done.stdout + done.stderr);
   return done.stdout;

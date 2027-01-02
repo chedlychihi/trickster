@@ -87,8 +87,8 @@ function reachedText(list, { store, config, facts, clone, unattended, now, above
   return `Line reached: ${count.done} of ${count.all} done.${gaps}${five.length ? ` Next in the list: ${five.join(", ")}` : ""}${due && `. ${due}`}`;
 }
 
-/** Night run on, or Away: nobody is there to pick the next stretch */
-const unattendedOf = (store) => Boolean(require("../lib/switches").nightOn(store.root)) || require("../lib/workflow-mode").currentMode(store.root, store.config) === "Away";
+/** Away: nobody is there to pick the next stretch */
+const unattendedOf = (store) => require("../lib/workflow-mode").currentMode(store.root) === "Away";
 
 /** The lines of the terminal: what starts, why the others above the line do not, and the line reached */
 function lines(list, store) {

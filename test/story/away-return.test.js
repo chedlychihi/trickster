@@ -7,6 +7,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, project, minimalConfig, saveCopy } = require("../helpers/project");
 const { appendRun } = require("../../scripts/lib/runs");
+const { seedAway } = require("../helpers/switch");
 
 const BACKLOG = /Needs you:|Then Away|\b\d+ (?:specs?|triage items?|looks?|morning steps?)\b/i;
 const COMMAND = /trickster (story orchestrate|changes)((?: +--[\w-]+(?:[ =]+(?!-)[^\s,;()"'`]+)?)*)/g;
@@ -30,10 +31,10 @@ function away(t) {
   story("add", "Idea: dark mode", "--stage", "inbox");
   merged("1", 30);
   story("step", "add", "4", "question", "Which old colour?");
-  require(path.join(ROOT, "scripts", "lib", "workflow-mode")).setMode(p.main, "Away", { until: new Date(Date.now() + 3600e3) });
+  seedAway(p.main, { since: Date.now() });
 
   const back = () => {
-    const out = node([path.join(ROOT, "scripts", "hooks", "guided-collab.js")], JSON.stringify({ cwd: p.main, hook_event_name: "UserPromptSubmit", prompt: "back" }));
+    const out = node([path.join(ROOT, "scripts", "hooks", "switch-chat.js")], JSON.stringify({ cwd: p.main, hook_event_name: "UserPromptSubmit", prompt: "back" }));
     const context = JSON.parse(out).hookSpecificOutput.additionalContext;
     const ran = [...context.matchAll(COMMAND)].map(([, command, flags]) => node([path.join(ROOT, "bin", "trickster.js"), ...command.split(" "), ...flags.split(/[ =]+/).filter(Boolean).map((one) => one.replace(/[.:]+$/, ""))]));
     return [context, ...ran].join("\n");
@@ -73,11 +74,10 @@ test("back after an Away where nothing happened says so and shows no backlog", {
   assert.doesNotMatch(shown, /#30\b|Which old colour/);
 });
 
-test("the first prompt after Away's time ran out shows what changed while away", { timeout: 180000 }, (t) => {
+test("back after Away's time ran out still shows what changed while away", { timeout: 180000 }, (t) => {
   const p = away(t);
+  seedAway(p.main, { since: Date.now(), until: Date.now() - 1000 });
   p.merged("2", 41);
-  const end = spawnSync("git", ["config", "--local", "trickster.awayUntil", new Date(Date.now() - 1000).toISOString()], { cwd: p.main, windowsHide: true, timeout: 30000 });
-  assert.equal(end.status, 0, "the Away's end is moved into the past");
 
   const shown = p.back();
 

@@ -1,5 +1,5 @@
 // #973 (docs/features/reviews-and-building.md, value 4; journey short-path step 5): a story whose diff is short does not count in the
-// in-flight caps; with shortLines 0 or in the night profile it counts as today. The hook is run as Claude Code runs it.
+// in-flight caps; with shortLines 0 it counts as today. The hook is run as Claude Code runs it.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -15,7 +15,7 @@ const chore = (id, fields) => story(id, { kind: "chore", ...fields });
 
 /** two stories in flight, the cap full with them, each branch one rule line; start() is a builder's start on story #4 */
 function full(t) {
-  const p = simplify(t, { stories: { caps: { inFlight: 2 } }, work: { profiles: { night: { stories: 2 } } } });
+  const p = simplify(t, { stories: { caps: { inFlight: 2 } } });
   const branches = {};
   for (const name of ["feature/a", "feature/b"]) {
     p.git("checkout", "-q", "-b", name, "main");
@@ -50,9 +50,3 @@ test("with shortLines 0 the same stories hold the start", T, (t) => {
   p.held();
 });
 
-test("in the night profile the same stories hold the start", T, (t) => {
-  const p = full(t);
-  assert.equal(p.start().status, 0, "fixture: by day the start is free");
-  p.git("config", "--local", "trickster.work", "night");
-  p.held();
-});

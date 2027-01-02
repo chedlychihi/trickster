@@ -11,7 +11,6 @@ const { parseRef, branchName } = require("../story/clone");
 const Cards = require("../story/cards");
 const { settings, executable, codexArgs } = require("./settings");
 const { git, clone, gitPrint, changeSet } = require("./tree");
-const { currentMode } = require("../lib/workflow-mode");
 
 const jobFile = (store, id) => path.join(store.dir, "codex", `${id}.json`);
 const readJob = (store, id) => readJson(jobFile(store, id), null);
@@ -48,9 +47,9 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   const ctx = context(root, text, env);
   const { store, config, item } = ctx;
   if (!config.enabled) return { off: true };
-  // Away's time ran out (switch part D, value 3): no new Codex job until the owner is back; the read records an unnoticed end
-  currentMode(root, store.config);
-  if (require("../lib/workflow-mode").awayEndedAt(root, Date.now(), { lapse: false })) throw new Error("Away's time is up: nothing new starts until the owner is back (their next message clears this)");
+  // past Away's end no new Codex job, but running work goes on (#1491 value 5)
+  const late = require("../lib/workflow-mode").timeUp(root, item);
+  if (late) throw new Error(`${late} ("back" ends Away)`);
   const timeoutMinutes = flag ?? config.timeoutMinutes; // the --timeout-minutes flag, else config codex.timeoutMinutes, else 45
   if (!(timeoutMinutes > 0 && timeoutMinutes <= 1440)) throw new Error("timeout-minutes must be greater than 0 and at most 1440");
   const card = Cards.readCard(store.dir, item.id);

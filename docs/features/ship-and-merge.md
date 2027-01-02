@@ -16,7 +16,6 @@ File names without a folder are in `scripts/ship/`. "GitHub route" is `prGate.ci
 
 Still in the product; the removal story takes them out and deletes this list.
 
-- The difference between Away and a night run: both become one way, with one rule for risky PRs and no separate night numbers.
 - The check levels `quick`, `standard` and `strict`; a security review is asked for risky work only.
 
 ## The path
@@ -108,10 +107,10 @@ Every blocker is named in one refusal.
 | Rule | File |
 |---|---|
 | `--auto` needs the owner's switch `autoMerge` | `auto-merge.js` |
-| A risky PR also needs a night run, or `riskyMerge` by day outside Away, asked by the main conversation or by trickster's own start; a ship-blocker's fix waits in a night run, and a risky one also by day | `auto-merge.js`, `own-start.js` |
+| A risky PR merges the same way, away or not; an agent's ask for it is refused (the main conversation or trickster's own start); a ship-blocker's or hotfix's fix waits while away, and a risky one at the PC too | `auto-merge.js`, `own-start.js` |
 | A PR that changes the config, a workflow or `.claude/settings*.json` is the owner's (one exception: version or test-file lines in the config) | `away-merge.js`, `settings-diff.js` |
-| In Away: `autoMerge` on, the main conversation, no config or workflow change, no ship-blocker fix | `away-merge.js` |
-| Trickster starts `merge --auto` once per approved, green head; a start held by risk or a red main is made again when the hold ends | `auto-next.js` |
+| In Away: `autoMerge` on, the main conversation or trickster's own start, no config or workflow change, no ship-blocker fix | `away-merge.js` |
+| Trickster starts `merge --auto` once per approved, green head; a start held by a red main is made again when the hold ends | `auto-next.js` |
 
 ## Red main (`main-red.js`, GitHub route)
 
@@ -139,7 +138,5 @@ Every blocker is named in one refusal.
 | Switch | Default | When changed |
 |---|---|---|
 | `autoMerge` | off | on: green, approved PRs merge by themselves |
-| `riskyMerge` | off | on: risky ones too, by day |
-| `nightRun` | off | until that time, risky ones too |
 | `approvalCarry` | on | off: every new head needs fresh reviews |
 | `localGate` | on | off: no local gate for config and workflow PRs on the GitHub route |

@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { typed, refused, passes } = require("../helpers/typed-setting");
 
-/** a night run in a worktree whose committed config is looser than the base's */
+/** away, in a worktree whose committed config is looser than the base's */
 function looserWorktree(t, normal) {
   const p = typed(t);
   const file = path.join(p.wt, "trickster.config.json");
@@ -23,12 +23,6 @@ test("refuses a set line that loosens the base's config, though not the worktree
   refused(p, "set work.builderCheck related");
   refused(p, "set work.shortLines 500");
   passes(p, "set work.builderCheck all");
-});
-
-test("refuses a work line that loosens the base's config, though not the worktree's", { timeout: 120000 }, (t) => {
-  const p = looserWorktree(t, { builderCheck: "related" });
-  refused(p, "work night", /^Not set: work night \(.*builderCheck.*\) loosens a check during a night run\./s);
-  assert.equal(p.profile(), "");
 });
 
 test("counts an old clone's git key as the current place of the builder's check", { timeout: 120000 }, (t) => {

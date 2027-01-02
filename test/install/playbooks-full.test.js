@@ -87,16 +87,11 @@ test("the limit is docs.sizes.rule, and docs.growth off says nothing", T, (t) =>
   for (const text of [start(p), doctor(p)]) assert.doesNotMatch(text, /playbook is full/);
 });
 
-test("session start says nothing of a full playbook after a compact, in Away or in a night run", T, (t) => {
+test("session start says nothing of a full playbook after a compact or in Away", T, (t) => {
   const p = setup(t);
   write(p, TEAM, sized(8192));
   assert.match(start(p), TEAM_FULL);
   assert.doesNotMatch(start(p, { source: "compact" }), /playbook is full/);
-  p.git("config", "trickster.mode", "away"); // the throwaway project's own clone settings
+  require("../helpers/switch").seedAway(p.main);
   assert.doesNotMatch(start(p), /playbook is full/, "Away");
-  p.git("config", "--unset", "trickster.mode");
-  const end = new Date(Date.now() + 2 * 3600 * 1000);
-  const value = `${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`;
-  write(p, ".git/trickster/switches.json", JSON.stringify({ nightRun: { value, at: new Date().toISOString(), by: "owner" } }));
-  assert.doesNotMatch(start(p), /playbook is full/, "night run");
 });

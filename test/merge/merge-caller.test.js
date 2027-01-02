@@ -1,6 +1,6 @@
 // #934 R7 (security review, fix round 1): who runs a merge, when the shell adds to the words or the call waits. The call log
 // is written by the live hook fact-guard or by its own two functions; anything it cannot match is not the main conversation's.
-// Fixture: test/helpers/merge-train.js. The night run's other journeys: test/merge/night-run.test.js.
+// Fixture: test/helpers/merge-train.js. Away's other journeys: test/merge/night-run.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -10,7 +10,7 @@ const { spawnSync, execFile } = require("node:child_process");
 const { train, say } = require("../helpers/merge-train");
 const { templateSet, ROOT } = require("../helpers/project");
 const { logCall, storyText, callerAgent } = require("../../scripts/story/call-log");
-const { cli } = require("../helpers/switch");
+const { cli, seedAway } = require("../helpers/switch");
 
 const RISKY = { "scripts/hooks/guard.js": "// changed\n" };
 const tpls = templateSet();
@@ -20,7 +20,6 @@ const owner = (p, ...args) => { const run = cli(args, p.wt, { ...p.env, TRICKSTE
 const auto = (p, n, env) => p.run("merge", [String(n), "--auto"], { env: { ...p.env, ...env } });
 const holds = (p, n, run, pattern) => { assert.equal(run.status, 1, say(run)); assert.match(say(run), pattern); assert.equal(p.states()[n], "OPEN", `PR ${n} stays open`); };
 const merges = (p, n, run) => { assert.equal(run.status, 0, say(run)); assert.equal(p.states()[n], "MERGED", `PR ${n} merged`); };
-const later = () => { const d = new Date(Date.now() + 2 * 36e5); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 
 // --- who the caller is, when the shell adds to the words or waits (security review, fix round 1) ----------------------
 
@@ -36,36 +35,36 @@ function hooked(p, agent, command, seconds = 0) {
   lines.push(JSON.stringify({ ...JSON.parse(lines.pop()), at: new Date(Date.now() - seconds * 1000).toISOString() }));
   fs.writeFileSync(log, lines.join("\n") + "\n");
 }
-const riskyNight = (t) => {
+const riskyAway = (t, { away = true } = {}) => {
   const p = train(t, [{ files: RISKY }], { template: tpls });
   p.fact(1, "verdict", "security-reviewer", { role: "security-reviewer", verdict: "APPROVED", sha: p.heads[0] });
   owner(p, "switch", "autoMerge", "on");
-  owner(p, "switch", "nightRun", later());
+  if (away) seedAway(p.main);
   return p;
 };
 
 test("a subagent's chained command logged 300 s before its merge starts is still a subagent's: the risky PR waits", { timeout: 120000 }, (t) => {
-  const p = riskyNight(t);
+  const p = riskyAway(t);
   hooked(p, "builder", "gh pr checks 1 --watch && trickster merge 1 --auto", 300);
   holds(p, 1, auto(p, 1, CLAUDE), /main conversation|subagent/i);
 });
 
 test("the main conversation's redirected merge is its own, though a builder called 5 s before", { timeout: 120000 }, (t) => {
-  const p = riskyNight(t);
+  const p = riskyAway(t);
   hooked(p, "builder", "npm test", 5);
   hooked(p, null, "trickster merge 1 --auto 2>&1 | tail -20");
   merges(p, 1, auto(p, 1, CLAUDE));
 });
 
 test("a subagent's redirected merge is refused though the main conversation typed the plain form 20 s before", { timeout: 120000 }, (t) => {
-  const p = riskyNight(t);
+  const p = riskyAway(t);
   hooked(p, null, "trickster merge 1 --auto", 20);
   hooked(p, "builder", "trickster merge 1 --auto 2>&1 | tail -20");
   holds(p, 1, auto(p, 1, CLAUDE), /main conversation|subagent/i);
 });
 
 test("the shipper's --auto is refused, naming it and the way out; the main conversation's own --auto then merges", { timeout: 120000 }, (t) => {
-  const p = riskyNight(t);
+  const p = riskyAway(t, { away: false }); // by day: in Away the refusal comes first, with Away's own words (the tests above)
   hooked(p, "pr-shipper", "trickster merge 1 --auto", 20);
   const refused = auto(p, 1, CLAUDE);
   holds(p, 1, refused, /asked by pr-shipper.*ask from the main conversation: trickster merge 1 --auto/);
@@ -149,7 +148,7 @@ const WRAPPED = [
 ];
 
 test("an agent's quoted or wrapped call never leaves the main conversation's older line to decide", { timeout: 120000 }, (t) => {
-  const p = riskyNight(t), had = process.env.CLAUDECODE;
+  const p = riskyAway(t), had = process.env.CLAUDECODE;
   t.after(() => { if (had === undefined) delete process.env.CLAUDECODE; else process.env.CLAUDECODE = had; });
   process.env.CLAUDECODE = "1";
   for (const [typed, args] of [["merge 1 --auto", ["merge", "1", "--auto"]], ["switch autoMerge off", ["switch", "autoMerge", "off"]]]) {
@@ -164,7 +163,7 @@ test("an agent's quoted or wrapped call never leaves the main conversation's old
 });
 
 test("an agent's quoted call of a verb closes the verb tier of the main conversation's cut line", { timeout: 120000 }, (t) => {
-  const p = riskyNight(t), ids = Array.from({ length: 200 }, (_, at) => String(at + 1)).join(" ");
+  const p = riskyAway(t), ids = Array.from({ length: 200 }, (_, at) => String(at + 1)).join(" ");
   fs.rmSync(path.join(p.state, "hook-calls.jsonl"), { force: true });
   hooked(p, null, `trickster story batch set ${ids} --goal h`, 20);
   agentLine(p, "builder", "bash -c 'trickster story batch set 900 --goal y'");
@@ -180,8 +179,7 @@ const FORMS = [
 
 test("a merge line that answered a run answers no agent's loop, variable or path form", { timeout: 300000 }, (t) => {
   const p = train(t, [{ files: RISKY, story: { approved: false } }], { template: tpls });
-  owner(p, "switch", "autoMerge", "on");
-  owner(p, "switch", "nightRun", later());
+  owner(p, "switch", "autoMerge", "on"); // by day, so the refusal names why the line does not count
   hooked(p, null, "trickster merge 1 --auto", 300);
   holds(p, 1, auto(p, 1, CLAUDE), /security/i); // the main conversation's run: not ready yet
   p.fact(1, "verdict", "security-reviewer", { role: "security-reviewer", verdict: "APPROVED", sha: p.heads[0] });

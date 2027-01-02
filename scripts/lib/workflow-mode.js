@@ -1,18 +1,12 @@
-// The work profile and away (#813; the modes Normal / Away, Night being
-// Away's old name) and the owner (spec "Who can do what": the playbook's owner part is the owner's clone only, owner named in
-// the config's `project.owner`). The profile is this clone's `git config trickster.work`, else an old `trickster.mode` value
-// (normal, night), else normal; `currentMode` answers "Away" or "Normal". Away is `trickster.mode=away` (an older pinned copy reads it) and ends at `trickster.awayUntil` (an
-// ISO time: past or unreadable it reads as the default and the keys are unset); with no
-// awayUntil it is open-ended up to min(`trickster.awayStarted`, now) + 24 h (value 4).
-// Tests: test/lib/phase2-config.test.js, test/unit/attended-away.test.js, test/lib/attended-away-rules.test.js, test/lib/one-away-mode.test.js.
+// Away and where agents check (#813, #1491; docs/specs/one-away.md): the one way to work unattended is Away, kept in
+// <git dir>/trickster/away.json = { at, until, cap? }, written only by the user's chat message; it ends by no time
+// limit. And the owner (spec "Who can do what": the playbook's owner part is the owner's clone only, owner named in the
+// config's `project.owner`).
+// Tests: test/lib/one-away-mode.test.js, test/unit/attended-away.test.js, test/lib/attended-away-rules.test.js.
 const { execFileSync } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
 const { MODES } = require("./config");
-
-const PROFILES = ["normal", "night"];
-const named = (value) => (String(value || "").trim().toLowerCase() === "night" ? "Away" : MODES.find((mode) => mode.toLowerCase() === String(value || "").trim().toLowerCase()));
-
-/** Pure: configured = this clone's setting (any case), else Normal */
-const resolveMode = ({ configured = "" }) => named(configured) || "Normal";
 
 const git = (root, ...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim();
 /** A fresh settings reader, refreshable after a write. NUL ends a record; only its first newline divides key/value. */
@@ -34,7 +28,6 @@ function settingsOf(root) {
 const settingsKept = new Map();
 /** This clone's settings while its common git config keeps its stamp; 60 s also catches global settings. */
 function keptSettings(root) {
-  const fs = require("node:fs"), path = require("node:path");
   let common;
   try { common = path.resolve(require("./main-checkout").gitCommonDir(root).trim()); } catch { return settingsOf(root); }
   let key;
@@ -46,11 +39,6 @@ function keptSettings(root) {
   return settings;
 }
 const read = (root, key) => settingsOf(root).read(key);
-const unset = (root, key, settings) => {
-  if (settings && !settings.present(key)) return; // nothing to unset: no git call
-  try { git(root, "config", "--local", "--unset", key); } catch { /* already unset (another session) */ }
-  settings?.refresh();
-};
 
 /** The next time `morning` ("08:00", this PC's local time) comes round: today if it is still ahead, else tomorrow */
 function nextMorning(morning = "08:00", now = new Date()) {
@@ -61,28 +49,9 @@ function nextMorning(morning = "08:00", now = new Date()) {
   return at;
 }
 
-const DAY = 24 * 3600e3;
-const setKey = (root, key, value, settings) => {
-  try { return git(root, "config", "--local", key, value); } finally { settings?.refresh(); }
-};
-/** setKey that never throws: a locked config is written by a later read */
-const trySet = (root, key, value, settings) => { try { setKey(root, key, value, settings); return true; } catch { return false; } };
-
-/** Ends Away: the keys go, the mode reads as Normal again */
-const endAway = (root, settings = settingsOf(root)) => {
-  unset(root, "trickster.mode", settings); unset(root, "trickster.awayUntil", settings); unset(root, "trickster.awayStarted", settings);
-  if (settings.read("trickster.work").trim().toLowerCase() === "night") unset(root, "trickster.work", settings); // night is away: back returns to normal
-  unset(root, "trickster.awayCap", settings); // a night's cap and the answers bound to its end lapse with it (#1072)
-  try { require("./switches").dropUntil(root); } catch { /* an unreadable switches.json: its readers say so; an expired entry reads as the default anyway */ }
-};
-
-/** The profile name of this clone: trickster.work, else an old trickster.mode value, else normal */
-function profileName(root, config, settings = settingsOf(root)) {
-  const pick = (value) => PROFILES.find((name) => name === String(value || "").trim().toLowerCase());
-  return pick(settings.read("trickster.work")) || pick(settings.read("trickster.mode")) || "normal";
-}
-/** The profile's knobs: { name, builders, heavy, priority, stories } */
-const profileOf = (root, config, settings) => { const name = profileName(root, config, settings); return { name, runTokens: "off", ...config.work.profiles[name] }; };
+/** There is one work profile (#1491); its knobs: { name, builders, heavy, priority, stories } */
+const profileName = () => "normal";
+const profileOf = (root, config) => ({ name: "normal", runTokens: "off", ...config.work.profiles.normal });
 
 /** Where the builder checks: clone, profile, else this PC (#1260: asked, never assumed). An unread base never enables GitHub. */
 function checksSetting({ profile, clone, ci }) {
@@ -102,132 +71,108 @@ function setChecks(root, value, { args = ["work", "--checks", value] } = {}) {
   require("./settings").change(root, { key: "work.builderCheckOn", value, clear: value === "default", args });
 }
 
-/** When Away's time ran out (docs/specs/switch-part-d.md, value 3): its end, recorded once; a failed write keeps Away for the next read */
-function recordEnded(root, until, settings) {
-  // the start outlives the keys, for the return's summary (#692)
-  const started = settings.read("trickster.awayStarted");
-  if (started && !settings.read("trickster.awayEndedAt")) trySet(root, "trickster.awayEndedFrom", started, settings); // a failed write: the summary takes the last 24 h
-  try { if (!settings.read("trickster.awayEndedAt")) setKey(root, "trickster.awayEndedAt", new Date(Number.isFinite(until) ? until : Date.now()).toISOString(), settings); return true; } catch { return false; } // false: the keys stay, the next read retries
-}
-/** The time Away ran out while the owner was away, or null: unreadable, future or Away on again counts as none; with
- * lapse (agent starts), also over 24 h old. Merge, approve and dashboard --restart hold without the lapse (#448, value 4) */
-function awayEndedAt(root, now = Date.now(), { lapse = true } = {}, settings = settingsOf(root)) {
-  const at = Date.parse(settings.read("trickster.awayEndedAt"));
-  return Number.isFinite(at) && at <= now && (!lapse || now - at <= DAY) && named(settings.read("trickster.mode")) !== "Away" ? new Date(at) : null;
-}
-const clearEnded = (root, settings) => { unset(root, "trickster.awayEndedAt", settings); unset(root, "trickster.awayEndedFrom", settings); };
+const DAY = 24 * 3600e3;
+const awayFile = (root) => { const trust = require("./main-checkout").trustDir(root); return trust ? path.join(trust, "away.json") : null; };
 
-/** The end of an Away that is on: awayUntil, else min(awayStarted, now) + 24 h (NaN: unreadable, Away ends); stamps an
- * absent awayStarted, never throwing (a failed write: Away, the next read stamps) */
-function awayEnd(root, configured, config, now, settings) {
-  const rawUntil = settings.read("trickster.awayUntil");
-  const until = Date.parse(rawUntil);
-  if (Number.isFinite(until)) return until;
-  if (configured.trim().toLowerCase() === "night" || settings.read("trickster.work").trim().toLowerCase() === "night") { // night: away until the next morning
-    const morning = nextMorning(config.work?.profiles?.night?.until || "12:00", new Date(now)).getTime(); // the night knob `until`, not modes.morning (#1072)
-    setKey(root, "trickster.awayUntil", new Date(morning).toISOString(), settings);
-    return morning;
+/** away.json as { state: { since, until, cap } | null, why }; never throws. Unreadable or a link reads as not away */
+function readAway(root) {
+  try {
+    const file = awayFile(root);
+    if (!file) return { state: null, why: null };
+    if (fs.lstatSync(file).isSymbolicLink()) return { state: null, why: "a link" };
+    const raw = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+    const since = new Date(String(raw?.at)), until = new Date(String(raw?.until));
+    if (Number.isNaN(since.getTime()) || Number.isNaN(until.getTime())) return { state: null, why: "it must hold at and until" };
+    return { state: { since, until, cap: raw.cap ?? null }, why: null };
+  } catch (error) { return { state: null, why: error.code === "ENOENT" ? null : String(error.message).replace(/\s+/g, " ").slice(0, 160) }; }
+}
+
+/** null, else { since, until, over, cap }: `over`: the time is up (no new story starts; Away stays on) */
+function away(root, now = Date.now()) {
+  const { state } = readAway(root);
+  return state && { ...state, over: now >= state.until.getTime() };
+}
+/** Why an away.json that is there does not count, or null */
+const awayWhy = (root) => readAway(root).why;
+/** That reason as an answer prints it, or "" (as a switch's line names its unreadable file) */
+const awayNote = (root) => { const why = awayWhy(root); return why ? ` (away.json unreadable: ${why})` : ""; };
+
+const currentMode = (root) => (readAway(root).state ? "Away" : "Normal");
+
+const RUNNING = ["tests", "building", "checks", "look", "merge"];
+/** Running work (value 5): an agent is on the story, it is between tests and merge, or it is a red main's repair */
+const running = (item) => Boolean(item && (item.agent || RUNNING.includes(item.stage) || RUNNING.includes(item.history?.at(-1)?.stage) || (item.repair && require("../ship/main-red").activeRepair(item))));
+/** Past Away's end, why no new work starts on `item` (none known: it is new), or null */
+const timeUp = (root, item) => (away(root)?.over && !running(item) ? "Away's time is up: nothing new starts until the user is back" : null);
+
+/** <state>/away-run.json: the run's first usage reading (the run limit); it goes with the run */
+const runFile = (root) => {
+  const config = require("./config").loadConfig(root) || require("./config").withDefaults({});
+  return path.join(require("./main-checkout").stateDir(root, { config }), "away-run.json");
+};
+
+/** The run's own limit (#1491 value 13), for `story orchestrate --limits`; `used`: the week's plan usage the session just
+ * read, in percent: the run's first is kept, a lower one (the weekly reset) replaces it. The lines, or null when not away */
+function runLimit(root, used) {
+  const state = away(root);
+  if (!state) return null;
+  const file = runFile(root);
+  let kept;
+  try {
+    const one = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (Date.parse(one.at) >= state.since.getTime() && Number.isFinite(one.used)) kept = one.used;
+  } catch { /* no reading yet */ }
+  if (used !== undefined && !(used >= kept)) {
+    require("./artifacts").writeJson(file, { at: new Date().toISOString(), used });
+    kept = used;
   }
-  if (rawUntil || settings.present("trickster.awayUntil")) return NaN; // present but unreadable: Away ends (only an absent key is open-ended)
-  const rawStarted = settings.read("trickster.awayStarted");
-  if (!rawStarted && !settings.present("trickster.awayStarted")) { trySet(root, "trickster.awayStarted", new Date(now).toISOString(), settings); return now + DAY; }
-  const started = Date.parse(rawStarted);
-  if (!Number.isFinite(started)) return NaN; // present but unreadable: Away ends (one rule, no extension)
-  if (started > now) trySet(root, "trickster.awayStarted", new Date(now).toISOString(), settings); // locked: clamped again next read
-  return Math.min(started, now) + DAY;
+  const stop = (require("./config").loadConfig(root) || require("./config").withDefaults({})).modes.usageCap;
+  const weekly = `weekly stop ${stop === "off" ? "off" : `${stop}%`}`;
+  if (state.cap === "off") return "run limit: off for this run, only the weekly stop applies";
+  const own = typeof state.cap === "number";
+  if (!own && kept === undefined) return "run limit: usage not read, only the weekly stop applies";
+  const limit = own ? state.cap : Math.min(kept + 12.5, stop === "off" ? 100 : stop); // one day's share: 100 / 8 days
+  const line = `run limit: ${Math.round(limit)}% (${own ? "set at the start" : `${kept}% used at start + 12.5`}; ${weekly})`;
+  return used >= limit ? `${line}\npaused: run limit ${Math.round(limit)}% reached` : line;
 }
 
-function currentMode(root, config, now = Date.now(), settings = settingsOf(root)) {
-  let configured = settings.read("trickster.mode");
-  if (configured.trim().toLowerCase() === "night") { // an old night is the profile night, with away on (value 7)
-    if (!settings.read("trickster.work")) trySet(root, "trickster.work", "night", settings);
-    if (trySet(root, "trickster.mode", "away", settings)) configured = settings.read("trickster.mode");
-  }
-  if (named(configured) !== "Away") {
-    if (settings.read("trickster.awayStarted")) unset(root, "trickster.awayStarted", settings); // a leftover never ends a later away at once
-    return "Normal";
-  }
-  const until = awayEnd(root, configured, config, now, settings);
-  // set by hand with an end only: the first read is the start the return's summary counts from (#692)
-  if (!settings.present("trickster.awayStarted")) trySet(root, "trickster.awayStarted", new Date(now).toISOString(), settings);
-  if (until > now) return "Away";
-  if (!recordEnded(root, until, settings)) return "Away"; // Away ends only once the marker is written
-  endAway(root, settings);
-  return "Normal";
+/** The user's start phrase (only scripts/hooks/switch-chat.js may call it): `until` a Date, or `hours`; `cap` 50-100 or
+ * "off". While Away it only moves the end. → away(root) and `moved`: it was on already */
+function startAwayFromChat(root, { hours, until, cap } = {}) {
+  require("./chat-hook").fromChat("starts Away");
+  const now = Date.now(), end = until ? new Date(until) : new Date(now + hours * 3600e3);
+  if (!(end - now > 0 && end - now <= DAY)) throw new Error("away lasts at most 24 hours");
+  if (cap !== undefined && cap !== "off" && !(Number.isInteger(cap) && cap >= 50 && cap <= 100)) throw new Error("cap takes 50 to 100, or off");
+  const file = awayFile(root);
+  if (!file) throw new Error("not in a git checkout");
+  const { withLock, writeJson } = require("./artifacts");
+  const moved = withLock(file, () => {
+    const old = readAway(root).state;
+    if (!old) fs.rmSync(runFile(root), { force: true });
+    const kept = old ? old.cap : cap;
+    writeJson(file, { at: (old ? old.since : new Date(now)).toISOString(), until: end.toISOString(), ...(kept === null || kept === undefined ? {} : { cap: kept }) });
+    return Boolean(old);
+  }, { timeoutMs: 3000 });
+  return { ...away(root, now), moved };
 }
 
-/** When the Away that is on ends by itself (awayUntil, else the 24 h ceiling), or null */
-function awayEndsAt(root, settings = settingsOf(root)) {
-  const until = Date.parse(settings.read("trickster.awayUntil"));
-  if (Number.isFinite(until)) return new Date(until);
-  const started = Date.parse(settings.read("trickster.awayStarted"));
-  return Number.isFinite(started) ? new Date(Math.min(started, Date.now()) + DAY) : null;
+/** The user's end phrase (only switch-chat.js): both files go → when the run started, or null when Away was not on */
+function endAwayFromChat(root) {
+  require("./chat-hook").fromChat("ends Away");
+  const file = awayFile(root);
+  if (!file) return null;
+  return require("./artifacts").withLock(file, () => {
+    const since = readAway(root).state?.since ?? null;
+    fs.rmSync(file, { recursive: true, force: true });
+    fs.rmSync(runFile(root), { force: true });
+    return since;
+  }, { timeoutMs: 3000 });
 }
 
-const WHAT = { merge: "Away never merges: only you merge", approve: "Away never approves a lane: only you approve", restart: "Away never restarts your dashboard: it keeps running", switch: "Away never loosens a switch: only you do" };
-const ENDED = { merge: "merging", approve: "approving a lane", restart: "restarting the dashboard", switch: "setting a looser switch" };
-/** A day and time, this PC's local time ("4 Dec, 14:05") */
-const dayTime = (at) => at.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const ONLY = { merge: "merge", approve: "approve", restart: "restart", switch: "set a looser switch" };
 
-/** Why merge, approve or dashboard --restart waits (Away on, or its time ran out and the owner has not typed since), or null */
-function awayHold(root, config, what) {
-  const settings = settingsOf(root);
-  if (currentMode(root, config, Date.now(), settings) === "Away") {
-    const ends = awayEndsAt(root, settings);
-    return `${WHAT[what]}. Say "back", "stop away" or "normal mode" to end Away (in a plain terminal: git config --unset trickster.mode)${ends ? `; it ends by itself at ${dayTime(ends)}` : ""}`;
-  }
-  const at = awayEndedAt(root, Date.now(), { lapse: false }, settings);
-  return at ? `Away's time is up (${dayTime(at)}): ${ENDED[what]} waits for your next message (in a plain terminal: git config --unset trickster.awayEndedAt)` : null;
-}
-
-/** Stores the mode for this clone (worktrees share it); an unknown mode throws, naming the four. Away: until = a Date,
- * none is open-ended (24 h ceiling); "night" with none: the next morning. awayStarted and awayUntil are written before
- * the mode: a crash between the writes reads as the default */
-function setMode(root, mode, { until, morning } = {}) {
-  const found = named(mode);
-  if (!found) throw new Error(`Mode: ${MODES.join(" | ")}`);
-  clearEnded(root);
-  if (found === "Away") {
-    const end = until || (String(mode).trim().toLowerCase() === "night" ? nextMorning(morning) : null);
-    setKey(root, "trickster.awayStarted", new Date().toISOString());
-    if (end) setKey(root, "trickster.awayUntil", end.toISOString());
-    else unset(root, "trickster.awayUntil");
-  } else { unset(root, "trickster.awayUntil"); unset(root, "trickster.awayStarted"); }
-  setKey(root, "trickster.mode", found.toLowerCase());
-  return found;
-}
-
-/** Chooses the profile (trickster.work); never touches away or its marker (value 7) */
-function setProfile(root, name) {
-  if (!PROFILES.includes(name)) throw new Error(`Profile: ${PROFILES.join(" | ")}`);
-  setKey(root, "trickster.work", name);
-}
-
-/** The owner's chat message (#1417), at most 3 s for the settings lock; only scripts/hooks/switch-chat.js may call it */
-function setProfileFromChat(root, name) {
-  require("./chat-hook").fromChat("chooses a profile");
-  const file = `${require("./main-checkout").trustDir(root)}/switches.json`;
-  require("./artifacts").withLock(file, () => setProfile(root, name), { timeoutMs: 3000 });
-}
-
-/** The clone's own profile goes, the project's counts again (#1211); away and night stay. Throws when git cannot write */
-function clearProfile(root) {
-  const drop = (key) => { try { git(root, "config", "--local", "--unset", key); } catch (error) { if (error.status !== 5) throw error; } }; // 5: no such key; a locked config still throws
-  drop("trickster.work");
-  if (!["away", "night"].includes(read(root, "trickster.mode").toLowerCase())) drop("trickster.mode");
-}
-
-/** Away on, until `until` (a Date) or open-ended (24 h ceiling); the profile of an old trickster.mode value is kept in trickster.work first.
- * awayStarted and awayUntil are written before the mode: a crash between the writes reads as no away */
-function startAway(root, { until } = {}) {
-  const settings = settingsOf(root);
-  const old = settings.read("trickster.mode").trim().toLowerCase();
-  if (!settings.read("trickster.work") && PROFILES.includes(old)) setKey(root, "trickster.work", old, settings);
-  clearEnded(root);
-  setKey(root, "trickster.awayStarted", new Date().toISOString());
-  if (until) setKey(root, "trickster.awayUntil", until.toISOString()); else unset(root, "trickster.awayUntil");
-  setKey(root, "trickster.mode", "away");
-}
+/** Why merge, approve, dashboard --restart or a looser switch waits while away, or null */
+const awayHold = (root, config, what) => (away(root) ? `Away is on: only you ${ONLY[what]}. Say "back".` : null);
 
 /** The command that shows what happened since `from` (an Away's start, #698 value 25); unreadable: the plain view */
 const statusCommand = (from) => (Number.isFinite(Date.parse(from)) ? `trickster story status --since ${new Date(Date.parse(from)).toISOString()}` : "trickster story status (it shows the last 24 hours)");
@@ -241,4 +186,4 @@ function isOwner({ config, user = "" }) {
 /** The playbook's owner file on the owner's clone, else null */
 const ownerPlaybook = ({ config, user }) => (isOwner({ config, user }) ? config.playbook.owner : null);
 
-module.exports = { checksSetting, checksOf, setChecks, settingsOf, keptSettings, PROFILES, profileName, profileOf, setProfile, setProfileFromChat, clearProfile, startAway, statusCommand, awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };
+module.exports = { checksSetting, checksOf, setChecks, settingsOf, keptSettings, profileName, profileOf, away, awayWhy, awayNote, timeUp, runLimit, startAwayFromChat, endAwayFromChat, statusCommand, awayHold, gitConfig: read, MODES, currentMode, nextMorning, isOwner, ownerPlaybook };

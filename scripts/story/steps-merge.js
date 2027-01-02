@@ -52,9 +52,8 @@ function refusalOf(store, id, head, pr) {
   why ||= said.findLast((line) => !line.startsWith("cause: ")) || "no output";
   const own = oneLine(why.replace(/^trickster: /, "")).slice(0, 200);
   const kind = /\bconflict/i.test(own) ? "conflict" : "other";
-  const risky = one.held === "risky", text = risky ? 'risky: waits for you, type "risky merge on"' : own; // #1289: the mark is the reason
-  const command = kind === "other" && (risky || !one.owner);
-  return { kind, text: command ? `${text}; trickster merge ${pr} --auto` : text };
+  const command = kind === "other" && (one.held === "risky" || !one.owner); // "risky": a row an older copy held (#1289)
+  return { kind, text: command ? `${own}; trickster merge ${pr} --auto` : own };
 }
 
 /** Is the merge of `head` running now */

@@ -4,6 +4,7 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { inbox, idea, PAST } = require("./inbox-work");
 const { story, main } = require("./simplify");
+const { setAway } = require("./switch");
 
 const DAY = 86400000;
 const ago = (days) => new Date(Date.now() - days * DAY).toISOString();
@@ -31,12 +32,8 @@ function pile(t, items, { tracks = [track("alpha")], files = ["src/cart.js", "sr
   p.homeOf = (id) => p.plan().tracks.find((one) => one.stories.includes(id))?.id;
   p.prs = (list) => fs.writeFileSync(p.ghFile, JSON.stringify(list.map((one) => ({ state: "MERGED", mergedAt: ago(2), closedAt: ago(2), headRefName: `fix/pr-${one.number}`, baseRefName: "main", headRefOid: "abc", ...one }))));
   p.ghCalls = () => (fs.existsSync(`${p.ghFile}.calls`) ? fs.readFileSync(`${p.ghFile}.calls`, "utf8").split("\n").filter(Boolean).map((one) => JSON.parse(one)) : []);
-  /** Away as `trickster work night` leaves it, in the project's own git config */
-  p.away = () => {
-    p.git("config", "--local", "trickster.mode", "away");
-    p.git("config", "--local", "trickster.awayStarted", new Date(Date.now() - 3600000).toISOString());
-    p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 8 * 3600000).toISOString());
-  };
+  /** Away for 8 hours, started an hour ago */
+  p.away = () => setAway(p, { since: Date.now() - 3600000, until: Date.now() + 8 * 3600000 });
   p.bytes = () => [p.raw(), p.facts(), fs.readFileSync(planFile, "utf8")];
   return p;
 }

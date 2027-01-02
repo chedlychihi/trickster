@@ -8,8 +8,8 @@ description: "Finish this session and leave a hand-off. Use when the user says \
 The printed list wins: its steps and its order; skip a step it does not print. No list in this turn? Run
 `trickster next session-end`.
 
-"end the session and the night run" is this skill too: the night is off only if this turn's switch line says so, else
-ask the user to type `night run off`.
+"end the session and away" is this skill too: Away is off only if this turn's switch line says so, else ask the user to
+type `stop away`.
 
 Leave the story list as the whole state: the next session runs `orchestrate` and picks up from it alone. Read rule
 `story-writing` before writing; steps are to-dos within "Done when", ideas start in the Inbox, reports use the log.
@@ -42,6 +42,6 @@ Write the session report by the writing rule: rule `doc-templates`, `## Writing`
    step 4's share one cap of 3, told in one line; nothing changes without the owner's yes. Then run
    `trickster story lessons`: each cause it marks `ask` counts in the same 3; propose its line as rule `playbook-loop`
    says (unattended: in the return report, nothing written).
-7. **Away.** If the user is leaving (not just clearing), offer the block (skill `orchestrate`): "Do the block now /
-   later / skip", then "Night run until <clock> (its question round first) / Away for 1 h / 3 h / 5 h, with the plan". Unattended proposals and questions are
+7. **Away.** If the user is leaving (not just clearing), offer it in one question (`modes.md`) for the open points:
+   "Do the block now / later / skip", or 'Go at once: type "away" now'. Unattended proposals and questions are
    `later` log entries (on the Inbox item when no story is in play); covered choices are `decision` log entries.

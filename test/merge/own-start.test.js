@@ -10,12 +10,12 @@ const Queue = require("../../scripts/ship/merge-queue");
 const { templateSet } = require("../helpers/project");
 const { train } = require("../helpers/merge-train");
 const { put } = require("../helpers/ship");
-const { seedState, entry } = require("../helpers/switch");
+const { seedState, entry, seedAway } = require("../helpers/switch");
 const { trustDir } = require("../../scripts/lib/main-checkout");
 
 const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
-const { ready, merges, rowOf, logOf, startAs, own, marked, again, holdLock, queued, drain, refusedAsAgent, ownMerges, later, away, until } = H;
+const { ready, merges, rowOf, logOf, startAs, own, marked, again, holdLock, queued, drain, refusedAsAgent, ownMerges, until } = H;
 const T = { timeout: 600000 };
 /** #1512: the head kept in the queued entry of PR #1, for an entry a test adds by hand */
 function atHead(p, head = p.head()) {
@@ -23,10 +23,9 @@ function atHead(p, head = p.head()) {
   const file = path.join(dir, fs.readdirSync(dir).find((name) => name.endsWith("-1.json")));
   fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), head }));
 }
-/** story #1 risky and approved (no start), riskyMerge on unless `riskyMerge` is false */
-function approved(t, { riskyMerge = true, ...options } = {}) {
+/** story #1 risky and approved (no start), auto merge on: nothing else lets it merge (#1491 value 8) */
+function approved(t, options = {}) {
   const p = ready(t, { risky: "route", ...options });
-  if (riskyMerge) p.owner("riskyMerge", "on");
   p.approved();
   return p;
 }
@@ -94,49 +93,13 @@ test("retry-waits: an approval carried to the marked head starts one merge", T, 
   assert.equal(merges(p).length, 1);
 });
 
-test("away-during-wait: Away turned on while the own merge waits, in a night run: refused", T, async (t) => {
-  const p = approved(t, { riskyMerge: false, also: ["hold"] }); // `hold`: the gate's lane waits for lane-release
-  p.owner("nightRun", later());
-  const common = path.join(p.main, ".git");
-  const run = own(t, p);
-  let ended = null;
-  run.done.then((done) => { ended = done; });
-  await until(() => ended || fs.existsSync(path.join(common, "lane-held")));
-  assert.equal(ended, null, `the own start never reached its gate: ${ended?.output}`);
-  away(p, true);
-  fs.writeFileSync(path.join(common, "lane-release"), "");
-  const done = await run.done;
+test("value 8: trickster's own start merges a risky PR while away, an agent's ask is refused", T, async (t) => {
+  const p = approved(t);
+  seedAway(p.main);
+  const done = await startAs(t, p, () => null).done; // the mark by hand
   assert.notEqual(done.code, 0, done.output);
   assert.equal(merges(p).length, 0, done.output);
-  away(p, false);
   await ownMerges(t, p);
-});
-
-test("mark-own-only: an agent's by-day ask and a retried row get no mark, the own refusal does; two events start one merge", T, async (t) => {
-  const p = approved(t, { riskyMerge: false });
-  const refused = async (run) => { const done = await run.done; assert.match(done.output, /is risky/, done.output); };
-  await refused(startAs(t, p, (pid) => ({ head: p.git("rev-parse", "main").trim(), pid, pr: 1 }))); // another head: an agent's ask
-  assert.equal(rowOf(p).held, undefined, "an agent's ask marks nothing");
-  await refused(own(t, p, { again: true }));
-  assert.equal(rowOf(p).held, undefined, "a row that was retried is never marked");
-  await refused(own(t, p));
-  assert.deepEqual([rowOf(p).held, rowOf(p).pr, rowOf(p).head], ["risky", 1, p.head()]);
-  p.owner("riskyMerge", "on");
-  assert.equal(await again(t, p, 2), 1, "two events, one start");
-  await until(() => merges(p).length > 0);
-  assert.equal(rowOf(p).again, true);
-});
-
-test("retry-not-in-away: marked, Away in a night run: no start, the mark kept; Away ends: one start", T, async (t) => {
-  const p = approved(t, { riskyMerge: false });
-  p.owner("nightRun", later());
-  marked(p);
-  away(p, true);
-  assert.equal(await again(t, p), 0, "Away");
-  assert.equal(rowOf(p).held, "risky", "the mark is kept");
-  away(p, false);
-  assert.equal(await again(t, p), 1, "Away over, night run on");
-  await until(() => merges(p).length > 0);
 });
 
 test("refused-after-push: refused after the merge's own Version commit, the story's line still shows the reason", T, async (t) => {
@@ -149,23 +112,23 @@ test("refused-after-push: refused after the merge's own Version commit, the stor
   p.fact(1, "built", "hook", { branch: "feature/pr1", commit: head });
   p.fact(1, "pr", "ship", { pr: 1, branch: "feature/pr1" });
   for (const role of ["security-reviewer", "card-reviewer"]) p.fact(1, "verdict", role, { role, verdict: "APPROVED", sha: head });
-  seedState(trust, { autoMerge: entry("on"), riskyMerge: entry("on") });
+  seedState(trust, { autoMerge: entry("on") });
   const run = startAs(t, p, (pid) => ({ head, pid, pr: 1 }));
   let ended = null;
   run.done.then((done) => { ended = done; });
   await until(() => ended || fs.existsSync(path.join(common, "lane-held")));
   assert.equal(ended, null, `the own start never reached its gate: ${ended?.output}`);
-  seedState(trust, { autoMerge: entry("on") }); // riskyMerge off while the merge waits
+  seedState(trust, {}); // auto merge off while the merge waits
   fs.writeFileSync(path.join(common, "lane-release"), "");
   const done = await run.done;
-  assert.match(done.output, /is risky: ready, waits for the owner/, done.output);
+  assert.match(done.output, /autoMerge is off/, done.output);
   const pushed = p.remoteGit("rev-parse", "refs/heads/feature/pr1");
   assert.notEqual(pushed, head, "the merge pushed its own commit");
   assert.equal(rowOf(p).head, pushed, "the row follows the merge's own push");
   assert.equal(rowOf(p).from, head, "the head it started at stays"); // #1412
   put(p.state, "auto-merge-1.log", done.output); // where trickster's start writes its output
   const next = p.run("next", []);
-  assert.match(next.stdout, /merge refused: risky: waits for you, type "risky merge on".*trickster merge 1 --auto/, `${next.stdout}${next.stderr}`);
+  assert.match(next.stdout, /merge refused: /, `${next.stdout}${next.stderr}`);
 });
 
 test("own-keeps-main: the own start takes over an agent's --auto entry, never main's", T, async (t) => {

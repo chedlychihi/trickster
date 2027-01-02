@@ -17,12 +17,11 @@ const valid = (extra = {}) => ({ version: lib("config").FORMAT, trickster: PIN, 
 const chore = (id, fields) => story(id, { kind: "chore", ...fields });
 
 /** a project with `n` chores in flight (stories 1..n) and a waiting one (n + 1); `profile` is the clone's work profile */
-function inFlight(t, n, { profile, config } = {}) {
+function inFlight(t, n, { config } = {}) {
   const p = simplify(t, config);
   const names = Array.from({ length: n }, (_, i) => `feature/s${i + 1}`);
   p.seed([...names.map((name, i) => chore(i + 1, { agent: "builder", link: { pr: null, branch: name } })), chore(n + 1, { link: null })]);
   p.view({ branches: Object.fromEntries(names.map((name) => [name, { head: SHA, ahead: 2 }])) });
-  if (profile) p.git("config", "--local", "trickster.work", profile);
   return p;
 }
 /** a builder start for the waiting story, as the hook sees it */
@@ -31,19 +30,17 @@ const start = (p, id) => spawnSync(process.execPath, [HOOK], { cwd: p.main, enco
 const held = (done) => { assert.equal(done.status, 2, done.stdout + done.stderr); assert.match(done.stderr, /held by inFlight/); return done.stderr; };
 const free = (done) => assert.equal(done.status, 0, done.stdout + done.stderr);
 
-test("config: stories is a knob of every profile, 1 to 20; 0, 21 and 1.5 are refused by key", T, () => {
+test("config: stories is a knob of the profile, 1 to 20; 0, 21 and 1.5 are refused by key", T, () => {
   const { validateConfig } = lib("config");
-  for (const stories of [1, 20]) assert.deepEqual(validateConfig(valid({ work: { profiles: { night: { stories } } } })), [], String(stories));
+  for (const stories of [1, 20]) assert.deepEqual(validateConfig(valid({ work: { profiles: { normal: { stories } } } })), [], String(stories));
   for (const bad of [0, 21, 1.5, "6"]) {
-    const found = validateConfig(valid({ work: { profiles: { night: { stories: bad } } } }));
-    assert.ok(found.some((line) => line.startsWith("work.profiles.night.stories: ")), `${bad}: ${found}`);
+    const found = validateConfig(valid({ work: { profiles: { normal: { stories: bad } } } }));
+    assert.ok(found.some((line) => line.startsWith("work.profiles.normal.stories: ")), `${bad}: ${found}`);
   }
 });
 
-test("cap: night caps at 8; normal (also with no profile chosen) at 6", T, (t) => {
-  free(start(inFlight(t, 7, { profile: "night" }), 8));
+test("cap: the profile caps at 6", T, (t) => {
   free(start(inFlight(t, 5), 6));
-  held(start(inFlight(t, 6, { profile: "normal" }), 7));
   held(start(inFlight(t, 6), 7));
 });
 
@@ -51,23 +48,6 @@ test("cap: a profile's own stories value in the config wins over the built-in on
   const config = { work: { profiles: { normal: { stories: 3 } } } };
   free(start(inFlight(t, 2, { config }), 3));
   held(start(inFlight(t, 3, { config }), 4));
-});
-
-test("switch: trickster work <profile> changes the next start decision at once, both ways", T, (t) => {
-  const p = inFlight(t, 6, { profile: "normal" });
-  const work = (profile) => {
-    const run = spawnSync(process.execPath, [CLI, "work", profile], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, ...p.env, CLAUDE_PROJECT_DIR: p.main, TRICKSTER_AGENT: "" } });
-    assert.equal(run.status, 0, `work ${profile}: ${run.stdout}${run.stderr}`);
-  };
-  held(start(p, 7));
-  work("night");
-  free(start(p, 7));
-  work("normal");
-  held(start(p, 7));
-});
-
-test("legacy key: it never reaches night, which keeps 8", T, (t) => {
-  free(start(inFlight(t, 5, { profile: "night", config: { stories: { caps: { inFlight: 3 } } } }), 6));
 });
 
 test("legacy key: a profile's own stories beats it for normal", T, (t) => {

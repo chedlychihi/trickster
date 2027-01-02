@@ -1,6 +1,7 @@
 // #1213 (spec question-round, Test plan journeys answered-proposal and round-text): the question round on request.
 // The story CLI on a passed-in clock in a throwaway project (spaces, non-ASCII letters); skill `questions` is read as text.
 const test = require("node:test");
+const { seedAway } = require("../helpers/switch");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -63,9 +64,7 @@ test("a due hold is in waits of the status, also in Away, and reading it writes 
   const held = (day) => (status(p, day).waits || []).map((one) => one.id);
   assert.deepEqual(held(plus(DAY0, 7)), [2]);
   assert.deepEqual(held(plus(DAY0, 6)), [], "not due yet");
-  p.git("config", "--local", "trickster.mode", "away"); // the throwaway project's own keys
-  p.git("config", "--local", "trickster.awayStarted", new Date(Date.now() - 6e4).toISOString());
-  p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 36e5).toISOString());
+  seedAway(p.main, { since: Date.now() - 6e4 });
   assert.notEqual(status(p, plus(DAY0, 7)).since, null, "the fixture is in Away");
   assert.deepEqual(held(plus(DAY0, 7)), [2], "Away");
   assert.deepEqual(bytes(), before);

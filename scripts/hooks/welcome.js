@@ -90,17 +90,12 @@ const run = (command, args, cwd, timeout = PROBE_MS) => new Promise((resolve) =>
 });
 
 const hhmm = (at) => at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-/** While Away is on: since when, from the parsed awayStarted, never its raw text (docs/specs/one-away-mode.md, value 6);
- * while Away's time-up marker is set: the summary waited for the owner (switch part D, value 3) */
-function endedLine(root, config) {
+/** While Away is on: since when, and when its time was up (#1491 value 7) */
+function awayLine(root) {
   try {
-    const mode = require("../lib/workflow-mode");
-    if (mode.currentMode(root, config) === "Away") {
-      const since = new Date(Date.parse(mode.gitConfig(root, "trickster.awayStarted")));
-      return `Away is on${Number.isFinite(since.getTime()) ? ` since ${hhmm(since)}` : ""}: say back to end it`;
-    }
-    const at = mode.awayEndedAt(root);
-    return at ? `Away ended at ${hhmm(at)}: nothing new started after that; the summary waited for you: ${mode.statusCommand(mode.gitConfig(root, "trickster.awayEndedFrom"))}.` : "";
+    const WM = require("../lib/workflow-mode"), state = WM.away(root), note = WM.awayNote(root);
+    if (state) return `Away is on since ${hhmm(state.since)}${state.over ? ` (time was up at ${hhmm(state.until)})` : ""}: say back to end it`;
+    return note ? `Away is off${note}` : "";
   } catch { return ""; }
 }
 
@@ -134,10 +129,10 @@ async function main(raw) {
   const missing = playbookStatus(root, config);
   const existing = Object.fromEntries(Object.entries(config.playbook).filter(([kind]) => !missing.some((one) => one.kind === kind)));
   // #1298: no clean-up offer after a compact or when nobody is there to say yes
-  const full = input.source === "compact" || mode === "Away" || require("../lib/switches").nightOn(root) ? [] : fullPlaybooks(root, config);
+  const full = input.source === "compact" || mode === "Away" ? [] : fullPlaybooks(root, config);
   let answers = ""; // #1273 value 12: lines no running session will print; taken last, so a hook killed while it waited loses none
   try { answers = require("../story/watch-results").unheard(dir, String(input.session_id || ""), Date.now()).join("\n"); } catch (error) { process.stderr.write(`trickster: queued lines not read: ${require("../lib/error-line")(error)}\n`); }
-  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [answers, view, steps, endedLine(root, config)].filter(Boolean).join("\n"), playbook: existing, missing, full, overrides, source: input.source, goals: config.project.goals });
+  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [answers, view, steps, awayLine(root)].filter(Boolean).join("\n"), playbook: existing, missing, full, overrides, source: input.source, goals: config.project.goals });
   if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);
   const systemMessage = checked.lines?.length ? checked.lines.join("\n") : null; // the user sees it; never Claude's context
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));

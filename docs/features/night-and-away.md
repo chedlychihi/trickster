@@ -1,68 +1,46 @@
-# Night and Away
+# Away
 Covers: scripts/lib/workflow-mode.js, scripts/story/night-status.js, scripts/story/needs-you.js
 
-How work goes on without you, and how much of it runs at once. The steps a session follows: skill `orchestrate` (`modes.md`, `preparation.md`, `notice.md` "Slots").
+One way to work while you are gone, and how much runs at once. Its rules: skill `orchestrate`, `modes.md`; the steps:
+`preparation.md`, `notice.md` "Slots".
 
 ## Main rules
 
-1. Only your typed words start a night, and it ends at its clock time.
-2. Questions come before you leave; after that the recommended answer is taken.
+1. Only your typed words start, move and end Away; no time limit ends it.
+2. Question rounds run only when you ask to prepare.
 3. No setting or switch that protects something is loosened while you are gone.
 4. A merge needs green checks, an independent approval and auto merge on.
-5. In the morning you get a short report, then the open questions.
-
-## Agreed to go (28-12)
-
-Still in the product; the removal story takes them out and deletes this list.
-
-- Away as its own way (`work --away`): "away until 14:00" starts a night run. Reviewed, green, risky PRs may then merge while you are away by day too, under `autoMerge` and `riskyMerge`.
-- The `night` work profile, its numbers, and `trickster work <profile>`.
-- One setting for the end of a night (today `modes.morning` and `work.profiles.night.until`).
-- The block offered when you leave: one line, "Start a night run?".
-
-## Three ways today
-
-| | Night run | Away | Profile `night` |
-|---|---|---|---|
-| Started by | your "night run until HH:MM" | `work --away <hours\|HH:MM\|open>` | `work night` |
-| What it is | the `nightRun` switch; your profile stays | a mode on top of your profile | a set of numbers a night run does not read |
-| Ends | at its time, or "night run off" | at its time, or a whole message "back", "stop away", "normal mode" | with Away, or `work normal` |
-| Risky auto merge | yes, with `autoMerge` on | never | as your day settings; never while Away is on |
-
-- A night's stages are question round, preparation, build (`modes.md` "Night run").
-- The ready list (`trickster story orchestrate --ready`) says how many stories a usual night still lacks; in a night run each ready story shows the hour it should be done, or `spare`.
-- 30 minutes before its end nothing new starts. The preparation covers a usual night's merges plus one or two spares; done early, building stops and the recap says so.
-- At a night's end the closing jobs run by themselves: list check, issue intake, lessons, two proposals (`batch.md` "Night's end").
-- What waits for you unattended, and what is only proposed: `modes.md` "Unattended".
-- What merges: [Ship and merge](ship-and-merge.md).
+5. At "back" you get a short report, then the open questions.
 
 ## Rules only this page holds
 
-- The leaving offer comes on whole phrases only ("I'm afk", "going to bed", "good night"); single words such as "away" or "gn" never, a question about Away neither (`scripts/hooks/guided-collab.js`).
-- Away is never a default mode. Without an end it lasts at most 24 hours; an unreadable end ends it (`scripts/lib/workflow-mode.js`).
-- After Away's time ran out, merging, approving a lane and restarting the dashboard wait for your next message.
-- Away plans stories in list order while their estimates fit the longest of `modes.awayLengths`, never one without an agreed spec (`scripts/story/needs-you.js`).
+- The leaving offer comes on whole phrases only ("I'm off" as the whole message, "I'm afk", "going to bed", "good night"); single words such as "away" or "gn" never, a question about Away neither, nothing while Away is on (`scripts/hooks/guided-collab.js`).
+- The state is `<git dir>/trickster/away.json`, written only by the chat hook; an unreadable or linked file reads as not away, with the reason (`scripts/lib/workflow-mode.js`).
+- While away, merging with auto merge off, approving a lane and restarting the dashboard wait for you.
+- The ready list (`trickster story orchestrate --ready`) says how many stories a usual night still lacks; while away each ready story shows the hour it should be done, or `spare`.
+- Away plans stories in list order while their estimates fit `awayHours`, never one without an agreed spec (`scripts/story/needs-you.js`).
 - Low priority is for agents' own work only; check, ship and merge lanes always run at normal priority.
 - Unattended, a risky PR is merged only by the main conversation or trickster's own start.
-- An exact line you type yourself (`set <key> <value>` for `heavySlots`, `work.*` or `modes.*`; `work <profile>`) works at once at night, unless it loosens a safety check. An agent can do neither (`scripts/settings/typed.js`).
-- A looser switch typed at night is refused; "auto merge on" and "night run until …" pass (`scripts/lib/switches.js`, `awayOk`).
+- An exact line you type yourself (`set <key> <value>` for `heavySlots`, `work.*` or `modes.*`) works at once while away, unless it loosens a safety check. An agent can do neither (`scripts/settings/typed.js`).
+- A looser switch typed while away is refused; "auto merge on" passes (`scripts/lib/switches.js`, `awayOk`).
+- What merges: [Ship and merge](ship-and-merge.md).
 
 ## Usage limits
 
 | Limit | Set by | Stops work |
 |---|---|---|
-| Weekly stop `modes.usageCap` (85), day and night, any profile | config, `trickster set` for this clone, or your phrase "night run until 07:00, cap N" (it stays after the night) | yes |
+| Weekly stop `modes.usageCap` (85), always | config, or `trickster set` for this clone | yes |
+| Run limit: usage at the start plus 12.5, never past the weekly stop | computed; `, cap N` in the start phrase sets it for that run | yes |
 | Day estimate, 12.5% per day since your reset | computed | never |
 
-## Work profiles
+## Settings of how much runs
 
-`trickster settings` shows and sets every knob under `work.profiles.<name>`. A value set that way counts in this clone
+`trickster settings` shows and sets every knob under `work.profiles.normal`. A value set that way counts in this clone
 only (all its worktrees); the merge gate and CI read the committed config (`scripts/lib/settings.js`).
 
-| Profile | builders | heavy | priority | stories in flight |
+| builders | heavy | priority | stories in flight | awayHours |
 |---|---|---|---|---|
-| normal | 2 | `heavySlots` | normal | 6 |
-| night | 2 | `heavySlots` | normal | 8 |
+| 2 | `heavySlots` | normal | 6 | 2 |
 
 - `builders` (0 to 8) is how many builders run, with one Codex job beside them; at 0 the conversation builds.
 
@@ -74,7 +52,7 @@ only (all its worktrees); the merge gate and CI read the committed config (`scri
 | `handoffDir` | where hand-offs go; a folder inside the repository |
 | `uxFindings`, `recap`, `waitDays`, `cleanup` | design proposals, the recap, held stories, clean-up |
 
-## Morning
+## At back
 
 - One recap of the whole block (skill `recap`), then skill `questions`, unasked, then what comes next.
-- The night report is `trickster story status` and `status.md`, no other file; `story status --night` is the short table while it runs.
+- The night report is `trickster story status` and `status.md`, no other file; `story status --away` is the short table while it runs.

@@ -31,13 +31,13 @@ test('(#1206) the button row is small chips, violet at night, and no chip on a p
   const { w, ui } = await open($, on)
   await everyButtonSmall(ui)
   const quiet = await row(ui)
-  expect(quiet.map(c => c.label)).toEqual(['Start night', 'Questions', 'Recap', 'Dashboard', 'GitHub', 'End session', 'Less'])
+  expect(quiet.map(c => c.label)).toEqual(['Away', 'Questions', 'Recap', 'Dashboard', 'GitHub', 'End session', 'Less'])
   expect(quiet.map(c => c.height)).toEqual([26, 26, 26, 26, 26, 26, 26])
   w.state = NIGHT
   await startSession($)
   await ui.redraw()
   await everyButtonSmall(ui)
-  for (const label of [/^End night$/, /^Night status$/]) {
+  for (const label of [/^End away$/, /^Away status$/]) {
     const night = await chip(ui, label)
     expect(night.height).toBe(26)
     expect(night.source).toContain(VIOLET)
