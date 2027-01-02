@@ -11,6 +11,7 @@ const { specText } = require("../helpers/spec-ready");
 const { smallCard } = require("../helpers/card");
 const { readySpec } = require("../helpers/spec-ready");
 const { storyProject } = require("../helpers/story-mgmt");
+const { seedAway } = require("../helpers/switch");
 const { openStore } = require("../../scripts/story/store");
 
 const T = { timeout: 240000 };
@@ -28,10 +29,7 @@ function journey(t) {
     return p.fact(2, kind, { branch: "feature/f", commit, spec: "docs/specs/f.md", ...data });
   };
   p.draftRead = () => { p.spec({ critique: false }); p.said("critiqued", { findings: 1 }); };
-  p.nightRun = () => {
-    const on = p.run("switch", ["nightRun", "23:59"], { cwd: p.main, env: { ...p.env, TRICKSTER_AGENT: "", CLAUDECODE: "" } });
-    assert.equal(on.status, 0, p.say(on));
-  };
+  p.away = () => seedAway(p.main);
   return p;
 }
 
@@ -55,9 +53,9 @@ test("spec committed, critic, the findings' lines, the yes, the job card, the bu
   assert.equal(p.featureCalls().length, 0, "the call ends when the builder starts");
 });
 
-test("a night run takes the yes by --unattended", T, (t) => {
+test("Away takes the yes by --unattended", T, (t) => {
   const p = journey(t);
-  p.nightRun();
+  p.away();
   p.story("log", "2", "--kind", "decision", "--first-round", "--source", "their words é", "what they want é");
   p.draftRead();
   p.spec({ owner: null });
@@ -65,9 +63,9 @@ test("a night run takes the yes by --unattended", T, (t) => {
 });
 
 
-test("a night run without a first round says the questions wait, not --unattended", { timeout: 120000 }, (t) => {
+test("in Away without a first round says the questions wait, not --unattended", { timeout: 120000 }, (t) => {
   const p = journey(t);
-  p.nightRun();
+  p.away();
   p.draftRead();
   p.spec({ owner: null });
   p.only(/needs your answer: questions wait for you/);
