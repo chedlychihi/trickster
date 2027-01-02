@@ -9,6 +9,7 @@ const { storyProject } = require("../helpers/story-mgmt");
 const { ROOT, templateSet } = require("../helpers/project");
 const { specText, readySpec, critic } = require("../helpers/spec-ready");
 const { train, say } = require("../helpers/merge-train");
+const { setAway } = require("../helpers/switch");
 const { openStore } = require("../../scripts/story/store");
 
 const T = { timeout: 300000 };
@@ -72,8 +73,7 @@ test("journey put-into: a running X and an ended Y are refused, a subagent is re
   const verbs = [["end", "1", "dropped", "--why", "mine é"], ["put", "1", "into", "5"], ["accept", "6"], ["step", "move", "5.1", "--to", "1"]];
   for (const args of verbs) p.refused(args, { TRICKSTER_AGENT: "builder" });
 
-  p.git("config", "trickster.mode", "away");
-  p.git("config", "trickster.awayUntil", new Date(Date.now() + 3600000).toISOString());
+  setAway(p);
   const proposals = () => p.derived().flatMap((one) => one.log || []).filter((entry) => entry.type === "proposal").length;
   for (const args of verbs.slice(0, 3)) { // value 7 names an end, a put and an accept
     const before = proposals();
