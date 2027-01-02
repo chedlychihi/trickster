@@ -22,7 +22,7 @@ const SKILL_STARTS = {
   "feature-build": step("rules/feature-spec.md"), "ship-a-branch": step("agents/pr-shipper.md"), "pr-format": step("agents/builder.md"),
   worktree: step("agents/test-writer.md"), "reuse-first": step("agents/test-writer.md"), sync: step("skills/orchestrate/SKILL.md"),
   "ci-failure": some("agents/ci-fixer.md"), codex: some("skills/orchestrate/job-card.md"), references: some("skills/feature-build/SKILL.md"),
-  regroup: some("skills/orchestrate/list.md"), "ux-research": some("skills/feature-build/SKILL.md"),
+  "ux-research": some("skills/feature-build/SKILL.md"),
   retro: due, "docs-check": due,
   assess: request, "test-audit": request, checkup: request, where: request, extend: request, "project-cleanup": request, audit: request,
 };
@@ -39,7 +39,6 @@ module.exports = { STARTS, SKILL_STARTS, OTHERS: [
   skill("project-cleanup", "tidies temp files, old runs and merged branches on request"),
   skill("questions", "asks the user everything that waits for them, on request"),
   skill("references", "keeps the picked comparable products"),
-  skill("regroup", "moves overlapping open stories into one story on the owner's yes"),
   skill("retro","the weekly look back, no step of one story"),
   skill("reuse-first", "a helper the agents read before the first test or line"),
   skill("setup", "installs trickster in a project"),

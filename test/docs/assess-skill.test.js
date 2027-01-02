@@ -45,13 +45,11 @@ test("only the owner starts it, and only the items they pick become story ideas"
   has(skill(), [/only the owner starts/i, /one multi-select/i, /pick[^.]*`trickster story idea`/i]);
 });
 
-test("every story's first question round ends with the assess question; a yes starts assess before the build or after it (#1406)", () => {
-  const bullet = read("rules/feature-spec.md").split(/\n(?=- )/).find((one) => one.startsWith("- **Assess**")) || "";
-  has(flat(bullet), [/every story's first question round ends with/i, /"Should this story be assessed\?"/, /approach, finished screen or result, no/i,
-    /recommended one first with its reason/i, /yes or no/i, /(Away|night)[^.]*take/i, /yes starts skill `assess`/i, /approach before the build/i, /screen or result after it/i]);
-  const step = flat(/\n1\. \*\*Spec Q&A\*\*[\s\S]*?(?=\n2\. )/.exec(read("skills/feature-build/SKILL.md"))[0]);
-  has(step, [/assess question/i, /story step add <id> task "Assess the result" --serves <n>/]);
-  assert.doesNotMatch(step, /costly to undo/i, "no longer only for costly choices");
+test("#1492 A: the round offers assess in one line only when it pays off, with the reason; a yes is a step on the story", () => {
+  has(flat(read("rules/feature-spec.md")), [/assess\w*\b[^.]{0,120}pays? off|pays? off[^.]{0,120}assess/i, /reason/i, /yes starts skill `assess`/i]);
+  const step = flat(/\n1\. \*\*[\s\S]*?(?=\n2\. )/.exec(read("skills/feature-build/SKILL.md"))[0]);
+  has(step, [/story step add <id> task "Assess the result" --serves <n>/]);
+  assert.doesNotMatch(step, /assess question/i);
 });
 
 test("orchestrate suggests assess when the same class of finding keeps coming back, never starts it, once per story", () => {
@@ -79,7 +77,7 @@ test("the picks on a story's approach go into its spec before the yes (#1406)", 
   has(skill(), [/story's approach, the picks become Spec values or `## Critique` lines of that story's spec[^.]*before its yes/i, /other picks stay ideas/i]);
 });
 
-test("Away or at night the recommended answer starts assess, for that question only, and the picks wait (#1406)", () => {
-  has(skill(), [/or, Away or at night, the recommended answer to that question; the picks wait for the owner/]);
-  has(flat(read("rules/feature-spec.md")), [/Away or night: take it for this question only; an unanswered first round still waits/]);
+test("#1492 A: Away or at night the picks of an assess wait for the owner", () => {
+  has(skill(), [/picks wait for the owner/]);
+  assert.doesNotMatch(skill(), /assess question/i);
 });

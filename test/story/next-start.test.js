@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { world, CARD } = require("../helpers/facts-kept");
-const { fixture } = require("../helpers/codex");
+const { fixture, CARD: JOB_CARD } = require("../helpers/codex");
 const { ROOT } = require("../helpers/project");
 const { put } = require("../helpers/ship");
 const { openStore } = require("../../scripts/story/store");
@@ -17,7 +17,6 @@ const SR = require("../helpers/spec-ready");
 const { trustDir } = require("../../scripts/lib/main-checkout");
 
 const T = { timeout: 180000 };
-const { CARD: JOB_CARD } = require("../helpers/codex");
 
 /** What the main conversation reads: the line, the status and the orchestrator's check */
 const report = (p) => [p.ok("line"), p.ok("status", "--no-file"), p.ok("orchestrate", "--no-status")].join("\n");
@@ -47,6 +46,31 @@ test("journey next-start: held, waiting, without spec and sharing a file each ke
   says(text, 6, "no agreed spec");
   assert.match(text, /next: #3(?!\d)/, "the third starts");
   started(p, 3);
+});
+
+/** #1 held, #2 waits for #5 below the line, #3 has no spec, #4 builds */
+function turns(t) {
+  const p = world(t, { n: 3, kind: "feature" });
+  for (const title of ["Runs é", "Later é"]) p.ok("add", title, "--kind", "docs"); // #4, #5
+  p.ok("set", "2", "--after", "5");
+  p.ok("line", "after", "4");
+  started(p, 4);
+  p.ok("hold", "1", "the owner said wait é", "--ask");
+  return p;
+}
+
+test("#1492 A: by day the turn's story without a spec is next for its question rounds, also while another builds", T, (t) => {
+  const p = turns(t);
+  for (const text of [p.ok("line"), p.ok("orchestrate", "--no-status")]) assert.match(text, /next: #3 Story 3 é: its question rounds\r?$/m, text);
+});
+
+test("#1492 A: with no place free no story is next for its question rounds; a free place brings the line", T, (t) => {
+  const p = turns(t), file = path.join(p.main, "trickster.config.json");
+  const cap = (inFlight) => fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), stories: { caps: { inFlight } } }));
+  cap(1);
+  assert.doesNotMatch(p.ok("line"), /question rounds/);
+  cap(2); // a place is free again
+  assert.match(p.ok("line"), /next: #3 Story 3 é: its question rounds/);
 });
 
 test("journey next-start: a prepared story (a branch, no work on it) takes no place, is next and reads ready", T, (t) => {
@@ -122,17 +146,18 @@ test("journey next-start: line reached by day names the next five stories with t
   assert.equal((line[1].match(/\d+ min/g) || []).length, 5, `an estimate each: ${line[1]}`);
 });
 
-test("journey next-start: Away, when nothing above the line can start: no new build, the next three specs", T, (t) => {
+test("journey next-start: Away, when nothing above the line can start: no new build and the gaps, no specs to write", T, (t) => {
   const p = world(t, { n: 2 }); // #1 will be held
   for (const n of [3, 4, 5, 6]) p.ok("add", `Feature ${n} é`, "--kind", "feature"); // no agreed spec
-  p.ok("line", "after", "2");
+  p.ok("line", "after", "3"); // #3: at its turn, without a spec
   p.ok("end", "2", "answered", "--why", "built é");
   p.ok("hold", "1", "waits for a key é", "--ask");
+  p.ok("idea", "Gap lost note é", "--gap"); // #7
   setAway(p);
   const text = p.ok("orchestrate", "--no-status");
-  assert.match(text, /Line reached: no new build\. Write the specs of [^\n]*#3[^\n]*#4[^\n]*#5/, text);
-  assert.doesNotMatch(/Line reached[^\n]*/.exec(text)[0], /#6/, "three, no more");
-  below(p, p.start("builder", CARD(3)), 3);
+  assert.match(text, /^Line reached: no new build\. Open workflow gaps: Gap lost note é \(#7\)\.( Gaps: [^\n]*list\.)?\r?$/m, text);
+  assert.doesNotMatch(text, /question rounds/, "by day only");
+  below(p, p.start("builder", CARD(4)), 4);
 });
 
 test("an idea is refused with today's command to take it in, and that command works", T, (t) => {

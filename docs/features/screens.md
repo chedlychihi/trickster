@@ -36,6 +36,7 @@ trickster shows its work in a local dashboard, in a box above the message field 
 | Checks results | red first; a part on this PC and the same part on GitHub count apart; GitHub unreadable: kept rows stay and the page says so | `dashboard-src/checks/`, `scripts/dashboard/github-runs.js` |
 | Band safety | it starts and stops no agent; any error in it draws nothing | `hooks/band/register.tsx` |
 | Band and status line | while the band draws, the status line leaves trickster's agent rows out | `hooks/band/register.tsx` |
+| Refused press | a Recap, Questions, Night status or Ask why press that is refused shows one line in the block above the message box with what to type instead, and Close; no Try again | `hooks/band/ask.tsx` |
 | Band size | full or compact (the fold button); opening or paging does not push the page around | `hooks/band/draw.mjs` |
 | Usual times in the band | the median of the last five good runs of a role; taking long is more than twice that and longer than each remembered run, from three runs on | `hooks/band/usual.mjs`, `hooks/band/rows.mjs` |
 | Time a story took | one line in the story window, from the first agent run to the merge: how long an agent worked, what was waited for, when no agent was at work (the merge line says the same); it opens into one line a step | `dashboard-src/story/TimeTook.jsx` |

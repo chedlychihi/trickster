@@ -147,11 +147,11 @@ test("priority: the one helper lowers a child's priority right after spawn (scri
 
 // --- the skills ----------------------------------------------------------------------------------------------------
 
-test("skills: orchestrate offers the block at session start and when the user leaves, in the order of the spec", () => {
+test("#1492 B: skills: orchestrate offers the block at session start and when the user leaves, in the order of the spec", () => {
   const skill = text("skills", "orchestrate", "SKILL.md");
   assert.match(skill, /Do the block now \/ later \/ skip/);
   assert.match(skill, /Night run until [^/"]+\/\s+Away for 1 h \/ 3 h \/ 5 h(?!\s+\/)/); // #934 value 5: both in one question
-  const order = [/merges/i, /`later` log entries/i, /sweep/i, /re-spec|spec/i];
+  const order = [/merges/i, /`later` log entries/i, /planning/i, /re-spec|spec/i]; // #1492 B
   let at = -1;
   for (const word of order) {
     const found = skill.slice(at + 1).search(word);

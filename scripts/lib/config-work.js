@@ -25,7 +25,7 @@ function startLines(agents, only) {
 }
 
 const NAMES = ["normal", "night"];
-const PLAN_DEFAULTS = { cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, partLines: 150, quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto", maxMemory: 40 };
+const PLAN_DEFAULTS = { cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, partLines: 150, quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, recap: "auto", maxMemory: 40 };
 const DEFAULTS = {
   profiles: {
     normal: { shortLines: 150, builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", uxFindings: { proposals: 3, rounds: 1 } },
@@ -41,7 +41,6 @@ const lessonMin = { type: "custom", check: (value, at) => (value === 0 || (Numbe
 const chatTitles = { type: "custom", direction: "any", check: (value, at) => (value === "on" || value === "off" ? [] : [`${at}: must be "on" or "off" (${JSON.stringify(value)})`]) }; // #988
 const until = { type: "custom", direction: "any", check: (value, at) => (typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? [] : [`${at}: must be HH:MM, 24 h (${JSON.stringify(value)})`]) }; // #1072: a night's end
 const archiveDays = { type: "custom", check: (value, at) => (value === 0 || (Number.isInteger(value) && value >= 7 && value <= 365) ? [] : [`${at}: archiveDays must be 0 (off) or an integer from 7 to 365 (${JSON.stringify(value)})`]) }; // #1175
-const pointsDays = { type: "custom", check: (value, at) => (value === 0 || (Number.isInteger(value) && value >= 7 && value <= 90) ? [] : [`${at}: pointsDays must be 0 (off) or an integer from 7 to 90 (${JSON.stringify(value)})`]) }; // #689
 const knobs = { type: "object", required: [], keys: { builders: { type: "integer", min: 0, max: 8, direction: "any" }, heavy, priority: { type: "enum", values: ["low", "normal"], direction: "any" }, stories: { type: "integer", min: 1, max: 20, direction: "any" }, builderCheck: { type: "enum", values: ["new", "none", "related", "touched", "all"], direction: { none: ["new", "touched", "all"], new: ["touched", "all"], related: ["touched", "all"], touched: ["all"] } },
   builderCheckOn: { type: "enum", values: ["pc", "github"] },
   wideRun: { type: "enum", values: ["refuse", "allow"], direction: "down" }, // #1208: a whole test run on this PC where GitHub checks (hooks/wide-run.js)
@@ -55,7 +54,6 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
   collectQuietMinutes: { type: "integer", min: 1, max: 240 }, // #1283: an agent quiet this long no longer blocks a Codex collect
   recap: { type: "enum", values: ["auto", "ask"], direction: "any" }, // #1010: ask: the recap only on request
   archiveDays, // #1175: a story done this many days keeps only its row in stories.json; 0: nothing more is archived
-  pointsDays, // #689: an open point unchecked this many days is checked before its story starts; 0: off
   chatTitles, // #988: the titles line under a reply that names a story or PR bare
   runTokens: { type: "enum", values: ["off", "on"], direction: "any" },
   waitDays: { type: "integer", min: 0, max: 90, direction: "any" }, // #931: a hold in words is asked again after this many days (7, 14, 28); 0 asks never
@@ -129,6 +127,7 @@ const SHIP_GONE = [
   ["work.awayMerge", undefined, "away merging follows autoMerge alone (also where it was none or train)"],
   ...["quick", "standard", "strict"].map((name) => [`prGate.profiles.${name}.proof`, undefined, "the proof follows prGate.ci alone"]),
   ...NAMES.flatMap((name) => [
+    [`work.profiles.${name}.pointsDays`, undefined, "the re-check of old points is gone"],
     [`work.profiles.${name}.refinement`, undefined, "one spec reader now covers each plan"],
     [`work.profiles.${name}.specReady`, undefined, "the spec readiness check always blocks"],
     [`work.profiles.${name}.staleSpecs`, undefined, "a stale spec always blocks"],

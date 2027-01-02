@@ -212,10 +212,10 @@ test("a skill nothing starts is found: no word, its own file, a file that does n
   assert.equal(startProblem("sync", { kind: "step", from: "rules/x.md" }, text), null);
 });
 
-test("every hidden skill says how it starts, and the file it names names it", { timeout: 60000 }, () => {
+test("#1492 B: every hidden skill says how it starts, and the file it names names it", { timeout: 60000 }, () => {
   const { SKILL_STARTS } = require("../../scripts/story/workflow-map-others");
   assert.ok(SKILL_STARTS, "scripts/story/workflow-map-others.js exports SKILL_STARTS");
-  const words = { step: ["feature-build", "ship-a-branch", "pr-format", "worktree", "reuse-first", "sync"], some: ["ci-failure", "codex", "references", "regroup", "ux-research"],
+  const words = { step: ["feature-build", "ship-a-branch", "pr-format", "worktree", "reuse-first", "sync"], some: ["ci-failure", "codex", "references", "ux-research"],
     due: ["retro", "docs-check"], request: ["assess", "checkup", "where", "extend", "project-cleanup", "test-audit", "audit"] };
   const wanted = Object.entries(words).flatMap(([kind, names]) => names.map((name) => [name, kind]));
   assert.deepEqual(Object.fromEntries(Object.entries(SKILL_STARTS).map(([name, start]) => [name, start.kind])), Object.fromEntries(wanted));

@@ -155,44 +155,6 @@ test("story-state hook: a branch made, a PR opened or merged reminds that the fa
   assert.deepEqual(post, ['node "${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js" agents-status story-state']); // #825: one command, story-state checks the tool itself
 });
 
-test("decisions: one per source; a file changed twice in 30 days is a flip-flop; a PR body gets its earlier decisions once, rule files only", () => {
-  const { addDecision, history, prBody } = lib("memory");
-  let decisions = [];
-  const add = (fields, now = NOW) => { const done = addDecision(decisions, fields, { now, by: "you" }); assert.ok(done.decision, done.error); decisions = done.decisions; return done.decision; };
-  const first = add({ what: "Stories never expire", why: "the retro reads them", paths: ["docs/rules/team-playbook.md"], source: "pick:1" });
-  add({ what: "Stories never expire", paths: ["docs/rules/team-playbook.md"], source: "pick:1" });
-  assert.equal(decisions.length, 1, "the same source is recorded once");
-  const second = add({ what: "Stories expire after a year", paths: ["docs/rules/team-playbook.md"], pr: 12 }, at(60));
-  assert.equal(second.replaces, first.id);
-  assert.match(addDecision(decisions, { what: " " }, { now: NOW }).error, /what changed/);
-  const found = history(decisions, ["docs/rules/team-playbook.md"], at(90));
-  assert.equal(found.flipFlop, true);
-  assert.match(found.warning, /changed 2 times since 2026-11-24: docs\/rules\/team-playbook\.md/);
-  assert.equal(history(decisions, ["docs/rules/team-playbook.md"], NOW + 40 * DAY).flipFlop, false, "older than 30 days: no flip-flop");
-  const body = prBody("## What\nA change\n", decisions, ["docs/rules/team-playbook.md"], at(90));
-  assert.match(body, /## Earlier decisions on this\n[\s\S]*- 2026-11-24: Stories never expire \(user pick\); why: the retro reads them/);
-  assert.equal(prBody(body, decisions, ["docs/rules/team-playbook.md"], at(90)), body, "added once");
-  assert.equal(prBody("## What\n", decisions, ["src/cart.js"], at(90)), "## What\n", "not a rule file");
-});
-
-test("rounds: a review's findings with P0-P3 and evidence; outcomes fixed (its PR) or dropped (why); the last round of an area comes back; picks become decisions", () => {
-  const { addRound, previousRound, setOutcome } = lib("memory");
-  const memory = { rounds: [], decisions: [] };
-  assert.match(addRound(memory, { area: "cart", kind: "review", findings: [{ priority: "P5", evidence: "x" }] }, { now: NOW }).error, /P0-P3 and evidence/);
-  assert.match(addRound(memory, { area: "cart", kind: "party", findings: [] }, { now: NOW }).error, /area and kind/);
-  const done = addRound(memory, { area: "cart", kind: "review", picks: ["Keep the totals on the server"],
-    findings: [{ priority: "P1", evidence: "src/cart.js:12 rounds twice", location: "src/cart.js:12" }, { priority: "P3", evidence: "slow", outcome: { status: "dropped", why: "fast enough" } }] }, { now: NOW });
-  assert.ok(done.round, done.error);
-  assert.deepEqual(done.round.counts, { fixed: 0, open: 1, dropped: 1 });
-  assert.deepEqual(done.memory.decisions.map((one) => [one.what, one.paths]), [["Keep the totals on the server", ["src/cart.js"]]]);
-  assert.match(setOutcome(done.memory, done.round.id, "F1", { status: "fixed" }).error, /needs its PR/);
-  const fixed = setOutcome(done.memory, done.round.id, "F1", { status: "fixed", pr: 14 });
-  assert.deepEqual(fixed.round.counts, { fixed: 1, open: 0, dropped: 1 });
-  const last = previousRound(fixed.memory, "cart");
-  assert.deepEqual([last.round.id, last.fixed.length, last.dropped.length, last.open.length], [done.round.id, 1, 1, 0]);
-  assert.equal(previousRound(fixed.memory, "docs").round, null);
-});
-
 test("estimates: the defaults by size and kind until 5 stories of a kind have the phase's facts; a plan takes what fits, the rest next time", () => {
   const { storyEstimate, plan, phaseSamples } = lib("estimates");
   const item = { id: 1, title: "Cart", kind: "fix", size: "S", stage: "todo" };

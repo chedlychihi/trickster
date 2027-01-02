@@ -1,10 +1,13 @@
 // Spec ready (docs/features/reviews-and-building.md, story #857), the journeys ready-fix, ready-feature, ready-refused and ready-warn: a
 // story's test-writer, builder, card save and card brief wait for a critiqued, answered, agreed spec (values 1, 6, 7, 8); the Codex
 // door is test/codex/spec-ready-codex.test.js. Real CLI and hook in a temp project with spaces and non-ASCII letters.
+// Also #1492 (docs/specs/planning-gets-simpler.md), journey open-findings.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { storyProject } = require("../helpers/story-mgmt");
-const { readySpec, critic, doors, kinds, written, cardFile, start } = require("../helpers/spec-ready");
+const { readySpec, specText, critic, doors, kinds, written, cardFile, start } = require("../helpers/spec-ready");
+const { seedState, entry } = require("../helpers/switch");
+const { trustDir } = require("../../scripts/lib/main-checkout");
 
 /** A project with story #1 of `kind` and a complete card file; the five-door answers read p.run and the hook */
 function withStory(t, kind = "fix", config = {}) {
@@ -82,3 +85,58 @@ test("ready-refused: a risky card with no spec is refused as not ready", { timeo
 });
 
 const raw = (work) => ({ version: 1, trickster: require("../helpers/project").PIN, work });
+
+const lines = (count) => Array.from({ length: count }, (_, at) => `finding ${at + 1} → Spec value 1`);
+/** The two commands a yes goes through: both say `line`, and --agreed writes nothing */
+function notSettled(p, line, what) {
+  assert.match(said(p), line, what);
+  const tree = require("node:path").join(p.dir, "agreed é");
+  p.git("worktree", "add", "-q", tree, "feature/1-ready"); // the yes is written in the branch's worktree
+  const agreed = p.run("spec-ready", "1", "--agreed");
+  p.git("worktree", "remove", "--force", tree);
+  assert.notEqual(agreed.status, 0, `${what}: ${agreed.stdout}`);
+  assert.match(`${agreed.stdout}${agreed.stderr}`, line, what);
+  assert.equal(kinds(p, "spec-agreed").length, 0, what);
+}
+const waitsForYes = /no "Owner: agreed" line/;
+
+test("#1492 open-findings: three findings with two lines are not agreed and do not wait for the yes; the third line does", { timeout: 300000 }, (t) => {
+  const p = withStory(t);
+  const draft = readySpec(p, 1, { critique: false });
+  assert.equal(critic(p, draft, { findings: 3 }).status, 0);
+  const at = draft.sha.slice(0, 9);
+  readySpec(p, 1, { at, count: 3, findings: lines(2), owner: null });
+  notSettled(p, /1 of 3 findings have no line/, "two of three");
+  readySpec(p, 1, { at, count: 3, findings: lines(3), owner: null });
+  assert.match(said(p), waitsForYes);
+});
+
+test("#1492 open-findings: a second read's three findings are settled only by three lines under its own head", { timeout: 300000 }, (t) => {
+  const p = withStory(t);
+  const draft = readySpec(p, 1, { critique: false });
+  assert.equal(critic(p, draft, { findings: 8 }).status, 0);
+  const first = { at: draft.sha.slice(0, 9), count: 8, findings: lines(8), owner: null };
+  const fixed = readySpec(p, 1, first);
+  assert.match(said(p), waitsForYes, "the first read is settled");
+  assert.equal(critic(p, fixed, { findings: 3 }).status, 0);
+  notSettled(p, /3 of 3 findings have no line/, "the new read's head is not written yet");
+  const second = (under) => {
+    const added = [`Critic: spec-reviewer 13-12 at ${fixed.sha.slice(0, 9)}, 3 findings`, ...under].join("\n");
+    readySpec(p, 1, { text: specText(1, first).replace(/- finding 8 [^\n]*\n/, (last) => `${last}${added}\n`) });
+  };
+  second(["- a → Spec value 1", "- b → Spec value 2", "c → a note without the dash, no line"]);
+  notSettled(p, /1 of 3 findings have no line/, "two lines under the new head");
+  second(["- a → Spec value 1", "- b → Spec value 2", "- c → declined: no"]);
+  assert.match(said(p), waitsForYes);
+});
+
+test("#1492 open-findings: a round kept as a note starts no spec-writer, by day or at night", { timeout: 240000 }, (t) => {
+  const p = storyProject(t);
+  p.ok("add", "Cart é", "--kind", "feature");
+  p.ok("log", "1", "--kind", "note", "round 1: their answers é");
+  for (const when of ["by day", "at night"]) {
+    if (when === "at night") seedState(trustDir(p.main), { nightRun: entry("12:00") });
+    const started = start(p, "spec-writer");
+    assert.ok(started.blocked && started.text.includes("no first round"), `${when}: ${started.status}: ${started.text}`);
+  }
+});

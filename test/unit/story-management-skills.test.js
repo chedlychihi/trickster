@@ -34,11 +34,10 @@ test("agent reports go to the log: agent-reports and notice.md say `story log` w
 });
 
 // docs/features/board.md (#283), "Retired": the stale-items question became the sweep's Triage and Re-home sections
-test("orchestrate list.md: Inbox first, the three ways out, the sweep, the Done when round", () => {
+test("orchestrate list.md: Inbox first, the three ways out, the Done when round", () => {
   const text = read("skills", "orchestrate", "list.md");
   assert.match(text, /Inbox/);
   for (const exit of EXITS) assert.match(text, new RegExp(exit), exit);
-  assert.match(text, /\bsweep\b/i);
   assert.doesNotMatch(text, /keep, snooze, merge or drop/i, "no stale-items question of its own");
   assert.match(text, /Done when/);
   assert.match(text, /4 per question|four per question/i, "the Done when round: 4 per question");

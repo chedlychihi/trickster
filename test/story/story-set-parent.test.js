@@ -14,12 +14,13 @@ function setup(t) {
   return p;
 }
 
-test("set refuses an unknown flag with its close match and changes nothing", (t) => {
+test("#1492 D: set refuses an unknown flag with its close match, and hints at no gone release flag", (t) => {
   const p = setup(t);
   const before = p.bytes();
-  const run = p.run("set", "1", "--unrelease");
+  const run = p.run("set", "1", "--unbranch");
   assert.equal(run.status, 1, run.stdout);
-  assert.match(run.stderr, /unknown flag --unrelease \(did you mean --release none\?\)/);
+  assert.match(run.stderr, /unknown flag --unbranch \(did you mean --branch\?\)/);
+  assert.doesNotMatch(p.run("set", "1", "--unrelease").stderr, /--release/);
   assert.deepEqual(p.bytes(), before);
 });
 
