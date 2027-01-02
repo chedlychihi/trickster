@@ -114,6 +114,10 @@ Every blocker is named in one refusal.
 
 ## Red main (`main-red.js`, GitHub route)
 
+- A repair is always a new fix story, never a reopened Done one: `ship` on a Done story prints the command.
+- A red nightly or by-hand run holds no merge: fix it as an ordinary fix story; `--repair` on a main that is not red prints the command.
+- The watch tells a held merge once per red: the "red for N minutes" text is not part of what it tells by.
+
 - Main's own push run is read; while it is red, every other merge waits with one line.
 - The repair is a story made with `trickster story add "…" --kind fix --repair`. Only work committed after the red counts as it.
 - The repair's failing test is the one red on main; its review stays.

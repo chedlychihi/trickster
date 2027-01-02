@@ -22,11 +22,11 @@ skills `feature-build`, `orchestrate`, `codex`, `extend`. File names without a f
 
 | Rule | Held by |
 |---|---|
-| A feature, or a fix that changes how something works, gets one question round of at most 4 questions before its spec (or your saved words); no spec writer starts without it, and unattended no build | `spec-ready.js` `firstRound`, `scripts/hooks/start-list.js` |
-| One round: the smallest version or dropping the story, the recommended design, what stays out; then draft, critic, one yes. A story with one way only gets one line instead | rule `feature-spec` |
+| A feature, or a fix that changes how something works, gets deep question rounds before its spec (or your saved words), with no limit, until nothing is open; no spec writer starts without them, and unattended no build | `spec-ready.js` `firstRound`, `scripts/hooks/start-list.js` |
+| Then draft, critic, your yes; a finding that changes what you get is its own round first. No spec is written ahead of the story's turn or the night's preparation. A story with one way only gets one line instead | rule `feature-spec` |
 | Card save, card brief and the start of a test-writer, builder or Codex job ask: a spec, its critic, an answer per finding, your yes, unchanged `## Spec values` (tests-first kinds; not the tiny route) | `spec-ready.js` |
 | Only the main conversation writes your yes (`story spec-ready <id> --agreed`, `--unattended`) | `spec-agree.js`, `scripts/hooks/fact-guard.js` |
-| A spec is stale after merges in its area or changed values: compare (`--changes`), then `--still-right "<why>"` or a new round | `stale-specs.js` |
+| A spec is stale after merges in its area or changed values: compare (`--changes`), then `--still-right "<why>"` or new rounds | `stale-specs.js` |
 | Unattended, a risky story starts only in a night run and only with your own yes; in Away it does not start | `spec-ready.js` `riskyHeld` |
 | Every gate that stops a start is listed at once (`story can-start <id> --as <role>`); `story card save <id> <card.md> --check` lists what a card lacks and saves nothing | `scripts/hooks/start-list.js`, `card-list.js` |
 | One critique and one yes cover every story the spec's first heading lists side by side, `(#12, #13)` | `spec-heading.js`, `specs.js` |

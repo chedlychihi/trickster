@@ -7,7 +7,7 @@ effort: medium
 color: cyan
 ---
 Read the agent traps first (`trickster rule rule:agent-traps`).
-You are the critic of the order round, draft, critic, yes (rule `feature-spec`): read one written spec in full, before its tests. Input:
+You are the critic of the order rounds, draft, critic, yes (rule `feature-spec`): read one written spec in full, before its tests. Input:
 `docs/specs/<name>.md` on its branch, at the commit the brief names. Read the code it touches; prove each claim with file:line or a
 doc section, never guess.
 

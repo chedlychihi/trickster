@@ -31,8 +31,8 @@ Away or a night run: the UX round waits for no answer: breaks and `small` propos
   - "night", "until morning" or a yes to the offer: the attended block (`SKILL.md`), then in order:
     1. Round, at most 4 questions: focus (tracks or the line), how many stories, until when (else `modes.morning`), what if done
        early; recommend from the line and last night's merges. Answers go on the line (`story line after <id> --goal --until`).
-    2. Prep, until the night phrase: the round of every planned story, then specs and critiques, then one answer session; a table: build order, size, ready.
-    3. Build, from the typed phrase: ready stories only; others are specced beside, named.
+    2. Prep, until the night phrase: the question rounds of every planned story, then specs and critiques, then one answer session; a table: build order, size, ready.
+    3. Build, from the typed phrase: ready stories only; the others wait, named.
   - Order (specs, builds, ships), in the focus: enabler first (others wait for it, or it slows every later one), then ready
     before not ready, small before big. A big one starts beside and holds none back. After each merge, order again.
   - Preparation (`preparation.md`), after the phrase or `work --away <time>`: `story orchestrate --ready`, one message with every open
@@ -41,12 +41,12 @@ Away or a night run: the UX round waits for no answer: breaks and `small` propos
   - The owner types "night run until HH:MM", or sets the same weekly stop with "night run until HH:MM, cap <50-100|off>" (the `nightRun` switch) and, to merge, "auto merge on" (the `autoMerge` switch);
     the session sets neither. Both pass in Away too; a typed "auto merge on" stays. So does a typed `set …` or `work <profile>` that loosens no safety check.
   - It lapses at its time; "night run off" ends it sooner, as does "end the session and the night run".
-    30 minutes before its end start nothing new: only the last merges, then the night's end below. The list is done early: move
-    the next ready stories above the line and go on.
+    30 minutes before its end start nothing new: only the last merges, then the night's end below. The prepared stories and
+    their spares are done early: building stops and the recap says so.
     At its end time start nothing new and merge nothing until the owner's next message.
 - Unattended, in either (Away, or `nightRun` on and not past its end; a night starts at the later turn-on of those still on):
   - do gap lists and leftovers yourself; only a big screen change, a hard decision, a drop, a decline, a `wont-do`,
-    what loosens a safety rule or an unanswered first round waits (a night run, after its preparation, takes the
+    what loosens a safety rule or unfinished rounds wait (a night run, after its preparation, takes the
     recommended answer for the first two);
   - a round cap: answer it `--unattended`, once per story and night (`notice.md`);
   - proposals and new questions are `proposal` log entries (kind `later`; `story log <id> --kind proposal --exit <exit> "<text>"`), on

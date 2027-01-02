@@ -36,16 +36,24 @@ const sectionOf = (text, name) => new RegExp(`^## ${name}[^\\S\\n]*\\n([\\s\\S]*
 /** <hash8>: the first 8 characters of the SHA-256 of the `## Spec values` section, spaces and line breaks folded to one space (value 14) */
 const valuesHash = (text) => crypto.createHash("sha256").update((sectionOf(text, "Spec values") ?? "").replace(/\s+/g, " ").trim()).digest("hex").slice(0, 8);
 
-/** The `## Critique` section as { at, count, lines, owner: { hash } | null }, or null without one (value 5) */
-function critiqueOf(text) {
+/**
+ * The `## Critique` section as { at, count, lines, owner: { hash } | null }, or null without one (value 5).
+ * #1492: `count` and `lines` are the newest head's alone. With a recorded read (`fact`) those lines count only when the head names
+ * its commit, or the owner's line still matches the values.
+ */
+function critiqueOf(text, fact) {
   const body = sectionOf(text, "Critique");
   if (body === null) return null;
   const lines = body.split("\n").map((line) => line.trim());
-  const heads = lines.map((line) => /^Critic:\s*spec-reviewer\s+\S+\s+at\s+([0-9a-f]{7,40}),\s*(\d+)\s+findings?\b/i.exec(line)).filter(Boolean);
+  const heads = lines.map((line, at) => ({ at, found: /^Critic:\s*spec-reviewer\s+\S+\s+at\s+([0-9a-f]{7,40}),\s*(\d+)\s+findings?\b/i.exec(line) })).filter((one) => one.found);
+  const head = heads.at(-1), at = head?.found[1] ?? null;
   const own = lines.findIndex((line) => /^Owner:/.test(line));
   const owner = /^Owner:\s*(agreed|recommended answers, unattended)\s+(\S+),\s*values\s+([0-9a-f]{8})(?:,\s*main\s+([0-9a-f]{9,40}))?\s*$/i.exec(lines[own] || "");
   const checked = /^Checked: (\d\d-\d\d) at main ([0-9a-f]{9,40}), \S/i.exec(lines[own + 1] || "");
-  return { at: heads.at(-1)?.[1] ?? null, count: heads.reduce((total, one) => total + Number(one[2]), 0), lines: lines.filter((line) => /^-\s+\S/.test(line) && !Ideas.IDEA_START.test(line)).length, ideas: Ideas.answers(lines), owner: owner ? { by: owner[1].toLowerCase() === "agreed" ? "agreed" : "unattended", hash: owner[3].toLowerCase(), day: owner[2], main: owner[4], checked: checked?.[2], checkedDay: checked?.[1] } : null };
+  const commit = String(fact?.data?.commit ?? "").toLowerCase(), named = String(at ?? "").toLowerCase();
+  const stale = Boolean(fact) && !(named && commit && (commit.startsWith(named) || named.startsWith(commit))) && owner?.[3].toLowerCase() !== valuesHash(text);
+  const settled = stale ? 0 : lines.slice((head?.at ?? -1) + 1).filter((line) => /^-\s+\S/.test(line) && !Ideas.IDEA_START.test(line)).length;
+  return { at, count: Number(head?.found[2] ?? 0), lines: settled, ideas: Ideas.answers(lines), owner: owner ? { by: owner[1].toLowerCase() === "agreed" ? "agreed" : "unattended", hash: owner[3].toLowerCase(), day: owner[2], main: owner[4], checked: checked?.[2], checkedDay: checked?.[1] } : null };
 }
 
 const isAncestor = (root, commit, ref) => /^[0-9a-f]{7,40}$/i.test(String(commit)) && runGit(root, ["merge-base", "--is-ancestor", commit, ref]).status === 0;
@@ -109,7 +117,10 @@ function assess(store, item, { route = item.route?.path, git, owner = true, exem
   const { found, specs } = sources || findSpecs(store, item, git);
   const not = (what) => ({ line: `#${item.id}: the spec is not ready: ${what}` });
   // a builder's read never stands in for the critic
-  const read = readSpecs(store, specs).map((one) => ({ ...one, fact: facts.findLast((fact) => fact.kind === "critiqued" && fact.data?.spec === one.key && fact.data.pass !== "builder"), critique: critiqueOf(one.text) }));
+  const read = readSpecs(store, specs).map((one) => {
+    const fact = facts.findLast((each) => each.kind === "critiqued" && each.data?.spec === one.key && each.data.pass !== "builder");
+    return { ...one, fact, critique: critiqueOf(one.text, fact) };
+  });
   if (worked && grandfather && !read.some((one) => one.critique)) return { line: null }; // value 11: work that was running when the update landed goes on
   if (!read.length) {
     const mentions = found.get(item.id)?.mentions || [];
@@ -191,7 +202,7 @@ function firstRound(store, item, { night }) {
     process.stderr.write(`warning: #${item.id}: the first round check failed (${String(error.message).split("\n")[0].slice(0, 160)}); work goes on: run trickster doctor\n`);
     return null;
   }
-  return `#${item.id}: no first round: ask 1-3 questions (goal, what you get, what stays out), then: trickster story log ${item.id} --kind decision --first-round --source "<their words; a repair: docs/specs/<x>.md value <n>: <text>>" "<what>"`;
+  return `#${item.id}: no first round: ask the question rounds until nothing is open, then: trickster story log ${item.id} --kind decision --first-round --source "<their words; a repair: docs/specs/<x>.md value <n>: <text>>" "<what>"`;
 }
 
 /**

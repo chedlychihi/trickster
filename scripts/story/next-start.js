@@ -11,9 +11,9 @@ const titleOf = (item) => oneLine(shortName(item.title));
 const WAITING = ["todo", "spec"];
 const RUNNING = ["spec", "tests", "building", "checks", "look", "merge"];
 
-/** → { next: item | null, blocked: [{ item, reason }], reached: "the Line reached or nearly reached text" | "" } */
+/** → { next: item | null, turn: item | null (#1492: its question rounds are due), blocked: [{ item, reason }], reached: "the Line reached or nearly reached text" | "" } */
 function startsOf(list, { store, config = store.config, facts = list.facts || [], clone = store.clone(), unattended = false, now = store.now(), ready = null } = {}) {
-  if (!list.line && !ready) return { next: null, picks: [], blocked: [], reached: "" }; // `ready`: the ids whose card waits for a builder (#1256 value 8)
+  if (!list.line && !ready) return { next: null, turn: null, picks: [], blocked: [], reached: "" }; // `ready`: the ids whose card waits for a builder (#1256 value 8)
   const mains = require("./one-list"), extra = extensionKinds(config);
   const open = list.items.filter((item) => item.stage !== "done" && !item.inbox);
   const merged = new Set(mergedOf(list, facts, clone).map((one) => one.id));
@@ -42,7 +42,9 @@ function startsOf(list, { store, config = store.config, facts = list.facts || []
     return unattended && item.needs ? "needs you" : null;
   };
   // #1492 value 8: counted before the spec, overlap and places checks
-  const startable = above.filter((item) => !busy.has(item.id) && !item.agent && !item.hold && WAITING.includes(item.stage) && !waitsOf(item).length).length;
+  const startable = above.filter((item) => !busy.has(item.id) && !item.agent && !item.hold && WAITING.includes(item.stage) && !waitsOf(item).length);
+  // #1492 value 1: by day, the first of them is at its turn once a place is free; without a spec its rounds are next
+  const turn = !unattended && !full && startable[0] && needsSpec(startable[0], extra) ? startable[0] : null;
   const blocked = [], free = [];
   for (const item of above.filter((one) => !busy.has(one.id) && ([...WAITING, "hold"].includes(one.stage) || ready?.has(one.id)))) {
     const reason = why(item);
@@ -63,10 +65,10 @@ function startsOf(list, { store, config = store.config, facts = list.facts || []
     else if (places <= 0) blocked.push({ item, reason: "all places taken" });
     else { picks.push(item); busy.add(item.id); places -= 1; }
   }
-  return { next, picks, blocked, reached: list.line ? reachedText(list, { store, config, facts, clone, unattended, now, above, next, extra, merged, startable }) : "" };
+  return { next, turn, picks, blocked, reached: list.line ? reachedText(list, { store, config, facts, clone, unattended, now, above, next, merged, startable: startable.length }) : "" };
 }
 
-function reachedText(list, { store, config, facts, clone, unattended, now, above, next, extra, merged, startable }) {
+function reachedText(list, { store, config, facts, clone, unattended, now, above, next, merged, startable }) {
   const running = above.some((item) => item.agent || (RUNNING.includes(item.stage) && item.stage !== "spec"));
   // planning is due while few can start and an idea or a story below the line exists
   const due = !unattended && startable <= 3 && list.items.some((item) => item.stage !== "done" && !merged.has(item.id) && !above.includes(item))
@@ -78,10 +80,7 @@ function reachedText(list, { store, config, facts, clone, unattended, now, above
   const counted = require("./gap-place").countsLine(store);
   const gaps = `${open.length ? ` Open workflow gaps: ${open.map(named).join(", ")}.` : ""}${counted ? ` ${counted}.` : ""}`;
   const rest = sorted(list).filter((item) => item.stage !== "done" && !merged.has(item.id));
-  if (unattended) {
-    const specs = rest.filter((item) => needsSpec(item, extra)).slice(0, 3);
-    return `Line reached: no new build.${gaps}${specs.length ? ` Write the specs of ${specs.map(named).join(", ")}` : ""}`;
-  }
+  if (unattended) return `Line reached: no new build.${gaps}`;
   const count = countOf(list, facts);
   const ctx = { store, facts, now, clone, kindOf: (id) => list.items.find((item) => item.id === id)?.kind || null, config };
   const five = rest.slice(0, 5).map((item) => `${named(item)} ${storyEstimate(item, ctx).total} min`);
@@ -94,8 +93,8 @@ const unattendedOf = (store) => Boolean(require("../lib/switches").nightOn(store
 /** The lines of the terminal: what starts, why the others above the line do not, and the line reached */
 function lines(list, store) {
   if (!list.line) return [];
-  const { next, blocked, reached } = startsOf(list, { store, unattended: unattendedOf(store) });
-  return [...(next ? [`next: #${next.id} ${titleOf(next)}`] : []), ...blocked.map(({ item, reason }) => `  #${item.id} (${titleOf(item)}): ${reason}`), ...(reached ? [reached] : [])];
+  const { next, turn, blocked, reached } = startsOf(list, { store, unattended: unattendedOf(store) });
+  return [...(next ? [`next: #${next.id} ${titleOf(next)}`] : []), ...(turn ? [`next: #${turn.id} ${titleOf(turn)}: its question rounds`] : []), ...blocked.map(({ item, reason }) => `  #${item.id} (${titleOf(item)}): ${reason}`), ...(reached ? [reached] : [])];
 }
 
 module.exports = { startsOf, lines, unattendedOf };

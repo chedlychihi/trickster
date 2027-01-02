@@ -19,10 +19,15 @@ const T = { timeout: 240000 };
 function journey(t) {
   const p = world(t);
   p.add("A feature", "--kind", "feature", "--branch", "feature/f");
-  p.spec = (rest) => commitSpec(p, 2, { branch: "feature/f", file: "f.md", text: specText(2, { at: p.git("rev-parse", "main").trim().slice(0, 9), ...rest }), ready: false });
+  p.spec = (rest) => commitSpec(p, 2, { branch: "feature/f", file: "f.md", text: specText(2, { at: p.read || p.git("rev-parse", "main").trim().slice(0, 9), ...rest }), ready: false });
   p.featureCalls = () => p.next().split("\n").filter((line) => /"A feature" \(#2\)/.test(line));
   p.only = (pattern) => { const lines = p.featureCalls(); assert.equal(lines.length, 1, lines.join("\n") || "no call for #2"); assert.match(lines[0], pattern); };
-  p.said = (kind, data) => p.fact(2, kind, { branch: "feature/f", commit: p.git("rev-parse", "feature/f").trim(), spec: "docs/specs/f.md", ...data });
+  p.said = (kind, data) => {
+    const commit = p.git("rev-parse", "feature/f").trim();
+    if (kind === "critiqued") p.read = commit.slice(0, 9); // #1492: the next head names the commit of the recorded read
+    return p.fact(2, kind, { branch: "feature/f", commit, spec: "docs/specs/f.md", ...data });
+  };
+  p.draftRead = () => { p.spec({ critique: false }); p.said("critiqued", { findings: 1 }); };
   p.nightRun = () => {
     const on = p.run("switch", ["nightRun", "23:59"], { cwd: p.main, env: { ...p.env, TRICKSTER_AGENT: "", CLAUDECODE: "" } });
     assert.equal(on.status, 0, p.say(on));
@@ -54,8 +59,8 @@ test("a night run takes the yes by --unattended", T, (t) => {
   const p = journey(t);
   p.nightRun();
   p.story("log", "2", "--kind", "decision", "--first-round", "--source", "their words é", "what they want é");
+  p.draftRead();
   p.spec({ owner: null });
-  p.said("critiqued", { findings: 1 });
   p.only(/story spec-ready 2 --unattended/);
 });
 
@@ -63,8 +68,8 @@ test("a night run takes the yes by --unattended", T, (t) => {
 test("a night run without a first round says the questions wait, not --unattended", { timeout: 120000 }, (t) => {
   const p = journey(t);
   p.nightRun();
+  p.draftRead();
   p.spec({ owner: null });
-  p.said("critiqued", { findings: 1 });
   p.only(/needs your answer: questions wait for you/);
 });
 

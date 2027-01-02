@@ -1,40 +1,43 @@
 # Feature spec: agree on behaviour before code
 
-Every new feature or behaviour change starts with a short spec, decided **with the user in one question round** (question tool, never a wall of text) and approved **before any code**; which bug fix needs one: skill `orchestrate`, `notice.md`, "Small fix".
+Every new feature or behaviour change starts with a short spec, decided **with the user in deep question rounds** (question tool, never a wall of text) and approved **before any code**; which bug fix needs one: skill `orchestrate`, `notice.md`, "Small fix".
 
-## The round
+## The rounds
 
-- **First read what's there**: code, notes, specs, and where the concept already exists. Its names go in `Concepts:`: only the sides that apply, established names (problem: layout shift; design: progressive disclosure; code: shared component), else `none known`, never a made-up name.
-- **Something a person uses** (an install, an update, a command, a page): the recommended design says how comparable tools do
-  it, and the spec follows that unless the user decides otherwise.
-- **One round**: Claude reads the code the story touches first. Then one round (one question-tool call, at most 4 questions) shows:
-  - the smallest version, or dropping the story;
-  - the recommended design, with what the user gets, loses and pays;
-  - a third only when it is really different;
-  - what stays out.
+- **Read first**: code, notes, specs, where the concept already exists. `Concepts:` takes only the sides that apply, established names (problem: layout shift; design: progressive disclosure; code: shared component), else `none known`, never a made-up name.
+- **Something a person uses** (an install, a command, a page): the recommended design says how comparable tools do it; the spec follows unless the user decides otherwise.
+- **When**: rounds, spec and yes come when the story's turn comes, live with the user; for a night run or an Away block in its preparation. By day the turn is the first story above the line not started, not held and waiting for nothing, once a builder is free. No spec is written ahead.
+- **Deep rounds**: as many as the story needs, no limit on questions or rounds (a round may take several question-tool calls). Whenever the story has it, they dig into:
+  - goal and better concept: what the user really wants, comparable tools, what can be simpler or go;
+  - design choices: the smallest version or dropping the story; the recommended design, with what the user gets, loses and pays; a third only when really different; what stays out;
+  - daily use and screens: the steps, what the user sees, rough looks, small comforts;
+  - edge cases and failures: who may do what, settings, how it starts and ends.
 
-  Options: the recommended first "(Recommended)", one sentence each on what it changes; never what the request answers. Record it: `story log <id> --kind decision --first-round --source "<their words>" "<what>"` (saved words count).
-- **No other round** before or after the draft. What did not fit takes the recommended answer, a `Chosen for you` line in the spec, shown with the yes.
-- **Who gets one**: only a story whose answers would give the user something different. Any other gets one line, "one way only: X, say no to discuss", recorded as its first round.
-- **Idea**: recorded at once; its round ends with "spec now or save"; on "save" the answers stay on the idea. Related stories get one round for the group; the answers are recorded on each story.
-- **Assess and references**: offered in one line of the round only when they pay off, with the reason. A yes starts skill `assess`: approach before the build and before the spec's yes, screen or result after it. It is also a step on the story, for fixes too: "Assess the approach", "Assess the screen" or "Assess the result".
-- **Order: round, draft, critic, yes**: the spec is written from the answers and committed on the story's branch; the `trickster:spec-reviewer` (critic) reads the written spec in full and reports at most 8 findings; each gets a line in `## Critique` (`→ Spec value <n>`, `declined: <reason>` or `owner: <answer>`). The user gets the file and says yes once; a question joins that yes only for something new. The owner's yes is written down with `trickster story spec-ready <id> --agreed`: it adds `Owner: agreed <dd-mm>, values <hash8>, main <sha9>` and commits it. The yes shows `## Parts`, journeys, reuse and screens; `spec-ready <id>` lists what would stop a build. A normal spec is read once; taking findings asks no second read. A risky spec with a value added or reversed after the critique gets a new `trickster:spec-reviewer`. No job card, test-writer, builder or Codex job starts before it; a changed `## Spec values` asks one question, before and after (risky: the critic first). Stale (a merge since `main` touched its area: `spec-ready <id> --changes`): nothing affected → `--still-right "<why>"`, no question; else ask again.
-- **Unattended (night run or Away)**: a round nobody answered still waits. After an answered round the recommended answers are taken and listed in the return report; the critic still runs and the line reads `Owner: recommended answers, unattended <dd-mm>, values <hash8>` (`trickster story spec-ready <id> --unattended`).
+  Options: the recommended first "(Recommended)", one sentence each. What changes or drops something agreed is shown as old and new.
+- **The end**: each round digs into the last answers, until Claude can name no open decision and the user has nothing to add (the last round asks that, without a summary). On "enough" the open decisions are shown once with their recommended answers: one yes makes them the user's answers, or the story is saved. An open round is the story's `--needs` line, cleared with its answer.
+- **Who decides**: with the user there, Claude decides alone only technical details (files, code structure, exact wording); all that changes what the user sees, gets or pays is asked. Never ask what the rules decide.
+- **Record**: `story log <id> --kind note` per round; when the rounds are finished, all answers: `story log <id> --kind decision --first-round --source "<their words>" "<what>"` (saved words count).
+- **Who gets them**: only a story whose answers would give the user something different. Any other gets one line, "one way only: X, say no to discuss", recorded as its first round.
+- **Idea**: recorded at once; its rounds end with "spec now or save". "Spec now" puts it at the front of the line; "save" keeps it in the Inbox with its answers.
+- **Groups**: related stories get their rounds as a group, recorded on each; a big or risky story also gets rounds of its own. Answers may be collected early, the spec never: at the turn ask only what merged work changed, old and new.
+- **Assess and references**: offered in one line of a round only when they pay off, with the reason. A yes starts skill `assess`: approach before the build and before the spec's yes, screen or result after it. It is also a step on the story, for fixes too: "Assess the approach", "Assess the screen" or "Assess the result".
+- **Order: rounds, draft, critic, yes**: the spec is written from the answers and committed on the story's branch; the `trickster:spec-reviewer` (critic) reads it in full, at most 8 findings. A finding that changes what the user gets is asked in its own deep round, before the yes. The user gets the file and says yes; `trickster story spec-ready <id> --agreed` adds `Owner: agreed <dd-mm>, values <hash8>, main <sha9>` and commits it. The yes shows `## Parts`, journeys, reuse and screens. No job card, test-writer, builder or Codex job starts before it; a changed `## Spec values` asks one question, before and after (risky: the critic first). Stale (a merge since `main` touched its area: `spec-ready <id> --changes`): nothing affected → `--still-right "<why>"`; else ask again.
+- **Findings**: under `## Critique` a head `Critic: spec-reviewer <model> at <sha>, <n> findings`, then a line per settled finding (`- 1: <finding> → Spec value <n>`, `declined: <reason>` or `owner: <answer>`). Only lines under the newest head count, and only when it names the recorded read's commit; any "- " line counts, so notes go without it. A normal spec is read once; a risky one whose answers added or reversed a value once more, then one round at most.
+- **Unattended (night run or Away)**: a story with unfinished rounds waits, no spec and no build, also when its first round is answered. After finished rounds a finding of the critic takes the recommended answer, a "Chosen for you" line in the spec (only unattended), named in the recap; a risky story still waits for the yes. The line reads `Owner: recommended answers, unattended <dd-mm>, values <hash8>` (`trickster story spec-ready <id> --unattended`).
 - **In the draft**: `## Use cases` and `## User journeys` from the code, the request and the answers. A bug fix states one
   `Use case:` line in its head: the use case it breaks.
-- **Anything users see**: a drawing shown with the round's questions, at `docs/specs/pictures/<spec>-N.png`, then
+- **Anything users see**: a drawing shown with a round's questions, at `docs/specs/pictures/<spec>-N.png`, then
   saved with `trickster story drawings save <spec> <file>…` (never committed; the line takes the piece it prints);
   the spec's `Targets:` line carries its SHA when the owner confirms. A screen story without a target or reference:
   `trickster:ux-reviewer` before the spec is final: section sheets, plus `ui.reference`'s screen when set; way: `orchestrate/ux-draw`. The owner says what is off in chat. Never ship a mock-up as product code.
-- **Never ask** what the rules decide, technical choices or exact wording: pick the default, name it in the summary.
-- The yes: a summary of one line per template section, one line on what the tests will check, the spec file and its pictures sent (rule `chat-messages`, point 3), and one question: build it / change something.
+- The yes: one line per template section and one on what the tests check, the spec file and pictures sent (rule `chat-messages`, point 3), one question: build it / change something.
 - The question tool also outside a spec: two designs, before a risky action (live data, a migration, a
   deletion, someone else's branch), after each refine round, and to pick review findings (multi-select).
 
 ## Workflow
 
 `trickster:spec-writer` writes specs, small ones you may
-1. **Spec** from the round's answers, written by the writing rule (rule `doc-templates`), saved as `docs/specs/<feature>.md`: the filled
+1. **Spec** from the rounds' answers, written by the writing rule (rule `doc-templates`), saved as `docs/specs/<feature>.md`: the filled
    template (`## Spec values`: the user's values, word for word; a shared spec's first heading lists its stories as `(#12, #13)`). A fix keeps every heading too: one use case, and `none: <reason of at least 4 words>` for each journey or Design probe label that does not apply; Touches and Contract are filled in full.
    A screen change: compare first, today's screen measured side by side against every target; EVERY difference in
    one Q&A round (take target, keep today's, or a value); answers in `## Compare list`, one line per element/property.
@@ -75,10 +78,10 @@ Created / changed: <data, files, messages, and at which step (nothing before a c
 Ends / cleanup: <when each thing created goes; jobs; the feature off>
 Settings: <name, default, where>   (none = say none)
 Notifications: <who is told, how often, never in which case>
-Reuse: required, before the round, from `trickster map parts <folder>`: per piece, the function it extends (file:function, the variant as data) or "new: none exists" + the folder
+Reuse: required, before the rounds, from `trickster map parts <folder>`: per piece, the function it extends (file:function, the variant as data) or "new: none exists" + the folder
 Not included: <what this deliberately does not do>
 Open questions: <the 2-3 decisions for the user>
-Chosen for you: <each recommended answer taken without asking; shown with the yes>
+Chosen for you: <unattended only: each recommended answer taken for a critic's finding; shown with the yes>
 ```
 
 ```
@@ -108,7 +111,7 @@ A spec whose `Grouped in:` line names a story that still stands alone is refused
 **In flight**: open stories and PRs changing the same files (story list, `gh pr list`); which lands first
 
 ## Alternatives and non-goals
-<2-3 options weighed in the round, why one won, what is left out>
+<2-3 options weighed in the rounds, why one won, what is left out>
 
 ## Design probe
 Uncovered: <use cases the spec misses; each ends: Spec value n | Not included | follow-up #<id>>

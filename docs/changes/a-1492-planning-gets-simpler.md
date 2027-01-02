@@ -1,12 +1,13 @@
 # Planning gets simpler (#1492)
 
-## Part A: one question round per spec
+## Part A: deep question rounds before a spec
 
 | Before | Now |
 |---|---|
-| Play-back, scope round, assess question and later rounds | One round before the draft, at most 4 questions: smallest version, recommended design, what stays out |
-| Draft, critic, Q&A | Round, draft, critic, yes |
-| Assess asked on every story | Offered in one line of the round, only when it pays off |
+| Play-back, scope round, assess and UX questions as separate steps | Deep question rounds before the draft: no limit, until nothing is open and you have nothing to add |
+| Draft, critic, Q&A | Rounds, draft, critic, yes; a finding that changes what you get is its own round |
+| Specs written ahead of their turn | A spec is written when the story's turn comes, or in the night's preparation |
+| Assess asked on every story | Offered in one line of a round, only when it pays off |
 | Hotfix report step asks the assess question | It does not |
 
 ## Part B: planning and session start as moments

@@ -11,17 +11,15 @@
 
 ## During the batch
 
-- The main chat stays open for new ideas: never dropped; an idea or wish first gets its one round
+- The main chat stays open for new ideas: never dropped; an idea or wish first gets its question rounds
   (`idea.md`).
 - Taste: the user picks other than the recommended, or says "change something": a dated line in `docs/rules/taste.md`.
-
-- At about 70% of the stretch done, draft the next as one proposal (rounds, specs, critique, one yes); it builds only once the line moves.
 
 ## Line reached
 
 `trickster story orchestrate` prints `Line reached: …` once nothing above the line is open. Day: `Planning is due` (also on `Line nearly reached`)
 means `trickster next planning`; its one table proposes the next stretch. Only the user's yes moves the line (`trickster story line after <id>
---goal "<goal>" --new`). Night run or Away: no new build, write the specs it names. Also every in-flight branch,
+--goal "<goal>" --new`). Night run or Away: no new build, and no spec is written ahead. Also every in-flight branch,
 worktree and question in its story, no agent or process running, then `trickster cleanup` (it sweeps what crashes and merges on GitHub left behind; the first
 sweep in a clone only prints its list: running it for real is the owner's yes, an agent only shows the list; `--dry-run` shows it any time).
 Then the recap when the user is there (skill `recap`), and one line to the user: "Line reached: /clear, then orchestrate".

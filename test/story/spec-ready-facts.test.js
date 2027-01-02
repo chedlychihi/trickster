@@ -48,14 +48,14 @@ test("ready-changed-values: after the Owner line a changed Spec value refuses ev
   assert.doesNotMatch(said(p), /not ready/, "agreed values: ready");
   const line = /#1: the spec is not ready: "## Spec values" changed since the owner agreed \(ask once, before and after, then write the new Owner line\)/;
   const changed = `${VALUES}\n3. A third value.`;
-  readySpec(p, 1, { at: first.at, values: changed, hash: hash8(VALUES) });
+  readySpec(p, 1, { at: first.sha.slice(0, 9), values: changed, hash: hash8(VALUES) });
   const shown = new RegExp(line.source.replace("#1", "Cart é \\(#1\\)"));
   for (const [name, ask] of Object.entries(doors(p, p.card))) { const answer = ask(); assert.equal(answer.blocked, true, name); assert.match(answer.text, name.startsWith("card ") ? shown : line, name); }
   assert.match(said(p), shown);
   assert.doesNotMatch(said(p), /ask the critic/, "a normal spec gets no new critic read");
-  readySpec(p, 1, { at: first.at, values: changed });
+  readySpec(p, 1, { at: first.sha.slice(0, 9), values: changed });
   assert.doesNotMatch(said(p), /not ready/, "the new hash passes, no new critic needed");
-  readySpec(p, 1, { at: first.at, values: changed, parts: { Touches: "- `src/other.js`", Status: "Changed after the yes." } });
+  readySpec(p, 1, { at: first.sha.slice(0, 9), values: changed, parts: { Touches: "- `src/other.js`", Status: "Changed after the yes." } });
   assert.doesNotMatch(said(p), /not ready/, "another section changed: still ready");
 });
 

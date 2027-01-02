@@ -25,7 +25,8 @@ What is to be done, in which order, and how you are told. The steps a session fo
 - Nothing below the line starts but a blocker, a hotfix or a story with its own open PR (`scripts/story/cards.js`).
 - Only the main conversation moves the order, the line or a track; only your yes moves the line.
 - The next start is the first story above the line with an agreed spec that is not held, waits for none and shares no file with running work.
-- Nothing open above the line: "Line reached", with the next five stories; unattended, their specs are written instead.
+- Nothing open above the line: "Line reached", with the next five stories; unattended, only the open gaps are named and no spec is written.
+- By day `next:` also names the story at its turn without an agreed spec: "its question rounds".
 - `Planning is due` joins that line, or `Line nearly reached: <n> can still start.`, when at most three stories can still start and an idea or a story below the line exists; not unattended.
 - At most `stories` of your work profile are in flight; a story with nothing built never refuses another one's start or ship, it warns.
 
@@ -42,7 +43,7 @@ What is to be done, in which order, and how you are told. The steps a session fo
 
 | Case | Rule |
 |---|---|
-| Idea or wish | recorded at once, then its one round, ending in "spec now" or "save" (`idea.md`); no spec and no build before your answer |
+| Idea or wish | recorded at once, then its question rounds, ending in "spec now" or "save" (`idea.md`); no spec and no build before your answer |
 | Idea that joins a story | the spec answers it first (`story log --idea`, rule `feature-spec`) |
 | Workflow gap | placed at once without a yes; asked only when it changes what you agreed to |
 | Open questions | skill `questions`; an answer closes its source in the same turn |
