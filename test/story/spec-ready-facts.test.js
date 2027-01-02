@@ -155,7 +155,7 @@ const answered = (count) => Array.from({ length: count }, (_, at) => `finding ${
 test("#1492 count: with no recorded read the newest head's number counts, not the sum, and only the lines under it", { timeout: 300000 }, (t) => {
   const p = withStory(t);
   const at = gitIn(p.main, "rev-parse", "main").trim().slice(0, 9);
-  headed(p, head(at, 8, []), head(at, 8, answered(8)));
+  headed(p, head(at, 8, ["1 to 8: all taken in"]), head(at, 8, answered(8))); // this spec's own shape
   assert.match(said(p), /no "Owner: agreed" line/, "eight lines under the second head settle it");
   headed(p, head(at, 8, answered(8)), head(at, 8, answered(2)));
   assert.match(said(p), /6 of 8 findings have no line/, "the older head's lines do not count");
