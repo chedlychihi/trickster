@@ -184,5 +184,6 @@ Owner: agreed 02-01, values 67a7fe3a, main aade011d4
 
 ## Status
 
-- Done: spec, critic (5 findings, all taken). Next: the user's yes, tests first, build.
-- Not run: no test, no `trickster doctor --audit`.
+- Done: spec, critic (5 findings, all taken), the user's yes. Tests first: f0ce23b12. Next: build.
+- Journeys nightly-red and watch-once are in `test/merge/red-main-paths.test.js` (`red-main.test.js` is near the line limit).
+- Not run: the full suite.
