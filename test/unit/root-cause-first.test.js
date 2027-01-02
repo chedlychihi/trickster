@@ -26,7 +26,7 @@ test("the lesson goes where agents read it: rule playbook-loop points at rule pl
 
 test("skill and story-writing rule each point at playbook-loop and name the four topics", { timeout: 120000 }, () => {
   for (const f of [["skills", "orchestrate", "SKILL.md"], ["rules", "story-writing.md"]]) {
-    assert.match(text(...f), /scope.{0,40}order.{0,60}lesson.{0,20}home.{0,40}Q&A round.{0,80}rule `playbook-loop`/i, f.join("/"));
+    assert.match(text(...f), /scope.{0,40}order.{0,60}lesson.{0,20}home.{0,40}question rounds.{0,80}rule `playbook-loop`/i, f.join("/"));
   }
 });
 
@@ -50,8 +50,8 @@ test("lesson home: rule playbook-homes; the owner says yes", { timeout: 120000 }
   each(/lesson home:.{0,300}playbook-homes.{0,300}owner('s)? (yes|says yes|approves)/i);
 });
 
-test("one Q&A round before the test-writer for every new story or behaviour change", { timeout: 120000 }, () => {
-  each(/(new story or behaviou?r change|owner-dictated rule).{0,300}one Q&A round.{0,120}(before|ahead of).{0,40}test-writer/i);
+test("question rounds before the test-writer for every new story or behaviour change", { timeout: 120000 }, () => {
+  each(/(new story or behaviou?r change|owner-dictated rule).{0,300}question rounds.{0,120}(before|ahead of).{0,40}test-writer/i);
 });
 
 test("story shape: Root cause, Improve (names the rule, gate, prompt or code and the lesson's home), Fix; no close on an empty Root cause", { timeout: 120000 }, () => {
