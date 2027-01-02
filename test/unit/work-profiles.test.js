@@ -28,6 +28,7 @@ const noShort = (profiles) => Object.fromEntries(Object.entries(profiles).map(([
 const NORMAL = { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", codexReviews: [], wideRun: "refuse", maxMemory: 40, partItems: 4, partLines: 150, uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, recap: "auto" };
 
 test("config: one built-in profile, normal with awayHours 2, and no work.default are the defaults (#1491)", { timeout: 120000 }, () => {
+  const errors = (work) => lib("config").validateConfig(valid({ work }));
   const { work: got } = lib("config").withDefaults(valid());
   assert.equal(got?.default, undefined);
   assert.deepEqual(Object.keys(got.profiles), ["normal"]);
