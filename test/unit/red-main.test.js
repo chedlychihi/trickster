@@ -213,3 +213,44 @@ test("a repair done for the same red commit allows no second one", T, (t) => {
   edit(store, { stage: "done" });
   assert.match(add(store).error, /is the repair of this red already/);
 });
+
+// #1513 (docs/specs/red-main-repair.md, Lock fix)
+test("a second add asks GitHub for the open repair's head outside the story list lock", T, (t) => {
+  const { p, store, commit } = ageWorld(t);
+  redAt(store, "first", 30);
+  assert.ok(!add(store).error);
+  fs.writeFileSync(path.join(p.dir, "github.json"), JSON.stringify([{ number: 2, headRefOid: commit(), createdAt: ago(10) }]));
+  edit(store, { link: { branch: "feature/x", pr: 2 } });
+  const note = path.join(p.dir, "views.txt"), wrapper = path.join(p.dir, "gh-noting.js");
+  fs.writeFileSync(wrapper, `const fs = require("node:fs");
+if (process.argv[2] === "pr" && process.argv[3] === "view") fs.appendFileSync(${JSON.stringify(note)}, fs.existsSync(${JSON.stringify(path.join(store.dir, "stories.json.lock"))}) ? "locked\\n" : "free\\n");
+require(${JSON.stringify(process.env.TRICKSTER_GH)});
+`);
+  process.env.TRICKSTER_GH = wrapper; // mainWorld restores it
+  assert.match(add(store).error, /is the repair of this red already/);
+  assert.deepEqual([...new Set(fs.readFileSync(note, "utf8").trim().split("\n"))], ["free"]);
+});
+
+/** `before` runs once, between what addRepair reads first and its first locked write */
+function beforeLock(store, before) {
+  const change = store.change;
+  store.change = (...args) => { store.change = change; before(); return change(...args); };
+}
+
+test("a repair added between the first read and the lock refuses the other add (guard)", T, (t) => {
+  const { p, store } = mainWorld(t), other = require("../../scripts/story/store").openStore(p.main);
+  redAt(store, "first", 30);
+  beforeLock(store, () => assert.ok(!add(other).error));
+  assert.match(add(store).error, /is the repair of this red already/);
+  assert.equal(store.read().items.filter((item) => item.repair).length, 1);
+});
+
+test("a repair reopened between the first read and the lock blocks no new one (guard)", T, (t) => {
+  const { p, store, commit } = ageWorld(t), other = require("../../scripts/story/store").openStore(p.main);
+  redAt(store, "first", 30);
+  assert.ok(!add(store).error);
+  commit();
+  edit(store, { link: { branch: "feature/x" } });
+  beforeLock(store, () => edit(other, { reopened: 1, reopenedAt: ago(1) }));
+  assert.ok(!add(store).error);
+});
