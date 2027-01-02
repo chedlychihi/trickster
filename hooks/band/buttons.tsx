@@ -121,7 +121,7 @@ export function buttonRow($: any, ui: any, view: View) {
         : [
           block(narrow ? night : `Night to ${night}`, [
             action('endNight', 'End night', terminal && narrow ? '[x]' : 'x', () => question('stop', view.redraw), 'none', open === 'stop'),
-            action('status', 'Night status', 'Status', () => nightStatus($), 'right'),
+            action('status', 'Night status', 'Status', () => nightStatus($, view.redraw), 'right'),
           ]),
           hoverName('endNight', 'End night'),
           hoverName('status', 'Night status'),
@@ -133,8 +133,8 @@ export function buttonRow($: any, ui: any, view: View) {
       <Box flexDirection="row" alignItems={middle} gap={gap}>{left}</Box>
       <Box flexDirection="row" alignItems={middle} flexShrink={0} gap={terminal ? (narrow ? 1 : 2) : pictures ? 1.5 : 'sm'}>
         {pair('ask',
-          chip('questions', asked ? `Questions ${asked}` : 'Questions', () => questions($), { icon: worded('Questions'), spans: asked ? [['Questions'], [String(asked), 'long']] : undefined }),
-          chip('recap', 'Recap', () => recap($), { icon: worded('Recap') }))}
+          chip('questions', asked ? `Questions ${asked}` : 'Questions', () => questions($, view.redraw), { icon: worded('Questions'), spans: asked ? [['Questions'], [String(asked), 'long']] : undefined }),
+          chip('recap', 'Recap', () => recap($, view.redraw), { icon: worded('Recap') }))}
         {pair('open',
           !phone && (menu.starting ? busy('dashboard', 'Dashboard', view.wide ? 'Dashboard starting…' : 'Dashboard…') : chip('dashboard', 'Dashboard', () => startDashboard($, view.redraw), { icon: worded('Dashboard') })),
           repo && (phone ? <Link href={`https://github.com/${repo}`} /> : chip('github', 'GitHub', () => openGithub($), { words: false })))}

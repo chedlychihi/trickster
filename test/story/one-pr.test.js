@@ -77,7 +77,7 @@ test("a child's merge leaves its main story alone, even with every child Done", 
   assert.notEqual(p.item(1).stage, "done");
 });
 
-test("ship refuses to open a PR for a branch whose story already has a merged PR, with the same text, and opens none", T, (t) => {
+test("ship refuses to open a PR for a branch whose story already has a merged PR, and opens none", T, (t) => {
   const p = approving(t, { handoff: false });
   p.story(["set", "1", "--pr", "3", "--branch", "feature/x"]);
   p.record = (kind, data) => require("../../scripts/story/store").openStore(p.main).record({ story: "1", kind, by: "ship", via: "tool", data });
@@ -86,7 +86,7 @@ test("ship refuses to open a PR for a branch whose story already has a merged PR
   p.commit("A/input.txt", "three é");
   const done = p.run("ship", [...p.args, "--story", "1"]);
   assert.notEqual(done.status, 0, done.stdout + done.stderr);
-  assert.match(done.stdout + done.stderr, /#1 is linked to PR #3: one story, one PR\. Put the rest in a step of the same story(?![\s\S]*--split)/);
+  assert.match(done.stdout + done.stderr, /#1 is linked to PR #3: one story, one PR\. #1 is Done\. [\s\S]*--repair(?![\s\S]*--split)/);
   assert.equal(p.calls().some((args) => args[0] === "pr" && args[1] === "create"), false, "no PR was created");
   assert.equal(fs.existsSync(path.join(p.remote, "refs", "heads", "feature", "x")), false, "nothing pushed");
 });

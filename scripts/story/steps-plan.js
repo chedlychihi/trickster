@@ -175,7 +175,7 @@ const skips = (options, id, role) => {
   return Boolean(out);
 };
 
-/** The call lines `session` sees: `"Title" (#id): …`; a red base first. `options.heads`: filled with line → its story's short head */
+/** The call lines `session` sees: `"Title" (#id): …`; a red base first. `options.keys`: filled with line → what the watch tells it by */
 function callLines(store, session, options) {
   const { steps, stories } = options?.all || stepsOf(store, options); // `all`: one stepsOf for both
   const base = Merge.baseLines(store, session), lines = [...base.first]; // a required red first
@@ -205,12 +205,11 @@ function callLines(store, session, options) {
       const next = ["spec-ready", "tests-written"].includes(row) && who === "main" ? "builder" : ["main", "owner", "trickster"].includes(who) || /codex run/.test(text) ? null : who;
       if (next && !step.waits && skips(options, id, next)) continue;
       const why = step.waits ? oneLine(step.waits) : next && !text.includes("Message the builder") ? waitsFor(store, item, next) : null;
-      if (why) {
-        const label = row.replace("-", " ");
-        text = step.waits && row === "approved" ? `${text} (waits for: ${why})` : step.waits || who === next ? `${label}, ${next || "builder"} waits for: ${why}` : `${text}; the ${next} then waits for: ${why}`;
-      }
-      lines.push(name + (who === "main" && !text.includes("main conversation") ? "main conversation: " : "") + text);
-      options?.heads?.set(lines.at(-1), story.head?.slice(0, 9));
+      const label = row.replace("-", " "), said = (why) => (!why ? text : step.waits && row === "approved" ? `${text} (waits for: ${why})` : step.waits || who === next ? `${label}, ${next || "builder"} waits for: ${why}` : `${text}; the ${next} then waits for: ${why}`);
+      const lead = name + (who === "main" && !said(why).includes("main conversation") ? "main conversation: " : "");
+      lines.push(lead + said(why));
+      // #1513: a red main's age leaves the key before the reason is cut
+      options?.keys?.set(lines.at(-1), `${story.head?.slice(0, 9) || ""} ${lead}${said(step.waits ? oneLine(require("../ship/main-red").ageless(step.waits)) : why)}`);
     }
   }
   return [...lines, ...base.last];

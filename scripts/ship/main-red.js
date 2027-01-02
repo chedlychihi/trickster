@@ -121,9 +121,13 @@ function repairOf(store, item, head, number = item?.link?.pr) {
   } catch { return "unknown"; }
 }
 
-/** The repairs of this red: an open one not built from old work, or one that carries the fix of this very commit */
-const repairsOf = (store, list, main) => list.items.filter((item) => item.repair && !["dropped", "wont-do"].includes(item.resolution?.kind)
-  && (item.stage !== "done" && !item.resolution ? !["no", "old"].includes(repairOf(store, item)) : item.repair.sha === main.sha));
+/** The repairs of this red: an open one not built from old work, or one that carries the fix of this very commit.
+ * `kept` (#1513): repairOf's answers by id, read before a lock; an open repair added since has none and blocks */
+const repairsOf = (store, list, main, kept) => {
+  const answer = (item) => (!kept ? repairOf(store, item) : activeRepair(item) ? kept.get(item.id) || "none" : "no");
+  return list.items.filter((item) => item.repair && !["dropped", "wont-do"].includes(item.resolution?.kind)
+    && (item.stage !== "done" && !item.resolution ? !["no", "old"].includes(answer(item)) : item.repair.sha === main.sha));
+};
 
 /** A red hold waits here: those of `open` whose --auto merge the red main holds; it starts again by itself */
 function holdWaits(store, open) {
@@ -141,10 +145,15 @@ function addRepair(store, fields, { by, agent, track }) {
   if (fields.kind !== "fix") return no("a repair is a fix: add --kind fix");
   refresh(store.root, store.config);
   const main = redOf(store.dir);
-  if (!main) return no("main is not red");
+  if (!main) {
+    const title = safe(fields.title), command = store.read().line ? `story idea "${title}"` : `story add "${title}" --kind fix`;
+    return no(`main is not red: a red nightly or by-hand run holds no merge, so fix it as an ordinary fix: trickster ${command}`);
+  }
   const S = require("../story/stories"), now = store.now();
+  // repairOf asks GitHub and git: never under the story list lock
+  const kept = new Map(store.read().items.filter(activeRepair).map((item) => [item.id, repairOf(store, item)]));
   const made = store.change((list) => {
-    const [open] = repairsOf(store, list, main);
+    const [open] = repairsOf(store, list, main, kept);
     if (open) return no(`#${open.id} is the repair of this red already`);
     const added = S.addStory(list, fields, { by, now, kinds: store.kinds, config: store.config });
     if (added.error) return added;
@@ -156,6 +165,9 @@ function addRepair(store, fields, { by, agent, track }) {
   const moved = store.change((list) => require("../story/one-list").move(list, made.item.id, { above: true }, { now }), { why });
   return moved.error ? moved : made;
 }
+
+/** A hold line without its age: what the watch tells it by (#1513) */
+const ageless = (text) => String(text).replace(/ \(red for \d+ minutes\)/g, "");
 
 /** The hold line; `auto`: the merge is started again by itself */
 function holdLine(main, auto) {
@@ -200,4 +212,4 @@ function callLines(store) {
   return lines;
 }
 
-module.exports = { verdictOf, testsOf, isOutage, detailsOf, refresh, redOf, activeRepair, repairOf, holdWaits, holdLine, gate, repairsOf, testOf, addRepair, callLines };
+module.exports = { verdictOf, testsOf, isOutage, detailsOf, refresh, redOf, activeRepair, repairOf, holdWaits, holdLine, ageless, gate, repairsOf, testOf, addRepair, callLines };
