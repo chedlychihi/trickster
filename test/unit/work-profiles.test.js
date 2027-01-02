@@ -27,24 +27,22 @@ const noShort = (profiles) => Object.fromEntries(Object.entries(profiles).map(([
 
 const NORMAL = { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", codexReviews: [], wideRun: "refuse", maxMemory: 40, partItems: 4, partLines: 150, uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto" };
 
-test("config: the two built-in profiles, normal and night and no work.default are the defaults", { timeout: 120000 }, () => {
+test("config: one built-in profile, normal with awayHours 2, and no work.default are the defaults (#1491)", { timeout: 120000 }, () => {
   const { work: got } = lib("config").withDefaults(valid());
   assert.equal(got?.default, undefined);
-  assert.deepEqual(Object.keys(got.profiles).sort(), ["night", "normal"]);
-  // #1072 value 8: the night profile also carries its end (until); its rules are in test/lib/night-run-rules.test.js
-  const { until, ...nightKnobs } = got.profiles.night;
-  assert.equal(until, "12:00");
-  const { night, normal } = noShort({ ...got.profiles, night: nightKnobs });
+  assert.deepEqual(Object.keys(got.profiles), ["normal"]);
+  assert.equal(got.profiles.normal.awayHours, 2);
+  const { awayHours, ...normal } = noShort(got.profiles).normal;
   assert.deepEqual(normal, NORMAL);
-  assert.deepEqual(night, { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", codexReviews: [], wideRun: "refuse", maxMemory: 40, partItems: 4, partLines: 150, uxFindings: { proposals: 3, rounds: 1 }, cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto" });
+  for (const value of [1, 24]) assert.deepEqual(errors({ profiles: { normal: { awayHours: value } } }), [], `awayHours ${value}`);
+  for (const value of [0, 25, 1.5, "2"]) assert.ok(errors({ profiles: { normal: { awayHours: value } } }).some((line) => line.startsWith("work.profiles.normal.awayHours: ") && !/unknown key/.test(line)), `awayHours ${value}`);
 });
 
 test("config: overriding one knob of a profile keeps its other knobs and the other profiles", { timeout: 120000 }, () => {
   const raw = valid({ work: { profiles: { normal: { builders: 0 } } } });
   assert.deepEqual(lib("config").validateConfig(raw), []);
   const { profiles } = lib("config").withDefaults(raw).work;
-  assert.deepEqual(noShort(profiles).normal, { ...NORMAL, builders: 0 }); // #857: the two new knobs, a spec miss
-  assert.equal(profiles.night.builders, 2);
+  assert.deepEqual(noShort(profiles).normal, { ...NORMAL, awayHours: 2, builders: 0 }); // #857: the two new knobs, a spec miss
 });
 
 test("config: knobs take their ranges; a bad value, another profile name and work.default are refused by key", { timeout: 120000 }, () => {

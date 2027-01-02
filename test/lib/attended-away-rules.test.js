@@ -62,20 +62,18 @@ test("counts: a merge needs green checks AND an approved review", (t) => {
 
 // --- config keys, modes, migration ---------------------------------------------------------------------------------
 
-test("config: modes gains awayLengths and morning, with their defaults; bad values name their key; awayPriority is gone (#813 value 14)", () => {
+test("config: modes keeps morning alone, and awayPriority is gone (#813 value 14, #1491)", () => {
   const { withDefaults, MODES } = lib("config");
   assert.deepEqual(MODES, ["Normal", "Away"]);
   const modes = withDefaults(valid()).modes;
-  assert.equal(withDefaults(valid()).work?.default, undefined);
-  assert.deepEqual(modes.awayLengths, [1, 3, 5]);
   assert.equal(modes.morning, "08:00");
-  assert.equal(modes.awayPriority, undefined);
-  assert.deepEqual(errorsOf(valid({ modes: { awayLengths: [2, 4],morning: "07:30" } })), []);
+  assert.deepEqual([modes.default, modes.awayLengths, modes.awayPriority], [undefined, undefined, undefined]);
+  assert.deepEqual(errorsOf(valid({ modes: { morning: "07:30" } })), []);
   assert.deepEqual(errorsOf(valid({ modes: { awayPriority: "normal" } })), ["modes.awayPriority: unknown key"]);
-  for (const [key, value] of [["awayLengths", "3"], ["awayLengths", [0]], ["morning", "8am"], ["morning", "25:00"]]) {
-    const errors = errorsOf(valid({ modes: { [key]: value } }));
+  for (const value of ["8am", "25:00"]) {
+    const errors = errorsOf(valid({ modes: { morning: value } }));
     assert.equal(errors.length, 1, JSON.stringify(errors));
-    assert.ok(errors[0].startsWith(`modes.${key}: `) && !/unknown key/.test(errors[0]), errors[0]);
+    assert.ok(errors[0].startsWith("modes.morning: ") && !/unknown key/.test(errors[0]), errors[0]);
   }
 });
 
