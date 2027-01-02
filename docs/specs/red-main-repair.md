@@ -180,6 +180,7 @@ Critic: spec-reviewer opus at 4d349fe2f, 5 findings
 - 3: the same ship could be refused again: a new branch is named → Spec value 2
 - 4: the watch test could pass today; cases at 59 minutes and a second red added → Spec value 4
 - 5: the race test did not say how the second repair gets in → Spec value 3
+Owner: agreed 02-01, values 67a7fe3a, main aade011d4
 
 ## Status
 
