@@ -126,8 +126,8 @@ No check gets looser: `gate`, `repairOf` and `verdictOf` are unchanged. While ma
 | Output | State |
 |---|---|
 | `#<id> is linked to PR #<n>: one story, one PR.` and, for a merged story that is not Done, its tail | kept |
-| Done story, the new tail: `#<id> is Done: further work is a new fix story, never this one reopened. A red main's repair: trickster story add "Main is green again" --kind fix --repair` | changed |
-| `--repair: main is not red` followed by `: a red nightly or by-hand run holds no merge, so fix it as an ordinary fix: trickster story add "<title>" --kind fix` (title through `safe`) | changed |
+| Done story, the new tail, built in `ship.js` and not in `samePr`: `#<id> is Done. A red main's repair is always a new story, never this one reopened: trickster story add "Main is green again" --kind fix --repair, then build it on a new branch` | changed |
+| `--repair: main is not red` followed by `: a red nightly or by-hand run holds no merge, so fix it as an ordinary fix: <command>` (title through `safe`). `<command>`: with a line set `trickster story idea "<title>"` (`story add` is refused then, unchanged), else `trickster story add "<title>" --kind fix` | changed |
 | `#<id> is the repair of this red already` | kept |
 | The hold line, with `(red for N minutes)` | kept |
 | Exit codes, CLI flags, config keys | kept |
@@ -138,19 +138,24 @@ Journey done-story (`test/ship/reopened-story-ship.test.js`):
   1. An agent runs `ship --story` on a Done story with a merged PR → refused with the `--repair` command, no PR created. Fails today: the text says "Put the rest in a step".
 
 Journey nightly-red (`test/merge/red-main.test.js`, "repair 5"):
-  1. `--repair` while main's push run is green → the refusal prints `trickster story add "Main is green again" --kind fix`, nothing added. Fails today: no command.
+  1. `--repair` while main's push run is green, no line set → the refusal prints `trickster story add "Main is green again" --kind fix`, nothing added. Fails today: no command.
+  2. The same with a line set → it prints `trickster story idea "Main is green again"`. Fails today.
+  3. Each printed command is run → exit 0.
 
 Journey watch-once (`test/merge/red-main.test.js`):
   1. Story #1 is held, red for 61 minutes → the watch prints its line with the minutes.
-  2. The red is 75 minutes old and another story has news → the next watch does not print #1's line again. Fails today: printed again. The hold line here is longer than 200 characters.
+  2. The red is 75 minutes old and another story has news → the next watch does not print #1's line again. Fails today: printed again. One or two lanes: the whole line fits in 200 characters.
+  3. The same with a line whose cut falls after the number and inside the suffix. Fails today.
+  4. Told at 59 minutes (no suffix), other news at 61 → not printed again. Fails today.
+  5. Main goes green, then red at another commit, #1 still held → its line is printed once for the new red. Guard: the commit stays in the key.
 
 Rules (unit tests, `test/unit/red-main.test.js`):
   1. An open repair with a PR, then a second add → no `pr view` runs while `stories.json.lock` exists (a wrapper round the fake gh notes it). Fails today.
-  2. Race (guard, passes today): a repair added between the first read and the lock → the other add is refused, one repair stands.
+  2. Race (guard, passes today): a repair added between the first read and the lock (the test wraps `store.change`; the fake gh cannot add it) → the other add is refused, one repair stands.
 
 Test files: `test/ship/reopened-story-ship.test.js`, `test/merge/red-main.test.js`, `test/unit/red-main.test.js`
 
 ## Status
 
-- Done: spec draft. Next: commit on the branch, critic, tests first, build.
+- Done: spec, critic (5 findings, all taken). Next: the user's yes, tests first, build.
 - Not run: no test, no `trickster doctor --audit`.
