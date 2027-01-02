@@ -2,6 +2,7 @@
 # Planning gets simpler (#1492)
 
 Feature: Planning gets simpler (#1492)
+Targets: none: command texts, rules and the story list, no screen change
 Goal: You decide a story's design in deep question rounds before its spec is written, and plan the list in one step.
 Concepts: problem single source of truth; design front-loading (shift left), design it twice; implementation data-driven workflow; code workflow map moments
 What it is: You get deep question rounds before each spec, one planning step for the list, and a session that goes on by itself.
@@ -21,9 +22,7 @@ Created / changed: a `--first-round` decision per story, as today; no new record
 Ends / cleanup: the round ends with the `Owner:` line, the plan with its yes. A round without an answer waits, as today.
 Settings: none new; `pointsDays` goes.
 Notifications: one `Planning is due` line; nothing else.
-
 ## Use cases
-
 - The user wants to choose the design before anything is written -> Spec value 1
 - The user has an idea in the middle of other work -> Spec value 3
 - A story has only one sensible way -> Spec value 5
@@ -31,9 +30,7 @@ Notifications: one `Planning is due` line; nothing else.
 - The user wants the list put in order -> Spec value 8
 - The user starts a session -> Spec value 10
 - A project holds data of a part that goes -> Spec value 12
-
 ## User journeys
-
 First and daily:
 - 1. "orchestrate". 2. A few lines say what is next. 3. The work goes on without a question. → test: session-start
 - 1. A story's turn comes. 2. Deep rounds until nothing is open. 3. The spec file and one yes. → test: deep-rounds
@@ -43,20 +40,16 @@ Failure and recovery:
 Another person or machine: a clone not updated yet refuses the newer format, as today. → test: update-28
 Leaving and off:
 - 1. The user is away. 2. The planning table waits as a proposal; nothing moves. → test: planning
-
 ## Parts
-
-| Part | One concern | Build items |
+|Part|One concern|Build items|
 |---|---|---|
-| A | deep rounds before the spec: texts and printed lines | 3 |
-| B | planning and session start as moments | 4 |
-| C | the re-check of old points goes, with its setting | 3 |
-| D | the unused list parts go | 4 |
+|A|deep rounds before the spec: texts and printed lines|3|
+|B|planning and session start as moments|4|
+|C|the re-check of old points goes, with its setting|3|
+|D|the unused list parts go|4|
 
 - Order A to D. C makes the one format step 28, D extends it before the merge.
-
 ## Spec values
-
 **How a spec is made**
 
 1. Rounds, spec and yes come when the story's turn comes, live with the user; for a night run or an Away block in its preparation. By day the turn is the first story above the line that is not started, not held and waits for nothing, when a builder is free; the other builder keeps going during the rounds. No spec is written ahead, so it is fresh when its build starts; the stale check stays. What a round would change or drop of something agreed earlier is shown as old and new, and asked. Claude reads the code the story touches first. Then deep question rounds (question tool), as many as the story needs; no limit on questions or rounds (one round may take several question-tool calls). They dig into, whenever the story has it:
@@ -95,19 +88,13 @@ Leaving and off:
    - `decisions.json` and `rounds.json` stay where they are, their path is printed;
    - copied stories of another clone and `pointsDays` (project and clone settings) go.
 13. The user's plan commands in help and docs are `trickster story status` and `trickster next`; the others stay for Claude.
-
 ## The moments, and what goes
-
 Steps, counting, and what stays possible with the test that keeps it: `planning-gets-simpler-data.md`.
-
 ## Not included
-
 - How screens are drawn and picked: stays until "Screens get simpler" (#1493).
 - The night run's own flow (#1491) and the eight small faults (#1534).
 - New gates, records or settings.
-
 ## Touches
-
 **Files and callers**
 
 | File | Change | Part |
