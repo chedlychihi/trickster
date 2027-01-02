@@ -18,10 +18,28 @@ const OneList = require("./one-list");
 const { tick, closedPrs } = require("./watcher");
 const { iso } = require("./text");
 
-/** A copy older than the three things is converted as the update does it (#1192) */
+/** A copy older than the three things, or than format 28 (#1492), is converted as the update does it (#1192) */
 function converted(store, list) {
   const Three = require("./three-things-migration");
-  return list.version < Three.VERSION ? Three.convert(list, Three.contextOf(store.dir, list, store.root)) : list;
+  const out = list.version < Three.VERSION ? Three.convert(list, Three.contextOf(store.dir, list, store.root)) : list;
+  require("./migrate-planning").convert(out, store.now()); // format 28 keeps the list's version, so it is always run
+  return out;
+}
+
+/**
+ * The copy without the "still to do" lines that `current` already holds as an idea the copy lacks, ended ones too, so a restore
+ * files none twice (#1492). The idea is known by what the conversion writes: its text, by claude, its track or none.
+ */
+function unfiled(copy, current) {
+  const known = new Set(copy.items.map((item) => item.id));
+  const made = current.items.filter((item) => item.by === "claude" && !known.has(item.id)).map(Archive.whole);
+  const filed = (line, track) => {
+    const text = require("./inbox").idea(emptyList(), line.text, { by: "claude" }).item?.details;
+    const at = made.findIndex((item) => item.details === text && (!item.track || item.track === track));
+    if (at >= 0) made.splice(at, 1); // one idea answers for one line
+    return at >= 0;
+  };
+  return { ...copy, tracks: copy.tracks?.map((track) => ({ ...track, todo: (track.todo || []).filter((line) => !filed(line, track.id)) })) };
 }
 
 /** A done story with a line in the archive is marked archived again; what the replay rebuilt beyond it stays on the row */
@@ -89,7 +107,10 @@ function restoreDamaged(store, copy) {
   return replaceDamaged(store, () => {
     const { facts } = Facts.readFacts(store.factsFile);
     const letter = store.clone(), gone = goneIds(facts, letter);
-    const list = converted(store, normalize(copy, { kinds: store.kinds }));
+    const read = normalize(copy, { kinds: store.kinds });
+    // an open "still to do" line becomes an idea: its id is past every id the facts name
+    read.next = Math.max(read.next, ...facts.map((fact) => parseRef(fact.story)).filter((ref) => ownRef(ref, letter)).map((ref) => ref.id + 1));
+    const list = converted(store, read);
     list.items = list.items.filter((item) => !gone.has(item.id));
     const added = { ...list, items: [...list.items] };
     addBack(added, facts, { letter, gone, now: store.now() });
@@ -147,4 +168,4 @@ function restore(root, { clone, env = process.env, now = Date.now } = {}) {
   return { status: 200, stories: list.items.length, merged };
 }
 
-module.exports = { restore, damaged, restoreDamaged, converted };
+module.exports = { restore, damaged, restoreDamaged, converted, unfiled };

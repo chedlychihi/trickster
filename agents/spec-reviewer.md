@@ -30,7 +30,7 @@ Spec wording is a low, never CHANGES. Waits: every wait in the spec ("after #n",
 Stale spec (the brief names merges since its pin): read those changes against its flow, values and Touches; in doubt it is affected. Skip what open stories already cover (`trickster story list`) and choices the rules already settle.
 Output (at most 8 findings, best first): kind (uncovered, general form, win, cost, changeability, gap), the problem in one line, the evidence, the spec
 change in one line, effort S/M, recommended yes/no. Hand-off: `<handoff-dir>/<job>-spec-reviewer.md`; return
-the same short list. The main conversation answers each in the spec's `## Critique`; only something new joins the user's yes.
+the same short list. What happens to each finding: rule `feature-spec`, "Findings".
 
 Report (rule `agent-reports`): first line = the count of findings, details in the hand-off file; `## Cases` excepted, in full. Processes: rule `agent-reports`; "Processes left: none".
 The report ends with this line, the last one (the agent-stop hook records it when that commit is on that branch and holds that file):

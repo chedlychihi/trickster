@@ -22,7 +22,7 @@ function withStory(t, kind = "fix", config = {}) {
 function scene(p, { fact = 2, lines = 2, owner = "agreed" } = {}) {
   const draft = readySpec(p, 1, { critique: false });
   if (fact !== null) assert.equal(critic(p, draft, { findings: fact }).status, 0);
-  return readySpec(p, 1, { at: draft.sha.slice(0, 9), count: lines, findings: Array.from({ length: lines }, (_, at) => `finding ${at + 1} → Spec value 1`), owner });
+  return readySpec(p, 1, { at: draft.sha.slice(0, 9), count: fact ?? lines, findings: Array.from({ length: lines }, (_, at) => `finding ${at + 1} → Spec value 1`), owner });
 }
 const said = (p) => { const done = p.run("spec-ready", "1"); return `${done.stdout}${done.stderr}`; };
 const shown = (line) => new RegExp(line.source.replace("#1", "Cart é \\(#1\\)"), line.flags);
@@ -60,7 +60,7 @@ const STEPS = [
   ["no spec found", () => {}, /#1: the spec is not ready: no spec found \(commit docs\/specs\/[\w.-]+\.md on \S+\)/, (p) => scene(p)],
   ["no critique", (p) => readySpec(p, 1, { critique: false }), /#1: the spec is not ready: no critique \(start trickster:spec-reviewer on docs\/specs\/ready-1\.md\)/, (p) => scene(p)],
   ["findings with no line", (p) => scene(p, { fact: 2, lines: 1 }), /#1: the spec is not ready: 1 of 2 findings have no line in "## Critique"/, (p) => scene(p)],
-  ["no Owner line", (p) => scene(p, { owner: null }), /#1: the spec is not ready: no "Owner: agreed" line \(run the Q&A round\)/, (p) => scene(p)],
+  ["no Owner line", (p) => scene(p, { owner: null }), /#1: the spec is not ready: no "Owner: agreed" line \(the user's yes: trickster story spec-ready 1 --agreed\)/, (p) => scene(p)],
 ];
 for (const [name, setup, line, repair] of STEPS) {
   test(`ready-refused: ${name} is refused at the test-writer, the card save, the brief and the builder, naming the step; the repair passes`, { timeout: 300000 }, (t) => {
