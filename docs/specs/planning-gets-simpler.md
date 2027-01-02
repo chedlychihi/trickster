@@ -205,3 +205,4 @@ Owner: agreed 02-01, values 1b50f187, main aade011d4
 - 01-01: tests first: 03ed692c2 (parts A to D).
 - 02-01: A, B and C built. The user rejected the limit on questions: values 1 to 7 changed, part A's texts are done again, failing tests first.
 - 02-01: critic's read at cd6f58711 taken in with the user's four answers, then agreed by the user.
+- 02-01: tests first: b2b37a6f6 (deep rounds, part A).
