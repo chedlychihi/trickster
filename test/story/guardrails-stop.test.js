@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { ROOT, gitIn } = require("../helpers/project");
-const { asking: asked } = require("../helpers/guardrails");
+const { asking: asked, rounding } = require("../helpers/guardrails");
 const live = require("../helpers/dashboard-live");
 const { windowOf, shown, click } = require("../helpers/new-story-window");
 const { stageOf } = require("../../scripts/story/stages");
@@ -79,3 +79,25 @@ test("the window's close button stays disabled with another open step, and count
   assert.equal(button.hasAttribute("disabled"), true);
   assert.match(dialog.textContent, /has 1 open step\b/);
 });
+
+const LEFT_OPEN = /Pull request 7 stays open: close it on GitHub\./;
+const factOf = (p, kind, data) => require("../../scripts/story/facts").appendFact(path.join(p.state, "facts.jsonl"), { story: p.verdicts()[0].story, kind, by: "ship", via: "tool", data });
+
+test("the window's close question says that the story's open pull request stays open", T, async (t) => {
+  const { dialog } = await confirmOf(t, asked(t)); // PR #7 is linked, no state of it was ever read
+  assert.match(dialog.textContent, LEFT_OPEN);
+});
+
+test("the window's close question names no pull request when the story has none", T, async (t) => {
+  const { dialog } = await confirmOf(t, rounding(t));
+  assert.doesNotMatch(dialog.textContent, /pull request/i);
+});
+
+for (const [how, kind, data] of [["merged", "merged", { pr: 7, files: "specs" }], ["closed", "closed", { pr: 7 }]]) {
+  test(`the window's close question names no pull request that was ${how} meanwhile`, T, async (t) => {
+    const p = asked(t);
+    factOf(p, kind, data);
+    const { dialog } = await confirmOf(t, p);
+    assert.doesNotMatch(dialog.textContent, /stays open/);
+  });
+}
