@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Screens get simpler (#1493): old tests
+# Screens get simpler: old tests
 
 Belongs to `screens-get-simpler.md`.
 
