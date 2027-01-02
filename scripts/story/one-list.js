@@ -85,7 +85,7 @@ function convert(list, plan = {}) {
   for (const step of plan.goal?.steps || []) {
     if (step.story || step.pr || step.done || !step.text) continue;
     const when = batch?.at || at(0);
-    items.push({ id: next, title: step.text, details: "", kind: "chore", level: "story", inbox: true, milestone: null, doneWhen: [], log: [], steps: [], nextStep: 1, needs: null, agent: null, link: null, by: "you", addedAt: when, updatedAt: when, touchedAt: when, doneAt: null });
+    items.push({ id: next, title: step.text, details: "", kind: "chore", level: "story", inbox: true, doneWhen: [], log: [], steps: [], nextStep: 1, needs: null, agent: null, link: null, by: "you", addedAt: when, updatedAt: when, touchedAt: when, doneAt: null });
     next += 1;
   }
   return {

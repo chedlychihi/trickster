@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Hook UserPromptSubmit: a brief or a feature/fix request goes to feature-build and orchestrate (spec, tests first,
-// story, job card, agents); an idea or wish gets the play-back line (#1104);
+// story, job card, agents); an idea or wish gets its one-round line (#1104);
 // a prompt that is just "sync" runs skill sync, just "tour" gives the 5-step tour. Questions,
 // reviews and read-only asks get nothing. Never blocks: always exit 0, the context goes out as JSON. With
 // TRICKSTER_RELOAD=<version> and TRICKSTER_LOADED (hooks/pinned.js), it compares the saved copies and adds a needed reload
@@ -27,7 +27,7 @@ const MIN_WORDS_BRIEF = 300;
 const QA_CONTEXT = [
   "GUIDED COLLABORATION: this prompt is a brief or a request for a feature or fix.",
   "Never code from the brief and never commit it as a doc.",
-  "Run skill feature-build first: read the code, then the spec Q&A (question tool, short rounds incl. UX, three rough looks for a new screen),",
+  "Run skill feature-build first: read the code, then the spec Q&A: deep question rounds until nothing is open (question tool; three rough looks for a new screen),",
   "ending in a spec with a Test plan and a Status. The brief's points are answers to those questions, not the spec.",
   "Tests first, then the code, then the PR (trickster rule rule:collaborating).",
   "Use skill orchestrate for the story on the story list, the job card and the agents.",
@@ -39,7 +39,7 @@ const IDEA = /(?:^|[.!?])[ \t]*(?:new idea\b|idea[ \t]*:|i have an idea\b|what i
 const WISH = /(?:^|[.!?\n])[ \t]*(?:(?:and|also|but|so|ok|then)[ \t,]+)*(?!(?:this|that|it|i|we|you|what|which|where|when|why|how)\b)(?:[\w'-]+[ \t]+){1,4}should[ \t]+(?!i\b|we\b|be\b|not be\b)\w+(?![^.!\n]*\?)|\b(?:i have an?|one more|another|a better)\b(?:(?!\bthe\b)[^.\n]){0,20}\bidea\b/i;
 const PLAIN_COMMAND = /^\s*(?:please\s+)?(?:fix|build|file|continue|ship|merge|run)\b/i;
 const LONG_MESSAGE = 600;
-const IDEA_CONTEXT = "An idea or wish (an order for a feature or fix goes through skill feature-build, spec first; a bug, an answer or a plain question: ignore this line): play it back as a table and ask its 1-3 first questions, with spec now or save, in the same question-tool call; never only a yes or no. Nothing is agreed, specced or built before the answer.";
+const IDEA_CONTEXT = "An idea or wish (an order for a feature or fix goes through skill feature-build, spec first; a bug, an answer or a plain question: ignore this line): record it at once, read the code, then ask its question rounds (question tool), ending with spec now or save; never only a yes or no. Nothing is agreed, specced or built before the answer.";
 // Whole phrases only (single words like gn or afk never count); a question about Away or its mode is no goodbye
 const LEAVING = /\b(?:i['’]?m afk|i am afk|going afk|going gaming|going to bed|good night|call it a day|done for today|see you tomorrow|how long should i wait)\b/i;
 const LEAVING_CONTEXT = [
@@ -56,7 +56,7 @@ const SYNC_CONTEXT = "The user typed the keyword sync: run skill sync now, nothi
 const TOUR_CONTEXT = [
   "The user typed the keyword tour: give the 5-step tour now, one short paragraph per step, then ask if they want to try step 2:",
   "1. The / menu holds the few commands they type; everything else they ask for in their own words. 2. A story: tell Claude an idea in a few words; it lands on the story list.",
-  "3. Its spec Q&A: a few short question rounds, then the failing tests. 4. How it ships: tests first, the code, the local check, a PR.",
+  "3. Its spec: deep question rounds, your yes to the written spec, then the failing tests. 4. How it ships: tests first, the code, the local check, a PR.",
   "5. The look (a project with a UI): screens come back as pictures; they say Look OK or what's off. More: they ask what they can do here.",
 ].join(" ");
 

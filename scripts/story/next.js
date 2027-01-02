@@ -84,7 +84,7 @@ function askedOf(store, item, json) {
   } catch (error) { return { drafts: [`Next steps not read: ${String(error.message).split("\n")[0].slice(0, 160)}`] }; }
 }
 
-const USAGE = "trickster next [<story> | #<story> | <clone>-<story> | session-end] [--json]";
+const USAGE = `trickster next [<story> | #<story> | <clone>-<story> | ${ENTRIES.filter((one) => one.kind === "moment").map((one) => one.id).join(" | ")}] [--json]`;
 
 function main(args, cwd = process.cwd(), { out = console.log, err = console.error } = {}) {
   const words = args.filter((word) => word !== "--json");

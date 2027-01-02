@@ -19,7 +19,7 @@ const EXCEPTIONS = {
   "codex/collect.js": LOCAL, "codex/moved.js": LOCAL, "codex/partial.js": LOCAL, "codex/tree.js": LOCAL,
   "git-guard.js": UNREAD, "install/ci-workflow.js": UNREAD, "ship/approval-carry.js": UNREAD,
   "story/checklist.js": UNREAD, "story/drawings-current.js": UNREAD, "story/facts.js": UNREAD,
-  "story/git-done.js": UNREAD, "story/orchestrate.js": UNREAD, "story/points-apply.js": UNREAD, "story/typed-set.js": UNREAD,
+  "story/git-done.js": UNREAD, "story/orchestrate.js": UNREAD, "story/typed-set.js": UNREAD,
   "takeover/check.js": UNREAD, "takeover/remote.js": UNREAD,
   "ship/dev-release.js": "its own git runs local plumbing; the fetch and push go through ship/context",
   "install/first-push.js": "quotes git's message through repo-state's redact",

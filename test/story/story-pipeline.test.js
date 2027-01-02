@@ -13,6 +13,7 @@ const OLD = [
   [["triage", "pack"], /story accept/], [["triage", "1", "accept"], /story accept/], [["sweep"], /story accept/], [["sweep", "apply", "x.json"], /story accept/],
   [["main", "add", "Theme é"], /story track/], [["upkeep", "--yes"], /story end/], [["idea", "A find é", "--main", "1"], /--track/],
   [["set", "1", "--parent", "2"], /story put/], [["set", "1", "--tag", "x"], /--track/], [["set", "1", "--milestone", "x"], /--track/],
+  [["set", "1", "--next-up", "soon"], /story move/], [["set", "1", "--release", "p1"], /ship-blocker/], [["release-import", "gaps.json"], /story move|ship-blocker/],
   [["set", "1", "--size", "S"], /story move/], [["set", "1", "--aim", "ship"], /story move/], [["set", "1", "--gain", "large", "--title", "New"], /story move/],
 ];
 
@@ -32,7 +33,7 @@ test("the ship-blocker mark is still set and cleared by hand; every other tag is
   assert.equal(p.list().items.length, 1);
 });
 
-test("an old command typed by hand prints the new one, changes nothing and exits 1", { timeout: 300000 }, (t) => {
+test("#1492 D: an old command typed by hand prints the new one, changes nothing and exits 1", { timeout: 300000 }, (t) => {
   const p = storyProject(t);
   p.ok("add", "Cart é", "--kind", "docs");
   p.ok("add", "Tax é", "--kind", "docs");
