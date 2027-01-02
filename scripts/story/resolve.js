@@ -15,13 +15,19 @@ function resolve(list, ref, kind, fields = {}, { by = "you", now, agent = false,
   if (!match) return refused(400, "Resolve needs <id>[.<step>]");
   const found = S.find(list, match[1]);
   if (found.error) return found;
-  const item = found.item;
-  const step = match[2] ? item.steps.find((one) => one.id === Number(match[2])) : null;
+  let item = found.item;
+  const step =match[2] ? item.steps.find((one) => one.id === Number(match[2])) : null;
   if (match[2] && !step) return refused(404, `No step ${match[2]} in #${item.id}`);
   if (agent && require("./steps").isFolded(step)) return refused(403, require("./steps").foldedRefusal(item.id, step));
   if (step && require("./steps").isRoundCap(step)) return refused(409, require("./steps").capRefusal(item.id, step));
   if (!KINDS.includes(kind)) return refused(400, `A resolution is one of: ${KINDS.join(", ")}`);
   if (away || (agent && kind === "wont-do")) return require("./inbox").proposal(list, item, `${kind}${step ? ` step ${step.id}` : ""}: ${fields.reason || item.title}`, { by, now });
+  if (!step && kind === "dropped") { // #1493 value 7: stopping closes an open round-cap question, as no ruling
+    const RC = require("./round-cap");
+    const closed = RC.closeHook(item, { pick: RC.isRoundCap, answer: () => "closed: the story was dropped", by, now });
+    list = { ...list, items: list.items.map((one) => (one === item ? closed : one)) };
+    item = closed;
+  }
   const open = !step && kind !== "put into" && M.openSteps(item); // put: its open lines count in Y's line (#1192 value 3)
   if (open) return refused(409, open);
   const data = { kind, ...(step ? { step: step.id, stepType: step.type, serves: step.serves, stepText: step.text, ...(step.from !== undefined ? { stepFrom: step.from } : {}), ...(step.details ? { stepDetails: step.details } : {}), stepAddedAt: step.addedAt || step.at } : {}) };

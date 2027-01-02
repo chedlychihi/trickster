@@ -55,7 +55,8 @@ function Form({ kind, row, data, send, close, saved, off, onDirty, draftHint }) 
 export function Actions({ row, data, queue, send, off, open, setOpen, closeForm, onSaved, onDirty, draftHint }) {
   const held = (said, verb, body) => { queue.add({ id: row.id, said, address: `/api/stories/${row.id}/${verb}`, body: { ...body, expect: row.updatedAt } }); setOpen(""); };
   const pending = ["held", "sending"].includes(queue.get(row.id)?.state);
-  const openSteps = (data.steps || []).filter((step) => !step.done);
+  // #1493: closing as not doing closes the round-cap question itself, so it holds nothing back
+  const openSteps = (data.steps || []).filter((step) => !step.done && !(step.by === "hook" && step.type === "question" && /^Round cap: #\d+/.test(step.text)));
   const running = data.runs?.some((run) => run.outcome === "running");
   const cannotClose = Boolean(off || pending || openSteps.length || running);
   const stage = row.hold ? "hold" : row.stage;

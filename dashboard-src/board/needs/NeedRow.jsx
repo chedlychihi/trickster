@@ -12,7 +12,7 @@ import { Left } from "../../shared/Left.jsx";
 import { titleOf, cut, question } from "../../shared/words.js";
 import { Copy as CommandCopy, WARNING } from "../../shared/Copy.jsx";
 
-const CHOICES = [["more", "More rounds", "Give it two more fix rounds"], ["accept", "Accept as it is", "Take it as it is and go on"], ["split", "Split it", "Split it into smaller stories"], ["drop", "Drop it", "Drop the story"]];
+const CHOICES = [["more", "More rounds", "Give it two more fix rounds"], ["accept", "Accept as it is", "Take it as it is and go on"]];
 
 export function NeedRow({ item, entry, queue, off, clock, window: inWindow = false, hideUndo = false }) {
   const { need, row } = item, id = need.id;

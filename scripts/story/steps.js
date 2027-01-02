@@ -13,7 +13,7 @@ const tooLong = (text) => (points(text) > MAX_POINTS ? `A step is ${MAX_POINTS} 
 const askLine = (id) => `Answer step ${id}:`;
 /** The hook's round-cap question (#84 Part 0): only `story answer` or the dashboard's answer closes it (change.ruling) */
 const isRoundCap = (step) => step?.type === "question" && /^Round cap: #\d+/.test(step.text);
-const capRefusal = (id, step) => `#${id}.${step.id} is a round-cap question: answer it (trickster story answer ${id}.${step.id} "more|accept|split|drop")`;
+const capRefusal = (id, step) => `#${id}.${step.id} is a round-cap question: answer it (trickster story answer ${id}.${step.id} "more|accept")`;
 
 function makeStep(id, value, { now, done = false, by = "claude", type = "task", serves } = {}) {
   const text = clean(value);

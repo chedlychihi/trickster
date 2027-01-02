@@ -133,8 +133,6 @@ function other() {
     process.exitCode = checks.some((one) => one.bucket === "fail") ? 1 : checks.some((one) => one.bucket === "pending") ? 8 : 0;
     return;
   }
-  // gh pr close <n> --comment <text>: the PR is CLOSED, its comment kept (the round-cap question's drop, #84)
-  if (args[0] === "pr" && args[1] === "close" && pr) { pr.state = "CLOSED"; pr.closedAt = new Date().toISOString(); pr.closeComment = option("--comment"); save(file, prs); return; }
   if (args[0] === "pr" && args[1] === "ready" && pr) { pr.isDraft = false; save(file, prs); return; }
   if (args[0] === "pr" && args[1] === "merge" && pr) {
     if (pr.isDraft) { process.stderr.write("GraphQL: Pull request is still a draft (mergePullRequest)\n"); process.exitCode = 1; return; }

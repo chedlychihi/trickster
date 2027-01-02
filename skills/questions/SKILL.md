@@ -32,7 +32,7 @@ Each command is `trickster …`.
 | Source | Closed by |
 |---|---|
 | Question step | `story answer <id>.<n> "<answer>"` |
-| Round-cap question | the same, with only `more`, `accept`, `split` or `drop: <reason>`; each option says what it does (`accept` and `split` approve the build) |
+| Round-cap question | the same, with only `more` or `accept`; each option says what it does (`accept` approves the build) |
 | Other needs line | a decision log entry (a waiting first round: add `--first-round`), then `story set <id> --needs "<the lines left>"`, or `none` when none is left |
 | Unclear line | `story tick` or `story step drop` |
 | Note | `story status need done <n>` |
