@@ -11,15 +11,6 @@ What is to be done, in which order, and how you are told. The steps a session fo
 4. A story's state comes from what really happened, never typed by hand.
 5. A story closes only by its merge or by your yes.
 
-## Agreed to go (28-12)
-
-Still in the product; the removal story takes them out and deletes this list.
-
-- The list's decision log and review-round records (`story decision`, `decisions`, `round`).
-- Milestones, "next up" and release priority.
-- A track's "still to do" lines; the 4 lines that exist become ideas.
-- Copying the other clone's stories into the list; the clone letter stays.
-
 ## Three things
 
 | Thing | What it is |

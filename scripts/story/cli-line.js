@@ -16,17 +16,25 @@ function replaced(args = []) {
   // the ship-blocker mark is the one tag that stays (#1192): the night and Away merges read it
   const marks = ["ship-blocker", "none"].includes(args[args.indexOf("--tag") + 1]);
   if (command === "add" && args.includes("--tag") && !marks) return "trickster story add --tag is gone: trickster story add \"<title>\" --track <track>";
+  const idea = 'trickster story idea "<text>" --track <track>';
+  if (command === "add" && args.includes("--from-track")) return `trickster story add --from-track is gone: ${idea}, then trickster story accept <id>`;
+  if (command === "step" && sub === "move" && args[args.indexOf("--to") + 1] === "track") return `trickster story step move --to track is gone: ${idea}, then trickster story step drop <id>.<n> --why "<text>"`;
+  if (command === "decision" || command === "decisions") return `trickster story ${command} is gone: trickster story log <id> --kind decision "<text>"`;
+  if (command === "round") return "trickster story round is gone";
+  if (command === "track" && sub === "todo") return `trickster story track todo is gone: ${idea}`;
+  if (command === "release-import") return `trickster story release-import is gone: order by the list (${move}), and mark a ship blocker (trickster story set <id> --tag ship-blocker)`;
   if (command === "set") {
-    const gone = flag("--parent", ...(marks ? [] : ["--tag"]), "--milestone", "--size", "--aim", "--gain");
+    const gone = flag("--parent", ...(marks ? [] : ["--tag"]), "--milestone", "--size", "--aim", "--gain", "--next-up", "--release");
     const instead = gone === "--parent" ? "trickster story put <id> into <story>, or trickster story set <id> --track <track>"
-      : gone === "--tag" || gone === "--milestone" ? "trickster story set <id> --track <track>" : move;
+      : gone === "--tag" || gone === "--milestone" ? "trickster story set <id> --track <track>"
+      : gone === "--release" ? "trickster story set <id> --tag ship-blocker" : move;
     if (gone) return `trickster story set ${gone} is gone: ${instead}`;
   }
   if (command === "idea" && flag("--main")) return 'trickster story idea --main is gone: trickster story idea "<text>" --track <track>';
   const by = command === "points" ? 'an old open line is ticked, moved or dropped: trickster story tick <id>.<n> <commit>, or trickster story step drop <id>.<n> --why "<text>"'
     : ["done", "drop", "delete"].includes(command) ? `${end} (a story with built work is Done by its merge)`
     : command === "resolve" && !/\.\d+$/.test(sub || "") ? `${end}, or trickster story put <x> into <y>`
-    : command === "resolve" ? 'trickster story step move <id>.<n> --to <story>|track, or trickster story step drop <id>.<n> --why "<text>" (to end the story: trickster story end <id> dropped --why "<text>")'
+    : command === "resolve" ? 'trickster story step move <id>.<n> --to <story>, or trickster story step drop <id>.<n> --why "<text>" (to end the story: trickster story end <id> dropped --why "<text>")'
     : command === "merge" ? "trickster story put <x> into <y>"
     : command === "triage" || command === "sweep" ? sorted
     : command === "main" ? "trickster story track add|set, or trickster story put <x> into <y>"

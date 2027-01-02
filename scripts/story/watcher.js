@@ -1,7 +1,7 @@
 // The watcher (spec Flow 5: two-clone sync from merged PRs): reads the merged and closed PRs on GitHub (gh's own
 // login) and records each merge or close as a fact once, in this clone's facts log: a PR for this clone's story by its
 // ref (a-7 in its branch or title) or its link moves that story; a merged PR for a story this clone lacks is recorded
-// as a foreign story (title, PR, branch). <state>/sync.json keeps the last sync: a clone offline for a week asks GitHub
+// as a merged fact only, the story is not copied. <state>/sync.json keeps the last sync: a clone offline for a week asks GitHub
 // from a day before it and catches up once (the facts already recorded are never recorded again).
 //   trickster story watch           every 60 s until stopped (one per clone: <state>/watcher.pid { pid, start }; the
 //                                   dashboard started by --ensure runs it as its child)
@@ -13,7 +13,7 @@ const { readJson, writeJson, tryMachineLock, pauseAsync } = require("../lib/arti
 const { exitWithParent, PARENT_ENV } = require("../lib/parent-watch");
 const { processStart, sameStart } = require("../lib/process-start");
 const { ghJson } = require("../lib/gh");
-const { refIn, refOf, parseRef, titleWithoutRef } = require("./clone");
+const { refIn, refOf, parseRef } = require("./clone");
 const Facts = require("./facts");
 const { storyOfPr } = require("./links");
 
@@ -56,7 +56,7 @@ function backlogPrs(sync, { startedAt, env, cwd }) {
 }
 
 /**
- * Pure: the facts and foreign stories the PRs add → { facts: [{ story, kind, by, data }], foreign: [...] }. A merge
+ * Pure: the facts the PRs add → { facts: [{ story, kind, by, data }] }. A merge
  * matches a non-Inbox story's own PR and branch first, then its link, then (#1512: only a story that records no PR and no
  * branch, never for a fork's PR) the ref it names. Ambiguous open PR links are skipped.
  * An Inbox idea's link is no work (#805). A close only by the story's own PR; linkedOnly repairs old missed merges.
@@ -64,7 +64,6 @@ function backlogPrs(sync, { startedAt, env, cwd }) {
 function factsOf(list, prs, known, clone, behindDir, { linkedOnly = false } = {}) {
   const seen = new Set(known.filter((fact) => ["merged", "closed"].includes(fact.kind)).map((fact) => `${/^\d+$/.test(fact.story) ? refOf(Number(fact.story), clone) : fact.story}:${fact.kind}:${fact.data?.pr}`));
   const facts = [];
-  const foreign = [];
   for (const pr of prs.filter((one) => ["MERGED", "CLOSED"].includes(one.state))) {
     const kind = pr.state === "MERGED" ? "merged" : "closed";
     const open = list.items.filter((item) => !item.inbox && !item.resolution && item.link?.pr === pr.number);
@@ -80,14 +79,12 @@ function factsOf(list, prs, known, clone, behindDir, { linkedOnly = false } = {}
     if (linkedOnly && (!own || own.link.branch !== pr.headRefName || own.hold || !Number.isFinite(Date.parse(pr.mergedAt)))) continue;
     const story = own ? refOf(own.id, clone) : ref && ref.clone !== clone && kind === "merged" && !pr.isCrossRepository ? `${ref.clone}-${ref.id}` : null;
     if (!story || (kind === "closed" && own?.link?.pr !== pr.number)) continue;
-    // The foreign story is kept even when its fact was seen before (a tick whose save was refused tries again)
-    if (!own && !(list.foreign || []).some((one) => one.ref === story) && !foreign.some((one) => one.ref === story)) foreign.push({ ref: story, title: titleWithoutRef(pr.title), pr: pr.number, branch: pr.headRefName || null, mergedAt: pr.mergedAt || null });
     if (seen.has(`${story}:${kind}:${pr.number}`)) continue;
     seen.add(`${story}:${kind}:${pr.number}`);
     const data = kind === "merged" ? { pr: pr.number, base: pr.baseRefName || null, sha: pr.mergeCommit?.oid || null, at: pr.mergedAt || null, title: pr.title, branch: pr.headRefName || null, ...(require("./behind-marks").marked(behindDir, pr.number) ? { behind: true } : {}) } : { pr: pr.number }; // #866
     facts.push({ story, kind, by: "watcher", data, own: Boolean(own) });
   }
-  return { facts, foreign };
+  return { facts };
 }
 
 /** Re-read links and known facts, choose owners and append while holding the store lock, also for simultaneous ticks. */
@@ -95,7 +92,7 @@ function recordPrs(store, prs, options) {
   const saved = store.change((list) => {
     const known = Facts.readFacts(store.factsFile).facts;
     const found = factsOf(list, prs, known, store.clone(), store.dir, options);
-    if (!found.facts.length && !found.foreign.length) return { status: 200, found };
+    if (!found.facts.length) return { status: 200, found };
     let items = list.items;
     const here = Facts.commitsHere(store.root, found.facts.map((one) => one.data.sha));
     for (const one of found.facts) {
@@ -104,13 +101,12 @@ function recordPrs(store, prs, options) {
       one.data = written.data;
       Facts.appendFact(store.factsFile, Facts.stamp(written), store.now());
     }
-    const refs = new Set(list.foreign.map((one) => one.ref));
-    return { status: 200, found, list: { ...list, items, foreign: [...list.foreign, ...found.foreign.filter((one) => !refs.has(one.ref))] } };
+    return { status: 200, found, list: { ...list, items } };
   });
   return saved;
 }
 
-/** One tick: GitHub's PRs → facts (each once), the foreign stories kept, then one reconcile; GitHub unread: an error, nothing written */
+/** One tick: GitHub's PRs → facts (each once), then one reconcile; GitHub unread: an error, nothing written */
 function tick(store, { env = process.env, cwd, pr, repo, caller } = {}) {
   // finished main stories close after the facts are in (story-pipeline R8); a subagent's tick closes nothing
   if (pr !== undefined) {
@@ -156,7 +152,7 @@ function tick(store, { env = process.env, cwd, pr, repo, caller } = {}) {
   if (read.backlog) next.backlog = read.backlog;
   else delete next.backlog;
   writeJson(syncFile, next);
-  return { status: 200, recorded: found.facts.length + recovered, foreign: found.foreign.length, refusals: done.refusals || [],
+  return { status: 200, recorded: found.facts.length + recovered, refusals: done.refusals || [],
     ...(read.warning ? { warning: read.warning } : {}) };
 }
 
@@ -210,7 +206,7 @@ function watch(store, { once = false, env = process.env, out = console.log, err 
   const report = (done) => {
     if (done.error) err(done.error);
     if (done.warning) err(done.warning);
-    if (!done.error) out(`Watcher: ${done.recorded} fact${done.recorded === 1 ? "" : "s"} recorded, ${done.foreign} from the other clone${done.refusals.length ? `; refused: ${done.refusals.join("; ")}` : ""}`);
+    if (!done.error) out(`Watcher: ${done.recorded} fact${done.recorded === 1 ? "" : "s"} recorded${done.refusals.length ? `; refused: ${done.refusals.join("; ")}` : ""}`);
     return done.error ? 1 : 0;
   };
   // the daily upkeep (daily.js), after the tick and whatever GitHub answered; a subagent's tick runs none

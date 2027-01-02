@@ -1,7 +1,7 @@
 // Compact story rows for /api/state and numbered live deltas. Browser apply and age rules share this file.
 (function () {
   // The fields a row may hold: a new field of a story stays out until it is listed here (security review of #911). The long texts: GET /api/state/story/<id>
-  const FIELDS = ["id", "title", "kind", "level", "stage", "needs", "agent", "link", "merge", "route", "hold", "after", "parent", "from", "inbox", "exit", "tag", "size", "milestone", "order", "by",
+  const FIELDS = ["id", "title", "kind", "level", "stage", "needs", "agent", "link", "merge", "route", "hold", "after", "parent", "from", "inbox", "exit", "tag", "size", "order", "by",
     "short", "mainState", "snoozeOn", "snoozeUntil", "expiresAt", "addedAt", "updatedAt", "touchedAt", "doneAt", "agreed", "resolution", "changedByYou", "pictures"];
   const MAX_TEXT = 300;
   const CHECKS = 10; // the newest runs only: the Board shows no more

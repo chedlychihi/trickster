@@ -18,7 +18,7 @@ function repair(store, number, { env, cwd, repo, closedPrs, factsOf }) {
   }
   const only = found.map((fact) => require("./clone").parseRef(fact.story).id);
   const done = only.length ? store.reconcile({ only }) : {};
-  return done.error ? done : { status: 200, recorded, foreign: 0, refusals: done.refusals || [] };
+  return done.error ? done : { status: 200, recorded, refusals: done.refusals || [] };
 }
 
 module.exports = { repair };

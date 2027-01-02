@@ -1,6 +1,6 @@
 // `trickster doctor --restore` (spec "Created / changed", journey state 3): the story list rebuilt from the facts log
 // (each `added` fact a story, the later facts its stage) and the merged PRs on GitHub (a merged PR of this clone's
-// story with no fact left becomes a Done story; the other clone's become foreign stories). Never over a list that holds
+// story with no fact left becomes a Done story). Never over a list that holds
 // stories; a damaged list (no valid JSON) only when no copy of it reads (else `story restore`, cli-moves.js). The clone's letter comes from <state>/clone.json, else --clone (the whole state folder deleted).
 // Tests: test/lib/state.test.js.
 const fs = require("node:fs");
@@ -79,7 +79,7 @@ function addBack(list, facts, { letter, gone, now }) {
     const ref = parseRef(fact.story);
     if (!ownRef(ref, letter) || gone.has(ref.id) || list.items.some((item) => item.id === ref.id)) continue;
     const at = fact.ts || iso(now);
-    const fields = Object.fromEntries(["milestone", "doneWhen", "ext"].filter((key) => fact.data[key] !== undefined).map((key) => [key, fact.data[key]]));
+    const fields = Object.fromEntries(["doneWhen", "ext"].filter((key) => fact.data[key] !== undefined).map((key) => [key, fact.data[key]]));
     list.items.push({ id: ref.id, title: fact.data.title, details: fact.data.details || "", kind: fact.data.kind, ...fields, ...flagsOf(fact.data.stage, { at, by: fact.by }), by: fact.by, addedAt: at, updatedAt: at, touchedAt: at, steps: [] });
   }
 }
@@ -144,7 +144,7 @@ function restore(root, { clone, env = process.env, now = Date.now } = {}) {
   if (marked.error) return marked;
   const list = store.read();
   const merged = list.items.filter((item) => item.closedBy?.by === "merge").length;
-  return { status: 200, stories: list.items.length, merged, foreign: list.foreign.length };
+  return { status: 200, stories: list.items.length, merged };
 }
 
 module.exports = { restore, damaged, restoreDamaged, converted };

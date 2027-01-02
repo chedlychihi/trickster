@@ -116,7 +116,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
         const kept = new Set(result.list.items.map((item) => item.id));
         const created = result.restoring ? [] : result.list.items.filter((one) => !known.has(one.id));
         const added = created.map((item) => Facts.stamp({ story: refOf(item.id, clone()), kind: "added", by: item.by, ts: item.addedAt,
-          data: Object.fromEntries(["title", "details", "kind", "stage", "milestone", "doneWhen"].filter((key) => item[key] !== undefined).map((key) => [key, item[key]])) }));
+          data: Object.fromEntries(["title", "details", "kind", "stage", "doneWhen"].filter((key) => item[key] !== undefined).map((key) => [key, item[key]])) }));
         const events = (result.facts || []).map((fact) => Facts.stamp({ ...fact, story: refOf(Number(fact.story), clone()), ts: fact.ts || new Date(now()).toISOString() }));
         for (const fact of events) {
           const problem = Facts.problemOf(fact, factKinds);

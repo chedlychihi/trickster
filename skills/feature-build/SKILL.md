@@ -13,8 +13,7 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
 
 0. **Continuing a feature?** Read its spec (`docs/specs/<feature>.md`): its `## Status` (done, next, open questions)
    and `## Test plan`, then `git log origin/<base>..` on its branch. Carry on from the Status.
-1. **The round** (rule `feature-spec`: one call, at most 4 questions, before the draft), recorded with `--first-round`. First read the code it touches and where the same concept already exists (skill `reuse-first`; wide: `trickster:explore-cheap`), and `trickster story decisions --path <path>` for the paths it changes
-   (a "changed 2 times since" warning joins the question). Run `trickster references list --story <id>`: read the area's picks (including `*`), Worth
+1. **The round** (rule `feature-spec`: one call, at most 4 questions, before the draft), recorded with `--first-round`. First read the code it touches and where the same concept already exists (skill `reuse-first`; wide: `trickster:explore-cheap`). Run `trickster references list --story <id>`: read the area's picks (including `*`), Worth
    taking first, the rest on demand. No pick, or only dates older than `referenceMaxAgeDays` (default 180 days):
    when it pays off, suggest references (skill `references`; new research for stale picks) in one line of the round, with the reason. The picks are recorded by the CLI; `trickster:researcher` runs in the background while the
    work goes on. Quote its file when it lands; cite taken patterns as `from <name>: <pattern>` in the spec's Reuse

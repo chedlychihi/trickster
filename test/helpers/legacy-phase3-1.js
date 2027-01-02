@@ -168,19 +168,6 @@ test("merge stories: every step, link and wait of <from> carried into <to>, <fro
   assert.match(mergeStories(list, { from: byId(list, 1), into: byId(list, 1) }, NOW).error, /itself/);
 });
 
-test("release: gaps become stories once (a second import changes nothing); a covered gap marks its story", () => {
-  const { importRelease } = lib("extras");
-  const list = listOf({ title: "already" });
-  const gaps = [{ id: 1, title: "Login page broken", priority: "blocker", status: "open" }, { id: 2, title: "Covered", priority: "should", status: "open", story: 1 }, { id: 3, title: "Closed", priority: "later", status: "done" }];
-  const first = importRelease(list, gaps, { now: NOW });
-  assert.deepEqual(first.moved.map((one) => one.gap), [1]);
-  assert.deepEqual(first.linked, [{ gap: 2, id: 1 }]);
-  assert.equal(byId(first.list, 1).release, "should");
-  assert.equal(byId(first.list, 2).release, "blocker");
-  const second = importRelease(first.list, gaps, { now: NOW });
-  assert.deepEqual([second.moved.length, second.linked.length, second.list.items.length], [0, 0, 2]);
-});
-
 test("pictures: a png with its signature is stored in the state folder; a text named .png or one over 10 MB is refused", (t) => {
   const { savePicture, checkPicture } = lib("pictures");
   const p = project(t);

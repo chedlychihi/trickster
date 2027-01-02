@@ -11,7 +11,7 @@ const { resolve } = require("../story/resolve");
 const PICTURE_MAX = 14 * 1024 * 1024;
 const PICTURE_NAME = /^\d{14}-[0-9a-f]{8}\.(png|jpg|gif|webp)$/;
 const IMAGE = { png: "image/png", jpg: "image/jpeg", gif: "image/gif", webp: "image/webp" };
-const EDIT = { title: "string", details: "string", doneWhen: "lines", needs: "string", kind: "string", size: "string", milestone: "string", parent: "number", pr: "number", branch: "string" };
+const EDIT = { title: "string", details: "string", doneWhen: "lines", needs: "string", kind: "string", size: "string", parent: "number", pr: "number", branch: "string" };
 const SHAPE = { string: "a string", lines: "a list of lines", number: "a number or null" };
 const NO_STEP = { inbox: "Inbox", done: "Done" };
 
@@ -62,7 +62,7 @@ function note(store, id, body, now) {
 
 /** Each sent key's old value in the Edit's own encoding, so its Undo passes the shape check */
 function before(item, keys) {
-  const old = { needs: item.needs ?? "", size: item.size ?? "none", milestone: item.milestone ?? "", parent: item.parent ?? null, pr: item.link?.pr ?? null,
+  const old = { needs: item.needs ?? "", size: item.size ?? "none", parent: item.parent ?? null, pr: item.link?.pr ?? null,
     branch: item.link?.branch ?? "", doneWhen: item.doneWhen || [], title: item.title, details: item.details ?? "", kind: item.kind };
   return Object.fromEntries(keys.map((key) => [key, old[key]]));
 }
@@ -81,7 +81,7 @@ function edit(store, id, body, now) {
   const old = stale(item, body.expect);
   if (old) return old;
   // the page's "Bigger story" and an older page's parent: accepted, not saved (#1192)
-  const { parent, milestone, ...saved } = fields;
+  const { parent, ...saved } = fields;
   const result = Object.keys(saved).length ? typedSet(store, id, saved, { by: "you", agent: false, now, expect: body.expect }) : { status: 200, item };
   return result.error ? result : { ...result, before: before(item, Object.keys(fields)) };
 }

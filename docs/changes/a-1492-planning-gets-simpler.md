@@ -24,3 +24,12 @@
 |---|---|
 | `story points`, the daily job and the `Points:` status line; a start or a card was refused for unchecked lines | Gone: nobody checks old lines (`story points` is refused) |
 | Setting `pointsDays` | Gone: config format 28 removes it from the project and from this clone's settings; run `trickster update` |
+
+## Part D: unused list parts are gone
+
+| Before | Now |
+|---|---|
+| `story decision`, `decisions`, `round` | `story log <id> --kind decision "<text>"`; the two files stay, no longer read |
+| A track's "still to do", `add --from-track`, `step move --to track` | An idea on the track; open lines become ideas at the update |
+| Milestone, "next up", release priority, `release-import` | The list's order and the ship-blocker mark; old values become a note on their story |
+| Stories of another clone copied into the list | Not copied; their merges are still recorded |

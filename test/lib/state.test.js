@@ -115,7 +115,7 @@ test("#1492 D: 3. the story list deleted: doctor --restore rebuilds the stories 
   run("story", "fact", "1", "agent-started", "--force", "test setup: no tool wrote it", "--data", '{"role":"builder","branch":"feature/a-1-add-the-cart-page"}');
   const file = path.join(p.main, ".trickster", "stories.json");
   fs.rmSync(file);
-  assert.match(run("doctor", "--restore"), /Restored 2 stories \(1 merged on GitHub\), 1 from the other clone/);
+  assert.match(run("doctor", "--restore"), /Restored 2 stories \(1 merged on GitHub\)$/m);
   const list = read(file);
   assert.deepEqual(list.items.map((item) => [item.id, item.title, stageOf(item)]), [[1, "Add the cart page", "todo"], [2, "Fix the login", "done"]]);
   assert.equal(list.items[0].details, "with totals");
