@@ -26,6 +26,7 @@ Test names are the files as they are today or the new ones of the Test plan.
 
 Found by search for the removed names; each was not read in full.
 
+**Old tests**:
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
 | `test/lib/one-away-mode.test.js`, `test/lib/attended-away-rules.test.js`, `test/unit/attended-away.test.js` | update | one state file; 24 h and mode keys cases drop | A, C |
