@@ -8,6 +8,7 @@ const { spawnSync } = require("node:child_process");
 const { saveCopy, dashboardStartOff } = require("../helpers/project");
 const { simplify, story, ROOT, CLI } = require("../helpers/simplify");
 const { viewOf, compactOf, hookFile } = require("../helpers/checkpoint");
+const { seedAway } = require("../helpers/switch");
 const { openStore } = require("../../scripts/story/store");
 
 const H = 3600000;
@@ -164,9 +165,8 @@ test("the return from Away names `story status --since <start>`; that view holds
   p.at(1, 2, "red");
   p.at(3, 4, "red"); // red before Away began
   const started = ago(2);
-  p.config("mode", "away");
-  p.config("awayStarted", started);
-  const context = p.hook("guided-collab", { hook_event_name: "UserPromptSubmit", prompt: "back" });
+  seedAway(p.main, { since: Date.parse(started) });
+  const context = p.hook("switch-chat", { hook_event_name: "UserPromptSubmit", prompt: "back" });
   assert.ok(context.includes(`trickster story status --since ${started}`), context);
   const out = p.status("--since", started);
   assert.match(out, /^Merged:.*#1\b/m);
@@ -176,38 +176,12 @@ test("the return from Away names `story status --since <start>`; that view holds
   assert.doesNotMatch(`${context}\n${out}`, /(?<!to )triage(?! waits)|about \d+ min|\bblock\b|open stories/i);
 });
 
-const endedLines = (p) => [p.welcome(), p.hook("guided-collab", { hook_event_name: "UserPromptSubmit", prompt: "ok" })]
-  .map((context) => context.split("\n").find((line) => line.startsWith("Away ended at")) || "");
-
-test("after Away's time ran out both ended lines name `story status --since <start>`", { timeout: 180000 }, (t) => {
-  const p = project(t);
-  const from = ago(3);
-  p.config("awayEndedAt", ago(0.5));
-  p.config("awayEndedFrom", from);
-  for (const line of endedLines(p)) {
-    assert.ok(line.includes(`trickster story status --since ${from}`), line);
-    assert.doesNotMatch(line, /story handoff/);
-  }
-});
-
-test("with no start kept both ended lines name plain `story status` and the last 24 hours", { timeout: 180000 }, (t) => {
-  const p = project(t);
-  p.config("awayEndedAt", ago(0.5));
-  for (const line of endedLines(p)) {
-    assert.match(line, /trickster story status(?! --since)/);
-    assert.match(line, /the last 24 hours/);
-    assert.doesNotMatch(line, /story handoff/);
-  }
-});
-
 test("while Away is on, `story status` with no --since starts its window at Away's start", { timeout: 180000 }, (t) => {
   const p = project(t, [merged(1), branched(2)]);
   p.view({ branches: ahead([2]) });
   p.at(30, 1, "merged", { pr: 1 });
   p.at(30, 2, "red");
-  p.config("mode", "away");
-  p.config("awayStarted", ago(40));
-  p.config("awayUntil", new Date(Date.now() + H).toISOString());
+  seedAway(p.main, { since: Date.now() - 40 * H });
   const out = p.status();
   assert.match(out, /^Merged:.*#1\b/m);
   assert.match(out, /^- [^\n]*\(#2\): check red since /m);

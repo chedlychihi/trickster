@@ -3,9 +3,8 @@
 // Claude Code). Real hooks, throwaway projects.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
-const { ROOT } = require("../helpers/project");
 const { chatProject } = require("../helpers/switch-chat");
 const { laneProject } = require("../helpers/lane-approval-chat");
 const { lookProject } = require("../helpers/look-ok-chat");
@@ -14,16 +13,7 @@ const { lookProject } = require("../helpers/look-ok-chat");
 const REFUSED = ["system", "loop_wakeup", "schedule_wakeup", "poll_event", "a_new_source", null, "", 42];
 const OWNER = [{ source: "user" }, { source: "sdk" }, {}];
 
-/** guided-collab on one prompt, from the worktree */
-function collab(p, prompt, extra) {
-  const done = spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "guided-collab.js")], {
-    cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 60000,
-    input: JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: "s1", cwd: p.wt, prompt, ...extra }),
-    env: { ...process.env, CLAUDE_PROJECT_DIR: p.wt, TRICKSTER_AGENT: "" },
-  });
-  assert.equal(done.status, 0, done.stderr);
-}
-const mode = (p) => spawnSync("git", ["config", "--local", "--get", "trickster.mode"], { cwd: p.wt, encoding: "utf8", windowsHide: true }).stdout.trim();
+const away = (p) => fs.existsSync(path.join(p.trust, "away.json"));
 
 test("auto merge on from a sender that is not the owner sets nothing", { timeout: 120000 }, (t) => {
   const p = chatProject(t);
@@ -81,8 +71,8 @@ test("back from a sender that is not the owner keeps Away", { timeout: 120000 },
   const p = chatProject(t);
   p.away();
   for (const source of REFUSED) {
-    collab(p, "back", { source });
-    assert.equal(mode(p), "away", String(source));
+    p.say("back", { source });
+    assert.equal(away(p), true, String(source));
   }
 });
 
@@ -90,7 +80,7 @@ test("back from the owner ends Away, whether the source says user, sdk or nothin
   const p = chatProject(t);
   for (const extra of OWNER) {
     p.away();
-    collab(p, "back", extra);
-    assert.equal(mode(p), "", JSON.stringify(extra));
+    p.say("back", extra);
+    assert.equal(away(p), false, JSON.stringify(extra));
   }
 });

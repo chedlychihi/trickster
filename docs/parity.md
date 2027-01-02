@@ -434,7 +434,7 @@ gaps.
 | Batch line for the status line | scripts/qa/batch-line.js:1-50 | done story/orchestrate.js:77 | n/a | |
 | Watcher of merged and closed PRs | scripts/qa/story-watcher.js:1-123 | done story/watcher.js:1-7 | n/a | |
 | Watcher started at session start, one per PC | scripts/dev-up.js:1-157; orchestrate-check.js:1-3 | missing (`story watch` is started by hand; dashboard/ensure.js starts only the dashboard) | #259 | Merged PRs wait for `watch --once` or the orchestrator's check. |
-| Night guard: an unattended night stopped and told at its end | scripts/qa/night-guard.js:1-110 | done lib/workflow-mode.js (`awayEndedAt`), hooks agents-status (no new build after the end time), guided-collab, welcome | n/a (built #378) | A running agent finishes its step; the summary waits for the owner. |
+| Night guard: an unattended night stopped and told at its end | scripts/qa/night-guard.js:1-110 | done lib/workflow-mode.js (`away.json`), hooks agents-status (no new story past the end), guided-collab (the time-up line) | n/a (built #378, #1491) | Running work is finished; the rest waits for "back". |
 | Usage limit: when the agents can continue | scripts/qa/usage-limit.js:1-33 | done lib/usage-limit.js:1-34 | n/a | |
 | Workflow mode of the clone | scripts/qa/workflow-mode.js:1-54 | done lib/workflow-mode.js:1-63 | n/a | |
 | One coordinator per clone | scripts/qa/coordinator.js:1-22 | done lib/coordinator.js:1-31 | n/a | |

@@ -10,5 +10,5 @@ This wins over "file it at once" and "a small one is done at once". A plain comm
 3. The rounds end with **spec now or save**, each with its
    reason; the recommended one follows the line and the story's place.
 4. **Spec now** puts the story at the front of the line: its turn is now. It is a yes to work on it, never to its content: the answers are the story's rounds (recorded `--first-round`), before the draft. **Save** keeps it in the Inbox: the answers stay on the idea, and once agreed it joins the line. While the user writes in the chat, their own idea is
-   asked, also in a night run: the recommended answer is taken for them only when they are away.
-5. No answer, "no, that's not it", Away or night: nothing is specced, changed or built; a "no" is taken in their own words.
+   asked, also while away: the recommended answer is taken for them only when they are away.
+5. No answer, "no, that's not it", or while away: nothing is specced, changed or built; a "no" is taken in their own words.

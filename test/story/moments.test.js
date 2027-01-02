@@ -8,6 +8,8 @@ const { spawnSync } = require("node:child_process");
 const { ROOT } = require("../helpers/project");
 const { typed } = require("../helpers/typed-setting");
 const W = require("../helpers/workflow-map");
+const { seedAway } = require("../helpers/switch");
+const { away } = require("../../scripts/lib/workflow-mode");
 
 const HOOK = path.join(ROOT, "scripts", "hooks", "guided-collab.js");
 const HEAD = "Wrap up: end of the session. Do the steps in this order (how: skill session-end).";
@@ -20,7 +22,7 @@ const STEPS = [
   '- Save the hand-off: trickster story handoff session "<text>"',
   "- Learn from this session, asking nothing: trickster story learn",
   "- Turn repeated refusals into lessons: trickster story lessons",
-  "- If the user is leaving, not only clearing, and no Away or night run is on: offer the block, then a night run or Away.",
+  "- If the user is leaving, not only clearing, and Away is not on: offer the block in one question (modes.md).",
 ];
 const FULL = [HEAD, ...STEPS].join("\n");
 const SHORT = [HEAD, ...STEPS.filter((line) => !/trickster story (learn|lessons)$/.test(line))].join("\n"); // learn off, lessonMin 0
@@ -52,12 +54,12 @@ test("wrap up: the user's words bring the nine steps in order; an agent's report
   }
 });
 
-test("\"end the session and the night run\" switches the night off and shows the list", { timeout: 120000 }, (t) => {
+test("\"end the session and away\" ends Away and shows the list", { timeout: 120000 }, (t) => {
   const p = typed(t);
-  p.night();
-  p.said("end the session and the night run");
-  assert.equal(require("../../scripts/lib/switches").nightOn(p.wt), false, "night run off");
-  const context = hook(p, "end the session and the night run");
+  seedAway(p.main);
+  p.said("end the session and away");
+  assert.equal(away(p.main), null, "Away ended");
+  const context = hook(p, "end the session and away");
   assert.ok(context.includes(FULL), JSON.stringify(context));
 });
 
@@ -67,7 +69,7 @@ test("a phrase that starts a sentence and ends it, or is followed by a listed wo
   const described = [...front.matchAll(/\\"([^"\\]+)\\"/g)].map((hit) => hit[1]);
   assert.ok(described.length >= 3, `the skill's quoted phrases were read: ${described}`);
   const yes = [
-    "ok, wrap up the session", "wrap up, then I'm off", "wrap up and fix the typo", "please end this session now", "end the session and the night run",
+    "ok, wrap up the session", "wrap up, then I'm off", "wrap up and fix the typo", "please end this session now", "end the session and away",
     "wrap up", "wrap up the session", "wrap up this session", "finish the session", "end the session", "end this session", "/session-end", "/trickster:session-end",
     "so wrap up for today", "let's wrap up for now", "can you finish the session?", "wrap up for tonight.", "Wrap up!", "Tests are green. Wrap up.", "done\nwrap up\nthanks",
     ...described, `${"A long report line. ".repeat(200)}Wrap up.`,
@@ -77,12 +79,12 @@ test("a phrase that starts a sentence and ends it, or is followed by a listed wo
   assert.deepEqual({ missed: yes.filter((one) => !opens(one)), opened: no.filter(opens) }, { missed: [], opened: [] });
 });
 
-test("\"ok, end the session and the night run\" shows the list and leaves the night on", { timeout: 120000 }, (t) => {
+test("\"ok, end the session and away\" shows the list and leaves Away on", { timeout: 120000 }, (t) => {
   const p = typed(t);
-  p.night();
-  p.said("ok, end the session and the night run");
-  assert.equal(require("../../scripts/lib/switches").nightOn(p.wt), true, "only the exact whole message switches the night off");
-  const context = hook(p, "ok, end the session and the night run");
+  seedAway(p.main);
+  p.said("ok, end the session and away");
+  assert.ok(away(p.main), "only the exact whole message ends Away");
+  const context = hook(p, "ok, end the session and away");
   assert.ok(context.includes(FULL), JSON.stringify(context));
 });
 
@@ -135,7 +137,7 @@ test("skill session-end: the printed list wins, and with no list the command is 
   const skill = fs.readFileSync(path.join(ROOT, "skills", "session-end", "SKILL.md"), "utf8").replace(/\s+/g, " ");
   assert.ok(skill.includes("The printed list wins: its steps and its order; skip a step it does not print. No list in this turn? Run `trickster next session-end`."));
   assert.doesNotMatch(skill, /the night is already off/);
-  assert.match(skill, /only if this turn's switch line says so.{0,80}`night run off`/);
+  assert.match(skill, /only if this turn's switch line says so.{0,80}`stop away`/);
 });
 
 // #1490 part G: the hotfix steps join the list

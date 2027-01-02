@@ -1,13 +1,12 @@
-// The buttons that ask or send (#1197, docs/specs/menu-section.md, Spec values 6 to 9): End session, the night, its status, Recap
-// and Ask why. Only a press sends; nothing here runs from an agent, a timer or a hook's own decision. The night is switched by
-// the user's own Enter: Yes only puts the words in the message box.
+// The buttons that ask or send (#1197, docs/specs/menu-section.md, Spec values 6 to 9; #1491 "Box words"): End session, Away,
+// its status, Recap and Ask why. Only a press sends; nothing here runs from an agent, a timer or a hook's own decision. Away
+// is started and ended by the user's own Enter: Yes only puts the words in the message box.
 import { menu, readState } from './buttons.tsx'
 
-const UNTIL = '12:00'
 const WAIT_MS = 60000
 /** The whole messages the switch hook takes */
-const WORDS = { start: `night run until ${UNTIL}`, stop: 'night run off', session: 'end the session and the night run' } as const
-const ENTER = { start: 'to start the night run.', stop: 'to end the night run.', session: 'to end the session and the night run.' } as const
+const WORDS = { start: 'away', stop: 'stop away', session: 'end the session and away' } as const
+const ENTER = { start: 'to go away.', stop: 'to end away.', session: 'to end the session and away.' } as const
 
 type Kind = keyof typeof WORDS
 /** A message's words; `shorter`: the same in fewer, for one narrow line */
@@ -59,7 +58,7 @@ async function endSession($: any) {
 
 // a narrow terminal has no room for the time in a sentence
 let narrow = false
-const ended = (until?: string) => note('The night run has already ended.', until && !narrow ? `It ran until ${until}. Nothing was sent.` : 'Nothing was sent.', [{ title: 'The night run has already ended.', reason: 'Nothing was sent.' }])
+const ended = (until?: string) => note('Away has already ended.', until && !narrow ? `It ran until ${until}. Nothing was sent.` : 'Nothing was sent.', [{ title: 'Away has already ended.', reason: 'Nothing was sent.' }])
 
 async function yes($: any, mine: Open, redraw: Redraw) {
   if (asking.open !== mine) return // Yes works once
@@ -80,16 +79,16 @@ async function sending(run: () => Promise<any>, redraw: Redraw, title: string, r
   await redraw()
 }
 
-/** Night status: one press, sent at once; the message box is not touched */
+/** Away status: one press, sent at once; the message box is not touched */
 export async function nightStatus($: any, redraw: Redraw) {
   const { night, nightSince, nightTable } = menu.state ?? {}
   if (!night || asking.status) return
   asking.status = true
   try {
-    const text = nightTable ? 'Night status: run "trickster story status --night" and answer with its output as it is, nothing else. Change nothing.'
-      : `Night status, change nothing: run "trickster story status --no-file --since ${nightSince}". Answer in at most 6 short lines: on until ${night}, on since, merged, being built, failed, waits for me.`
-    await sending(() => $.prompt.submit({ text, asUser: true, consent: 'Pressed "Night status"' }), redraw,
-      'Night status was not sent.', 'Type "night status" in the message box.', 'Type "night status".')
+    const text = nightTable ? 'Away status: run "trickster story status --away" and answer with its output as it is, nothing else. Change nothing.'
+      : `Away status, change nothing: run "trickster story status --no-file --since ${nightSince}". Answer in at most 6 short lines: on until ${night}, on since, merged, being built, failed, waits for me.`
+    await sending(() => $.prompt.submit({ text, asUser: true, consent: 'Pressed "Away status"' }), redraw,
+      'Away status was not sent.', 'Type "away status" in the message box.', 'Type "away status".')
   } finally { asking.status = false }
 }
 
@@ -126,7 +125,7 @@ export function settle(now: number) {
   if (Boolean(menu.state?.night) === (wait.kind === 'start')) asking.pending = null
   else if (now - wait.at >= WAIT_MS) {
     asking.pending = null
-    note(wait.kind === 'start' ? 'The night run did not start.' : 'The night run did not end.')
+    note(wait.kind === 'start' ? 'Away did not start.' : 'Away did not end.')
   }
 }
 
@@ -141,12 +140,12 @@ const counted = (n: number, one: string) => (n ? `${n} ${one}${n > 1 ? 's' : ''}
 function sessionReason(agents: number, tasks: number) {
   const running = [counted(agents, 'agent'), counted(tasks, 'command')].filter(Boolean).join(' and ')
   const stop = running ? `${running} ${agents + tasks === 1 ? 'finishes or is' : 'finish or are'} stopped.` : ''
-  return [stop, menu.state?.night ? 'The night run ends too.' : ''].filter(Boolean).join(' ')
+  return [stop, menu.state?.night ? 'Away ends too.' : ''].filter(Boolean).join(' ')
 }
 
-/** The same in one clause, for one narrow line: "3 agents, 2 commands and the night run end." */
+/** The same in one clause, for one narrow line: "3 agents, 2 commands and away end." */
 function shortReason(agents: number, tasks: number, task: string) {
-  const all = [counted(agents, 'agent'), counted(tasks, task), menu.state?.night ? 'the night run' : ''].filter(Boolean)
+  const all = [counted(agents, 'agent'), counted(tasks, task), menu.state?.night ? 'away' : ''].filter(Boolean)
   if (!all.length) return ''
   const text = `${[all.slice(0, -1).join(', '), all.at(-1)].filter(Boolean).join(' and ')} ${all.length > 1 || agents + tasks > 1 ? 'end' : 'ends'}.`
   return text[0].toUpperCase() + text.slice(1)
@@ -172,7 +171,7 @@ export async function askBlock($: any, view: View) {
   const fitting = <B extends Form>(...forms: B[]) => (!compact && lines > 1 ? forms[0] : forms.find(b => cells(b) <= room) ?? forms[forms.length - 1])
   if (open.q === 'press') {
     const press = { title: `Press ${terminal ? 'Esc, then ' : ''}Enter ${ENTER[open.kind]}`, actions: close }
-    return open.kind === 'session' && terminal ? fitting(press, { title: 'Esc, then Enter ends session and night.', actions: close }) : press
+    return open.kind === 'session' && terminal ? fitting(press, { title: 'Esc, then Enter ends session and away.', actions: close }) : press
   }
   if (open.q === 'note') {
     const again = { key: 'again', label: 'Try again', primary: true, run: async () => { asking.open = null; await redraw(); await endSession($); await redraw() } }
@@ -187,12 +186,12 @@ export async function askBlock($: any, view: View) {
     return fitting(say(compact && terminal ? 'End session?' : 'End this session?', sessionReason(agents, tasks), yesEnd('session')), short)
   }
   if (open.q === 'stop') {
-    const asks = 'Claude asks again before risky merges.', title = 'End the night run now?'
+    const asks = 'Claude asks questions again.', title = 'End away now?'
     const until = narrow && menu.state?.night ? `It runs until ${menu.state.night}. ` : ''
-    return fitting(say(title, until + asks, yesEnd('night')), say(title, asks, yesEnd('night')), say(title, asks, 'Yes, end'), say(title, 'Merges ask again.', 'Yes, end'))
+    return fitting(say(title, until + asks, yesEnd('away')), say(title, asks, yesEnd('away')), say(title, asks, 'Yes, end'))
   }
   const brief = menu.state?.autoMerge === false ? 'Merges still need your yes.' : 'Merges risky work unasked.'
   const risk = menu.state?.autoMerge === false || narrow ? brief : 'Claude may merge risky changes without asking.'
-  const title = wide ? `Start a night run until ${UNTIL}?` : `Night to ${UNTIL}?`
+  const title = `Go away for ${menu.state?.awayHours ?? 2} h?`
   return fitting(say(title, risk, 'Yes, start'), say(title, brief, 'Yes, start'), say(title, brief, 'Start'))
 }

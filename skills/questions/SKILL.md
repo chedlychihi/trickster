@@ -16,7 +16,7 @@ Run on "/questions", "question round" or "what do you still need from me", and w
 
 - The list only names the stories (a count, or a cut line): read `story show <id> --full` and `story log <id>` before you ask.
 - A source that cannot be read is named, never taken as "none".
-- Nothing open: the whole answer is `No questions left` (after a night run or Away: go on to what comes next).
+- Nothing open: the whole answer is `No questions left` (after Away: go on to what comes next).
 
 ## What to ask
 
