@@ -36,7 +36,8 @@ Leaving and off: none: nothing is created or switched on
 
 | Part | One concern | Build items |
 |---|---|---|
-| A | the four repair faults | 5 |
+| A | the two refusals and the lock | 3 |
+| B | the watch line | 2 |
 
 ## Spec values
 
