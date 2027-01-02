@@ -29,10 +29,10 @@ test("checkup names replan", T, () => {
   assert.match(read("skills", "checkup", "SKILL.md"), /replan/i);
 });
 
-test("notice.md: a blocker replans, a merge does not", T, () => {
+test("#1492 B: notice.md: a blocker moves one story, neither it nor a merge starts planning", T, () => {
   const text = read("skills", "orchestrate", "notice.md");
-  assert.match(text, /blocker[^\n]*replan/i);
-  assert.match(text, /merge[^\n]*\b(no|never|not)\b[^\n]*replan/i);
+  assert.match(text, /blocker[^\n]*story move[^\n]*no planning/i);
+  assert.match(text, /merge[^\n]*no planning/i);
 });
 
 // spec spec-aware-planner, "Rule changes" (story #326)
@@ -69,10 +69,4 @@ test("notice.md: step 5 points at rule chat-messages and keeps no shape of its o
   assert.match(text, /chat-messages/);
   assert.doesNotMatch(text, /one line per changed story/);
   assert.doesNotMatch(text, /Merged, Needs you, Running, Red, Approved/);
-});
-
-test("list.md's sweep carries the shared files in its Path question", T, () => {
-  const sweep = /\n## The sweep\n[\s\S]*?(?=\n## )/.exec(read("skills", "orchestrate", "list.md"));
-  assert.ok(sweep, "a sweep section");
-  assert.match(sweep[0], /`shares … with #n`[^.]*Path question/);
 });

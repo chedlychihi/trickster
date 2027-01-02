@@ -138,14 +138,13 @@ test("tasks: added and ticked by who; over 200 characters refused, never cut", (
   assert.equal(setTask(item, 9, true, "x", NOW).status, 404);
 });
 
-test("brief: about is one line of 400 characters at most, next-up of 140; the user's note is answered by a step", () => {
+test("#1492 D: brief: about is one line of 400 characters at most, next-up is gone; the user's note is answered by a step", () => {
   const { applyBrief, saveNote, answerNote } = lib("extras");
   const item = { id: 1, stage: "building", steps: [], nextStep: 1 };
   assert.equal(applyBrief(item, { about: "A cart page", nextUp: "the tests" }), null);
-  assert.deepEqual([item.about, item.nextUp], ["A cart page", "the tests"]);
+  assert.deepEqual([item.about, item.nextUp], ["A cart page", undefined]);
   assert.match(applyBrief({ ...item }, { about: "x".repeat(401) }).error, /400/);
   assert.equal(applyBrief({ ...item }, { about: "x".repeat(400) }), null);
-  assert.match(applyBrief({ ...item }, { nextUp: "x".repeat(141) }).error, /140/);
   const noted = saveNote(item, "Use blue", { by: "you", now: NOW }).item;
   assert.equal(noted.changedByYou, true);
   const answered = answerNote(noted, "made it blue", NOW).item;
@@ -167,19 +166,6 @@ test("merge stories: every step, link and wait of <from> carried into <to>, <fro
   assert.equal(into.mergedFrom[0].title, "from");
   assert.deepEqual(byId(done.list, 3).after.map((entry) => entry.id), [1]);
   assert.match(mergeStories(list, { from: byId(list, 1), into: byId(list, 1) }, NOW).error, /itself/);
-});
-
-test("release: gaps become stories once (a second import changes nothing); a covered gap marks its story", () => {
-  const { importRelease } = lib("extras");
-  const list = listOf({ title: "already" });
-  const gaps = [{ id: 1, title: "Login page broken", priority: "blocker", status: "open" }, { id: 2, title: "Covered", priority: "should", status: "open", story: 1 }, { id: 3, title: "Closed", priority: "later", status: "done" }];
-  const first = importRelease(list, gaps, { now: NOW });
-  assert.deepEqual(first.moved.map((one) => one.gap), [1]);
-  assert.deepEqual(first.linked, [{ gap: 2, id: 1 }]);
-  assert.equal(byId(first.list, 1).release, "should");
-  assert.equal(byId(first.list, 2).release, "blocker");
-  const second = importRelease(first.list, gaps, { now: NOW });
-  assert.deepEqual([second.moved.length, second.linked.length, second.list.items.length], [0, 0, 2]);
 });
 
 test("pictures: a png with its signature is stored in the state folder; a text named .png or one over 10 MB is refused", (t) => {

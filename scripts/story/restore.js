@@ -1,6 +1,6 @@
 // `trickster doctor --restore` (spec "Created / changed", journey state 3): the story list rebuilt from the facts log
 // (each `added` fact a story, the later facts its stage) and the merged PRs on GitHub (a merged PR of this clone's
-// story with no fact left becomes a Done story; the other clone's become foreign stories). Never over a list that holds
+// story with no fact left becomes a Done story). Never over a list that holds
 // stories; a damaged list (no valid JSON) only when no copy of it reads (else `story restore`, cli-moves.js). The clone's letter comes from <state>/clone.json, else --clone (the whole state folder deleted).
 // Tests: test/lib/state.test.js.
 const fs = require("node:fs");
@@ -18,10 +18,30 @@ const OneList = require("./one-list");
 const { tick, closedPrs } = require("./watcher");
 const { iso } = require("./text");
 
-/** A copy older than the three things is converted as the update does it (#1192) */
+/** A copy older than the three things, or than format 28 (#1492), is converted as the update does it (#1192) */
 function converted(store, list) {
   const Three = require("./three-things-migration");
-  return list.version < Three.VERSION ? Three.convert(list, Three.contextOf(store.dir, list, store.root)) : list;
+  const out = list.version < Three.VERSION ? Three.convert(list, Three.contextOf(store.dir, list, store.root)) : list;
+  require("./migrate-planning").convert(out, store.now()); // format 28 keeps the list's version, so it is always run
+  return out;
+}
+
+/**
+ * The copy without the "still to do" lines that `current` already holds as an idea the copy lacks, ended ones too, so a restore
+ * files none twice (#1492). The idea is known by what the conversion writes: by claude, its track or none, and its text, an
+ * archived one's from the archive in `dir`; with no text left to read (archive file gone, details emptied), its title.
+ */
+function unfiled(copy, current, dir) {
+  const known = new Set(copy.items.map((item) => item.id));
+  const made = current.items.filter((item) => item.by === "claude" && !known.has(item.id))
+    .map((item) => ({ title: item.title, track: item.track, text: item.archived ? Archive.lineOf(dir, item)?.details : item.details }));
+  const filed = (line, track) => {
+    const wrote = require("./inbox").idea(emptyList(), line.text, { by: "claude" }).item;
+    const at = made.findIndex((item) => (item.text ? item.text === wrote?.details : item.title === wrote?.title) && (!item.track || item.track === track));
+    if (at >= 0) made.splice(at, 1); // one idea answers for one line
+    return at >= 0;
+  };
+  return { ...copy, tracks: copy.tracks?.map((track) => ({ ...track, todo: (track.todo || []).filter((line) => !filed(line, track.id)) })) };
 }
 
 /** A done story with a line in the archive is marked archived again; what the replay rebuilt beyond it stays on the row */
@@ -79,7 +99,7 @@ function addBack(list, facts, { letter, gone, now }) {
     const ref = parseRef(fact.story);
     if (!ownRef(ref, letter) || gone.has(ref.id) || list.items.some((item) => item.id === ref.id)) continue;
     const at = fact.ts || iso(now);
-    const fields = Object.fromEntries(["milestone", "doneWhen", "ext"].filter((key) => fact.data[key] !== undefined).map((key) => [key, fact.data[key]]));
+    const fields = Object.fromEntries(["doneWhen", "ext"].filter((key) => fact.data[key] !== undefined).map((key) => [key, fact.data[key]]));
     list.items.push({ id: ref.id, title: fact.data.title, details: fact.data.details || "", kind: fact.data.kind, ...fields, ...flagsOf(fact.data.stage, { at, by: fact.by }), by: fact.by, addedAt: at, updatedAt: at, touchedAt: at, steps: [] });
   }
 }
@@ -89,7 +109,10 @@ function restoreDamaged(store, copy) {
   return replaceDamaged(store, () => {
     const { facts } = Facts.readFacts(store.factsFile);
     const letter = store.clone(), gone = goneIds(facts, letter);
-    const list = converted(store, normalize(copy, { kinds: store.kinds }));
+    const read = normalize(copy, { kinds: store.kinds });
+    // an open "still to do" line becomes an idea: its id is past every id the facts name
+    read.next = Math.max(read.next, ...facts.map((fact) => parseRef(fact.story)).filter((ref) => ownRef(ref, letter)).map((ref) => ref.id + 1));
+    const list = converted(store, read);
     list.items = list.items.filter((item) => !gone.has(item.id));
     const added = { ...list, items: [...list.items] };
     addBack(added, facts, { letter, gone, now: store.now() });
@@ -144,7 +167,7 @@ function restore(root, { clone, env = process.env, now = Date.now } = {}) {
   if (marked.error) return marked;
   const list = store.read();
   const merged = list.items.filter((item) => item.closedBy?.by === "merge").length;
-  return { status: 200, stories: list.items.length, merged, foreign: list.foreign.length };
+  return { status: 200, stories: list.items.length, merged };
 }
 
-module.exports = { restore, damaged, restoreDamaged, converted };
+module.exports = { restore, damaged, restoreDamaged, converted, unfiled };

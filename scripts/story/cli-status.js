@@ -57,9 +57,8 @@ function build(store, { since = null, specBudget = SPEC_BUDGET_MS, deadline = In
   const todo = specStories(list, plan);
   const specs = todo.length ? require("./specs").specSources(store, todo, { budgetMs: Math.max(0, Math.min(specBudget, deadline - Date.now())), memo: snapshot.memo }) : new Map();
   const notes = timed("session hand-off", () => notesOf(store.dir, skipped), "");
-  const pointsDays = modelOnly ? 0 : require("./points").everyOf(store, settings()); // #689
   const mergeNeedsUser = (item) => require("./needs-you").mergeNeedsUser(store, item, facts);
-  const model = statusModel({ pointsDays, list, facts, view, plan, checks, specs, config: store.config, now: store.now(), since: since ?? awaySince(store, settings()), skipped, withStates: modelOnly, drift: snapshot.drift, clone: store.clone(), waitDays: modelOnly ? 0 : require("./waits").waitDaysOf(store, settings()), mergeNeedsUser });
+  const model = statusModel({ list, facts, view, plan, checks, specs, config: store.config, now: store.now(), since: since ?? awaySince(store, settings()), skipped, withStates: modelOnly, drift: snapshot.drift, clone: store.clone(), waitDays: modelOnly ? 0 : require("./waits").waitDaysOf(store, settings()), mergeNeedsUser });
   if (modelOnly) return { model }; // the dashboard draws its own text: no print, no switch-line read
   const due = Date.now() < deadline ? require("./roles-due").dueLine(store) : null; // #1190: with or without a line set
   // the switch lines and the Notes end the text, so the file and the print stay one text (test/story/status.test.js)
@@ -121,7 +120,7 @@ function run(command, args, context) {
     if (plan.unreadable) return require("./state-refusal").reportStateError(plan.stateError,
       { root: store.root, command: `story track ${args[0]}`, err, message: `trickster story track ${args[0]}: plan.json does not parse: fix or delete it` });
     const { tracks } = build(store, { since }).model;
-    out(args.includes("--json") ? JSON.stringify(tracks, null, 2) : [...require("./track-todo").lines(plan, store.read()), ...trackLines(tracks)].join("\n"));
+    out(args.includes("--json") ? JSON.stringify(tracks, null, 2) : trackLines(tracks).join("\n"));
     return 0;
   }
   const built = build(store, { since });

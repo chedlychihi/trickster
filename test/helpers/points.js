@@ -1,10 +1,7 @@
-// Shared by test/story/points-*.test.js and test/unit/points-rules.test.js (#689, spec stories-stay-true): made-up
-// stories with dated points written into a throwaway project's list, a base on `origin/main` to quote code from, and the
-// answers file of `story points <id> --apply`.
+// Shared with test/story/lessons-close.test.js: made-up stories with dated lines written into a throwaway project's list.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { bareRemote } = require("./project");
 const { story } = require("./simplify");
 
 const DAY = 86400000;
@@ -17,9 +14,7 @@ const aged = (id, lines = [], days = 27, more = {}) => {
   return story(id, { kind: "docs", addedAt: ago(days), updatedAt: ago(days), touchedAt: ago(days), steps, nextStep: steps.length + 1, ...more });
 };
 
-const CODE = "const total = items.reduce(sum, 0);";
-
-/** The list of `p` (a facts-kept world or a retro intake) replaced by `items`, with p.items / p.item / p.answers / p.pointsFile */
+/** The list of `p` (a facts-kept world or a retro intake) replaced by `items`, with p.items / p.item / p.pointsFile */
 function seed(p, items) {
   p.pointsFile = path.join(p.state, "stories.json");
   if (!fs.existsSync(p.pointsFile)) p.ok("add", "Seed é");
@@ -28,24 +23,9 @@ function seed(p, items) {
   p.items = () => JSON.parse(fs.readFileSync(p.pointsFile, "utf8")).items;
   p.item = (id) => p.items().find((one) => one.id === id);
   p.stepOf = (id, n) => p.item(id).steps.find((one) => one.id === n);
-  /** an answers file of these lines; its path */
-  p.answers = (...lines) => { const file = path.join(p.dir, "answers é.txt"); fs.writeFileSync(file, `${lines.join("\n")}\n`); return file; };
   return p;
 }
 
-/** `origin/main` holds src/value.js with CODE → the commit git blame names for that line */
-function base(p) {
-  fs.mkdirSync(path.join(p.main, "src"), { recursive: true });
-  fs.writeFileSync(path.join(p.main, "src", "value.js"), `// totals\n${CODE}\n`);
-  p.git("add", "src/value.js");
-  p.git("commit", "-q", "-m", "totals");
-  bareRemote(p);
-  p.git("push", "-q", "origin", "HEAD:dev"); // the project's base
-  return p.git("rev-parse", "HEAD").trim();
-}
-
-/** The line of `text` that names point `ref` ("84.1", never "84.12") */
-const lineOf = (text, ref) => text.split(/\r?\n/).find((one) => new RegExp(`(^|[^\\d.])${ref.replace(".", "\\.")}(?![\\d])`).test(one)) || "";
 /** A refusal of the feature itself: a failure saying `pattern`, never today's "unknown command" */
 function refusedSaying(done, pattern) {
   assert.notEqual(done.status, 0, done.stdout);
@@ -53,4 +33,4 @@ function refusedSaying(done, pattern) {
   assert.match(done.stderr, pattern);
 }
 
-module.exports = { ago, step, aged, seed, base, lineOf, refusedSaying, CODE };
+module.exports = { ago, step, aged, seed, refusedSaying };

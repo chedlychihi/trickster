@@ -44,13 +44,14 @@ const shell = (command, tool_name = "Bash") => ({ tool_name, tool_input: { comma
 const both = (commands) => commands.flatMap((command) => SHELLS.map((tool) => shell(command, tool)));
 const file = (file_path, tool_name = "Write") => ({ tool_name, tool_input: { file_path } });
 
-test("a subagent is refused every verb that ends a story; the main conversation is not", { timeout: 120000 }, async (t) => {
+test("#1492 C D: a subagent is refused every verb that ends a story; the main conversation is not", { timeout: 120000 }, async (t) => {
   const p = project(t);
   const verbs = ["story done 5", "story drop 5", "story delete 5", "story merge 5 6", "story resolve 5", "story main merge", "story main retire",
-    "story sweep apply", "story triage 5 decline", "story triage 5 duplicate", "story release-import", "import", "doctor --restore",
-    "story put 5 into 6", "story end 5 dropped", "story accept 5", "story track todo general word",
-    "story points 5 --apply a.txt", "story points --apply a.txt 5"];
-  const passes = ["merge 523", "story resolve 5.2", "story show 5", "story triage 5 check", "story points 5", "doctor",'story log 5 "done"'];
+    "story sweep apply", "story triage 5 decline", "story triage 5 duplicate", "import", "doctor --restore",
+    "story put 5 into 6", "story end 5 dropped", "story accept 5"];
+  const passes = ["merge 523", "story resolve 5.2", "story show 5", "story triage 5 check", "doctor",'story log 5 "done"',
+    // #1492: gone verbs are no longer the guard's
+    "story points 5 --apply a.txt", "story release-import", "story track todo general word"];
   assert.deepEqual(await judge(p, both(verbs.map((verb) => `trickster ${verb}`)), both(passes.map((verb) => `trickster ${verb}`))), []);
 });
 

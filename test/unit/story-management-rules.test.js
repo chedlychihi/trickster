@@ -18,13 +18,13 @@ const fact = (story, kind, data = {}, extra = {}) => ({ ts: iso(NOW + 60000), st
 const stageOf = (item) => lib("story", "stages").stageOf(item); // derived since #438 Fix 7: a resolution is Done, the hold flag On hold
 const apply = (list, ...facts) => lib("story", "sync").applyFacts(list, facts, { now: NOW + 60000 }).list;
 
-test("fields: a new story is level story with a milestone, Done when, a log and touchedAt; an item of an older list reads the same", () => {
+test("fields: a new story is level story with Done when, a log and touchedAt; an item of an older list reads the same", () => {
   const { addStory, normalize, emptyList } = lib("story", "stories");
   const item = listOf({ title: "Cart", doneWhen: ["A buyer can pay", "The order is saved"] }).items[0];
-  assert.deepEqual([item.level, item.milestone, item.doneWhen, item.log, item.touchedAt], ["story", null, ["A buyer can pay", "The order is saved"], [], iso(NOW)]);
+  assert.deepEqual([item.level, item.doneWhen, item.log, item.touchedAt], ["story", ["A buyer can pay", "The order is saved"], [], iso(NOW)]);
   assert.deepEqual(listOf({ title: "Plain" }).items[0].doneWhen, []);
   const old = normalize({ version: 1, next: 2, items: [{ id: 1, title: "Old", stage: "todo", steps: [] }] }).items[0];
-  assert.deepEqual([old.level, old.doneWhen, old.log, old.milestone], ["story", [], [], null], "a list without the fields still reads");
+  assert.deepEqual([old.level, old.doneWhen, old.log], ["story", [], []], "a list without the fields still reads");
   assert.match(addStory(emptyList(), { title: "x", doneWhen: ["a", "b", "c", "d", "e", "f"] }, { now: NOW }).error, /5/);
   assert.match(addStory(emptyList(), { title: "x", doneWhen: ["y".repeat(121)] }, { now: NOW }).error, /120/);
 });

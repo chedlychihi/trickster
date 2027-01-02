@@ -25,7 +25,7 @@ in the team playbook.
   | Back after new words | code that cannot be skipped |
 
   When: at once if running work goes wrong or slow, else after the running build, same day.
-- When the owner is stopping for the day with specced work left, offer a Night plan before they leave.
+- When the owner is stopping for the day with stories left on the line, offer a Night plan before they leave.
 - No cloud sessions: builds go to local builder agents or Codex.
 - Every hand-off has "Milestones this session:" and "Next:" lines.
 - Keep replies short.

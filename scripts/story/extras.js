@@ -1,7 +1,6 @@
 // What a story carries beside its stage, as pure functions on one story or the list: sub-tasks (small things left with
-// no stage of their own), the brief (`about`, `nextUp`) and the user's note, parts (a merged PR closes its story only
-// when it is the last part), two stories made one (nothing lost), and a release's gaps brought in as stories (a
-// project's release tooling, an extension, gives the gaps). Tests: test/story/phase3-stories.test.js.
+// no stage of their own), the brief (`about`) and the user's note, parts (a merged PR closes its story only
+// when it is the last part), two stories made one (nothing lost). Tests: test/story/phase3-stories.test.js.
 const { MAX_DETAILS, clean, iso, refused } = require("./text");
 const { logEntry } = require("./management");
 
@@ -32,17 +31,15 @@ function setTask(item, n, done, by, now) {
 
 // ---------- the brief and the note
 
-const MAX_BRIEF = 140;
 const MAX_ABOUT = 400; // the story window's description (#1186, value 17)
 const MAX_NOTE = 2000;
 
-/** about / nextUp put on the story ("none" or "" clears); a refusal for a line over its limit, else null */
+/** about put on the story ("none" or "" clears); a refusal over its limit, else null */
 function applyBrief(item, fields) {
-  for (const key of ["about", "nextUp"].filter((name) => name in fields)) {
-    const text = clean(fields[key]), max = key === "about" ? MAX_ABOUT : MAX_BRIEF;
-    if (text.length > max) return refused(400, `A brief line is ${max} characters at most`);
-    if (text && text.toLowerCase() !== "none") item[key] = text; else delete item[key];
-  }
+  if (!("about" in fields)) return null;
+  const text = clean(fields.about);
+  if (text.length > MAX_ABOUT) return refused(400, `A brief line is ${MAX_ABOUT} characters at most`);
+  if (text && text.toLowerCase() !== "none") item.about = text; else delete item.about;
   return null;
 }
 
@@ -113,38 +110,4 @@ function mergeStories(list, { from, into }, now) {
   return { status: 200, list: { ...list, items }, item: merged, removed: from };
 }
 
-// ---------- a release's gaps
-
-const PRIORITIES = ["blocker", "should", "later"];
-
-/**
- * A release's open gaps ([{ id, title, priority, status, details?, story? }]) as stories: a gap a story covers marks that
- * story's `release`, a new gap becomes a To do story; each gap once (list.releaseGaps), so a second import changes nothing
- */
-function importRelease(list, gaps, { now, add }) {
-  const moved = [];
-  const linked = [];
-  let next = { ...list, items: [...list.items], releaseGaps: { ...(list.releaseGaps || {}) } };
-  for (const gap of (gaps || []).filter((one) => ["open", "doing"].includes(one.status))) {
-    const key = String(gap.id);
-    if (next.releaseGaps[key]) continue;
-    const priority = PRIORITIES.includes(gap.priority) ? gap.priority : "should";
-    const covered = next.items.find((item) => item.id === Number(gap.story));
-    let id;
-    if (covered) {
-      next.items = next.items.map((item) => (item.id === covered.id ? { ...item, release: priority, updatedAt: iso(now) } : item));
-      linked.push({ gap: gap.id, id: covered.id });
-      id = covered.id;
-    } else {
-      const added = (add || require("./stories").addStory)(next, { title: clean(gap.title).slice(0, 120), details: gap.details || "" }, { by: "claude", now });
-      if (added.error) return added;
-      next = { ...added.list, items: added.list.items.map((item) => (item.id === added.item.id ? { ...item, release: priority } : item)) };
-      moved.push({ gap: gap.id, id: added.item.id });
-      id = added.item.id;
-    }
-    next.releaseGaps[key] = id;
-  }
-  return { status: 200, list: next, moved, linked };
-}
-
-module.exports = { MAX_TASK, MAX_BRIEF, PRIORITIES, addTask, setTask, applyBrief, saveNote, clearNote, answerNote, mergeStories, importRelease };
+module.exports = { MAX_TASK, addTask, setTask, applyBrief, saveNote, clearNote, answerNote, mergeStories };

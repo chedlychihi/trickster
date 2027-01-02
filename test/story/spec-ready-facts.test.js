@@ -48,14 +48,14 @@ test("ready-changed-values: after the Owner line a changed Spec value refuses ev
   assert.doesNotMatch(said(p), /not ready/, "agreed values: ready");
   const line = /#1: the spec is not ready: "## Spec values" changed since the owner agreed \(ask once, before and after, then write the new Owner line\)/;
   const changed = `${VALUES}\n3. A third value.`;
-  readySpec(p, 1, { at: first.at, values: changed, hash: hash8(VALUES) });
+  readySpec(p, 1, { at: first.sha.slice(0, 9), values: changed, hash: hash8(VALUES) });
   const shown = new RegExp(line.source.replace("#1", "Cart é \\(#1\\)"));
   for (const [name, ask] of Object.entries(doors(p, p.card))) { const answer = ask(); assert.equal(answer.blocked, true, name); assert.match(answer.text, name.startsWith("card ") ? shown : line, name); }
   assert.match(said(p), shown);
   assert.doesNotMatch(said(p), /ask the critic/, "a normal spec gets no new critic read");
-  readySpec(p, 1, { at: first.at, values: changed });
+  readySpec(p, 1, { at: first.sha.slice(0, 9), values: changed });
   assert.doesNotMatch(said(p), /not ready/, "the new hash passes, no new critic needed");
-  readySpec(p, 1, { at: first.at, values: changed, parts: { Touches: "- `src/other.js`", Status: "Changed after the yes." } });
+  readySpec(p, 1, { at: first.sha.slice(0, 9), values: changed, parts: { Touches: "- `src/other.js`", Status: "Changed after the yes." } });
   assert.doesNotMatch(said(p), /not ready/, "another section changed: still ready");
 });
 
@@ -141,4 +141,58 @@ test("rules: specReady is one function in scripts/story/spec-ready.js and the fi
   assert.equal(typeof require("../../scripts/story/spec-ready").specReady, "function");
   const chain = require("../../scripts/story/cards").fullChain.toString();
   assert.doesNotMatch(chain, /spec-reviewer/, "the critic is not a step of the full chain");
+});
+
+// #1492 (docs/specs/planning-gets-simpler-data.md, "Counting settled findings")
+const head = (at, count, under) => [`Critic: spec-reviewer 12-12 at ${at}, ${count} findings`, ...under.map((one) => `- ${one}`)].join("\n");
+/** Story 1's spec with these heads in "## Critique", no Owner line */
+function headed(p, ...heads) {
+  const text = specText(1, { owner: null }).replace(/^Critic:[\s\S]*?(?=\n\n## )/m, () => heads.join("\n"));
+  return readySpec(p, 1, { text });
+}
+const answered = (count) => Array.from({ length: count }, (_, at) => `finding ${at + 1} → Spec value 1`);
+
+test("#1492 count: with no recorded read the newest head's number counts, not the sum, and only the lines under it", { timeout: 300000 }, (t) => {
+  const p = withStory(t);
+  const at = gitIn(p.main, "rev-parse", "main").trim().slice(0, 9);
+  headed(p, head(at, 8, ["1 to 8: all taken in"]), head(at, 8, answered(8))); // this spec's own shape
+  assert.match(said(p), /no "Owner: agreed" line/, "eight lines under the second head settle it");
+  headed(p, head(at, 8, answered(8)), head(at, 8, answered(2)));
+  assert.match(said(p), /6 of 8 findings have no line/, "the older head's lines do not count");
+});
+
+test("#1492 count: any dash line under the newest head counts, and the recorded read's commit may be the short form", { timeout: 300000 }, (t) => {
+  const p = withStory(t);
+  const draft = readySpec(p, 1, { critique: false });
+  const data = { branch: draft.branch, commit: draft.sha.slice(0, 9), spec: draft.file, findings: 2 };
+  assert.equal(require("../../scripts/story/store").openStore(p.main).record({ story: 1, kind: "critiqued", data }).error, undefined);
+  headed(p, head(draft.sha, 2, ["1: one → Spec value 1", "a note with a dash"]));
+  assert.match(said(p), /no "Owner: agreed" line/);
+});
+
+test("#1492 count: an agreed spec whose values hash still matches stays agreed after a later read", { timeout: 300000 }, (t) => {
+  const p = withStory(t);
+  const spec = readySpec(p, 1, { findings: answered(3) });
+  assert.doesNotMatch(said(p), /not ready/);
+  assert.equal(critic(p, spec, { findings: 3 }).status, 0);
+  assert.doesNotMatch(said(p), /not ready/, "the commit match is not asked");
+});
+
+test("#1492 count: a head of another commit is named beside the recorded read's, never only \"no line\"", { timeout: 300000 }, (t) => {
+  const p = withStory(t);
+  const draft = readySpec(p, 1, { critique: false });
+  assert.equal(critic(p, draft, { findings: 2 }).status, 0);
+  const old = gitIn(p.main, "rev-parse", "main").trim().slice(0, 9);
+  headed(p, head(old, 2, answered(2)));
+  assert.match(said(p), new RegExp(`2 of 2 findings have no line.*head says 2 findings at ${old}, the recorded read 2 at ${draft.sha.slice(0, 9)}.*new "Critic:" head`));
+});
+
+test("#1492 count: a second read at the first one's commit with another number leaves its findings open", { timeout: 300000 }, (t) => {
+  const p = withStory(t);
+  const draft = readySpec(p, 1, { critique: false });
+  assert.equal(critic(p, draft, { findings: 8 }).status, 0);
+  headed(p, head(draft.sha.slice(0, 9), 8, answered(8)));
+  assert.match(said(p), /no "Owner: agreed" line/, "the first read is settled");
+  assert.equal(critic(p, draft, { findings: 3 }).status, 0);
+  assert.match(said(p), /3 of 3 findings have no line.*head says 8 findings.*the recorded read 3/);
 });

@@ -139,11 +139,56 @@ test("skill session-end: the printed list wins, and with no list the command is 
 });
 
 // #1490 part G: the hotfix steps join the list
-test("#1490 next hotfix and /hotfix print the six hotfix steps", { timeout: 180000 }, (t) => {
+test("#1490 #1492 A: next hotfix and /hotfix print the six hotfix steps, without the assess question", { timeout: 180000 }, (t) => {
   const p = typed(t);
   const steps = JSON.parse(W.nextOk(p, "hotfix", "--json")).lines.filter((line) => line.startsWith("- "));
   const marks = [/--first-round/, /`fix\/` branch from `origin\//, /Tests first/, /trickster ship --base/, /merge live into the base by a PR/, /never deploy yourself/];
   assert.equal(steps.length, marks.length, steps.join("\n"));
   marks.forEach((mark, at) => assert.match(steps[at], mark));
+  assert.doesNotMatch(steps[0], /assess/i);
   assert.ok(hook(p, "/hotfix").includes(steps.join("\n")));
+});
+
+// #1492 part B (docs/specs/planning-gets-simpler.md, journeys session-start and planning): two more moments
+const MOMENT_MARKS = {
+  "session-start": [/up to date/i, /trickster doctor/, /trickster dashboard --ensure/, /story orchestrate --fix/, /Due:/, /(?=.*what is next)(?=.*Needs you)(?=.*planning is due)/i],
+  planning: [/(?=.*story orchestrate --fix)(?=.*issues)/, /(?=.*ideas)(?=.*read)/i, /(?=.*drop)(?=.*merge)(?=.*smaller)/i, /(?=.*one table)(?=.*question)/i, /(?=.*yes)(?=.*plan\.md)/i, /first story/i],
+};
+const OPENS = {
+  "session-start": ["orchestrate", "/orchestrate", "/trickster:orchestrate"],
+  planning: ["replan", "sweep", "regroup", "regroup the stories", "plan the line", "plan the next stories"],
+};
+
+for (const [id, words] of Object.entries(OPENS)) {
+  test(`#1492 B: the ${id} words bring its six steps in order, as next ${id} does; an agent's report brings none`, { timeout: 120000 }, (t) => {
+    const p = typed(t);
+    const printed = JSON.parse(W.nextOk(p, id, "--json"));
+    assert.equal(printed.moment, id);
+    const lines = printed.lines.filter((line) => line.startsWith("- "));
+    assert.equal(lines.length, MOMENT_MARKS[id].length, lines.join("\n"));
+    MOMENT_MARKS[id].forEach((mark, at) => assert.match(lines[at], mark));
+    const steps = lines.join("\n");
+    assert.deepEqual(words.filter((word) => !hook(p, word).includes(steps)), [], "each word opens it");
+    for (const [prompt, extra] of [[`Another Claude session sent a message:\nDone. ${words[0]}.`], [`<task-notification>\n${words[0]}`], [words[0], { agent_id: "builder-1" }]]) {
+      assert.ok(!hook(p, prompt, extra).includes(steps), `not the user's: ${prompt}`);
+    }
+  });
+}
+
+test("#1492 B: skill orchestrate has the session start printed when no list is, once, never on a completion notice", { timeout: 120000 }, () => {
+  const skill = fs.readFileSync(path.join(ROOT, "skills", "orchestrate", "SKILL.md"), "utf8").replace(/\s+/g, " ");
+  assert.match(skill, /trickster next session-start[^.]*once[^.]*never[^.]*completion notice/i);
+});
+
+test("#1492 B: the preparation of a night run plans first", { timeout: 120000 }, () => {
+  assert.match(fs.readFileSync(path.join(ROOT, "skills", "orchestrate", "preparation.md"), "utf8"), /trickster next planning/);
+});
+
+test("#1492 B: help names the user's two plan commands, and next's usage names the moments", { timeout: 120000 }, (t) => {
+  const p = typed(t);
+  const help = spawnSync(process.execPath, [W.CLI, "--help"], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 90000 }).stdout;
+  assert.match(help, /story status/);
+  assert.match(help, /^\s*next \[/m);
+  const usage = W.next(p, "1", "2").stderr;
+  for (const name of ["session-start", "planning", "session-end"]) assert.ok(usage.includes(name), `${name}: ${usage}`);
 });

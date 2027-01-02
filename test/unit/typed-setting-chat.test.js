@@ -214,7 +214,7 @@ test("lets a knob without a direction keep its value and nothing else at night",
   const p = typed(t);
   p.night();
   // the knobs without a direction, with a current value and another one
-  const knobs = { builderCheckOn: ["pc", "github"], partItems: [4, 9], lessonMin: [2, 5], cleanup: ["on", "local"], archiveDays: [14, 30], pointsDays: [14, 30],
+  const knobs = { builderCheckOn: ["pc", "github"], partItems: [4, 9], lessonMin: [2, 5], cleanup: ["on", "local"], archiveDays: [14, 30],
     "uxFindings.rounds": [1, 0], "uxFindings.proposals": [3, 5], "docs.growth": ["block", "off"], "docs.fold": ["on", "off"], codexReviews: ["[]", '["card"]'],
     handoffDir: [".trickster/handoffs", "notes"], "agents.builder.model": ["sonnet", "haiku"], "agents.builder.effort": ["medium", "low"] };
   for (const [knob, [current, other]] of Object.entries(knobs)) {

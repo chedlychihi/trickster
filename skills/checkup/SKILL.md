@@ -23,4 +23,4 @@ changes: no agent starts, nothing ships (skill `orchestrate` does that).
    - **Needs you**: each with what it needs.
    - **Merged today**: with their PR numbers.
    - **The line**: done and left (`trickster story line`).
-4. End with "Say replan or sweep to plan again" (skill `orchestrate`, `list.md` "The sweep").
+4. End with "Say replan to plan again" (`trickster next planning`).

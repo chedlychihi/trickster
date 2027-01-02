@@ -29,8 +29,6 @@ const merges = (p, id, run) => { assert.equal(run.status, 0, say(run)); assert.e
 test("journey merge-waits: an open line stops a single merge and auto-merge at night with the three commands, and after each command it merges", { timeout: 300000 }, (t) => {
   const p = train(t, [{}, {}, {}], { template: tpls });
   for (const id of [1, 2, 3]) withLine(p, id, `Build the part ${id} é`);
-  ok(p, "track", "add", "Shop", "--direction", "go é");
-  ok(p, "set", "2", "--track", "shop");
   const single = p.run("merge", ["1"]);
   refused(p, 1, single);
   assert.equal(single.status, 1, say(single));
@@ -46,10 +44,11 @@ test("journey merge-waits: an open line stops a single merge and auto-merge at n
 
   ok(p, "tick", "1.1", p.heads[0]);
   merges(p, 1, p.run("merge", ["1"]));
-  ok(p, "step", "move", "2.1", "--to", "track");
-  assert.match(ok(p, "track", "list"), /Build the part 2 é/, "the line waits in the track's still to do");
+  ok(p, "step", "move", "2.1", "--to", "3");
+  assert.match(ok(p, "show", "3"), /Build the part 2 é/, "the line waits in the other story");
   merges(p, 2, auto());
   ok(p, "step", "drop", "3.1", "--why", "not wanted é");
+  ok(p, "step", "drop", "3.2", "--why", "not wanted é");
   merges(p, 3, p.run("merge", ["3"]));
 });
 

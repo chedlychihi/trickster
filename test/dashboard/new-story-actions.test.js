@@ -54,18 +54,18 @@ test("2. Note: save over another answers was, Undo brings it back; clear, Undo b
   assert.equal(where.item(PANEL).steps[2].resolution.kind, "wont-do");
 });
 
-test("3. Edit: title and Done when in one Save, a sent milestone and parent are not saved (#1192); branch replacement refused; Undo puts each back", { timeout: 120000 }, async (t) => {
+test("3. Edit: title and Done when in one Save, a sent parent is not saved (#1192); branch replacement refused; Undo puts each back", { timeout: 120000 }, async (t) => {
   const { where, dashboard, send } = await setup(t);
   const old = where.item(PANEL);
   await refused(send(PANEL, "edit", { fields: { branch: `${BRANCH}-two` } }), 409, /one story, one PR/);
-  const fields = { title: "Panel story two", doneWhen: ["One line", "Two lines"], milestone: "v2", parent: null, branch: BRANCH };
+  const fields = { title: "Panel story two", doneWhen: ["One line", "Two lines"], parent: null, branch: BRANCH };
   const saved = ok(await send(PANEL, "edit", { fields }));
   const now = where.item(PANEL);
-  assert.deepEqual([now.title, now.doneWhen, now.milestone, now.parent, now.link.branch, now.stage], [fields.title, fields.doneWhen, "v1", undefined, BRANCH, "building"]);
-  assert.deepEqual(saved.before, { title: "Panel story", doneWhen: old.doneWhen, milestone: "v1", parent: null, branch: BRANCH });
+  assert.deepEqual([now.title, now.doneWhen, now.parent, now.link.branch, now.stage], [fields.title, fields.doneWhen, undefined, BRANCH, "building"]);
+  assert.deepEqual(saved.before, { title: "Panel story", doneWhen: old.doneWhen, parent: null, branch: BRANCH });
   ok(await post(dashboard, `/api/stories/${PANEL}/edit`, { fields: saved.before, expect: saved.updatedAt }));
   const back = where.item(PANEL);
-  assert.deepEqual([back.title, back.doneWhen, back.milestone, back.parent, back.link.branch, back.stage], [old.title, old.doneWhen, old.milestone, old.parent, BRANCH, "building"]);
+  assert.deepEqual([back.title, back.doneWhen, back.parent, back.link.branch, back.stage], [old.title, old.doneWhen, old.parent, BRANCH, "building"]);
 });
 
 test("4. Add a png: the file in <state>/pictures, { path, by: you } on the story, GET /api/pictures/<name> sends its bytes", { timeout: 120000 }, async (t) => {
@@ -184,12 +184,12 @@ test("every part 4 route: no token, a foreign Host or Origin is 403, a non-JSON 
   assert.equal((await ask(dashboard, `/api/pictures/${name}`, { host: "evil.example" })).status, 403);
 });
 
-test("Abuse: a step, note, title, milestone and branch with <script> come back escaped; a picture named in the body is never a path", { timeout: 120000 }, async (t) => {
+test("Abuse: a step, note, title and branch with <script> come back escaped; a picture named in the body is never a path", { timeout: 120000 }, async (t) => {
   const { where, dashboard, send } = await setup(t);
   const bad = '<script>alert(1)</script>';
   ok(await send(PANEL, "steps", { text: `S ${bad}` }));
   ok(await send(PANEL, "note", { text: `N ${bad}` }));
-  ok(await send(PANEL, "edit", { fields: { title: `T ${bad}`, milestone: `M ${bad}` } }));
+  ok(await send(PANEL, "edit", { fields: { title: `T ${bad}` } }));
   await refused(send(PANEL, "edit", { fields: { branch: `feature/a-27-${bad}` } }), 400, /^A branch name only$/);
   const data = json(await ask(dashboard, `/api/state/story/${PANEL}`));
   assert.ok(JSON.stringify(data).includes(bad), "the data preserves the text; the story-window journey checks its escaping");

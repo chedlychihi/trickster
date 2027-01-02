@@ -1,5 +1,5 @@
 // A story's checklist from the command line (#1192 value 2): `tick <id>.<n> <commit>` (a commit of the story's branch),
-// `untick`, and for the main conversation `step move <id>.<n> --to <story>|track` and `step drop <id>.<n> --why`; in Away a
+// `untick`, and for the main conversation `step move <id>.<n> --to <story>` and `step drop <id>.<n> --why`; in Away a
 // move or a drop is only a proposal. Tests: test/merge/merge-waits.test.js, test/story/put-into.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -12,7 +12,7 @@ const { refused, clean, iso } = require("./text");
 const USAGE = {
   tick: "Usage: trickster story tick <id>.<n> <commit> (the commit of the story's branch that holds the line)",
   untick: "Usage: trickster story untick <id> <n>",
-  move: "Usage: trickster story step move <id>.<n> --to <story>|track",
+  move: "Usage: trickster story step move <id>.<n> --to <story>",
   drop: 'Usage: trickster story step drop <id>.<n> --why "<text>" (at most 200 characters)',
 };
 const git = (root, ...args) => spawnSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true, timeout: 60000, maxBuffer: 64 * 1024 * 1024 });
@@ -85,7 +85,7 @@ function lastPart(store, item, step) {
 function ended(item, step, kind, fields, now) {
   const resolution = M.resolution(kind, fields, "claude", now);
   const steps = item.steps.map((one) => (one.id === step.id ? { ...one, done: true, doneBy: "claude", doneAt: iso(now), resolution, ...(kind === "moved" ? { movedTo: fields.to } : {}) } : one));
-  const what = kind !== "moved" ? `dropped (${fields.reason})` : `moved to ${fields.to === "track" ? "the track's still to do" : `#${fields.to}`}`;
+  const what = kind !== "moved" ? `dropped (${fields.reason})` : `moved to #${fields.to}`;
   return M.logEntry({ ...item, steps }, "note", `line ${step.id} ${what}: ${step.text}`.slice(0, 2000), { by: "claude", now }).item;
 }
 const replaced = (list, ...items) => ({ ...list, items: list.items.map((one) => items.find((item) => item.id === one.id) || one) });
@@ -112,18 +112,6 @@ function toStory(list, item, step, to, { now, root }) {
     ...(source ? [{ ...source, resolution: { ...source.resolution, to: host.id } }] : [])) };
 }
 
-/** The line into its story's track, as "still to do" */
-function toTrack(list, item, step, now) {
-  // #x would stay "put into" the host and read as built at its merge: a lost wish
-  if (isFolded(step)) return refused(409, `#${item.id}.${step.id} is the wish #${step.from}: it goes to no track: trickster story reopen ${step.from} "<why>", or trickster story step move ${item.id}.${step.id} --to <story>`);
-  const T = require("./tracks");
-  const plan = T.planOf(list);
-  if (!T.activeOf(plan).some((track) => track.id === item.track)) return refused(409, `#${item.id} is in no track: trickster story set ${item.id} --track <track>, or move the line --to <story>`);
-  const added = T.VERBS.todo({ words: [item.track, clean(step.text)] }, plan, list);
-  if (added.error) return added;
-  return { status: 200, item, list: replaced(T.fold(list, added.plan), ended(item, step, "moved", { to: "track" }, now)) };
-}
-
 /** `step move` and `step drop` */
 function home(verb, rest, { store, local, cwd, caller }) {
   if (caller()) return { error: `story step ${verb}: refused for a subagent: only the main conversation moves or drops a line; report it in your hand-off` };
@@ -134,7 +122,7 @@ function home(verb, rest, { store, local, cwd, caller }) {
   if (!match || (verb === "move" && !to) || (verb === "drop" && (!why || why.startsWith("--") || why.length > 200))) return { error: USAGE[verb] };
   const target = local(match[1]);
   if (target.error) return target;
-  if (verb === "move" && to !== "track") {
+  if (verb === "move") {
     const named = local(to);
     if (named.error) return named;
     to = named.id;
@@ -151,7 +139,7 @@ function home(verb, rest, { store, local, cwd, caller }) {
     if (verb === "drop" && isFolded(step)) return refused(409, `#${item.id}.${step.id} is the wish #${step.from}: it is never dropped: trickster story reopen ${step.from} "<why>", or trickster story step move ${item.id}.${step.id} --to <story>`);
     if (away) return require("./inbox").proposal(list, item, `step ${verb} ${step.id}: ${verb === "move" ? `to ${to}` : why}`, { by: "claude", now, exit: `step-${verb}` });
     if (verb === "drop") return { status: 200, item, list: replaced(list, M.touch(ended(item, step, "dropped", { reason: why }, now), now)) };
-    return to === "track" ? toTrack(list, item, step, now) : toStory(list, item, step, to, { now, root: store.root });
+    return toStory(list, item, step, to, { now, root: store.root });
   });
   return { ...done, away };
 }
