@@ -86,7 +86,6 @@ Leaving and off:
 | Answers | `parse` takes `more` and `accept`. The `split` effect, `finish` and `closable` go. One word list, exported by `round-cap.js`, read by `needs.js`. |
 | Refusal | `A round-cap question is answered with more or accept. Split: trickster story idea "<text>" --from <id>. Stop: close its PR, then trickster story end <id> dropped --why "<reason>"` |
 | Stop | `story end <id> dropped` and the dashboard's not-doing both close an open cap question as `closed: the story was dropped`, with no ruling. The window leaves that question out of its open steps; any other open step disables the button as today. |
-| Old rulings | `route.js` keeps reading all four words. Old `approved` facts of a split stay valid. |
 | Step off | `ui.lookStep` not true, or no `ui`. |
 | Freed | Step off: `displayOf` gets no look facts (`store.js`, `story-view.js`) and a read drops a `your look:` needs line. Auto-merge, needs lists and the board follow. |
 | `look-shown`, step off | Before the merge: exit 1, `the look step is off (ui.lookStep): ask nothing; send the pictures after the merge`, no fact. After it: records `pictures-sent`, prints the count. Subagents stay refused. |
@@ -95,7 +94,6 @@ Leaving and off:
 | Texts | One home for pictures after a merge: the row. The "merged on your standing yes" line leaves skill `recap`. Every sentence asking for a look says "with `ui.lookStep`". |
 | Dashboard keys | Three `SHIP_GONE` rows; schema, theme output and column limit go. The dark palette stays. A clone cannot set these keys. |
 
-- A pick on a dashboard page loaded before the update gets the refusal line.
 - Unattended, `story end` behaves as today (Away: a proposal).
 
 ## Points moved into the story
@@ -112,7 +110,6 @@ Leaving and off:
 | #1510 drag and reload; #1364 temporary home | already built (`browser-steps.js`, `browser.js`) |
 | #1510 zoom | not in: no freeze shown that `--width` misses |
 | #1323 element boxes, #1332 other targets on a card, #1043 a screenshot lane | not in: `shoot.js measure` gives values; drawing time; this repo's config |
-| Assess the result (#1228) | not a build item: judged on the first screen story that uses the try-out |
 
 ## What you can still do
 
@@ -151,7 +148,6 @@ Gone, agreed: the automatic PR close of `drop`; a project's own dashboard colour
 ## Alternatives and non-goals
 
 - Chosen: remove; splitting and stopping use what exists. Auto look and the picture agent went with #1228.
-- Rejected: the pictures sentence inside the `merged` row: it closes on the recap line and is silent with `recap: ask`.
 
 ## Design probe
 
@@ -182,6 +178,9 @@ Journey cap (`test/story/guardrails-answers.test.js`):
   1. `more` and `accept` → effects as today
   2. Refused: `split`, `drop: x` → the refusal line, question open, no gh call
   3. a story with an old `split` ruling → its round count unchanged
+  4. an old page posts `split` or `drop: x` to `/api/stories/<id>/answer` (`test/dashboard/dashboard-needs.test.js`) → as 2 (value 1)
+  5. night run, `split` or `drop` with `--unattended` (`test/story/gaps-run-22-12-unattended.test.js`) → as 2; no forced `approved`, the night's one answer unused (value 1)
+  6. `split` before the update, PR open at the same head → the old forced `approved` still lets it merge (value 9)
 Journey stop (`test/story/guardrails-answers.test.js`):
   1. question open, `story end <id> dropped --why` → ended, question closed with no ruling, no gh call
   2. question open, the window's close → the same; another open step → button disabled
@@ -198,7 +197,7 @@ Rules (unit tests):
 - the new row opens and closes on its facts (`test/unit/workflow-map-events.test.js`)
 - no text under `rules/`, `skills/` or the two hooks asks for a look without naming `ui.lookStep` (`test/docs/ui-rules.test.js`)
 
-Test files: `test/story/guardrails-answers.test.js`, `test/story/story-look-shown.test.js`, `test/unit/screen-removal.test.js`, `test/unit/workflow-map-events.test.js`, `test/docs/ui-rules.test.js`
+Test files: `test/story/guardrails-answers.test.js`, `test/story/story-look-shown.test.js`, `test/unit/screen-removal.test.js`, `test/unit/workflow-map-events.test.js`, `test/docs/ui-rules.test.js`, `test/dashboard/dashboard-needs.test.js`, `test/story/gaps-run-22-12-unattended.test.js`
 
 ## Critique
 
