@@ -2,7 +2,7 @@
 # Screens get simpler: two answers at the round cap, no look asked when off (#1493)
 
 Feature: Screens get simpler
-Targets: `docs/specs/pictures/screens-get-simpler-1.png@74c980a`, `docs/specs/pictures/screens-get-simpler-2.png@d4020ab`
+Targets: `docs/specs/pictures/screens-get-simpler-1.png@74c980a`, `docs/specs/pictures/screens-get-simpler-2.png@d4020ab` (owner confirmed)
 Way: short
 States: full docs/specs/pictures/screens-get-simpler-1.png; empty none: nothing changes there, with nothing waiting the section is not shown; narrow docs/specs/pictures/screens-get-simpler-2.png
 Components: same needs row; same button; the story window's close button is today's, only enabled (no drawing)
@@ -30,7 +30,7 @@ Notifications: `trickster update` prints one line naming each removed key; the p
 Reuse: `config-work.js:SHIP_GONE`; `round-cap.js:closeHook` (closing the question); `steps-merge.js:mergedRows` and `sinceMark` (the pictures row); `story look-shown` (the record).
 Not included: a pictures step for a story with no `After:` picture (tiny route, `no picture:`) or merged before the update; closing the PR of a stopped story; see "Points moved into the story".
 Open questions:
-- 1: Do the two pictures show what you want? Recommended: yes, confirmed together with your yes to this spec; the `Targets:` line then ends `(owner confirmed)`. Until then no job card is saved.
+- None: the user confirmed both pictures with the yes of 02-01.
 
 ## Use cases
 
