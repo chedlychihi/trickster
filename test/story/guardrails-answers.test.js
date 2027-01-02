@@ -138,7 +138,7 @@ test("the forced approval a split wrote before the update still answers the open
   assert.equal(open(), 0);
 });
 
-// ---------- the dashboard's answer button: the same ruling, only the four answers
+// ---------- the dashboard's answer button: the same ruling, only the two answers
 
 const board = (p) => {
   const { openStore } = require(path.join(ROOT, "scripts", "story", "store.js"));

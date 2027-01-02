@@ -56,7 +56,7 @@ function asking(t) {
   if (p.open().length !== 1) throw new Error("the question is not open");
   const pr = (number, branch) => ({ number, state: "OPEN", title: "A change", headRefName: branch, headRefOid: p.head(), baseRefName: "main" });
   put(p.dir, "github.json", JSON.stringify([pr(7, "feature/x"), pr(8, "feature/other")]));
-  // the PR link a ship tool wrote (a non-forced pr fact: the drop closes only such a PR)
+  // the PR link a ship tool wrote (a non-forced pr fact)
   require("../../scripts/story/facts").appendFact(path.join(p.state, "facts.jsonl"), { story: p.verdicts()[0].story, kind: "pr", by: "ship", via: "tool", data: { pr: 7, branch: "feature/x" } });
   require("../../scripts/story/store").openStore(p.main).reconcile();
   p.step = p.open()[0];

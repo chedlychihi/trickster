@@ -1,7 +1,7 @@
 // The round-cap question (#84 Part 0; work-router Part 3): the question step
 // the agent-stop hook writes after two fix rounds, and the owner's two answers to it. Only
-// `trickster story answer` (never under TRICKSTER_AGENT) and the dashboard's answer button rule on it (approvals and a
-// merge only close it); each answer resolves
+// `trickster story answer` (never under TRICKSTER_AGENT) and the dashboard's answer button rule on it (approvals, a
+// merge and stopping the story only close it); each answer resolves
 // the step first (a story with an open step can neither merge nor be resolved), then does its effects.
 // Tests: test/story/guardrails-answers.test.js, guardrails-rounds.test.js, guardrails-threats.test.js.
 const S = require("./stories");
@@ -110,10 +110,20 @@ function closeHook(item, { pick, answer, by, now }) {
   return { ...item, steps, needs };
 }
 
+const STOPPED = "closed: the story was dropped";
 /** #1493 value 7: stopping a story closes its open question, as no ruling → { list, item } */
 function closeByStop(list, item, { by, now }) {
-  const closed = closeHook(item, { pick: isRoundCap, answer: () => "closed: the story was dropped", by, now });
+  const closed = closeHook(item, { pick: isRoundCap, answer: () => STOPPED, by, now });
   return { list: { ...list, items: list.items.map((one) => (one === item ? closed : one)) }, item: closed };
+}
+
+/** #1493: a reopened story asks the question its stop closed again; one a person answered stays answered */
+function reopenByStop(item) {
+  const last = (item.steps || []).findLast(isRoundCap);
+  if (last?.answer !== STOPPED) return item;
+  const { doneBy, doneAt, resolution, ...step } = last;
+  const needs = [item.needs, `${askLine(step.id)} ${clip(step.text, 160)}`].filter(Boolean).join("\n");
+  return { ...item, steps: item.steps.map((one) => (one === last ? { ...step, answer: null, done: false } : one)), needs };
 }
 
 /** #1490: the hook's open question closes, as no ruling, when every role that said CHANGES (or BLOCKED) since the reset has
@@ -178,4 +188,4 @@ function answer(list, id, stepId, value, { now, source = "owner", by = "owner", 
   return { status: 200, id: item.id, list: next, item: next.items.find((one) => one.id === item.id), updatedAt: item.updatedAt, facts };
 }
 
-module.exports = { unattendedSince, unattendedRefusal, WORDS, isRoundCap, openOf, startRefusal, parse, questionText, ask, closeByStop, closeByApprovals, noteNoVerdict, closeNoVerdicts, closeByMerge, answer };
+module.exports = { unattendedSince, unattendedRefusal, WORDS, isRoundCap, openOf, startRefusal, parse, questionText, ask, closeByStop, reopenByStop, closeByApprovals, noteNoVerdict, closeNoVerdicts, closeByMerge, answer };

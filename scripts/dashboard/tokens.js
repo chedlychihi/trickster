@@ -1,4 +1,4 @@
-// The dark palette, the one source: rootCss() is the page's :root (shell.js inlines it).
+// The dark palette, the one source: rootCss() is the page's :root (new/page.js inlines it).
 const { STAGE_MARKS } = require("./stages");
 
 const TOKENS = Object.freeze({
