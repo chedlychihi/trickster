@@ -197,7 +197,7 @@ Critic: spec-reviewer opus at cd6f58711, 8 findings
 - 6: four open cases of the count → Spec value 6, data file
 - 7: the files of B to D were hidden from the planner → Files and callers
 - 8: a gone text, its test, a contract line, a self-pointer → Gone or changed, Contract, data file
-Owner: agreed 30-12, values 248ba555, main aade011d4
+Owner: agreed 02-01, values 1b50f187, main aade011d4
 
 ## Status
 
