@@ -31,6 +31,7 @@ test("nothing goes at a save; at the yes only the named picture and its page sta
   const next = p.keep("ready-1", [["menu-1.png", png("1 again")], ["menu-1.html", "<p>1 again</p>\n"]]);
   assert.deepEqual(shelf(p.wt, "ready-1"), entries(...Object.values(first), ...Object.values(next)), "a save removes nothing");
   p.spec(next["menu-1.png"]);
+  ok(p.cli(require("../helpers/spec-ready").firstRoundLog()));
   ok(p.cli(["spec-ready", "1", "--unattended"]));
   assert.deepEqual(shelf(p.wt, "ready-1"), entries(next["menu-1.png"], next["menu-1.html"]));
 });

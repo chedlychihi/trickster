@@ -93,8 +93,9 @@ const hhmm = (at) => at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "
 /** While Away is on: since when, and when its time was up (#1491 value 7) */
 function awayLine(root) {
   try {
-    const state = require("../lib/workflow-mode").away(root);
-    return state ? `Away is on since ${hhmm(state.since)}${state.over ? ` (time was up at ${hhmm(state.until)})` : ""}: say back to end it` : "";
+    const WM = require("../lib/workflow-mode"), state = WM.away(root), note = WM.awayNote(root);
+    if (state) return `Away is on since ${hhmm(state.since)}${state.over ? ` (time was up at ${hhmm(state.until)})` : ""}: say back to end it`;
+    return note ? `Away is off${note}` : "";
   } catch { return ""; }
 }
 

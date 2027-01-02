@@ -7,7 +7,7 @@ Every mode has one usage limit, day and night (`notice.md` "Slots").
 
 | Name | Rule |
 |---|---|
-| weekly stop | `modes.usageCap` (team value, default 85); the owner's `trickster set modes.usageCap <50-100\|off>` for this clone, `--unset` for the team value. The night phrase's `cap` sets this same limit, which stays after the run. |
+| weekly stop | `modes.usageCap` (team value, default 85); the owner's `trickster set modes.usageCap <50-100\|off>` for this clone, `--unset` for the team value. |
 | day estimate | 12.5% for each day since the user's own weekly reset, at most 100; the day estimate never stops work. The reset day is day 1, a day ends at 06:00 local, last reset = next reset minus 7 days; no reset time: print none. |
 
 | Day (reset Friday night) | Fri | Sat | Sun | Mon | Tue | Wed | Thu | Fri |

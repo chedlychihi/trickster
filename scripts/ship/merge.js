@@ -119,6 +119,7 @@ async function main(args, cwd = process.cwd(), cause) {
   args = args.filter((one) => one !== "--no-wait" && one !== "--auto");
   if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr> [--no-wait] [--auto]: name the PR number");
   const ctx = context(cwd); ctx.auto = auto;
+  const note = require("../lib/workflow-mode").awayNote(ctx.root); if (note) console.log(`Away is off${note}`);
   ctx.caller = cause.fromQueue ? process.env.TRICKSTER_AGENT || null : AM.agent(ctx, typed); require("./own-start").begin(ctx, args[0], auto, cause); // #934 R7; a queued run is judged as who queued it; #1289
   if (auto) require("./auto-merge").enabled(ctx); // #978: the owner's switch, before any repository work
   const repo = requireRepo(ctx);

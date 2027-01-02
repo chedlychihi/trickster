@@ -166,6 +166,7 @@ test("done-when-from-spec: two parts and a wrapped Goal: the first sentence is D
 test("done-when-from-spec: a Done when head paragraph wins over Goal and fills a one-part story on --unattended", T, (t) => {
   const p = open(t);
   agreedSpec(p, "Goal: something else.\nDone when: the cart keeps\nits items é\nWho: the owner");
+  ran(p.cli(require("../helpers/spec-ready").firstRoundLog()));
   ran(p.agreed(1, "--unattended"));
   assert.deepEqual(p.item(1).doneWhen, ["the cart keeps its items é"]);
 });

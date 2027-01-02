@@ -120,7 +120,7 @@ function run(rest, { store, env, out, err, local, caller }) {
   for (const one of done.warnings || []) out(`warning: ${one}`);
   if (done.line) return fail(done.line);
   const unattended = mode !== "still-right" && require("./round-cap").unattendedSince(store.root, store.config, store.now()) !== null;
-  const unasked = unattended && mode === "unattended" && firstRound(store, item, { night: true });
+  const unasked = mode === "unattended" && firstRound(store, item, { night: true });
   if (unasked) return fail(unasked);
   if (unattended && mode === "agreed" && !answered(item, done.spec, worktree))
     return fail(`#${item.id}: unattended and no answer of yours is recorded since the critic read this spec: record it (trickster story log ${item.id} --kind decision --source "<their words>" "<what>"), or use --unattended`);

@@ -36,8 +36,8 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
     if (checks.note) out(checks.note);
     out(require("../story/builder-check").placeOf(root, config).line);
     if (options.checks === "github" && previous.set !== "github") out("GitHub checks take 3 to 8 minutes; private repositories may pay for Actions minutes. The draft branch is public in a public repository.");
-    const state = WM.away(root), why = WM.awayWhy(root);
-    out(`away: ${state ? `on, ${state.over ? "time was up at" : "until"} ${clock(state.until)}` : "off"}${why ? ` (away.json unreadable: ${why})` : ""}`);
+    const state = WM.away(root);
+    out(`away: ${state ? `on, ${state.over ? "time was up at" : "until"} ${clock(state.until)}` : "off"}${WM.awayNote(root)}`);
     return 0;
   } catch (error) { err(error.plain ? error.message : `trickster work: ${error.message}`); return 1; }
 }

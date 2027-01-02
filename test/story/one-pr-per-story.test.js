@@ -29,6 +29,7 @@ test("one-pr-per-story: --agreed on 3 rows adds 3 task steps serving Done-when l
 
 test("one-pr-per-story: --unattended adds the same steps", { timeout: 300000 }, (t) => {
   const p = board(t);
+  assert.equal(p.cli(require("../helpers/spec-ready").firstRoundLog()).status, 0);
   assert.equal(p.agreed("--unattended").status, 0);
   assert.deepEqual(texts(p), ["Part A: Reopen", "Part B: Children made", "Part C: Parent stage"]);
   assert.equal(p.items().length, 1);
@@ -118,6 +119,7 @@ test("one-pr-per-story: a `Split: suggested, <why>` line suggests the split with
 
 test("one-pr-per-story: --unattended takes no split: steps are added, the suggestion goes in the report", { timeout: 300000 }, (t) => {
   const p = board(t, THREE, [], null, { body: `Split: suggested, part B is ${WHY}` });
+  assert.equal(p.cli(require("../helpers/spec-ready").firstRoundLog()).status, 0);
   const done = p.agreed("--unattended");
   assert.equal(done.status, 0, say(done));
   assert.match(done.stdout, /suggest: split into parts \(/);

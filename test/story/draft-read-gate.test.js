@@ -10,7 +10,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { inbox, idea } = require("../helpers/inbox-work");
-const { readySpec, critic, specText } = require("../helpers/spec-ready");
+const { readySpec, critic, specText, firstRoundLog } = require("../helpers/spec-ready");
 
 const PIC = "docs/specs/pictures/a-1.png";
 const PART = "docs/specs/pictures/a-part-row.png";
@@ -20,6 +20,7 @@ const HEAD_LINE = "Not included: a dashboard view";
 /** A project whose story #1 (a feature on feature/x, checked out in p.wt) has a critic's fact and a committed spec with a Targets line over one committed picture "one" */
 function screen(t, { config = UI, targets = true, owner = null, component = false } = {}) {
   const p = inbox(t, [idea(1, { kind: "feature", link: { branch: "feature/x" } })], { config });
+  assert.equal(p.cli(firstRoundLog()).status, 0);
   p.pic = path.join(p.wt, ...PIC.split("/"));
   p.file = path.join(p.wt, "docs", "specs", "ready-1.md");
   p.at = () => p.git("-C", p.wt, "rev-parse", "HEAD").trim();
