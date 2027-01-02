@@ -51,11 +51,10 @@
 .kr{display:grid;justify-items:center;align-content:center;flex:none;box-sizing:border-box;width:var(--k-rail);height:58px;border:1px solid var(--line);border-radius:10px;font-size:12px;font-weight:450;line-height:16px;color:var(--b-support)}
 .kr header{display:grid;justify-items:center;gap:4px}
 .kr b{font-weight:450}
-/* a section's "n more", the head's jumps and a project's limit; an idea's line runs the column's width, without the cards' gap */
+/* a section's "n more", the head's jumps; an idea's line runs the column's width, without the cards' gap */
 .kc .kl .lf{height:28px;min-height:28px;margin:-4px 0;padding-left:15px;border:0}
 .kjump{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px}
 .kjump:hover{color:var(--text)}
-.klimit{margin-left:auto;font-size:var(--b-fs-support);font-weight:450;color:var(--b-support);white-space:nowrap}
 .kl>.ki{margin:0 calc(var(--k-in)*-1)}
 .kl>.gl+.ki{margin-top:-4px}
 .kl>.ki+.ki{margin-top:-8px}

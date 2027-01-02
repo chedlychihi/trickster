@@ -22,12 +22,12 @@ function menu(registry, now) {
 
 /** The whole HTML of /new */
 function newPage({ state, registry, checks = false, boot = "", title: ownTitle, active, body }) {
-  const { project = {}, dashboard } = state.config;
+  const { project = {} } = state.config;
   const foot = `<div class="side-foot"><button type="button" role="switch" aria-checked="true" data-motion-switch>Animations: on</button><br>${project.owner ? `Owner ${esc(project.owner)}` : "No owner set"}<br>trickster ${esc(VERSION)}</div>`;
   const title = ownTitle ?? (checks ? "Checks" : "Board");
   const warning = dashboardLine(VERSION, mainPin(state.root));
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)} · trickster</title><link rel="stylesheet" href="/assets/app.css"><style data-theme>${rootCss(dashboard?.theme)}</style></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)} · trickster</title><link rel="stylesheet" href="/assets/app.css"><style data-theme>${rootCss()}</style></head>
 <body data-boot="${esc(boot)}"><div id="app" data-project="${esc(project.name)}" data-title="${esc(title)}"><aside class="side"><div class="brand"><i></i>trickster</div>${menu(registry, active ?? (checks ? "checks" : "board"))}${warning ? `<p data-stale>${esc(warning)}</p>` : ""}${foot}</aside>${body === undefined ? '<div data-root></div>' : `<main class="content">${body}</main>`}</div>
 ${iconSprite()}${signs()}${body === undefined ? '<script src="/assets/rows.js"></script><script src="/assets/app.js"></script>' : ""}</body></html>`;
 }

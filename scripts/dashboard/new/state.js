@@ -7,8 +7,7 @@ const OUT = ["inbox", "done", "hold"];
 function boardExtras(state, registry, data) {
   const after = (stage) => stage.extension && stage.after === "merge";
   const stages = registry.stages.filter((stage) => !OUT.includes(stage.id));
-  const wip = state.config.dashboard?.wip || {};
-  const columns = [{ id: "inbox", label: "Idea" }, ...[...stages.filter((stage) => !after(stage)), ...stages.filter(after)].map((stage) => ({ id: stage.id, label: stage.label, ...(wip[stage.id] ? { limit: wip[stage.id] } : {}), ...(stage.extension ? { extension: true } : {}) }))];
+  const columns = [{ id: "inbox", label: "Idea" }, ...[...stages.filter((stage) => !after(stage)), ...stages.filter(after)].map((stage) => ({ id: stage.id, label: stage.label, ...(stage.extension ? { extension: true } : {}) }))];
   // a run names its story, which the page may not hold (#1175): by its id, else by its branch
   const byId = new Map(state.list.items.map((item) => [item.id, item]));
   const nameOf = (one) => {

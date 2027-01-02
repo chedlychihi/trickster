@@ -10,7 +10,7 @@ const MODES = ["Normal", "Away"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
 const { stageRepair } = require("./stage-repair");
-const { isThemeToken, isThemeValue } = require("../dashboard/tokens"); const PLANNER = require("./config-planner");
+const PLANNER = require("./config-planner");
 const Router = require("./config-router"); const TOOLS = require("./config-tools"); const KnownErrors = require("./known-errors-config"); // prGate.router (#300); tools, graph (#377); knownErrors (#378)
 const Workflow = require("./config-workflow"); const CI = require("./config-ci"); // prGate.ci (#644)
 const Own = require("./own-agents"); const Profiles = require("./config-profiles"); const Work = require("./config-work"); // #813
@@ -100,8 +100,7 @@ const SCHEMA = obj({
   tests: obj({ slowFileSeconds: int(1), onFinding: oneOf(["story", "report", "off"]) }), // #704, docs/specs/test-health.md
   prGate: obj({ localCheck: str, status: str, redLogBytes: int(1), testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), hotfixPaths: list(str), /* #1314: set, a hotfix's code file must match one */ router: Router.SCHEMA, profiles: Profiles.SCHEMA, ...CI.SCHEMA }),
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
-  dashboard: obj({ port: { type: "nullable", item: int(1, 65535) }, /* null: derived per clone (#1065) */ wip: { type: "map", values: int(1, 99) },
-    stageHints: { type: "map", values: rule(str, (value) => value.length <= 120, "must be at most 120 characters") } }),
+  dashboard: obj({ port: { type: "nullable", item: int(1, 65535) } /* null: derived per clone (#1065) */ }),
   stories: obj({ staleDays: int(1), doneDays: int(1), caps: obj({ mains: int(1), /* dropped in format 20, still read */ inFlightPerMain: int(1), inFlight: int(1), openPerMain: int(1) }), doneWhenMax: int(1, 5) }), knownErrors: KnownErrors.SCHEMA, sweep: obj({ quickWins: int(1), perSection: int(1) }),
   tracks: { type: "map", values: obj({ paths: list(str), words: list(str) }) },
   codex: obj({ enabled: oneOf(["auto", true, false]), worktreeRoot: str, timeoutMinutes: rule({ type: "number" }, (value) => Number.isFinite(value) && value > 0 && value <= 1440, "must be minutes above 0, at most 1440") }),
@@ -120,10 +119,6 @@ const SCHEMA = obj({
   changelog: obj({ fragments: { type: "disabled", item: rule(str, isInside, "must be a relative folder inside the repository") } }), // #668: false = direct CHANGELOG.md edits
   extensions: list({ type: "extension" }),
 });
-// Optional theme entries share their name and value rules with the dashboard's style output.
-SCHEMA.keys.dashboard.keys.theme = { type: "map", keys: rule(str, isThemeToken, "unknown theme token"),
-  values: rule(str, isThemeValue, "must be a safe CSS token value of up to 200 characters") };
-
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 const check = require("./config-check")(EXTENSION);
@@ -137,10 +132,6 @@ function validateConfig(raw) {
   if (errors.length) return errors;
   errors.push(...CI.errors(raw.prGate));
   errors.push(...Profiles.errors(raw.prGate));
-  const columns = require("../story/stages").stagesOf(raw.extensions || []).stages.filter((one) => !["inbox", "done", "hold"].includes(one.id) && !(one.extension && one.after === "merge")).map((one) => one.id);
-  for (const key of ["wip", "stageHints"]) for (const stage of Object.keys(raw.dashboard?.[key] || {})) {
-    if (!columns.includes(stage)) errors.push(`dashboard.${key}.${stage}: must name a Board column`);
-  }
   errors.push(...Workflow.partsErrors(raw.lanes, "lanes"), ...Workflow.partsErrors((raw.extensions || []).filter((one) => one.kind === "lane"), "extensions"));
   // Across keys: lane names unique (the extensions' lanes too), the fallback lane one of them
   const seen = new Set();

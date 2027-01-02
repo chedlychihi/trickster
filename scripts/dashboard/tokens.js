@@ -1,4 +1,4 @@
-// The dark palette, the one source: rootCss() is the page's :root (shell.js inlines it). The config check and theme output share the same allowlist.
+// The dark palette, the one source: rootCss() is the page's :root (shell.js inlines it).
 const { STAGE_MARKS } = require("./stages");
 
 const TOKENS = Object.freeze({
@@ -21,18 +21,7 @@ const TOKENS = Object.freeze({
     [[`stage-${id}`, colour], [`stage-${id}-soft`, soft], [`stage-${id}-ink`, ink]])),
 });
 
-const isThemeToken = (name) => typeof name === "string" && Object.hasOwn(TOKENS, name);
-const isThemeValue = (value) => typeof value === "string" && value.trim().length > 0 && value.length <= 200
-  && !/[^A-Za-z0-9#%.,()"' -]/.test(value);
+/** The page's one palette: every token in :root (dark only) */
+const rootCss = () => `:root{color-scheme:dark;${Object.entries(TOKENS).map(([name, value]) => `--${name}:${value}`).join(";")}}`;
 
-/** Safe declarations only; an empty or absent theme adds no style element to the page. */
-function themeCss(theme) {
-  if (!theme || typeof theme !== "object" || Array.isArray(theme)) return "";
-  const entries = Object.entries(theme).filter(([name, value]) => isThemeToken(name) && isThemeValue(value));
-  return entries.length ? `:root{${entries.map(([name, value]) => `--${name}:${value}`).join(";")}}` : "";
-}
-
-/** The page's one palette: every token in :root (dark only), then the project theme's overrides */
-const rootCss = (theme) => `:root{color-scheme:dark;${Object.entries(TOKENS).map(([name, value]) => `--${name}:${value}`).join(";")}}${themeCss(theme)}`;
-
-module.exports = { TOKENS, isThemeToken, isThemeValue, themeCss, rootCss };
+module.exports = { TOKENS, rootCss };

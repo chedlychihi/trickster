@@ -125,7 +125,7 @@ const SHIP_GONE = [
   ...["trainMax", "trainWaitMinutes", "trainRebuilds"].map((name) => [`merge.${name}`, undefined, "the merge train is gone"]),
   ...["syncMax", "syncScope", "syncTimeoutSeconds"].map((name) => [`merge.${name}`, undefined, "the catch-up after a merge is gone"]),
   ["merge.behindOk", undefined, "a behind PR with no shared file now merges (also where it was off)"], ["designProbe", undefined, "feature and risky work always get the design probe check"],
-  ["work.awayMerge", undefined, "away merging follows autoMerge alone (also where it was none or train)"],
+  ["work.awayMerge", undefined, "away merging follows autoMerge alone (also where it was none or train)"], ...["theme", "wip", "stageHints"].map((name) => [`dashboard.${name}`, undefined, "the dashboard has its one dark palette, no column limits and no stage hints"]), // #1493
   ...["quick", "standard", "strict"].map((name) => [`prGate.profiles.${name}.proof`, undefined, "the proof follows prGate.ci alone"]),
   ...NAMES.flatMap((name) => [
     [`work.profiles.${name}.pointsDays`, undefined, "the re-check of old points is gone"],
