@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Planning gets simpler (#1492): printed lines and old tests
+# Planning gets simpler: printed lines and old tests
 
 Belongs to `planning-gets-simpler.md`.
 
