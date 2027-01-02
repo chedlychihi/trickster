@@ -29,21 +29,74 @@ Found by search for the removed names; each was not read in full.
 **Old tests**:
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
-| `test/lib/one-away-mode.test.js`, `test/lib/attended-away-rules.test.js`, `test/unit/attended-away.test.js` | update | one state file; 24 h and mode keys cases drop | A, C |
+| `test/lib/one-away-mode.test.js` | update | one state file; 24 h and mode keys cases drop | A, C |
+| `test/lib/attended-away-rules.test.js` | update | one state file; 24 h and mode keys cases drop | A, C |
+| `test/unit/attended-away.test.js` | update | one state file; 24 h and mode keys cases drop | A, C |
 | `test/lib/night-stays-normal.test.js` | drop | there is one profile | A |
-| `test/unit/work-profiles.test.js`, `test/unit/work-owner-terminal.test.js` | update | `night` and `--away` cases drop | A, C |
-| `test/unit/typed-setting-chat.test.js`, `test/unit/typed-setting-base.test.js` | update | typed `work` line drops; hold names Away | A |
-| `test/lib/switch-part-d-away.test.js`, `test/lib/switch-part-d-errors.test.js`, `test/lib/switch-part-d-log.test.js` | update | time up keeps Away on | B |
-| `test/merge/auto-merge-switch.test.js`, `test/merge/away-merge.test.js`, `test/merge/night-run.test.js` | update | value 8: risky merges with auto merge alone; `riskyMerge` cases drop | B |
-| `test/lib/night-run-rules.test.js`, `test/story/ready-list-night.test.js`, `test/story/next-start.test.js` | update | Away in place of the switch | B |
-| `test/unit/ask-gate.test.js`, `test/unit/local-gate-switch-registry.test.js` | update | two switch rows gone | A, B |
-| `test/lib/night-start.test.js`, `test/lib/night-over-questions.test.js` | merge | into `test/lib/unattended-prep.test.js` and the "back" case | D |
-| `test/unit/switch-chat-words.test.js`, `test/unit/switches-from-chat.test.js` | update | new phrases | D |
+| `test/unit/work-profiles.test.js` | update | `night` and `--away` cases drop | A, C |
+| `test/unit/work-owner-terminal.test.js` | update | `night` and `--away` cases drop | A, C |
+| `test/unit/typed-setting-chat.test.js` | update | typed `work` line drops; hold names Away | A |
+| `test/unit/typed-setting-base.test.js` | update | typed `work` line drops; hold names Away | A |
+| `test/lib/switch-part-d-away.test.js` | update | time up keeps Away on | B |
+| `test/lib/switch-part-d-errors.test.js` | update | time up keeps Away on | B |
+| `test/lib/switch-part-d-log.test.js` | update | time up keeps Away on | B |
+| `test/merge/auto-merge-switch.test.js` | update | value 8: risky merges with auto merge alone; `riskyMerge` cases drop | B |
+| `test/merge/away-merge.test.js` | update | value 8: risky merges with auto merge alone; `riskyMerge` cases drop | B |
+| `test/merge/night-run.test.js` | update | value 8: risky merges with auto merge alone; `riskyMerge` cases drop | B |
+| `test/lib/night-run-rules.test.js` | update | Away in place of the switch | B |
+| `test/story/ready-list-night.test.js` | update | Away in place of the switch | B |
+| `test/story/next-start.test.js` | update | Away in place of the switch | B |
+| `test/unit/ask-gate.test.js` | update | two switch rows gone | A, B |
+| `test/unit/local-gate-switch-registry.test.js` | update | two switch rows gone | A, B |
+| `test/lib/night-start.test.js` | merge | into `test/lib/unattended-prep.test.js` and the "back" case | D |
+| `test/lib/night-over-questions.test.js` | merge | into `test/lib/unattended-prep.test.js` and the "back" case | D |
+| `test/unit/switch-chat-words.test.js` | update | new phrases | D |
+| `test/unit/switches-from-chat.test.js` | update | new phrases | D |
 | `test/unit/usage-limits.test.js` | update | the cap no longer stays; run limit | D |
 | `test/merge/own-start.test.js` | update | own merge start while away | B |
-| `test/story/night-status.test.js`, `test/unit/menu-section.test.js` | update | `--away`, new words | E |
+| `test/story/night-status.test.js` | update | `--away`, new words | E |
+| `test/unit/menu-section.test.js` | update | `--away`, new words | E |
 | other files naming `nightRun`, `riskyMerge` or `work --away` | update | set Away through the shared helper (`test/helpers/switch.js`) | B |
-| `test/codex/codex-away-priority.test.js`, `test/codex/codex-job-kinds.test.js`, `test/dashboard/dashboard-needs.test.js`, `test/dashboard/dashboard-speed-cache.test.js`, `test/dashboard/kept-inputs.test.js`, `test/helpers/typed-setting.js`, `test/install/merge-into-normal.test.js`, `test/install/setup-asks.test.js`, `test/install/setup-install-deny.test.js`, `test/lib/ready-sets.test.js`, `test/lib/session-settings-rules.test.js`, `test/lib/session-settings.test.js`, `test/lib/unattended-prep.test.js`, `test/merge/design-gate.test.js`, `test/merge/next-step-merge.test.js`, `test/merge/red-main.test.js`, `test/merge/settings-and-day-merge.test.js`, `test/story/agents-per-profile.test.js`, `test/story/card-gaps.test.js`, `test/story/fact-recording-profiles.test.js`, `test/story/moments.test.js`, `test/story/owner-verbs.test.js`, `test/story/short-path-caps.test.js`, `test/story/status.test.js`, `test/story/story-screens.test.js`, `test/story/ux-round-knob.test.js`, `test/story/workflow-map.test.js`, `test/unit/builder-end-check-hook-new.test.js`, `test/unit/chat-titles-journey.test.js`, `test/unit/git-starts-rules.test.js`, `test/unit/git-starts.test.js`, `test/unit/old-settings-out.test.js`, `test/unit/short-messages-hooks.test.js`, `test/unit/short-messages-setting.test.js`, `test/unit/spec-use-cases-card.test.js`, `test/unit/spec-use-cases.test.js`, `test/unit/typed-setting-base.test.js`, `test/unit/work-profiles-cap.test.js`, `test/unit/work-profiles-cleanup.test.js`, `test/unit/work-profiles-ready.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/codex/codex-away-priority.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/codex/codex-job-kinds.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/dashboard/dashboard-needs.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/dashboard/dashboard-speed-cache.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/dashboard/kept-inputs.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/helpers/typed-setting.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/install/merge-into-normal.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/install/setup-asks.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/install/setup-install-deny.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/lib/ready-sets.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/lib/session-settings-rules.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/lib/session-settings.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/lib/unattended-prep.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/merge/design-gate.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/merge/next-step-merge.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/merge/red-main.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/merge/settings-and-day-merge.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/story/agents-per-profile.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/story/card-gaps.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/story/fact-recording-profiles.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/story/moments.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/story/owner-verbs.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/story/short-path-caps.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/story/status.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/story/story-screens.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/story/ux-round-knob.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/story/workflow-map.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/unit/builder-end-check-hook-new.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/unit/chat-titles-journey.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/unit/git-starts-rules.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/unit/git-starts.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/unit/old-settings-out.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/unit/short-messages-hooks.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/unit/short-messages-setting.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/unit/spec-use-cases-card.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/unit/spec-use-cases.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/unit/typed-setting-base.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/unit/work-profiles-cap.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/unit/work-profiles-cleanup.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/unit/work-profiles-ready.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
 
 87 files under `test/` name one of the removed words or `"night"` (the critic's wide count); the rows above are the ones found to matter.
 
