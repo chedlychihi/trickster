@@ -5,7 +5,7 @@ Feature: Screens get simpler
 Targets: `docs/specs/pictures/screens-get-simpler-1.png@74c980a`, `docs/specs/pictures/screens-get-simpler-2.png@d4020ab` (owner confirmed)
 Way: short
 States: full docs/specs/pictures/screens-get-simpler-1.png; empty none: nothing changes there, with nothing waiting the section is not shown; narrow docs/specs/pictures/screens-get-simpler-2.png
-Components: same needs row; same button; the story window's close button is today's, only enabled (no drawing)
+Components: same needs row; same button; same close button of the story window, only enabled (no drawing)
 Cases: long title, long finding list cut, two rows at once: -1.png; no findings listed: -1.png, row #4; an answered or refused row looks as today
 Goal: The screens carry answers, settings and look requests that the user does not want.
 Concepts: problem accidental complexity; design one way to do it; implementation feature removal, config migration; code round cap, look step, removed-keys table
@@ -58,7 +58,7 @@ Leaving and off:
 
 | Part | One concern | Build items |
 |---|---|---|
-| 1 Removal | screens and their answers get simpler | 4: cap answers and stopping; look step off; dashboard keys; texts and area pages |
+| A | screens and their answers get simpler: cap answers and stopping; look step off; dashboard keys; texts and area pages | 4 |
 
 ## Spec values
 
