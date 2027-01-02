@@ -1,5 +1,7 @@
 <!-- template: spec v4 -->
-Feature: Night run and Away become one way to work unattended (#1491)
+# One way to work unattended (#1491)
+
+Feature: One way to work unattended
 Goal: Leaving trickster to work alone takes one sentence and follows one set of rules.
 Concepts: problem two modes for one job; design one mode; implementation single source of truth; code `workflow-mode.js`
 What it is: One way to work while you are gone, called Away, started and ended by your own words.

@@ -1,7 +1,7 @@
 <!-- template: spec -->
 # One Away: what stays, and the old tests
 
-Side file of `one-away.md` (#1491); no spec of its own.
+Belongs to `one-away.md`.
 
 ## What you can still do
 
