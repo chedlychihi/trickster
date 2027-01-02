@@ -23,6 +23,19 @@ Belongs to `planning-gets-simpler.md`.
 | `due` | start the weekly job a `Due:` line names |
 | `go` | say in a few lines what is next and go on; ask only what is under "Needs you", or when planning is due |
 
+## What goes, and what stays possible
+
+| Goes | What the user can still do | Test that keeps it |
+|---|---|---|
+| Play-back, scope, assess and UX as separate steps | decide the design or drop the story before anything is written; every spec keeps its critic | deep-rounds |
+| Sweep, replan, skill `regroup` | take in ideas, merge without losing words, drop | planning |
+| The session start question | start, see what is next, move the line by saying so | session-start |
+| `story decision`, `decisions`, `round` | record a decision on its story (`story log --kind decision`) | `test/story/start-list.test.js` |
+| `story points`, `pointsDays`, `Points due on` | have a story checked before its build ("Start check") | Rules |
+| Milestone, "next up", release priority, the release gap import | order by the list; mark a ship blocker (`--tag ship-blocker`) | `test/story/story-pipeline.test.js` |
+| A track's "still to do", `add --from-track`, `step move --to track` | keep a later wish as an idea on a track | update-28 |
+| Copied stories of the other clone | tell clones apart by letter; the watcher still records its merges, any other fact of it is refused | `test/unit/two-clones.test.js` |
+
 ## Old tests
 
 **Old tests**:
