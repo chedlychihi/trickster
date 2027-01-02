@@ -1,4 +1,4 @@
-// Work profiles (#813): the knobs of normal and night. Optional keys, merged down to each profile's four knobs. Tests: test/unit/work-profiles*.test.js.
+// Work profiles (#813): the knobs of the normal profile (#1491: the only one). Optional keys, merged down to each profile's four knobs. Tests: test/unit/work-profiles*.test.js.
 // #1101 (docs/specs/agents-per-profile.md): the kinds of trickster's agents with their shipped model and effort (equal to
 // the agents' files, a test) and the setting `agents.<kind>`; here, not a file of its own, for the hooks' module budget
 const MODELS = ["haiku", "sonnet", "opus", "fable"];
@@ -24,12 +24,11 @@ function startLines(agents, only) {
     .map(([kind, set]) => `start ${kind} with ${[set.model && `model: ${set.model}`, set.effort && `effort: ${set.effort}`].filter(Boolean).join(", ")}`);
 }
 
-const NAMES = ["normal", "night"];
+const NAMES = ["normal"]; // #1491: the night profile is gone
 const PLAN_DEFAULTS = { cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, partLines: 150, quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, recap: "auto", maxMemory: 40 };
 const DEFAULTS = {
   profiles: {
-    normal: { shortLines: 150, builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", uxFindings: { proposals: 3, rounds: 1 } },
-    night: { shortLines: 0, builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", uxFindings: { proposals: 3, rounds: 1 }, until: "12:00" },
+    normal: { shortLines: 150, builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", uxFindings: { proposals: 3, rounds: 1 }, awayHours: 2 },
   },
 };
 for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS, { codexReviews: [], wideRun: "refuse" });
@@ -45,7 +44,8 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
   builderCheckOn: { type: "enum", values: ["pc", "github"] },
   wideRun: { type: "enum", values: ["refuse", "allow"], direction: "down" }, // #1208: a whole test run on this PC where GitHub checks (hooks/wide-run.js)
   shortLines: { type: "integer", min: 0, direction: "down" }, // #973: a text change of at most this many lines takes the short path; 0: off
-  until, // #1072: the night profile's end (HH:MM)
+  until, // #1072: read still, used by nothing since #1491
+  awayHours: { type: "integer", min: 1, max: 24, direction: "any" }, // #1491: how long a start phrase without an end is
   messageLines: { type: "integer", min: 0, max: 30, direction: "any" }, // #339: the lines of a message to the user (rule chat-messages); 0: no limit, no reminder
   maxMemory: { type: "integer", min: 1, max: 100, direction: "down" }, // #1260: the agents' test runs on this PC, percent of its memory together; 100: off
   partItems: { type: "integer", min: 0 }, // #987: build items a spec part may have; 0: no parts check
@@ -121,6 +121,8 @@ function dropGone(raw) {
 
 // #1483, #1490: removed settings as [config key, the value that goes (unset: any), what changes]
 const SHIP_GONE = [
+  ["work.profiles.night", undefined, "there is one way to work unattended and one profile"],
+  ["modes.default", undefined, "Away is started by your own words"], ["modes.awayLengths", undefined, "work.profiles.normal.awayHours is the one length"],
   ...["trainMax", "trainWaitMinutes", "trainRebuilds"].map((name) => [`merge.${name}`, undefined, "the merge train is gone"]),
   ...["syncMax", "syncScope", "syncTimeoutSeconds"].map((name) => [`merge.${name}`, undefined, "the catch-up after a merge is gone"]),
   ["merge.behindOk", undefined, "a behind PR with no shared file now merges (also where it was off)"], ["designProbe", undefined, "feature and risky work always get the design probe check"],

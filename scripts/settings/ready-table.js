@@ -1,6 +1,6 @@
 // #1211 (docs/specs/setup-asks.md): the ready sets, topics and questions as one table. A question is a row, a set a column.
 const SETS = { balanced: { label: "Balanced" }, careful: { label: "Careful" }, fast: { label: "Fast" } };
-const TOPICS = { pace: "Pace and night runs", control: "Control", agents: "Agents and cost", messages: "Messages and clean-up" };
+const TOPICS = { pace: "Pace and Away", control: "Control", agents: "Agents and cost", messages: "Messages and clean-up" };
 const options = (...rows) => rows.map(([id, label, ...value]) => ({ id, label, value: value.length ? value : [id] }));
 const models = (opus) => options(["sonnet", "Sonnet: good and quick"], ["opus", opus]);
 // `follow`: no script enforces it, Claude follows it as a rule. `hidden`: written by a set, never asked. No `topic`: asked on its own

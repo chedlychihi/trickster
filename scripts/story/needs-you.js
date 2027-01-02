@@ -55,9 +55,9 @@ function needsYou({ prs = [], unlinked = [], stories = [], config, now = Date.no
 }
 
 /** { ids, minutes, hours, line, left }: the ready stories in path order while the sum of their estimates fits the longest
- * Away length (modes.awayLengths); line "" when none fits. ctx: { facts, clone, kindOf } for the estimates */
+ * Away length (work.profiles.normal.awayHours); line "" when none fits. ctx: { facts, clone, kindOf } for the estimates */
 function awayPlan({ stories = [], line: drawn, config, ctx = {} }) {
-  const hours = Math.max(...config.modes.awayLengths);
+  const hours = config.work.profiles.normal.awayHours;
   const ids = [];
   const stale = require("./stale-specs").pending(ctx.store, stories);
   const above = new Set(require("./one-list").aboveLine({ items: stories, line: drawn }).map((item) => item.id));
