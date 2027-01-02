@@ -26,7 +26,7 @@ test("a rebuild reuses its checked signature and notices a write during the buil
   assert.equal(built, 3, "the write during the build was not swallowed");
 });
 
-test("kept settings share the clone's config stamp, expire at 60 s and follow currentMode writes", { timeout: 120000 }, (t) => {
+test("kept settings share the clone's config stamp, expire at 60 s and follow a config write", { timeout: 120000 }, (t) => {
   const where = fixture(t, { bare: true });
   const mode = lib("lib", "workflow-mode.js");
   let at = Date.now();
@@ -35,14 +35,11 @@ test("kept settings share the clone's config stamp, expire at 60 s and follow cu
   assert.equal(counted(() => mode.keptSettings(where.wt)).starts.length, 0, "worktrees share this clone's settings");
   at += 60000;
   assert.notEqual(mode.keptSettings(where.main), first, "global settings are read again at the limit");
-  where.git("config", "trickster.mode", "away");
-  where.git("config", "trickster.awayUntil", new Date(at - 1000).toISOString());
-  where.git("config", "trickster.awayStarted", new Date(at - 2000).toISOString());
-  const away = mode.keptSettings(where.main);
-  mode.currentMode(where.main, where.store.config, at, away);
-  const ended = mode.keptSettings(where.main);
-  assert.notEqual(ended, away, "currentMode's writes invalidate the saved stamp");
-  assert.equal(ended.read("trickster.mode"), "");
+  const before = mode.keptSettings(where.main);
+  where.git("config", "trickster.note", "new é");
+  const after = mode.keptSettings(where.main);
+  assert.notEqual(after, before, "a write to the config invalidates the saved stamp");
+  assert.equal(after.read("trickster.note"), "new é");
 });
 
 test("Plan keeps its branch listing across fact changes, refreshes remote heads and expires at 60 s", { timeout: 120000 }, (t) => {
@@ -78,7 +75,7 @@ test("asking whether a risky merge waits starts no git once the settings are kep
   const where = fixture(t, { bare: true });
   const { seedState, entry, shipsGreen } = require("../helpers/switch");
   const { trustDir } = require("../../scripts/lib/main-checkout");
-  seedState(trustDir(where.main), { autoMerge: entry("on"), riskyMerge: entry("on") });
+  seedState(trustDir(where.main), { autoMerge: entry("on") });
   shipsGreen(where.store.dir, [1]);
   const { mergeNeedsUser } = lib("story", "needs-you.js");
   const facts = [{ story: "1", kind: "verdict", data: { verdict: "APPROVED" } }];
@@ -125,15 +122,11 @@ test("a merge refused for a reason that is not the owner's still waits for the o
   assert.equal(ask(1), true);
 });
 
-test("a by-day risky hold starts again by itself once riskyMerge allows it (#1288)", { timeout: 120000 }, (t) => {
+test("a hold an older copy marked risky is no wait: auto merge alone allows it (#1288, #1491 value 8)", { timeout: 120000 }, (t) => {
   const { where, ask } = waiting(t);
   const head = where.git("rev-parse", "main").trim();
   writeText(path.join(where.store.dir, "merge-state.json"), JSON.stringify({ starts: { 1: { head, pid: 0, pr: 1, held: "risky" } } }));
-  assert.equal(ask(1), true, "riskyMerge off: it waits for the owner");
-  const { seedState, entry } = require("../helpers/switch");
-  const { trustDir } = require("../../scripts/lib/main-checkout");
-  seedState(trustDir(where.main), { autoMerge: entry("on"), riskyMerge: entry("on") });
-  assert.equal(ask(1), false, "the mark makes it risky, the switch now allows it");
+  assert.equal(ask(1), false);
 });
 
 test("a green ship from before the newest build does not count for that build", { timeout: 120000 }, (t) => {
