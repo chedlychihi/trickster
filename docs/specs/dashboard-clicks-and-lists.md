@@ -3,7 +3,7 @@
 
 Feature: Dashboard clicks and lists (#1514)
 Targets: `docs/specs/pictures/clicks-refused-line.png@5c9fd14` (owner confirmed)
-States: full `docs/specs/pictures/clicks-refused-line.png`; empty none: no press was refused, so no line shows; narrow none: the narrow words are the short column of the table below
+States: full `docs/specs/pictures/clicks-refused-line.png`; empty none: with no agents the line takes the button row until Close, as the questions of today do; narrow none: the narrow words are the short column of the table below
 Goal: A press that fails says nothing, and a finished list can stay grey.
 Done when: a refused press shows one line with what to type, and every open Done list loads after Try again.
 Concepts: problem silent failure, stuck loading state; design error message with a manual way; implementation one refusal path, reactive read of what is open; code `note`, `askBlock`, `useDone`
@@ -120,7 +120,7 @@ Loop: the line opens on a refusal, Close ends it; the user sees it
 
 Journey band-refused (`hooks/band/section-refused.test.tsx`, new; `section-ask.test.tsx` is at 250 lines):
   1. Refused: Recap, Questions, Status and Ask why, each with `refuse` on (a throw or a `drop`) → its title and what to type, no Try again; Close removes it. Fails today: no line.
-  2. Terminal 80 columns, compact, one agent → Questions shows its shorter words, Recap keeps the long ones. Fails today.
+  2. Terminal 80 columns, compact, one agent → Questions and Recap both show their shorter words (66 cells free). Fails today.
   3. `section-height.test.tsx` gets the Questions line (the longest): it stays on one line at terminal 75 and app 65.
 Journey done-retry (`test/dashboard/done-section-list.test.js`):
   1. Reads fail, open Small fixes, then Closed; reads work, press Try again → both show rows, no grey row. Fails today: Closed stays grey.
@@ -132,8 +132,8 @@ Test files: `hooks/band/section-refused.test.tsx`, `hooks/band/section-height.te
 
 **Pictures** (the Recap line, by the builder):
 
-- Terminal, 80 columns.
-- App, 80 columns.
+- Terminal, 80 columns, 3 agents; the button row stays as today, not as in the drawing.
+- App, 80 columns, 3 agents; the same.
 
 ## Critique
 
@@ -143,6 +143,8 @@ Critic: spec-reviewer opus at da1208779, 5 findings
 - 3: the fake refusal does not exist in Claude Code: it throws → Spec value 1
 - 4: the guard test cannot use its file's helper → Spec value 2
 - 5: seven pictures for one text line: two stay → Spec value 1
+
+Draft read: ux-reviewer 02-01 at 076d32f96, 5 findings: test plan case 2, Recap shows its shorter words too (1); picture needs 3 agents (2); button row stays as today (3); no agents not drawn (4); "box." alone on line two, taste (5)
 
 ## Status
 
