@@ -31,6 +31,9 @@ function historyOf(item, facts) {
 // The word a story in doing (or merge) shows, from its latest fact: tests, building, checks, look (else "doing" / "merge")
 const WORD = { "tests-written": "tests", built: "checks", fixes: "building", approved: "checks", red: "checks", closed: "checks", "codex-started": "building", "codex-red": "checks" };
 
+/** The facts a story's stage is shown from: with the look step off, no ask and no answer holds it (#1493) */
+const lookFacts = (facts, config) => (config?.ui?.lookStep === true ? facts : facts.filter((fact) => !["look-asked", "look-ok"].includes(fact.kind)));
+
 function displayOf(stage, facts) {
   facts = facts.slice(facts.findLastIndex((fact) => fact.kind === "merged" && require("./facts").isWork(fact)) + 1); // a reopened story starts anew (#965)
   if (stage === "merge") {
@@ -55,4 +58,4 @@ const agentAtOf = (item, facts) => (item.agent ? [...facts].reverse().find((fact
 /** When the last wait in `after` ended, once all have (the story is ready since then), else null */
 const readyAtOf = (item) => (item.after?.length && item.after.every((entry) => entry.doneAt) ? item.after.map((entry) => entry.doneAt).sort().at(-1) : null);
 
-module.exports = { displayOf, historyOf, agentAtOf, readyAtOf };
+module.exports = { lookFacts, displayOf,historyOf, agentAtOf, readyAtOf };

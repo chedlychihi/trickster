@@ -3,6 +3,7 @@
 // (20 at most, 80 characters each; an empty list for a story with no pictures) and the head of the story's PR (never the folder it runs in: the
 // main conversation runs it from the main checkout). No PR yet: the branch's head (#1328 value 10). No branch, or GitHub not answering:
 // refused, nothing recorded. A subagent is refused.
+// With the look step off (#1493) nothing is asked: before the merge it refuses, after it records `pictures-sent`.
 
 const clip = (text) => [...String(text)].slice(0, 80).join("");
 
@@ -36,12 +37,20 @@ function run(rest, { store, env, out, err, local, caller, cwd }) {
   if (target.error) return fail(target.error);
   const item = store.read().items.find((one) => one.id === Number(target.id));
   if (!item) return fail(`No story #${target.id}`);
+  const pictures = (item.pictures || []).filter((one) => !require("./pictures").working(one)).reverse().map((one) => clip(one.label ?? "")).filter(Boolean).slice(0, 20);
+  if (store.config.ui?.lookStep !== true) {
+    const merged = require("./facts").readFacts(store.factsFile).facts.some((fact) => require("./facts").isWork(fact) && require("./sync").localIdOf(fact, store.clone()) === item.id);
+    if (!merged) return fail("the look step is off (ui.lookStep): ask nothing; send the pictures after the merge");
+    const sent = store.record({ story: String(item.id), kind: "pictures-sent", by: "claude", data: { pictures } });
+    if (sent.error) return fail(sent.error);
+    out(`Pictures of #${item.id} recorded as sent (${pictures.length})`);
+    return 0;
+  }
   if (!item.link?.pr && !item.link?.branch) return fail(`#${item.id} has no branch yet: the pictures belong to a branch's head`);
   const pr = prOf(item, store, env, cwd);
   if (pr === undefined) return fail(`GitHub could not be read for #${item.id}'s PR: nothing recorded, run it again`);
   const head = pr ? headOf(pr, store, env, cwd) : branchHead(item, store);
   if (!head) return fail(`the ${pr ? `PR head of #${pr}` : `head of branch ${item.link.branch}`} could not be read: nothing recorded, run it again`);
-  const pictures = (item.pictures || []).filter((one) => !require("./pictures").working(one)).reverse().map((one) => clip(one.label ?? "")).filter(Boolean).slice(0, 20);
   const Gate = require("../ship/design-gate"), config = store.config, base = config.branches.base;
   if (Gate.on(store.root, config)) { // #1228: the check comes before the pictures
     let files;

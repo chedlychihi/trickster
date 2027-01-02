@@ -22,7 +22,8 @@ KINDS.push("profile-set"); // a clone or story's effective check profile changed
 KINDS.push("switch-set"); // a per-clone switch changed (trickster switch, #749)
 KINDS.push("look-back"); // #1187: the user was asked about a page in use (look-back.js)
 KINDS.push("look-standing"); // #1328: a screen story merged on the owner's switch autoLook, never a look-ok
-KINDS.push("design-skipped"); // #1181: the user's own "Skip design check #<id>" (hooks/look-ok-chat.js), never typed by hand
+KINDS.push("pictures-sent"); // #1493: the pictures of a story merged with the look step off went out
+KINDS.push("design-skipped");// #1181: the user's own "Skip design check #<id>" (hooks/look-ok-chat.js), never typed by hand
 KINDS.push("critiqued", "spec-agreed"); // #857: the critic read a spec (the stop hook); the owner agreed it (trickster story spec-ready, never typed by hand)
 const STORYLESS = ["hook-failed", "learned", "profile-set", "switch-set", "short-titles-set", "learn-tried", "offered"]; // offered: #1328, a switch's tip was shown (lib/offers.js)
 KINDS.push("low", "low-answer"); // #1151: a reviewer's find in another file and the main conversation's one answer to it
@@ -133,7 +134,7 @@ function problemOf(fact, extra = []) {
 }
 
 // The tool that writes each core kind (#313 part 3): a fact typed by hand names it; the rest say "a tool or hook"
-const WRITERS = { "look-back": "the session start (look-back.js)", "look-standing": "trickster merge", "design-skipped": "the user's own message \"Skip design check #<id>\"", merged: "trickster merge (or the merge watcher)", shipped: "trickster ship", approved: "the agent-stop hook, a green check or the merge (the reviewer's report ends with `verdict: APPROVED sha=<sha>`; #715)",
+const WRITERS = { "look-back": "the session start (look-back.js)", "look-standing": "trickster merge", "pictures-sent": "trickster story look-shown","design-skipped": "the user's own message \"Skip design check #<id>\"", merged: "trickster merge (or the merge watcher)", shipped: "trickster ship", approved: "the agent-stop hook, a green check or the merge (the reviewer's report ends with `verdict: APPROVED sha=<sha>`; #715)",
   "tests-written": "the agent-stop hook (the test-writer's report ends with `fact: tests-written branch=<b> commit=<sha> failing=<n>`)",
   verdict: "trickster verdict (a reviewer agent) or trickster codex review (the script's own answer)",
   low: "trickster verdict or trickster codex review (--low, --risk)", "low-answer": "trickster story low <id>.<n> (the main conversation)",

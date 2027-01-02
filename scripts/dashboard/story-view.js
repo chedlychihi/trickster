@@ -4,7 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { stagesOf, stageOf, hasSpecStage, extensionKinds } = require("../story/stages");
-const { displayOf } = require("../story/history");
+const { displayOf, lookFacts } = require("../story/history");
 const { orderOf } = require("../story/next-list");
 const { isAbove } = require("../story/one-list");
 const { noTick, openLines } = require("../story/steps");
@@ -32,7 +32,7 @@ function stageIn(state, item, facts, stages, extra) {
   let base = item.stage;
   if (base === "hold") { // the stage it has without the hold; "finished" then means its merge
     const merged = facts.some((fact) => isWork(fact) && !staleMerge(item, fact.data?.pr));
-    base = displayOf(stageOf({ ...item, hold: undefined }, state.list.view, { merged }), facts);
+    base = displayOf(stageOf({ ...item, hold: undefined }, state.list.view, { merged }), lookFacts(facts, state.config));
     if (base === "done") base = "merge";
   }
   if (base === "inbox") return "inbox";
@@ -45,7 +45,7 @@ function stageIn(state, item, facts, stages, extra) {
   if ((draft || base === "building") && pr && facts.some((fact) => fact.kind === "shipped" && Number(fact.data?.pr) === pr)) return "checks";
   if (draft) return "building";
   if (base === "merge" || base === "look") return base;
-  if (prListed(pr, state.prs)) return displayOf("merge", facts);
+  if (prListed(pr, state.prs)) return displayOf("merge", lookFacts(facts, state.config));
   if (["tests", "building", "checks"].includes(base)) return base; // the store's "building" is also its own draft PR
   const specced = facts.some((fact) => fact.kind === "spec-agreed" || (["agent-started", "agent-resumed"].includes(fact.kind) && CRITICS.includes(fact.data?.role)));
   if (item.agreed || specced || (base === "doing" && hasSpecStage(item.kind, extra))) return "spec";

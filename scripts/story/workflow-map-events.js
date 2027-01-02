@@ -40,6 +40,7 @@ const ROWS = [
   ["approved", (s) => approved(s) && !s.refusal && (!s.part || (local(s) && !shipDone(s))) && ((local(s) && !shipDone(s)) || s.autoMerge ? "trickster" : "main")],
   ["merge-refused", (s) => s.refusal && !s.merged && (s.refusal === "conflict" ? "pr-shipper" : "main")],
   ["merged", (s) => s.merged && !s.merged.recap && !s.merged.retro && "main"],
+  ["pictures", (s) => s.merged?.pictures && "main"], // #1493: merged with the look step off, its pictures not sent yet
   ["base-red", (s) => baseRed(s, true) && "main"], // #1288: the main conversation calls the repair
   ["base-red-optional", (s) => baseRed(s, false) && "ci-fixer"],
 ];
