@@ -26,7 +26,7 @@ const words = (el) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 
 /** An empty project and the writes a test needs; `server()` starts its dashboard */
 function world(t, { config = {} } = {}) {
-  const where = project(t, { config: minimalConfig({ project: { name: "shop", owner: "alice" }, ...config }) });
+  const where = project(t, { config: minimalConfig({ project: { name: "shop", owner: "alice" }, ui: { lookStep: true, uxReviewer: false }, ...config }) });
   const { openStore } = lib("story", "store.js"), { addStory } = lib("story", "stories.js");
   const store = openStore(where.main);
   const w = { ...where, store, dir: store.dir };

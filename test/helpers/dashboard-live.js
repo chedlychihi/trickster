@@ -16,7 +16,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** Stories: 1 Cart total (Next), 2 EVIL title (needs you), 3 Search (building), 4 Notes (merge); one agent, a check with a
  * red lane, a page extension that throws, Codex on with one running job (extra: more config) */
 function fixture(t, { extra = {}, bare = false } = {}) {
-  const where = project(t, { config: minimalConfig({ project: { name: "shop", owner: "alice" }, ...extra }) });
+  const where = project(t, { config: minimalConfig({ project: { name: "shop", owner: "alice" }, ui: { lookStep: true, uxReviewer: false }, ...extra }) });
   const { openStore } = lib("story", "store.js");
   const { addStory, setStory } = lib("story", "stories.js");
   const store = openStore(where.main);

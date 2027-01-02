@@ -107,7 +107,7 @@ test("1. a story's facts, state by state: the next step, who and the command are
 
 test("1b. the tiny route skips the test-writer; a risky card asks the owner at approval; the screen look asks the owner for a picture look", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1, { kind: "chore", route: { path: "tiny" } }), story(2, { kind: "chore", route: { path: "normal" } }),
-    story(3, { kind: "chore", route: { path: "risky" } }), story(4, { kind: "chore", route: { path: "normal" } }), story(5, { link: { pr: 105, branch: "feature/s5" } })]);
+    story(3, { kind: "chore", route: { path: "risky" } }), story(4, { kind: "chore", route: { path: "normal" } }), story(5, { link: { pr: 105, branch: "feature/s5" } })], { ui: { lookStep: true, uxReviewer: false } });
   p.view({ prs: { 105: { state: "OPEN", branch: "feature/s5" } } });
   p.record(3, "approved"); p.record(4, "approved"); p.record(5, "pr", { pr: 105 }); p.record(5, "look-asked");
   assert.equal(read(p, 1, "not-started").one.line, `next: ${W.stepOf("building").name}, by ${W.stepOf("building").actor}`, "tiny: build at once");

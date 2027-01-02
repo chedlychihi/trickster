@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT, project, gitIn } = require("../helpers/project");
+const { ROOT, project, minimalConfig, gitIn } = require("../helpers/project");
 
 const T = { timeout: 120000 };
 const SCRIPT = path.join(ROOT, "scripts", "hooks", "menu-section.js");
@@ -44,7 +44,7 @@ test("menu-section answers the state of the clone in the contract's shape and ne
 const merged = (fields) => (list) => ({ status: 200, list: { ...list, ...fields(list) } });
 const set = (store, id, fields) => assert.equal(store.change(merged((list) => ({ items: list.items.map((one) => (one.id === id ? { ...one, ...fields } : one)) }))).status, 200);
 const storyProjectOf = (t, count) => {
-  const p = project(t);
+  const p = project(t, { config: minimalConfig({ ui: { lookStep: true, uxReviewer: false } }) });
   for (let n = 1; n <= count; n += 1) { const added = cli(p.main, ["story", "add", `Story ${n} é`]); assert.equal(added.status, 0, added.stderr); }
   return { ...p, store: require("../../scripts/story/store").openStore(p.main) };
 };
