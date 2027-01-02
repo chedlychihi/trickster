@@ -2,7 +2,7 @@
 # Screens get simpler: two answers at the round cap, no look asked when off (#1493)
 
 Feature: Screens get simpler
-Targets: `docs/specs/pictures/screens-get-simpler-1.png@74c980a`, `docs/specs/pictures/screens-get-simpler-2.png@d4020ab` (owner confirmed)
+Targets: `docs/specs/pictures/screens-get-simpler-1.png@74c980a`, `docs/specs/pictures/screens-get-simpler-2.png@d4020ab`, `docs/specs/pictures/screens-get-simpler-3.png@e1a7457` (owner confirmed)
 Built: docs/specs/pictures/screens-get-simpler-built-1.png@5981845, docs/specs/pictures/screens-get-simpler-built-2.png@f6b54be (#1493, replaces 74c980a-screens-get-simpler-1.png, d4020ab-screens-get-simpler-2.png, 61dde38-screens-get-simpler-1.html)
 Way: short
 States: full docs/specs/pictures/screens-get-simpler-1.png; empty none: nothing changes there, with nothing waiting the section is not shown; narrow docs/specs/pictures/screens-get-simpler-2.png
@@ -29,7 +29,7 @@ Ends / cleanup: the pictures step closes by its fact, or after `state.retentionD
 Settings: gone: `dashboard.theme`, `dashboard.wip`, `dashboard.stageHints`.
 Notifications: `trickster update` prints one line naming each removed key; the pictures step in `trickster next`.
 Reuse: `config-work.js:SHIP_GONE`; `round-cap.js:closeHook` (closing the question); `steps-merge.js:mergedRows` and `sinceMark` (the pictures row); `story look-shown` (the record).
-Not included: a pictures step for a story with no `After:` picture (tiny route, `no picture:`) or merged before the update; closing the PR of a stopped story; see "Points moved into the story".
+Not included: a pictures step for a story with no `After:` picture (tiny route, `no picture:`) or merged before the update; closing the PR of a stopped story; see "Points moved into the story" in `screens-get-simpler-data.md`.
 Open questions:
 - None: the user confirmed both pictures with the yes of 02-01.
 
@@ -74,11 +74,17 @@ Leaving and off:
 9. A stored `split` or `drop` answer is left as it is and still counts as the ruling it was.
 10. With the look step off, `trickster next` names "send the pictures" after the merge until they are sent, whoever merged. The merge prints no line of its own.
 11. Turning the look step off also frees stories that already wait for a look, and they leave the needs lists.
+12. "Yes, add it": the close question of a story with an open pull request says "Pull request 12 stays open: close it on GitHub.", with the story's own number.
 
 ## Compare list
 
 - round-cap row buttons: today More rounds, Accept as it is, Split it, Drop it; target the first two → two buttons, place and look unchanged (owner 02-01)
 - story window close button, cap question open: today disabled; target enabled → today's button, enabled (owner 02-01)
+- story window close question, pull request line: today none, target one line under the first text → "Pull request 12 stays open: close it on GitHub.", only with a linked pull request not merged or closed; right half of -3.png (owner 02-01)
+
+## UX round
+
+- 1: kept
 
 ## The changes
 
@@ -87,6 +93,7 @@ Leaving and off:
 | Answers | `parse` takes `more` and `accept`. The `split` effect, `finish` and `closable` go. One word list, exported by `round-cap.js`, read by `needs.js`. |
 | Refusal | `A round-cap question is answered with more or accept. Split: trickster story idea "<text>" --from <id>. Stop: close its PR, then trickster story end <id> dropped --why "<reason>"` |
 | Stop | `story end <id> dropped` and the dashboard's not-doing both close an open cap question as `closed: the story was dropped`, with no ruling. The window leaves that question out of its open steps; any other open step disables the button as today. |
+| Close question | A linked pull request not known as merged or closed is named (value 12); an unknown state counts as open. |
 | Step off | `ui.lookStep` not true, or no `ui`. |
 | Freed | Step off: `displayOf` gets no look facts (`store.js`, `story-view.js`) and a read drops a `your look:` needs line. Auto-merge, needs lists and the board follow. |
 | `look-shown`, step off | Before the merge: exit 1, `the look step is off (ui.lookStep): ask nothing; send the pictures after the merge`, no fact. After it: records `pictures-sent`, prints the count. Subagents stay refused. |
@@ -96,21 +103,6 @@ Leaving and off:
 | Dashboard keys | Three `SHIP_GONE` rows; schema, theme output and column limit go. The dark palette stays. A clone cannot set these keys. |
 
 - Unattended, `story end` behaves as today (Away: a proposal).
-
-## Points moved into the story
-
-| Point | Verdict |
-|---|---|
-| Round-cap `split`, `drop` and their buttons | in |
-| `dashboard.theme`, `wip`, `stageHints` (`screens.md`) | in |
-| `screen-work.md` Agreed to go | already out: the list is gone |
-| `autoLook` in `switches.js` | not in: keeps a saved answer readable |
-| `screens-checker` in `config-work.js` | not in: lets old configs load |
-| `look-standing` in `facts.js` and its readers | not in: old facts stay readable |
-| Look step off, no look asked (28-12) | in |
-| #1510 drag and reload; #1364 temporary home | already built (`browser-steps.js`, `browser.js`) |
-| #1510 zoom | not in: no freeze shown that `--width` misses |
-| #1323 element boxes, #1332 other targets on a card, #1043 a screenshot lane | not in: `shoot.js measure` gives values; drawing time; this repo's config |
 
 ## What you can still do
 
@@ -130,7 +122,7 @@ Gone, agreed: the automatic PR close of `drop`; a project's own dashboard colour
 **Files and callers**: under `scripts/` unless named.
 
 - Cap: `story/round-cap.js` (`parse`, `answer`, `unattendedRefusal`, `finish`, `closeHook`; callers `story/cli-inbox.js`, `dashboard/actions.js`, `codex/jobs.js`, `hooks/agent-gates.js`), `story/steps.js`, `ship/accept.js` (comment), `dashboard/needs.js`, `dashboard/actions.js` (drop branch).
-- Stop: `story/ends.js`, `dashboard/actions-panel.js` (`notDoing`), `dashboard-src/story/Actions.jsx` (covered by the `Targets:` line, which counts for the whole spec).
+- Stop: `story/ends.js`, `dashboard/actions-panel.js` (`notDoing`), `dashboard-src/story/Actions.jsx`, `story.css`, `dashboard/story-data.js` (`docs.pr.over`) (covered by the `Targets:` line, which counts for the whole spec).
 - Look: `story/look-shown.js`, `story/store.js`, `story/history.js`, `dashboard/story-view.js`, `story/steps-merge.js`, `story/workflow-map-events.js`, `story/facts.js` (kind `pictures-sent`), `hooks/welcome.js`, `hooks/guided-collab.js`.
 - Keys: `lib/config.js`, `lib/config-work.js`, `dashboard/tokens.js`, `dashboard/new/page.js`, `dashboard/new/state.js`, `dashboard-src/board/columns/Columns.jsx`, `columns.css`.
 - `dashboard-src/board/needs/NeedRow.jsx`; `dashboard/assets/app.js` rebuilt.
@@ -185,6 +177,7 @@ Journey cap (`test/story/guardrails-answers.test.js`):
 Journey stop (`test/story/guardrails-answers.test.js`):
   1. question open, `story end <id> dropped --why` → ended, question closed with no ruling, no gh call
   2. question open, the window's close → the same; another open step → button disabled
+  3. the close question (`test/story/guardrails-stop.test.js`) → names the open pull request; none without one, merged or closed (value 12)
 Journey look-off (`test/story/story-look-shown.test.js`):
   1. step off, `look-shown` before the merge → refused, no fact
   2. merged by `trickster merge`, by the watcher, `recap: ask` → `next` names the pictures

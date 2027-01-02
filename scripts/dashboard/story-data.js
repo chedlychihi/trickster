@@ -34,8 +34,10 @@ function promptOf(state, item, job) {
 function docsOf(state, item, facts) {
   const spec = String(facts.filter((one) => ["critiqued", "spec-agreed"].includes(one.kind) && one.data?.spec).sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts)).at(-1)?.data.spec ?? "");
   const number = item.link?.pr ?? null, repo = number !== null && /^\d+$/.test(String(number)) ? githubRepo(state.store.root, { fresh: true }) : null;
+  // merged or closed as far as this clone knows; an unknown state counts as open (the close question then names it)
+  const seen = state.list.view.prs?.[number]?.state, over = seen !== "OPEN" && (["MERGED", "CLOSED"].includes(seen) || facts.some((one) => ["merged", "closed"].includes(one.kind) && one.data?.pr === number));
   return { spec: SPEC_FILE.test(spec) && !/[\\:]/.test(spec) ? spec.slice("docs/specs/".length) : null, branch: item.link?.branch ?? null,
-    pr: number === null ? null : { number, url: repo ? `https://github.com/${repo}/pull/${number}` : null }, card: Boolean(readCard(state.store.dir, item.id)) };
+    pr: number === null ? null : { number, url: repo ? `https://github.com/${repo}/pull/${number}` : null, over }, card: Boolean(readCard(state.store.dir, item.id)) };
 }
 const minute = (kind, at) => `${kind} ${Math.floor(Date.parse(at) / 60000)}`;
 function historyOf(item, facts) {

@@ -48,3 +48,18 @@ The old-tests table of the spec.
 | `test/unit/look-ok-chat-words.test.js` | keep | step on | 1 |
 | `test/unit/look-ok-chat.test.js` | keep | step on | 1 |
 | `test/unit/offers.test.js` | keep | its step-off case calls no `look-shown` | 1 |
+
+## Points moved into the story
+
+| Point | Verdict |
+|---|---|
+| Round-cap `split`, `drop` and their buttons | in |
+| `dashboard.theme`, `wip`, `stageHints` (`screens.md`) | in |
+| `screen-work.md` Agreed to go | already out: the list is gone |
+| `autoLook` in `switches.js` | not in: keeps a saved answer readable |
+| `screens-checker` in `config-work.js` | not in: lets old configs load |
+| `look-standing` in `facts.js` and its readers | not in: old facts stay readable |
+| Look step off, no look asked (28-12) | in |
+| #1510 drag and reload; #1364 temporary home | already built (`browser-steps.js`, `browser.js`) |
+| #1510 zoom | not in: no freeze shown that `--width` misses |
+| #1323 element boxes, #1332 other targets on a card, #1043 a screenshot lane | not in: `shoot.js measure` gives values; drawing time; this repo's config |
