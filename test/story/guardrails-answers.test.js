@@ -1,13 +1,13 @@
-// #84 Part 0 (docs/specs/orchestrator-guardrails-parts.md, work-router Part 3 "Rounds" journey 4): the owner's four answers
-// to the round-cap question, `trickster story answer <id>.<step> "more|accept|split|drop[: <reason>]"`, refused under
+// #84 Part 0 (docs/specs/orchestrator-guardrails-parts.md, work-router Part 3 "Rounds" journey 4), cut to two answers by
+// #1493 (docs/specs/screens-get-simpler.md): `trickster story answer <id>.<step> "more|accept"`, refused under
 // TRICKSTER_AGENT; the dashboard's answer button as the same ruling. The question and the rounds: guardrails-rounds.test.js.
-// GitHub is the fake gh (it learns `pr close` in test/helpers/fake-gh.js); the branch is kept, the PR closed.
+// Stopping a story: guardrails-stop.test.js. GitHub is the fake gh.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { ROOT, gitIn } = require("../helpers/project");
-const { asking: asked, LAST } = require("../helpers/guardrails");
+const { asking: asked, LAST, REFUSAL } = require("../helpers/guardrails");
 const { stageOf } = require("../../scripts/story/stages"); // the stage is derived since #438 Fix 7: the file holds flags and a resolution
 
 const T = { timeout: 180000 };
@@ -87,51 +87,55 @@ test("answer accept: each open finding is one Inbox idea, the step resolved, app
   assert.ok(approved.data.reason, "the reason is kept");
 });
 
-test("answer split: the open findings go to a new story and the round counts as accepted", T, (t) => {
-  const p = asked(t);
-  const done = p.answer("split");
-  assert.equal(done.status, 0, say(done));
-  const made = p.items().find((one) => one.id !== 1 && !one.inbox);
-  assert.ok(made, JSON.stringify(p.items().map((one) => [one.id, one.stage])));
-  for (const finding of LAST) assert.ok(JSON.stringify(made).includes(finding), finding);
-  assert.equal(stepOf(p).done, true);
-  assert.equal(p.factsOf("approved")[0]?.via, "forced");
-});
+const closes = (p) => p.calls().filter((args) => args[0] === "pr" && args[1] === "close");
+const forced = (p) => p.factsOf("approved").filter((one) => one.via === "forced");
 
-test("answer drop: the reason closes the PR through gh, ends the story as dropped and keeps the branch", T, (t) => {
+test("split and drop are refused with how to split and how to stop: the question stays open, no new story, no gh call", T, (t) => {
   const p = asked(t);
-  const done = p.answer("drop: not worth it é");
-  assert.equal(done.status, 0, say(done));
-  const close = p.calls().find((args) => args[0] === "pr" && args[1] === "close");
-  assert.ok(close, JSON.stringify(p.calls()));
-  assert.equal(close[2], "7");
-  assert.equal(close.find((arg) => arg.startsWith("--comment=")).slice("--comment=".length), "not worth it é");
-  assert.equal(stepOf(p).done, true);
-  assert.deepEqual([stageOf(p.item()), p.item().resolution.kind, p.item().resolution.reason], ["done", "dropped", "not worth it é"]);
-  assert.equal(gitIn(p.main, "rev-parse", "--verify", "--quiet", "refs/heads/feature/x").trim(), p.head(), "the branch is kept");
-});
-
-test("answer drop with no reason, or a reason over 200 characters, is refused: the question stays open, no PR call", T, (t) => {
-  const p = asked(t);
-  for (const text of ["drop", "drop:", `drop: ${"x".repeat(201)}`]) {
+  for (const text of ["split", "SPLIT", "drop", "drop: not worth it é", " Drop : x "]) {
     const done = p.answer(text);
-    assert.notEqual(done.status, 0, text.slice(0, 20));
-    assert.equal(p.open().length, 1, text.slice(0, 20));
+    assert.notEqual(done.status, 0, `${text}: ${say(done)}`);
+    assert.match(say(done), REFUSAL, text);
+    assert.equal(p.open().length, 1, text);
   }
-  assert.equal(p.calls().filter((args) => args[1] === "close").length, 0);
+  assert.deepEqual([p.items().length, forced(p).length, closes(p).length], [1, 0, 0]);
   assert.equal(p.item().resolution, undefined);
 });
 
-test("answers under TRICKSTER_AGENT are refused: all four, the question stays open, nothing written", T, (t) => {
+test("answers under TRICKSTER_AGENT are refused: both, the question stays open, nothing written", T, (t) => {
   const p = asked(t);
-  for (const text of ["more", "accept", "split", "drop: because"]) {
+  for (const text of ["more", "accept"]) {
     const done = p.answer(text, { ...p.env, TRICKSTER_AGENT: "builder" });
     assert.notEqual(done.status, 0, text);
     assert.equal(p.open().length, 1, text);
   }
   assert.equal(p.ideas().length, 0);
   assert.equal(p.factsOf("approved").length, 0);
-  assert.equal(p.calls().filter((args) => args[1] === "close").length, 0);
+});
+
+// ---------- #1493 value 9: a stored split or drop still counts as the ruling it was (passes before and after)
+
+test("a round-cap question answered split or drop before the update still resets the rounds", T, () => {
+  const { rounds } = require("../../scripts/story/route");
+  const at = (second) => `2026-01-01T00:00:${String(second).padStart(2, "0")}.000Z`;
+  const verdict = (second, sha) => ({ kind: "verdict", ts: at(second), data: { role: "card-reviewer", verdict: "CHANGES", sha: sha.repeat(40) } });
+  for (const answer of ["split", "drop: not worth it é"]) {
+    const step = { by: "hook", type: "question", text: "Round cap: #1 still CHANGES after 2 fix rounds.", done: true, doneBy: "owner", doneAt: at(10), answer };
+    const log = [{ type: "decision", source: "owner", at: at(10) }];
+    assert.equal(rounds([verdict(1, "a"), verdict(2, "b"), verdict(3, "c"), verdict(20, "d")], [step], log).changes, 1, answer);
+  }
+});
+
+test("the forced approval a split wrote before the update still answers the open CHANGES at that head", T, (t) => {
+  const p = asked(t);
+  const { openChanges } = require("../../scripts/ship/accept");
+  const facts = require("../../scripts/story/facts");
+  const file = path.join(p.state, "facts.jsonl");
+  const story = p.verdicts()[0].story;
+  const open = () => openChanges(facts.readFacts(file).facts, [story], p.main, p.head(), { config: require("../../scripts/lib/config").loadConfig(p.main) }).length;
+  assert.ok(open() > 0, "fixture: CHANGES are open");
+  facts.appendFact(file, { story, kind: "approved", by: "you", via: "forced", data: { sha: p.head(), reason: "round-cap split: 2 open findings accepted" } });
+  assert.equal(open(), 0);
 });
 
 // ---------- the dashboard's answer button: the same ruling, only the four answers
@@ -152,10 +156,10 @@ test("dashboard answer more on a round-cap question answers the step, source own
   assert.equal(p.item().needs ?? "", "");
 });
 
-test("dashboard answer maybe on a round-cap question is refused 400 naming the four answers; the question stays open", T, (t) => {
+test("dashboard answer maybe on a round-cap question is refused 400 with the two answers; the question stays open", T, (t) => {
   const p = asked(t);
   const done = board(p)("maybe");
   assert.equal(done.status, 400, JSON.stringify(done));
-  for (const word of ["more", "accept", "split", "drop"]) assert.ok(done.body.error.includes(word), done.body.error);
+  assert.match(done.body.error, REFUSAL);
   assert.equal(p.open().length, 1);
 });

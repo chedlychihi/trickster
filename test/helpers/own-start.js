@@ -14,9 +14,9 @@ const { withLock, tryMachineLock } = require("../../scripts/lib/artifacts");
 const merges = (p) => p.calls().filter((args) => args[0] === "pr" && args[1] === "merge");
 const OWNER = { TRICKSTER_AGENT: "", CLAUDECODE: "" };
 
-/** `risky`: "route" (the story's) | "files" (a hook file); `also`: more files of the branch */
-function ready(t, { on = true, file = "A/input.txt", risky, also = [] } = {}) {
-  const p = world(t, { ci: "local", base: gating });
+/** `risky`: "route" (the story's) | "files" (a hook file); `also`: more files of the branch; `extra`: more config keys */
+function ready(t, { on = true, file = "A/input.txt", risky, also = [], extra = {} } = {}) {
+  const p = world(t, { ci: "local", base: gating, extra });
   t.after(() => { try { require("../../scripts/codex/sweep").sweep(p.dir); } catch { /* a later cleanup still runs */ } }); // a detached merge
   p.owner = (name, value) => {
     const done = p.run("switch", [name, value], { env: { ...p.env, ...OWNER } });

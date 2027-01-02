@@ -1,10 +1,10 @@
 // Journey new-base, part 2 of docs/features/screens.md (#405, values 10, 11, 12 and 13 as far as the frame goes): the new frame at /new
-// with its menu, the project's theme, the state's age, loading, connection lost and back, the sections kept open. No page in it yet.
+// with its menu, the base palette, the state's age, loading, connection lost and back, the sections kept open. No page in it yet.
 // A real server on port 0; the built file in a page without a browser (test/helpers/new-page.js, test/helpers/fake-dom.js).
 //
 // THE INTERFACE (the builder follows it; the tests read these names):
 //  GET /new -> 200 text/html: a read (routes.js row, no key, the host and origin checks of every read, no POST). It holds <title>, the inline
-//    :root style of tokens.js (rootCss, so dashboard.theme works) as <style data-theme>, <link href="/assets/app.css">, <div id="app"
+//    :root style of tokens.js (rootCss) as <style data-theme>, <link href="/assets/app.css">, <div id="app"
 //    data-project="<project.name>"> and scripts: /assets/rows.js and /assets/app.js (and /assets/key.js); no <form>, no key, no inline script.
 //    The finished files are scripts/dashboard/assets/app.js and app.css, built from dashboard-src/ (value 1).
 //  The frame's menu is in the served page itself (scripts/dashboard/new/), so it is there before any script runs: <nav data-menu> with
@@ -83,12 +83,12 @@ test("a project without extensions has only Board and Checks in its menu", { tim
   assert.match((await ask(dashboard, "/")).body, /<div[^>]*\sid="app"[^>]*\sdata-project=/);
 });
 
-test("the project's theme is in the new page after the base palette", { timeout: 120000 }, async (t) => {
+test("a project's old theme setting colours nothing: the page has the base palette alone", { timeout: 120000 }, async (t) => {
   const dashboard = await serve(t, fixture(t, { extra: { dashboard: { theme: { accent: "#123abc" } } } }).main);
-  assert.match((await ask(dashboard, "/")).body, /--accent:#123abc/, "the Board of today shows the project's theme (the fixture works)");
   const { status, html } = await servedPage(dashboard, "/new");
   assert.equal(status, 200);
-  assert.match(html, /<style[^>]*data-theme[^>]*>:root\{[^}]*--bg:[^<]*--accent:#123abc/, "the base palette, then the theme");
+  assert.match(html, /<style[^>]*data-theme[^>]*>:root\{[^}]*--bg:/, "the base palette");
+  assert.doesNotMatch(html, /#123abc/);
 });
 
 test("a project name or owner with markup is text in the frame, never an element", { timeout: 120000 }, async (t) => {

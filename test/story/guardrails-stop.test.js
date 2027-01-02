@@ -1,0 +1,81 @@
+// #1493 value 7 (docs/specs/screens-get-simpler.md, journey stop): stopping a story at the round cap is one step, by
+// `story end <id> dropped` or the story window's close, which closes the question with no ruling. The pull request is
+// closed by hand: GitHub (the fake gh) is never asked. The answers themselves: guardrails-answers.test.js.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { ROOT, gitIn } = require("../helpers/project");
+const { asking: asked } = require("../helpers/guardrails");
+const live = require("../helpers/dashboard-live");
+const { windowOf, shown, click } = require("../helpers/new-story-window");
+const { stageOf } = require("../../scripts/story/stages");
+
+const T = { timeout: 180000 };
+const say = (run) => `${run.stdout}\n${run.stderr}`;
+const stepOf = (p) => p.item().steps.find((one) => one.id === p.step.id);
+const closes = (p) => p.calls().filter((args) => args[0] === "pr" && args[1] === "close");
+const forced = (p) => p.factsOf("approved").filter((one) => one.via === "forced");
+
+/** the story ended as dropped, its question closed as no ruling, GitHub not asked to close anything, the branch kept */
+function stopped(p) {
+  assert.deepEqual([stageOf(p.item()), p.item().resolution?.kind], ["done", "dropped"]);
+  const step = stepOf(p);
+  assert.deepEqual([step.done, step.answer], [true, "closed: the story was dropped"]);
+  assert.equal((p.item().log || []).filter((one) => one.type === "decision").length, 0, "no ruling");
+  assert.deepEqual([forced(p).length, closes(p).length], [0, 0]);
+  assert.equal(gitIn(p.main, "rev-parse", "--verify", "--quiet", "refs/heads/feature/x").trim(), p.head(), "the branch is kept");
+}
+const notDoing = (p) => {
+  const { openStore } = require(path.join(ROOT, "scripts", "story", "store.js"));
+  const { panelAction } = require(path.join(ROOT, "scripts", "dashboard", "actions-panel.js"));
+  const store = openStore(p.main);
+  return panelAction(store, ["api", "stories", "1", "not-doing"], { expect: store.read().items.find((one) => one.id === 1).updatedAt }, Date.now());
+};
+const addStep = (p) => assert.equal(p.story(["step", "add", "1", "question", "Which colour é?"]).status, 0);
+
+test("with the round-cap question open, story end dropped ends the story and closes the question with no ruling", T, (t) => {
+  const p = asked(t);
+  const done = p.run("story", ["end", "1", "dropped", "--why", "not worth it é"], { cwd: p.main });
+  assert.equal(done.status, 0, say(done));
+  stopped(p);
+  assert.equal(p.item().resolution.reason, "not worth it é");
+});
+
+test("with the round-cap question open, the window's close ends the story the same way", T, (t) => {
+  const p = asked(t);
+  const done = notDoing(p);
+  assert.equal(done.status, 200, JSON.stringify(done));
+  stopped(p);
+});
+
+test("another open step still refuses the window's close, and the question stays open", T, (t) => {
+  const p = asked(t);
+  addStep(p);
+  const done = notDoing(p);
+  assert.notEqual(done.status, 200, JSON.stringify(done));
+  assert.equal(p.open().length, 1);
+  assert.equal(p.item().resolution, undefined);
+});
+
+/** the confirm dialog of "Close as not doing" in story #1's window */
+async function confirmOf(t, p) {
+  const page = await windowOf(t, await live.serve(t, p.main), 1);
+  await click(page, '[data-control="move"]');
+  await click(page, '[data-control="not-doing"]');
+  const button = await shown(page, "[data-confirm]");
+  return { button, dialog: await shown(page, "[data-confirm-dialog]") };
+}
+
+test("the window's close button works while only the round-cap question is open, and names no open step", T, async (t) => {
+  const { button, dialog } = await confirmOf(t, asked(t));
+  assert.equal(button.hasAttribute("disabled"), false, "enabled");
+  assert.doesNotMatch(dialog.textContent, /open steps?\b/);
+});
+
+test("the window's close button stays disabled with another open step, and counts that one only", T, async (t) => {
+  const p = asked(t);
+  addStep(p);
+  const { button, dialog } = await confirmOf(t, p);
+  assert.equal(button.hasAttribute("disabled"), true);
+  assert.match(dialog.textContent, /has 1 open step\b/);
+});

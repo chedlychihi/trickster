@@ -44,7 +44,7 @@ test("part 7: 20 cards first, 20 more as the list's end comes into view, with no
   assert.ok(!column(page, "tests").querySelector("[data-list-foot]"));
 });
 
-test("To do cuts a section of stories at 5 until opened, its footer counts the folded ones, and a project's limit stands on the first section line", { timeout: 120000 }, async (t) => {
+test("To do cuts a section of stories at 5 until opened, its footer counts the folded ones, and an old limit setting shows no number", { timeout: 120000 }, async (t) => {
   const w = world(t, { config: { dashboard: { wip: { todo: 40 } } } });
   const ids = many(w, 13);
   w.track("Speed", ...ids);
@@ -53,7 +53,7 @@ test("To do cuts a section of stories at 5 until opened, its footer counts the f
   const more = () => column(page, "todo").querySelector("[data-section-more] button");
   assert.match(words(more()), /^2 more/);
   assert.match(words(column(page, "todo").querySelector("[data-list-foot]")), /^2 more/);
-  assert.match(words(column(page, "todo").querySelector(".gl")), /13 of 40 to do/);
+  assert.doesNotMatch(words(column(page, "todo")), /of 40/, "the column limit is gone (#1493)");
   more().click();
   await page.until(() => cards(page, "todo").length === 13, 6000, "all of Later");
   assert.match(words(more()), /^Show less/);
@@ -202,7 +202,7 @@ test("part 7: the stage line names each stage with its count and brings its colu
   assert.ok(!stage("Idea"));
 });
 
-test("part 7: a project's own stage has its column, its limit and its button in the stage line", { timeout: 120000 }, async (t) => {
+test("part 7: a project's own stage has its column and its button in the stage line, and an old limit setting shows no number", { timeout: 120000 }, async (t) => {
   const w = world(t, { config: { extensions: SIGN_OFF, dashboard: { wip: { "ext-sign-off": 5 } } } });
   const ids = many(w, 3, "to sign");
   for (const id of ids) w.move(id, "building", { branch: `feature/s-${id}` });
@@ -211,7 +211,8 @@ test("part 7: a project's own stage has its column, its limit and its button in 
   assert.ok(own, "fixture: the project's column");
   const page = await open(t, dashboard);
   await page.until(() => page.$('nav[aria-label="Stages"]'), 6000, "the stage line");
-  await page.until(() => head(page, own.id).includes("3 of 5"), 6000, "3 of 5");
+  await page.until(() => head(page, own.id).includes("3"), 6000, "the count");
+  assert.doesNotMatch(head(page, own.id), /of 5/, "the column limit is gone (#1493)");
   assert.ok(page.$$('nav[aria-label="Stages"] button').some((el) => String(el.getAttribute("aria-label")).startsWith("Sign-off, 3 stories")));
 });
 

@@ -104,7 +104,7 @@ test("--replace spares a working picture the user added", { timeout: 120000 }, (
 test("the look record lists only pictures that are not working ones, newest first", { timeout: 120000 }, (t) => {
   const gh = (dir) => path.join(dir, "look prs.json");
   const env = { TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js") };
-  const p = storyProject(t, {}, env);
+  const p = storyProject(t, { ui: { lookStep: true, uxReviewer: false } }, env);
   env.FAKE_GH_FILE = gh(p.dir);
   fs.writeFileSync(env.FAKE_GH_FILE, JSON.stringify([{ number: 1, state: "OPEN", headRefName: "feature/x", headRefOid: "d".repeat(40), baseRefName: "main" }]));
   p.ok("add", "Cart é"); p.ok("set", "1", "--branch", "feature/x");

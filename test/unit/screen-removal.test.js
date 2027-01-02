@@ -61,3 +61,20 @@ test("the rounds 0 notice reads a clone setting saved as the leaf key and as one
   assert.match(said("work.profiles.normal.uxFindings", { rounds: 0 }) || "", /uxReviewer/);
   assert.equal(said("work.profiles.normal.uxFindings.rounds", 1), null);
 });
+
+// #1493 value 8 (docs/specs/screens-get-simpler.md): the three dashboard keys are gone
+test("a config with dashboard theme, wip and stageHints loads, even with values once refused; the repair removes each and names it, once", { timeout: 120000 }, (t) => {
+  const p = storyProject(t);
+  const file = path.join(p.main, "trickster.config.json");
+  const raw = { ...JSON.parse(fs.readFileSync(file, "utf8")), dashboard: { theme: { bogus: "red;}" }, wip: { todo: 0, nowhere: 2 }, stageHints: { todo: "x".repeat(121) }, port: 4100 } };
+  fs.writeFileSync(file, JSON.stringify(raw));
+  assert.deepEqual(loadConfig(p.main).dashboard, { port: 4100 });
+  const repairs = REPAIRS.filter((one) => one.config);
+  const notices = repairs.map((step) => step.notice?.(raw)).filter(Boolean).join("; ");
+  for (const key of ["theme", "wip", "stageHints"]) assert.match(notices, new RegExp(`removed dashboard\\.${key}\\b`), key);
+  const repair = (config) => repairs.reduce((next, step) => step.config(next, { root: p.main }), config);
+  const once = repair(raw);
+  assert.deepEqual(once.dashboard, { port: 4100 });
+  assert.deepEqual(repair(structuredClone(once)), once);
+  assert.equal(repairs.map((step) => step.notice?.(once)).filter(Boolean).join("; "), "", "a second run names nothing");
+});

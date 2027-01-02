@@ -1,13 +1,13 @@
 // #1172 value 16 (workflow-gaps-run-22-12 spec, folded, Test plan): unattended (Away, or nightRun on and not past its end) the
-// orchestrator answers a round cap with `story answer <id>.<step> <answer> --unattended`: more, accept or split, once per story
-// and night, named `orchestrator`. The question and the owner's four answers: guardrails-answers.test.js.
+// orchestrator answers a round cap with `story answer <id>.<step> <answer> --unattended`: more or accept (#1493), once per story
+// and night, named `orchestrator`. The question and the owner's two answers: guardrails-answers.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { ROOT } = require("../helpers/project");
 const { templateSet } = require("../helpers/project");
-const { rounding, asking } = require("../helpers/guardrails");
+const { rounding, asking, REFUSAL } = require("../helpers/guardrails");
 const { seedState, HOUR } = require("../helpers/switch");
 const { trustDir } = require("../../scripts/lib/main-checkout");
 
@@ -48,7 +48,7 @@ const refused = (p, run, step = p.step.id) => {
   assert.equal(p.factsOf("approved").filter((one) => one.via === "forced").length, 0);
 };
 
-for (const word of ["more", "accept", "split"]) {
+for (const word of ["more", "accept"]) {
   test(`in a night run --unattended answers ${word} in the orchestrator's name`, { timeout: 120000 }, (t) => {
     const p = capped(t);
     night(p);
@@ -88,11 +88,16 @@ test("--unattended is refused to a subagent", { timeout: 120000 }, (t) => {
   refused(p, unattended(p, "more", p.step.id, { ...p.env, TRICKSTER_AGENT: "builder" }));
 });
 
-test("--unattended never drops a story", { timeout: 120000 }, (t) => {
+test("--unattended split and drop are refused like the owner's, and the night's one answer stays unused", { timeout: 120000 }, (t) => {
   const p = capped(t);
   night(p);
-  refused(p, unattended(p, "drop: not worth it é"));
+  for (const word of ["split", "drop: not worth it é"]) {
+    const done = unattended(p, word);
+    refused(p, done);
+    assert.match(say(done), REFUSAL, word);
+  }
   assert.equal(p.item().resolution, undefined);
+  byOrchestrator(p, unattended(p, "more"), "more");
 });
 
 test("--unattended answers no other question step", { timeout: 120000 }, (t) => {
@@ -104,14 +109,14 @@ test("--unattended answers no other question step", { timeout: 120000 }, (t) => 
 });
 
 // #1289 part C: a night run may give one more round over a security finding; Away may not
-test("over an open security-reviewer CHANGES --unattended allows more in a night run only, never accept or split, once", { timeout: 120000 }, (t) => {
+test("over an open security-reviewer CHANGES --unattended allows more in a night run only, never accept, once", { timeout: 120000 }, (t) => {
   const p = asking(t);
   night(p);
   away(p);
   refused(p, unattended(p, "more")); // Away, the night run still on
   p.git("config", "--local", "--unset", "trickster.mode");
   p.git("config", "--local", "--unset", "trickster.awayUntil");
-  for (const word of ["accept", "split"]) refused(p, unattended(p, word));
+  refused(p, unattended(p, "accept"));
   byOrchestrator(p, unattended(p, "more"), "more");
   assert.equal(p.factsOf("approved").length, 0, "no approval is written");
 });
@@ -120,32 +125,30 @@ test("in a night run --unattended allows more over an open security CHANGES", { 
   const p = capped(t);
   p.verdict("security-reviewer", "CHANGES", { findings: ["src/p.js:1 too open"] });
   night(p);
-  for (const word of ["accept", "split"]) refused(p, unattended(p, word));
+  refused(p, unattended(p, "accept"));
   byOrchestrator(p, unattended(p, "more"), "more");
 });
 
-test("with an open ux-reviewer CHANGES --unattended refuses accept and split and allows more", { timeout: 120000 }, (t) => {
+test("with an open ux-reviewer CHANGES --unattended refuses accept and allows more", { timeout: 120000 }, (t) => {
   const p = capped(t);
   p.changes(["web/a.html:1 the head sits wrong"], "ux-reviewer");
   night(p);
-  for (const word of ["accept", "split"]) refused(p, unattended(p, word));
+  refused(p, unattended(p, "accept"));
   byOrchestrator(p, unattended(p, "more"), "more");
 });
 
-for (const word of ["accept", "split"]) {
-  test(`--unattended ${word} names the question's sha in the approval`, { timeout: 120000 }, (t) => {
-    const p = capped(t);
-    night(p);
-    byOrchestrator(p, unattended(p, word), word);
-    assert.equal(p.factsOf("approved")[0].data.sha, p.step.sha);
-  });
-}
+test("--unattended accept names the question's sha in the approval", { timeout: 120000 }, (t) => {
+  const p = capped(t);
+  night(p);
+  byOrchestrator(p, unattended(p, "accept"), "accept");
+  assert.equal(p.factsOf("approved")[0].data.sha, p.step.sha);
+});
 
-test("--unattended refuses accept and split once the head moved past the question's sha, and allows more", { timeout: 120000 }, (t) => {
+test("--unattended refuses accept once the head moved past the question's sha, and allows more", { timeout: 120000 }, (t) => {
   const p = capped(t);
   night(p);
   p.fix();
-  for (const word of ["accept", "split"]) refused(p, unattended(p, word));
+  refused(p, unattended(p, "accept"));
   byOrchestrator(p, unattended(p, "more"), "more");
 });
 

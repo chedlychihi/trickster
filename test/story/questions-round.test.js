@@ -83,6 +83,8 @@ test("skill questions names its phrases, sources, four at a time, the empty answ
     "answer <n>", "story tick <id>.<n>", "story step drop", "story reopen", "story look-shown <id>", "Look OK #<id>",
   ]) assert.ok(text.includes(part), `the skill does not name: ${part}`);
   for (const rule of [/\b(4|four) at a time/i, /recommended[^.]*first/i, /never a tap/i, /never a round-cap question or a look: those are always asked/i]) assert.match(text, rule);
-  for (const answer of ["more", "accept", "split", "drop"]) assert.match(text, new RegExp(`\`${answer}\\b`), `the round-cap answer ${answer}`);
+  const cap = /^\| Round-cap question \|.*$/m.exec(fs.readFileSync(file, "utf8"))?.[0] ?? "";
+  for (const answer of ["more", "accept"]) assert.match(cap, new RegExp(`\`${answer}\\b`), `the round-cap answer ${answer}`);
+  assert.doesNotMatch(cap, /`(split|drop)\b/, "the row names two answers"); // #1493
   assert.doesNotMatch(fs.readFileSync(file, "utf8"), /^user-invocable: false$/m, "in the / menu");
 });

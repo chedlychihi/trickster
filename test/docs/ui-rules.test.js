@@ -258,3 +258,17 @@ test("both critic files run on opus at medium effort", () => {
     assert.match(head, /^effort: medium$/m, `${name}: effort`);
   }
 });
+
+// #1493 value 2 (docs/specs/screens-get-simpler.md): with the look step off, no text asks for a look
+test("every sentence under rules/, skills/ and the two session hooks that asks for a look names ui.lookStep", () => {
+  const files = [...["rules", "skills"].flatMap(filesUnder), "scripts/hooks/welcome.js", "scripts/hooks/guided-collab.js"];
+  const sentences = (file) => (file.endsWith(".js") ? lines(file)
+    : read(file).split(/\n(?=\s*(?:$|[-*|#]|\d+\. ))/m).flatMap((block) => block.replace(/\s+/g, " ").split(/(?<=[.!?]) (?=[A-Z*`])/)));
+  const asks = files.flatMap((file) => sentences(file).filter((one) => /Look OK|look-shown|user's look|owner's look/i.test(one)).map((one) => ({ file, one })));
+  assert.ok(asks.length >= 5, `${asks.length} sentences found`);
+  assert.deepEqual(asks.filter(({ one }) => !one.includes("ui.lookStep")).map(({ file, one }) => `${file}: ${one.trim().slice(0, 90)}`), []);
+});
+
+test("the recap skill sends no pictures of its own: the next step does", () => {
+  assert.doesNotMatch(read("skills/recap/SKILL.md"), /merged on your standing yes/);
+});
