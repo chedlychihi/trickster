@@ -3,6 +3,7 @@
 
 Feature: Dashboard clicks and lists (#1514)
 Targets: `docs/specs/pictures/clicks-refused-line.png@5c9fd14` (owner confirmed)
+States: full `clicks-refused-line.png`; empty none: no press was refused, so no line shows; narrow none: the narrow words are the short column of the table below
 Goal: A press that fails says nothing, and a finished list can stay grey.
 Done when: a refused press shows one line with what to type, and every open Done list loads after Try again.
 Concepts: problem silent failure, stuck loading state; design error message with a manual way; implementation one refusal path, reactive read of what is open; code `note`, `askBlock`, `useDone`
