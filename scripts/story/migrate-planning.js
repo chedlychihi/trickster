@@ -89,4 +89,4 @@ function migrate(dir, now = Date.now()) {
   return lines.join("\n") || null;
 }
 
-module.exports = { migrate };
+module.exports = { migrate, convert };

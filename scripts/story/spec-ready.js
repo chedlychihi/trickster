@@ -39,7 +39,7 @@ const valuesHash = (text) => crypto.createHash("sha256").update((sectionOf(text,
 /**
  * The `## Critique` section as { at, count, lines, owner: { hash } | null }, or null without one (value 5).
  * #1492: `count` and `lines` are the newest head's alone. With a recorded read (`fact`) those lines count only when the head names
- * its commit, or the owner's line still matches the values.
+ * its commit and its number of findings, or the owner's line still matches the values; `mismatch` says why they do not.
  */
 function critiqueOf(text, fact) {
   const body = sectionOf(text, "Critique");
@@ -51,9 +51,11 @@ function critiqueOf(text, fact) {
   const owner = /^Owner:\s*(agreed|recommended answers, unattended)\s+(\S+),\s*values\s+([0-9a-f]{8})(?:,\s*main\s+([0-9a-f]{9,40}))?\s*$/i.exec(lines[own] || "");
   const checked = /^Checked: (\d\d-\d\d) at main ([0-9a-f]{9,40}), \S/i.exec(lines[own + 1] || "");
   const commit = String(fact?.data?.commit ?? "").toLowerCase(), named = String(at ?? "").toLowerCase();
-  const stale = Boolean(fact) && !(named && commit && (commit.startsWith(named) || named.startsWith(commit))) && owner?.[3].toLowerCase() !== valuesHash(text);
+  const same = named && commit && (commit.startsWith(named) || named.startsWith(commit)) && Number(head.found[2]) === Number(fact?.data?.findings);
+  const stale = Boolean(fact) && !same && owner?.[3].toLowerCase() !== valuesHash(text);
+  const mismatch = stale ? `${head ? `the newest "Critic:" head says ${head.found[2]} findings at ${at}` : 'there is no "Critic:" head'}, the recorded read ${fact.data.findings} at ${commit.slice(0, 9)}: a new "Critic:" head is missing, with its finding lines under it` : null;
   const settled = stale ? 0 : lines.slice((head?.at ?? -1) + 1).filter((line) => /^-\s+\S/.test(line) && !Ideas.IDEA_START.test(line)).length;
-  return { at, count: Number(head?.found[2] ?? 0), lines: settled, ideas: Ideas.answers(lines), owner: owner ? { by: owner[1].toLowerCase() === "agreed" ? "agreed" : "unattended", hash: owner[3].toLowerCase(), day: owner[2], main: owner[4], checked: checked?.[2], checkedDay: checked?.[1] } : null };
+  return { at, count: Number(head?.found[2] ?? 0), lines: settled, mismatch, ideas: Ideas.answers(lines), owner: owner ? { by: owner[1].toLowerCase() === "agreed" ? "agreed" : "unattended", hash: owner[3].toLowerCase(), day: owner[2], main: owner[4], checked: checked?.[2], checkedDay: checked?.[1] } : null };
 }
 
 const isAncestor = (root, commit, ref) => /^[0-9a-f]{7,40}$/i.test(String(commit)) && runGit(root, ["merge-base", "--is-ancestor", commit, ref]).status === 0;
@@ -138,8 +140,8 @@ function assess(store, item, { route = item.route?.path, git, owner = true, exem
     let problem = null, reason; // `reason`: the code of the problem, so no reader matches its English
     const count = fact ? Number(fact.data.findings) : critique?.count;
     if (!critic) [problem, reason] = [`no critique (start trickster:spec-reviewer on ${key})`, "no-critic"];
-    else if (count > (critique?.lines ?? 0)) problem = `${count - (critique?.lines ?? 0)} of ${count} findings have no line in "## Critique" (one per finding: "- 1: <finding> → Spec value <n>" or "- 1: <finding> → declined: <why>" or "- 1: <finding> → owner: <answer>")`;
-    else if (owner && !critique?.owner) [problem, reason] = ['no "Owner: agreed" line (run the Q&A round)', "no-owner"];
+    else if (count > (critique?.lines ?? 0)) problem = `${count - (critique?.lines ?? 0)} of ${count} findings have no line in "## Critique" (one per finding: "- 1: <finding> → Spec value <n>" or "- 1: <finding> → declined: <why>" or "- 1: <finding> → owner: <answer>")${critique?.mismatch ? `; ${critique.mismatch}` : ""}`;
+    else if (owner && !critique?.owner) [problem, reason] = [`no "Owner: agreed" line (the user's yes: trickster story spec-ready ${item.id} --agreed)`, "no-owner"];
     else if (owner && critique.owner.hash !== valuesHash(one.text)) [problem, reason] = [`"## Spec values" changed since the owner agreed (ask once, before and after, then write the new Owner line); ${riskySpec(store, route, one.text) ? "ask the critic to read the change first; " : ""}check the four head lines too`, "values-changed"];
     // an agreed spec is not asked again, so one agreed before the ready check passes (#987)
     const ready = sheet && !agreedOf(one) ? Ready.check(store, { text: one.text, parts: sectionOf(one.text, "Parts"), touches: sectionOf(one.text, "Touches") ?? "", branch: one.ref.replace(/^(refs\/(heads|remotes)\/)?(origin\/)?/, ""), ref: one.ref, file: one.key }) : { stops: [], warns: [] };

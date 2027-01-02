@@ -53,6 +53,7 @@ Value 6. One rule in `critiqueOf` and its callers (`spec-ready.js`, `steps-plan.
 | Case | Result |
 |---|---|
 | a second read is recorded, its head not written yet (either commit may be the short form) | 0 settled |
+| a second read at the same commit with another number of findings, its head not written yet | 0 settled |
 | no recorded read (another clone) | the newest head's number, not the sum of all heads |
 | another "- " line under the newest head | counts as a settled finding, so notes are written without "- "; numbered lines are not required |
 | the spec is agreed and its `Owner:` hash still matches | the commit match is not asked |
@@ -71,7 +72,7 @@ Value 6. One rule in `critiqueOf` and its callers (`spec-ready.js`, `steps-plan.
 | `scripts/lib/migrations.js`, `config.js`, `usage.js` | format 28, help | C, D |
 | `scripts/hooks/agent-verbs.js` | the gone verbs leave its list; every other refusal stays | C, D |
 | `scripts/story/memory.js`, `track-todo.js` | deleted; callers `cli-more.js`, `cli.js`, `cli-status.js`, `tracks.js`, `checklist.js`, `steps.js` | D |
-| `scripts/story/`: `extras`, `management`, `print`, `stories`, `store`, `restore`, `one-list`, `cli`, `cli-line`; `scripts/dashboard/actions-panel.js`, `rows.js` | milestone, `nextUp`, `release` | D |
+| `scripts/story/`: `extras`, `management`, `print`, `stories`, `store`, `restore`, `one-list`, `cli`, `cli-line` (the dashboard's field lists stay) | milestone, `nextUp`, `release` | D |
 | `scripts/story/`: `watcher`, `watcher-merge`, `print`, `restore`, `store` | copied stories only; merge facts and refusals stay | D |
 
 ## Test plan of A

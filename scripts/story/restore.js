@@ -18,10 +18,12 @@ const OneList = require("./one-list");
 const { tick, closedPrs } = require("./watcher");
 const { iso } = require("./text");
 
-/** A copy older than the three things is converted as the update does it (#1192) */
+/** A copy older than the three things, or than format 28 (#1492), is converted as the update does it (#1192) */
 function converted(store, list) {
   const Three = require("./three-things-migration");
-  return list.version < Three.VERSION ? Three.convert(list, Three.contextOf(store.dir, list, store.root)) : list;
+  const out = list.version < Three.VERSION ? Three.convert(list, Three.contextOf(store.dir, list, store.root)) : list;
+  require("./migrate-planning").convert(out, store.now()); // format 28 keeps the list's version, so it is always run
+  return out;
 }
 
 /** A done story with a line in the archive is marked archived again; what the replay rebuilt beyond it stays on the row */
@@ -89,7 +91,10 @@ function restoreDamaged(store, copy) {
   return replaceDamaged(store, () => {
     const { facts } = Facts.readFacts(store.factsFile);
     const letter = store.clone(), gone = goneIds(facts, letter);
-    const list = converted(store, normalize(copy, { kinds: store.kinds }));
+    const read = normalize(copy, { kinds: store.kinds });
+    // an open "still to do" line becomes an idea: its id is past every id the facts name
+    read.next = Math.max(read.next, ...facts.map((fact) => parseRef(fact.story)).filter((ref) => ownRef(ref, letter)).map((ref) => ref.id + 1));
+    const list = converted(store, read);
     list.items = list.items.filter((item) => !gone.has(item.id));
     const added = { ...list, items: [...list.items] };
     addBack(added, facts, { letter, gone, now: store.now() });

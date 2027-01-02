@@ -5,37 +5,37 @@ Every new feature or behaviour change starts with a short spec, decided **with t
 ## The rounds
 
 - **Read first**: code, notes, specs. `Concepts:` takes only the sides that apply, established names (problem: layout shift; design: progressive disclosure; code: shared component), else `none known`, never a made-up name.
-- **When**: as the story's turn comes, live with the user; for a night run or an Away block in its preparation. By day: the first story above the line not started, held or waiting, once a builder is free. No spec is written ahead.
-- **Deep rounds**: no limit on questions or rounds (a round may take several question-tool calls). If the story has it:
+- **When**: as the story's turn comes, live with the user; for a night run or an Away block in its preparation. By day: the first story above the line not started, held or waiting, once a builder is free. No spec is written ahead. The other builder keeps going during the rounds.
+- **Deep rounds**: no limit on questions or rounds (one may take several calls). If the story has it:
   - goal and better concept: what the user really wants, comparable tools, what can be simpler or go;
   - design choices: smallest version or dropping the story; the recommended design (what the user gets, loses, pays); a third only if really different; what stays out;
   - daily use and screens: steps, what the user sees, rough looks, small comforts;
   - edge cases and failures: who may do what, settings, start and end.
 
   Recommended first "(Recommended)", one sentence per option. A change to something agreed is shown as old and new.
-- **The end**: each round digs into the last answers, until no open decision is left and the user has nothing to add (the last round asks that). On "enough" the open ones are shown once with their recommended answers: one yes makes them the user's answers, or the story is saved. An open round is the story's `--needs` line.
+- **The end**: each round digs into the last answers, until no open decision is left and the user has nothing to add (the last round asks that, with no summary of its own: the spec file shows the decisions). On "enough" the open ones are shown once with their recommended answers: one yes makes them the user's answers, or the story is saved. An open round is the story's `--needs` line, cleared with its answer.
 - **Who decides**: with the user there, Claude decides alone only technical details (files, structure, wording); all that changes what the user sees, gets or pays is asked.
 - **Record**: `story log <id> --kind note` per round; when the rounds are finished: `story log <id> --kind decision --first-round --source "<their words>" "<what>"`.
 - **Who gets them**: a story whose answers change what the user gets; any other gets "one way only: X, say no to discuss", recorded as its first round.
 - **Idea**: recorded at once; its rounds end with "spec now or save" (front of the line, or the Inbox with its answers).
-- **Groups**: related stories get their rounds together; a big or risky story also gets rounds of its own. Answers may come early, the spec never.
-- **Assess and references**: offered in one line of a round only when they pay off, with the reason. A yes starts skill `assess` (approach before the build and before the spec's yes; screen or result after), also a step on the story, for fixes too: "Assess the approach", "Assess the screen" or "Assess the result".
+- **Groups**: related stories get their rounds together; a big or risky story also gets rounds of its own. Answers may come early, the spec never; at the turn Claude checks them against merges since and asks only what changed, old and new.
+- **Assess and references**: offered in one line of a round only when they pay off, with the reason. A yes starts skill `assess` (approach before the build and before the spec's yes; screen or result after), also a story step, fixes too: "Assess the approach", "Assess the screen" or "Assess the result".
 - **Order: rounds, draft, critic, yes**: the draft is committed on the story's branch; `trickster:spec-reviewer` (critic) reads it in full, at most 8 findings. A finding that changes what the user gets is a round of its own before the yes. `trickster story spec-ready <id> --agreed` writes `Owner: agreed <dd-mm>, values <hash8>, main <sha9>`; no job card, test-writer, builder or Codex job starts before it. Changed `## Spec values` ask one question (risky: critic first). Stale (`spec-ready <id> --changes`): nothing affected → `--still-right "<why>"`; else ask again.
-- **Findings**: under `## Critique` a head `Critic: spec-reviewer <model> at <sha>, <n> findings`, then a line per settled finding (`- 1: <finding> → Spec value <n>`, `declined: <reason>` or `owner: <answer>`). Only lines under the newest head count, if it names the recorded read's commit; any "- " line counts. A risky spec whose answers added or reversed a value is read once more, then one round at most.
+- **Findings**: under `## Critique` a head `Critic: spec-reviewer <model> at <sha>, <n> findings`, then a line per settled finding (`- 1: <finding> → Spec value <n>`, `declined: <reason>` or `owner: <answer>`). Only lines under the newest head count, if it names the recorded read's commit and number; any "- " line counts. A risky spec whose answers added or reversed a value is read once more, then one round at most.
 - **Unattended (night run or Away)**: unfinished rounds wait, no spec, no build, also with a first round answered. After finished rounds a finding of the critic takes the recommended answer, a "Chosen for you" line (only unattended), named in the recap; risky still waits for the yes. Line: `Owner: recommended answers, unattended <dd-mm>, values <hash8>` (`spec-ready <id> --unattended`).
 - **In the draft**: `## Use cases` and `## User journeys` from the code, the request and the answers. A bug fix states one
   `Use case:` line in its head: the use case it breaks.
 - **Anything users see**: a drawing shown with a round's questions, at `docs/specs/pictures/<spec>-N.png`, then
   saved with `trickster story drawings save <spec> <file>…` (never committed; the line takes the piece it prints);
-  the spec's `Targets:` line carries its SHA when the owner confirms. A screen story without a target or reference:
+  the spec's `Targets:` line carries its SHA when the owner confirms. A screen story with neither:
   `trickster:ux-reviewer` before the spec is final: section sheets, plus `ui.reference`'s screen when set; way: `orchestrate/ux-draw`. Never ship a mock-up as product code.
 - The yes: a line per template section and on what the tests check, `## Parts`, journeys, reuse and screens, the spec file and pictures sent (rule `chat-messages`, point 3): build it / change something.
-- The question tool also outside a spec: two designs, a risky action (live data, a deletion, someone else's branch), review findings.
+- Question tool also for: two designs, a risky action (live data, a deletion, someone else's branch), review findings.
 
 ## Workflow
 
 `trickster:spec-writer` writes specs, small ones you may
-1. **Spec** from the rounds' answers, written by the writing rule (rule `doc-templates`), saved as `docs/specs/<feature>.md`: the filled
+1. **Spec** from the rounds' answers, written by rule `doc-templates`, saved as `docs/specs/<feature>.md`: the filled
    template (`## Spec values`: the user's values, word for word; a shared spec's first heading lists its stories as `(#12, #13)`). A fix keeps every heading too: one use case, and `none: <reason of at least 4 words>` for each journey or Design probe label that does not apply; Touches and Contract are filled in full.
    A screen change: compare first; EVERY difference to a target in one Q&A round; answers in `## Compare list`.
 2. **Critic and checklist** (below) on the spec (skill `feature-build` step 3).
@@ -82,7 +82,7 @@ Chosen for you: <unattended only: answers taken for the critic; shown with the y
 ```
 
 ```
-## Use cases   (1-15 lines, drafted before round 1; `->` works for `→`; an indented line continues the one above)
+## Use cases   (1-15 lines, from the code and the rounds; `->` works for `→`; an indented line continues the one above)
 - <who> wants <goal> when <situation> → Spec value <n> | Not included | follow-up #<id>
 
 ## User journeys   (the four labels, once each, in order; a line per journey)

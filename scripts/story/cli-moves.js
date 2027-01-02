@@ -20,6 +20,7 @@ function restoreCopy(store, copy) {
     const read = S.normalize(copy, { kinds: store.kinds });
     // a copy of format 3 in a converted clone (no plan.json) is converted here, with the tracks and notes of today (#1191)
     const lined = read.version < OneList.VERSION && !fs.existsSync(path.join(store.dir, "plan.json")) ? OneList.convert(read, { tracks: OneList.tracksOf(list), needs: list.needs || [] }) : read;
+    lined.next = Math.max(lined.next, list.next); // an idea the conversion files takes no id of a story added after the copy
     const restored = require("./restore").converted(store, lined);
     const inCopy = new Set(restored.items.map((item) => item.id));
     const kept = list.items.filter((item) => !inCopy.has(item.id) && !gone.has(item.id));
