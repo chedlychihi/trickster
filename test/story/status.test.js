@@ -232,5 +232,5 @@ test("a spec on another story's branch that names the story is seen: it is not \
   p.line("Night é", "Ship the view", [2, 1]);
   // the model `story status` prints, with a long spec budget: a busy machine must not cut the read
   const { text } = require("../../scripts/story/cli-status").build(openStore(p.main), { specBudget: 60000 });
-  assert.match(text, /\(#2\)[^\n]*\| specced, not started/);
+  assert.match(text, /#2 \(Story 2 é\)[^\n]*\| specced, not started/);
 });

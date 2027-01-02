@@ -163,6 +163,23 @@ function ownerRefusal(store, { env = process.env, cwd, caller }, { agent, away }
   return require("../lib/workflow-mode").currentMode(cwd || store.root, store.config) === "Away" ? `Away: ${away}; nothing was changed` : "";
 }
 
+/** The one write of a hold (the command and the dashboard's "On hold"), inside a `store.change`: stage, the open waits only
+ *  as `after`, `hold` and its fact. `still`: "still true" leaves the waits as they are */
+function writeHold(store, list, old, { hold, after, still = false }, opts) {
+  const S = require("./stories");
+  const held = Boolean(old.hold && !old.resolution);
+  const write = !still && (held || after.length || old.after?.length);
+  const fields = { ...(held ? {} : { stage: "hold" }), ...(write ? { after: after.length ? after.map((entry) => (entry.id !== undefined ? String(entry.id) : `PR ${entry.pr}`)) : ["none"] } : {}) };
+  const stays = fields.after && require("./on-top").kept(store, old.id, after.map((entry) => entry.id)); // #1273: as `set --after`
+  if (stays) return { status: 400, error: stays };
+  const result = S.setStory(list, String(old.id), fields, { ...opts, why: hold.reason });
+  if (!result.item) return result;
+  const item = { ...result.item, hold };
+  delete item.freed;
+  const data = { ...hold, after: after.map(({ id, pr, name }) => ({ ...(id !== undefined ? { id } : { pr }), ...(name ? { name } : {}) })) };
+  return { ...result, item, list: { ...result.list, items: result.list.items.map((one) => (one.id === item.id ? item : one)) }, facts: [{ story: String(item.id), kind: "hold", by: opts.by, data }] };
+}
+
 /** `story hold <id> "<why>" (--after <n>|"PR <n>"… | --until <date> | --ask)`, `hold <id> --still-true`, `resume <id>` (cli-more.js) */
 function run(command, rest, { store, env = process.env, out, err, local, caller }) {
   const S = require("./stories");
@@ -224,17 +241,8 @@ function run(command, rest, { store, env = process.env, out, err, local, caller 
         Object.assign(hold, kept.ask ? { ask: kept.ask } : {}, kept.days ? { days: kept.days } : {});
       }
     }
-    const held = Boolean(old.hold && !old.resolution);
-    const fields = { ...(held ? {} : { stage: "hold" }), ...(!stillTrue && (held || entries.length) ? { after: entries.length ? entries.map((entry) => (entry.id !== undefined ? String(entry.id) : `PR ${entry.pr}`)) : ["none"] } : {}) };
-    const stays = fields.after && require("./on-top").kept(store, old.id, entries.map((entry) => entry.id)); // #1273: as `set --after`
-    if (stays) return { status: 400, error: stays };
-    const result = S.setStory(list, target.id, fields, { ...opts, why: hold.reason });
-    if (!result.item) return result;
-    const item = { ...result.item, hold };
-    delete item.freed;
-    const data = { ...hold, after: entries.map(({ id, pr, name }) => ({ ...(id !== undefined ? { id } : { pr }), ...(name ? { name } : {}) })) };
-    return { ...result, item, list: { ...result.list, items: result.list.items.map((one) => (one.id === item.id ? item : one)) }, facts: [{ story: String(item.id), kind: "hold", by, data }] };
+    return writeHold(store, list, old, { hold, after: entries, still: stillTrue }, opts);
   }));
 }
 
-module.exports = { ownerRefusal, dayOf, offsetOf, plusDays, daysBetween, ddmm, nextDays, clock, entryState, ends, release, check, holdFrom, due, freeLines, waitDaysOf, run };
+module.exports = { ownerRefusal, dayOf, offsetOf, plusDays, daysBetween, ddmm, nextDays, clock, entryState, ends, release, check, holdFrom, due, freeLines, waitDaysOf, writeHold, run };

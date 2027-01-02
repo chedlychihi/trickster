@@ -1,1 +1,2 @@
 - Fixed: a card naming only a shared file is saved, a file this branch already shipped warns instead of refusing, a story on the same branch is never a clash, and `card save --replace` drops an old card's files (#1534).
+- Fixed: ticking a ticked step keeps its first time, a held story stays held after an earlier wait ended, story and PR counts in text are printed as written, and status sees a spec on another story's branch (#1534).
