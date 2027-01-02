@@ -150,5 +150,6 @@ Owner: agreed 02-01, values cc83f56d, main aade011d4
 ## Status
 
 - Done: spec, causes checked, critic (5 findings, all taken).
-- Next: the user's yes, tests first, then the build.
+- Tests first: 129eeb4f5.
+- Next: the build.
 - Not tried: a real refused press; the browser.
