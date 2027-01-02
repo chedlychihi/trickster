@@ -1,5 +1,5 @@
 // `trickster story …`, the orchestrator's part (cli.js keeps the list, cli-more.js the memory):
-//   card save <id> <card.md> [--for builder|codex|either] [--route tiny|normal|risky] [--check] | card show <id> | card brief <id>
+//   card save <id> <card.md> [--for builder|codex|either] [--route tiny|normal|risky] [--check] [--replace] | card show <id> | card brief <id>
 //   card check <card.md> [--for builder|codex|either] | card review <card.md> <diff-stat.txt> [--base <ref> --branch <b>]
 //   card rules builder|codex|either
 //   orchestrate [--fix] [--limits]  the usage limits, then the left-out stories (orchestrate.js)
@@ -62,7 +62,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
         const { tooBig: _, ...plain } = route;
         const stored = store.change((list) => withItem(list, id, (item) => { const { freed, ...own } = item; return { item: { ...own, route: big ? { ...plain, tooBig: true } : plain } }; }, { now: store.now() }));
         if (stored.error) return fail(stored.error);
-        Cards.saveCard(store.dir, id, text, { for: forWho, now: store.now() });
+        Cards.saveCard(store.dir, id, text, { for: forWho, now: store.now(), replace: rest.includes("--replace") });
         if (forWho !== who) err(`note: #${id} is on the tiny route: saved --for builder (its builder writes the test)`);
         out(`Card saved on #${id} (for ${forWho})`);
         out(`#${id} route ${route.path}: ${route.why}`);
