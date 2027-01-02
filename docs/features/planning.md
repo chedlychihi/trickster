@@ -34,7 +34,7 @@ What is to be done, in which order, and how you are told. The steps a session fo
 
 - The stage is derived from holds, the end, the branch and the PR; a merged PR moves its story, a PR with specs only does not.
 - A story holds at most 10 open lines; the merge waits until each is ticked with its commit, moved or dropped.
-- Without a merge a story ends only by `story put <x> into <y>` or `story end <id> answered|dropped --why`; a Done one reopens with `story reopen`.
+- Without a merge a story ends only by `story put <x> into <y>` or `story end <id> answered|dropped --why`; a Done one reopens with `story reopen`. `dropped` also closes an open round-cap question.
 - Ending, moving in and reopening are refused to agents; in Away they are proposals.
 - A hold names its end: a story, a PR, a date, or "ask me". A question comes after 7 days, then doubling to 28; a freed story says why for 14 days.
 - A story held again stays held when one of its earlier waits has ended; only its open waits are kept.

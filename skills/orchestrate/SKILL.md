@@ -34,7 +34,7 @@ The same call prints the view, what waits under "Needs you:", and "Then Away for
 with specs done). Say both, then **one** question (question tool):
 "Do the block now / later / skip". A leaving phrase gets one question instead (the hook adds it): answer the open points now ("Now": the block below), or
 'Go at once: type "away" now'. The block, one question-tool round each, in this order, nothing skipped silently: (a) merges: every green,
-reviewed PR in one multi-select; (b) the `later` log entries (proposals waiting for you) and each UI story's Look OK, (a) and (b) by skill `questions`; (c)
+reviewed PR in one multi-select; (b) the `later` log entries (proposals waiting for you) and each UI story's Look OK (`ui.lookStep`), (a) and (b) by skill `questions`; (c)
 planning (`plan.md`): its one table, one yes; (d) the spec rounds or yes for every story the Away plan
 needs. Its last line: `Send "away" (<awayHours> h) or "away until HH:MM".` The rules of Away (start and end phrases such as
 "back", "stop away" and "night run off", limits, what merges): `modes.md`; question rounds before leaving: `preparation.md`.

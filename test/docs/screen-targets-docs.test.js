@@ -15,3 +15,22 @@ test("this repository: .gitignore ignores docs/references/<name>/ pictures", () 
   const ran = tryGit(ROOT, "check-ignore", "-q", "--no-index", "--", "docs/references/figma/board-1.png");
   assert.equal(ran.status, 0, "git check-ignore: docs/references/*/ is not in .gitignore");
 });
+
+const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8").replace(/\r\n?/g, "\n");
+
+test("this repo's taste file holds the template headings and seeded lines of the line shape", () => {
+  const file = "docs/rules/taste.md";
+  assert.ok(fs.existsSync(path.join(ROOT, file)), `${file} exists`);
+  assert.deepEqual(read(file).split("\n").filter((line) => /^## /.test(line)), ["## Who writes", "## Lines"], "the template's headings");
+  const entries = read(file).split("## Lines")[1].split("\n").filter((line) => /^- /.test(line));
+  assert.ok(entries.length >= 8, `${entries.length} seeded lines`);
+  for (const entry of entries) assert.match(entry, /^- \d\d-\d\d · [^·]+ · [^·]+ · (instead of|over) \S/, entry);
+  assert.match(entries.join("\n"), /3 rough looks/i, "the #342 pick, now 3 rough looks (#1187)");
+  assert.match(entries.join("\n"), /Dashboard/);
+});
+
+test("this repo loads the screens rule on its dashboard files", () => {
+  const text = read(".claude/rules/screens.md");
+  assert.match(text, /^---\npaths:\n(?:\s+- .*\n)*\s+- "?scripts\/dashboard\/\*\*"?\n(?:\s+- .*\n)*---\n/);
+  assert.match(text, /trickster rule rule:screens/);
+});

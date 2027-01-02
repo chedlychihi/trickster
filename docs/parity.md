@@ -113,7 +113,7 @@ server-side.
 | After-merge band (lanes, sort, Show older) | board-page.js:66-133; board-rules.js:130-138 | done after-merge.js:23-35 | n/a | Extension stages after Merge take the release/live lanes. |
 | Done grouped by release / live day | board-page.js:89-104; release-landing.js:9-20 | done after-merge.js:26-33 (by day) | n/a (release grouping project-only) | Plain day grouping built. |
 | On hold folded line | board-page.js:134-137 | done board.js:62-64 | n/a | `Parked until` trail (board-card.js:54). |
-| Stage hints as column tooltips | board-rules.js:11-24 | done lanes.js:6-7,11-14 | n/a | `dashboard.stageHints` overrides. |
+| Stage hints as column tooltips | board-rules.js:11-24 | done lanes.js:6-7,11-14 | n/a | No project override (#1493). |
 
 ### Story panel (#4; part 4, #75)
 
@@ -204,7 +204,7 @@ server-side.
   `--muted`, `--faint`, `--accent #7b8cff`, `--you #f2994a`, `--green`, `--red`, `--amber`, `--blue`, `--violet`), the
   soft/line/ink triples per status, `--mono`, the spacing scale `--s1..--s6`, `--radius 10px`, a colour, soft and ink
   per stage, and `--you-soft/-line/-pill`. The light theme (more-look.css:20) is dropped (owner, 24-11:
-  `docs/features/screens.md`). A project theme overrides any token (`dashboard.theme`, tokens.js:24-28).
+  `docs/features/screens.md`). A project cannot override a token (#1493).
 - **Fonts.** Both Inter / Segoe UI 13px; line-height 1.4 in the original dashboard, 1.45 in trickster (look.css:26); the
   same mono stack (`--mono`, look.css:13).
 - **Stage colours.** The original dashboard's dashboard-colours.js:5-12 (colour, glyph, soft background and text per
@@ -401,7 +401,7 @@ gaps.
 | Batch with goal and hand-off; Batch done | scripts/qa/todos.js:16-18 | done story/cli-cards.js:4; cli-more.js:7-8 | n/a | |
 | Stages synced from facts | scripts/qa/todo-sync.js:1-430 | done story/sync.js:1-174 | n/a | |
 | The status line's list belongs to the agents hook | scripts/qa/todo-persistence.js:1-2 | done scripts/hooks/agents-status.js:1-3 | n/a | |
-| Release gaps as stories; Waiting live, `--live` | scripts/qa/release-story-store.js:1-54; todos.js:24 | partial story/extras.js:139-144 (`story release-import`; no Waiting live) | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
+| Release gaps as stories; Waiting live, `--live` | scripts/qa/release-story-store.js:1-54; todos.js:24 | partial: release gaps are ordinary stories; no Waiting live | project-only (owner 30-11: the first project's release flow is its extension; was #66) | |
 
 ### Scripts and tools
 

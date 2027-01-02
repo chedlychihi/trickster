@@ -3,7 +3,7 @@
 // THE INTERFACE these tests pin (names the spec leaves open; the builder follows them):
 //   status.needsList: [{ kind, id, updatedAt, address?, command?, answers? }] in the order of the spec table; `id` is the story,
 //   `run` the run's id on a check row; `address` the path a page posts to (answer, look), `command` the text to copy (merge, codex, check),
-//   `answers` the four answers of a round cap. `status.needs` stays a number.
+//   `answers` the two answers of a round cap (#1493). `status.needs` stays a number.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -12,6 +12,8 @@ const { spawnSync } = require("node:child_process");
 const { fixture, placeAll, serve, ask, json, lib, TOKEN } = require("../helpers/dashboard-live");
 const { legacyMove } = require("../helpers/stage-moves");
 const { storyProject, CLI } = require("../helpers/story-mgmt");
+const { board, openRow } = require("../helpers/new-board-sample");
+const { REFUSAL } = require("../helpers/guardrails");
 const { seedState, entry, ownerRefusals, shipsGreen, seedAway } = require("../helpers/switch");
 const { gitIn } = require("../helpers/project");
 const { trustDir } = require("../../scripts/lib/main-checkout");
@@ -70,13 +72,13 @@ test("the needs list holds each kind once, one row a story, longest wait first, 
   for (const row of list.filter((one) => one.id)) assert.equal(row.updatedAt, where.store.read().items.find((one) => one.id === row.id).updatedAt, `row ${row.id} carries the story's updatedAt`);
 });
 
-test("each row names its address or its command, and a round cap brings its four answers", { timeout: 120000 }, async (t) => {
+test("each row names its address or its command, and a round cap brings its two answers", { timeout: 120000 }, async (t) => {
   const { where, ids } = sample(t);
   const body = await state(await serve(t, where.main));
   const of = (id) => rowsOf(body).find((row) => row.id === id);
   assert.equal(of(ids.blocker).address, `/api/stories/${ids.blocker}/answer`);
   assert.equal(of(ids.cap).address, `/api/stories/${ids.cap}/answer`);
-  assert.deepEqual(of(ids.cap).answers, ["more", "accept", "split", "drop"]);
+  assert.deepEqual(of(ids.cap).answers, ["more", "accept"]);
   assert.equal(of(2).address, "/api/stories/2/answer");
   assert.equal(of(ids.look).address, `/api/story/${ids.look}/look`);
   assert.equal(typeof of(4).command, "string", "a merge row gives the command to copy");
@@ -84,6 +86,29 @@ test("each row names its address or its command, and a round cap brings its four
   assert.match(String(of(1).address || of(1).changes), /\/codex\/1\/changes/);
   const check = rowsOf(body, "check");
   assert.equal(typeof check[0].command, "string", "a check row gives the command to copy");
+});
+
+test("a round-cap row on the Board has two buttons, More rounds and Accept as it is", { timeout: 120000 }, async (t) => {
+  const { where, ids } = sample(t);
+  const page = await board(t, await serve(t, where.main));
+  await page.until(() => page.$(`[data-need="${ids.cap}"]`), 6000, "the round-cap row");
+  const buttons = [...openRow(page, ids.cap).querySelectorAll('[data-control="round-cap"]')];
+  assert.deepEqual(buttons.map((one) => [one.getAttribute("data-answer"), one.textContent.trim()]), [["more", "More rounds"], ["accept", "Accept as it is"]]);
+});
+
+test("a page loaded before the update posts split or drop: the refusal line, the question stays open", { timeout: 120000 }, async (t) => {
+  const { where, ids } = sample(t);
+  const dashboard = await serve(t, where.main);
+  const origin = `http://127.0.0.1:${dashboard.address().port}`;
+  const item = () => where.store.read().items.find((one) => one.id === ids.cap);
+  const count = where.store.read().items.length;
+  for (const text of ["split", "drop: x"]) {
+    const done = await ask(dashboard, `/api/stories/${ids.cap}/answer`, { method: "POST", origin, token: TOKEN, headers: { "sec-fetch-site": "same-origin" }, body: { text, expect: item().updatedAt } });
+    assert.equal(done.status, 400, `${text}: ${done.body}`);
+    assert.match(json(done).error, REFUSAL, text);
+    assert.equal(item().steps[0].done, false, text);
+  }
+  assert.deepEqual([where.store.read().items.length, item().resolution], [count, undefined]);
 });
 
 test("a check row: the newest red run of a branch counts unless an agent works on its story; main counts; a green run after clears it", { timeout: 120000 }, async (t) => {

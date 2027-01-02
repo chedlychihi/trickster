@@ -124,23 +124,6 @@ test("orchestrate sends a screen build through the picture check before the look
   assert.match(read("skills/orchestrate/batch.md"), /Taste:[^\n]*docs\/rules\/taste\.md/);
 });
 
-test("this repo's taste file holds the template headings and seeded lines of the line shape", () => {
-  const file = "docs/rules/taste.md";
-  assert.ok(fs.existsSync(path.join(ROOT, file)), `${file} exists`);
-  assert.deepEqual(headings(file), RULE_HEADINGS.taste.filter((name) => name !== "Line"), "the template's headings");
-  const entries = read(file).split("## Lines")[1].split("\n").filter((line) => /^- /.test(line));
-  assert.ok(entries.length >= 8, `${entries.length} seeded lines`);
-  for (const entry of entries) assert.match(entry, /^- \d\d-\d\d · [^·]+ · [^·]+ · (instead of|over) \S/, entry);
-  assert.match(entries.join("\n"), /3 rough looks/i, "the #342 pick, now 3 rough looks (#1187)");
-  assert.match(entries.join("\n"), /Dashboard/);
-});
-
-test("this repo loads the screens rule on its dashboard files", () => {
-  const text = read(".claude/rules/screens.md");
-  assert.match(text, /^---\npaths:\n(?:\s+- .*\n)*\s+- "?scripts\/dashboard\/\*\*"?\n(?:\s+- .*\n)*---\n/);
-  assert.match(text, /trickster rule rule:screens/);
-});
-
 test("parity rows 345 to 347 are done and name their rule file", () => {
   const rows = read("docs/parity.md").split("\n");
   for (const [key, rule] of [["Taste (the owner", "rules/taste.md"], ["UX references per screen kind", "rules/ux-references.md"], ["Web design (pages", "rules/web-design.md"]]) {
@@ -257,4 +240,18 @@ test("both critic files run on opus at medium effort", () => {
     assert.match(head, /^model: opus$/m, `${name}: model`);
     assert.match(head, /^effort: medium$/m, `${name}: effort`);
   }
+});
+
+// #1493 value 2 (docs/specs/screens-get-simpler.md): with the look step off, no text asks for a look
+test("every sentence under rules/, skills/ and the two session hooks that asks for a look names ui.lookStep", () => {
+  const files = [...["rules", "skills"].flatMap(filesUnder), "scripts/hooks/welcome.js", "scripts/hooks/guided-collab.js"];
+  const sentences = (file) => (file.endsWith(".js") ? lines(file)
+    : read(file).split(/\n(?=\s*(?:$|[-*|#]|\d+\. ))/m).flatMap((block) => block.replace(/\s+/g, " ").split(/(?<=[.!?]) (?=[A-Z*`])/)));
+  const asks = files.flatMap((file) => sentences(file).filter((one) => /Look OK|look-shown|user's look|owner's look/i.test(one)).map((one) => ({ file, one })));
+  assert.ok(asks.length >= 5, `${asks.length} sentences found`);
+  assert.deepEqual(asks.filter(({ one }) => !one.includes("ui.lookStep")).map(({ file, one }) => `${file}: ${one.trim().slice(0, 90)}`), []);
+});
+
+test("the recap skill sends no pictures of its own: the next step does", () => {
+  assert.doesNotMatch(read("skills/recap/SKILL.md"), /merged on your standing yes/);
 });

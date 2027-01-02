@@ -61,12 +61,10 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     const done = store.change((list) => {
       // again under the lock: a verdict written while this waited counts
       const now = unattended && RC.unattendedRefusal(store, S.find(list, target.id).item, asked, rest[1] ?? "", options.now);
-      return now ? require("./text").refused(409, now) : RC.answer(list, target.id, step, rest[1] ?? "", { now: options.now, source: who, by: who, config: store.config, kinds: store.kinds });
+      return now ? require("./text").refused(409, now) : RC.answer(list, target.id, step, rest[1] ?? "", { now: options.now, source: who, by: who, config: store.config });
     });
     if (done.error) return fail(done.error);
-    const dropped = done.drop ? RC.finish(store, target.id, done.drop, { now: store.now(), env }) : null;
-    if (dropped?.error) return fail(dropped.error);
-    out(`answered #${target.id}.${step}: ${String(rest[1]).trim().slice(0, 60)}${dropped ? `; #${target.id} ended as dropped (its branch is kept)${dropped.note ? `; ${dropped.note}` : ""}` : ""}`);
+    out(`answered #${target.id}.${step}: ${String(rest[1]).trim().slice(0, 60)}`);
     return 0;
   }
   if (command === "log") {

@@ -18,7 +18,7 @@ function run(rest, { store, env, out, err, local, caller }) {
     // reopenedPr: the old PR stays merged but no longer closes the story (stageOf); a new PR on the story clears it
     const mark = opened.item.link?.pr ? { reopenedPr: opened.item.link.pr } : {}; // no level change (story #1164 R8)
     const without = (one) => ({ ...one, steps: (one.steps || []).filter((step) => step.from !== id || step.done) }); // #1192: a wish standing alone again leaves its line
-    const noted = M.logEntry(opened.item, "note", `reopened: ${why}`.slice(0, 2000), { by: "claude", now: store.now() });
+    const noted = M.logEntry(require("./round-cap").reopenByStop(opened.item),"note", `reopened: ${why}`.slice(0, 2000), { by: "claude", now: store.now() });
     if (noted.error) return noted;
     return { ...opened, list: { ...opened.list, items: opened.list.items.map((one) => (one.id === id ? { ...noted.item, ...mark } : without(one))) } };
   });

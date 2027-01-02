@@ -1,12 +1,12 @@
 // #1213 (spec question-round, Test plan journeys answered-proposal and round-text): the question round on request.
 // The story CLI on a passed-in clock in a throwaway project (spaces, non-ASCII letters); skill `questions` is read as text.
 const test = require("node:test");
-const { seedAway } = require("../helpers/switch");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { ROOT } = require("../helpers/project");
 const { waitsProject, DAY0, plus, noon } = require("../helpers/checked-waits");
+const { seedAway } = require("../helpers/switch");
 const { openStore } = require("../../scripts/story/store");
 
 const T = { timeout: 120000 };
@@ -64,7 +64,7 @@ test("a due hold is in waits of the status, also in Away, and reading it writes 
   const held = (day) => (status(p, day).waits || []).map((one) => one.id);
   assert.deepEqual(held(plus(DAY0, 7)), [2]);
   assert.deepEqual(held(plus(DAY0, 6)), [], "not due yet");
-  seedAway(p.main, { since: Date.now() - 6e4 });
+  seedAway(p.main, { since: Date.now() - 6e4 }); // the one Away: away.json (#1491)
   assert.notEqual(status(p, plus(DAY0, 7)).since, null, "the fixture is in Away");
   assert.deepEqual(held(plus(DAY0, 7)), [2], "Away");
   assert.deepEqual(bytes(), before);
@@ -82,6 +82,8 @@ test("skill questions names its phrases, sources, four at a time, the empty answ
     "answer <n>", "story tick <id>.<n>", "story step drop", "story reopen", "story look-shown <id>", "Look OK #<id>",
   ]) assert.ok(text.includes(part), `the skill does not name: ${part}`);
   for (const rule of [/\b(4|four) at a time/i, /recommended[^.]*first/i, /never a tap/i, /never a round-cap question or a look: those are always asked/i]) assert.match(text, rule);
-  for (const answer of ["more", "accept", "split", "drop"]) assert.match(text, new RegExp(`\`${answer}\\b`), `the round-cap answer ${answer}`);
+  const cap = /^\| Round-cap question \|.*$/m.exec(fs.readFileSync(file, "utf8"))?.[0] ?? "";
+  for (const answer of ["more", "accept"]) assert.match(cap, new RegExp(`\`${answer}\\b`), `the round-cap answer ${answer}`);
+  assert.doesNotMatch(cap, /`(split|drop)\b/, "the row names two answers"); // #1493
   assert.doesNotMatch(fs.readFileSync(file, "utf8"), /^user-invocable: false$/m, "in the / menu");
 });

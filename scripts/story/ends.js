@@ -36,7 +36,9 @@ function endIt(list, item, kind, why, options) {
   if (ended(item)) return refused(409, `#${item.id} has ended already`);
   const held = wishes(item);
   if (kind === "answered" && require("./resolve").emptyRootCause(item.details)) return refused(409, "Root cause is empty: write why it happened before closing (rule story-writing)");
-  return held ? refused(409, held) : M.event(list, item, "resolved", { kind, reason: why }, options);
+  if (held) return refused(409, held);
+  const stopped = kind === "dropped" ? require("./round-cap").closeByStop(list, item, options) : { list, item };
+  return M.event(stopped.list, stopped.item, "resolved", { kind, reason: why }, options);
 }
 
 function run(command, rest, { store, out, err, local, cwd, caller }) {

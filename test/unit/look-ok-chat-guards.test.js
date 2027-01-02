@@ -45,8 +45,9 @@ test("a longer message is an ordinary message: nothing recorded, the hook's outp
   assert.ok(!ok.stdout.includes("hunter2"));
 });
 
-test("ui.lookStep off, or a story with no look: Look OK is an ordinary message", { timeout: 60000 }, (t) => {
-  const off = asked(t, { lookStep: false });
+test("ui.lookStep off, or a story with no look: no look is asked and Look OK is an ordinary message", { timeout: 60000 }, (t) => {
+  const off = lookProject(t, { lookStep: false });
+  assert.equal(off.shown().status, 1, "no look is asked with the step off (#1493)");
   const said = off.say("Look OK");
   assert.equal(said.status, 0); assert.doesNotMatch(said.context, /recorded/); none(off, "lookStep off");
   const noLook = lookProject(t); // no ask: the story is not in its look

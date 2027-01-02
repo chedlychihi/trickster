@@ -14,10 +14,6 @@ skills `feature-build`, `orchestrate`, `codex`, `extend`. File names without a f
 4. Reviewers stop a change only for what normal use would hit or a safety hole; the rest is a note.
 5. After two failed rounds of fixes, you decide.
 
-## Agreed to go (28-12)
-
-- Round-cap answers `split` and `drop`, with their two dashboard buttons (#1493).
-
 ## Spec before build
 
 | Rule | Held by |
@@ -97,7 +93,9 @@ skills `feature-build`, `orchestrate`, `codex`, `extend`. File names without a f
 - Blocking or low (rule `review-buckets`). Only lows: APPROVED.
 - Each low is answered before the merge: an idea or `drop <reason>`; a risk is never dropped.
 - A bug class seen again needs `--design-fix` from round 2.
-- After two fix rounds a question on the story holds every start and the merge: `more`, `accept`, `split`, `drop`.
-  Unattended, one answer per story and run, never `drop`; over open security CHANGES only `more`, while away.
+- After two fix rounds a question on the story holds every start and the merge: `more` or `accept`.
+  Unattended, one answer per story and run; over open security CHANGES only `more`, while away.
+  To split, file a follow-up idea (`story idea … --from <id>`). To stop, `story end <id> dropped` (or "Close as not
+  doing") closes the question with no ruling; close the pull request by hand.
   The question closes by itself when every role that said CHANGES approved one later head.
 - A red check and CHANGES on one head are one round.

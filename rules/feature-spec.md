@@ -48,8 +48,8 @@ Every new feature or behaviour change starts with a short spec, decided **with t
    A visual-only value is screenshot-checked and measured against its target, never unit-tested by reading CSS;
    behaviour still gets tests first.
 4. **Build** until those tests pass; affected tests on the PC first, plus the final check when `builderCheck` says so. the card names PC or GitHub.
-5. **Preview at the end**: Claude reads every screen or output itself first and fixes what reads wrong; then the
-   user's look (a UI).
+5. **Preview at the end**: Claude first reads every screen or output and fixes what reads wrong; then the
+   user's look (`ui.lookStep`).
    Something a person uses gets **one real run** their way (from the release, through Claude
    Code, a fresh project for an install) before it is done: a fake terminal never replaces it.
 6. **PR** at `built`, a feature's too. One feature in flight; never a PR built on another open PR.

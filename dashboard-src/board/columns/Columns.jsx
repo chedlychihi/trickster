@@ -48,16 +48,15 @@ function listOf(rows, groupOf, open) {
 }
 
 /** The first `drawn` of `list`; in To do each section's line before its first and its "n more" after its last. `rows`: all, for counts */
-function itemsOf({ rows, list, drawn, groupOf, draw, line, open, onOpen, limit }) {
+function itemsOf({ rows, list, drawn, groupOf, draw, line, open, onOpen }) {
   const size = (group) => rows.filter((row) => groupOf(row) === group).length;
-  const first = groupOf(rows[0] || {});
   return list.slice(0, drawn).flatMap((row, at) => {
     const group = groupOf(row);
     if (!group) return [draw(row)];
     const idea = AGES.has(group), all = size(group);
     const head = at && group === groupOf(list[at - 1]) ? null
       : <h4 key={`g${group}`} class="gl" data-group={idea ? undefined : group} data-age={idea ? group : undefined}>
-        <b>{group === "next" && !line ? "Next" : NAMES[group]}</b><em>{all}</em>{limit && group === first ? <span class="klimit">{limit}</span> : null}<i /></h4>;
+        <b>{group === "next" && !line ? "Next" : NAMES[group]}</b><em>{all}</em><i /></h4>;
     const more = !idea && all > FOLD + 1 && (at + 1 === list.length || groupOf(list[at + 1]) !== group)
       ? <Foot key={`m${group}`} data-section-more={group} below={all-FOLD} expanded={open.has(group)} onClick={() => onOpen(group)} /> : null;
     return [head, draw(row), more];
@@ -65,7 +64,7 @@ function itemsOf({ rows, list, drawn, groupOf, draw, line, open, onOpen, limit }
 }
 
 function Column({ column, now, held, line }) {
-  const { rows, id, limit } = column;
+  const { rows, id } = column;
   const todo = id === "todo";
   const list = useRef(null), before = useRef(new Map()), hover = useRef(false), to = useRef(null), capacity = useRef(STEP);
   const [drawn, setDrawn] = useState(STEP), [seen, setSeen] = useState(""), [, turn] = useState(0), [open, setOpen] = useState(new Set()), [long,setLong] = useState(false);
@@ -122,14 +121,13 @@ function Column({ column, now, held, line }) {
   const head = <><Glyph stage={id} /><b>{todo && (total || held) ? "To do and ideas" : wordOf(column)}</b></>;
   if (!total && !held) return <section class="kr" data-column={id}><header data-column-head>{head}</header></section>;
   const moving = movesOf(column).flatMap(([tone, n]) => Array(n).fill(tone));
-  const stories = rows.filter((row) => !AGES.has(column.groups.get(row.id))).length; // a project's limit for To do counts stories, not ideas
   return (
     <section class="kc" data-column={id} onpointerenter={() => { hover.current = true; }} onpointerleave={() => { hover.current = false; turn((n) => n + 1); }}>
-      <header class="kh" data-column-head>{head}<em ref={value}>{limit && !todo ? `${total} of ${limit}` : total}</em><span>{todo ? partsOf(column, jump) : lineOf(column)}</span></header>
+      <header class="kh" data-column-head>{head}<em ref={value}>{total}</em><span>{todo ? partsOf(column, jump) : lineOf(column)}</span></header>
       <div class={total > 10 ? "kb share" : "kb"} aria-hidden="true">{moving.map((tone, n) => <i key={n} data-t={tone} />)}{total > 10 && moving.length > 0 && total > moving.length && <s style={{ flex: `${total - moving.length} 1 0` }} />}</div>
       <div class="kl" data-card-list ref={list} data-long={long ? "" : undefined} onScroll={measure}>
         {!total && <div class="nothing">Nothing here now.</div>}
-        {itemsOf({ rows: ordered, list: listed, drawn: shown, groupOf, draw, line, open, onOpen: toggle, limit: todo && limit ? `${stories} of ${limit} to do` : "" })}
+        {itemsOf({ rows: ordered, list: listed, drawn: shown, groupOf, draw, line, open, onOpen: toggle })}
       </div>
       {(listed.length > capacity.current || long) && <Foot below={Math.max(0,listed.length-(long ? inView : capacity.current))} expanded={long} onClick={on} />}
     </section>

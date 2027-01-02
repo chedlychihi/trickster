@@ -206,7 +206,7 @@ function callLines(store, session, options) {
       if (next && !step.waits && skips(options, id, next)) continue;
       const why = step.waits ? oneLine(step.waits) : next && !text.includes("Message the builder") ? waitsFor(store, item, next) : null;
       const label = row.replace("-", " "), said = (why) => (!why ? text : step.waits && row === "approved" ? `${text} (waits for: ${why})` : step.waits || who === next ? `${label}, ${next || "builder"} waits for: ${why}` : `${text}; the ${next} then waits for: ${why}`);
-      const lead = name + (who === "main" && !said(why).includes("main conversation") ? "main conversation: " : "");
+      const lead = name + (who === "main" && row !== "pictures" && !said(why).includes("main conversation") ? "main conversation: " : "");
       lines.push(lead + said(why));
       // #1513: a red main's age leaves the key before the reason is cut
       options?.keys?.set(lines.at(-1), `${story.head?.slice(0, 9) || ""} ${lead}${said(step.waits ? oneLine(require("../ship/main-red").ageless(step.waits)) : why)}`);

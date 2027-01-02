@@ -32,11 +32,11 @@ function answer(store, id, body, now, opts = {}) {
     if (stale) return stale;
     if (!item.needs) return refused(409, `#${id} has no question for you`);
     const at = new Date(Math.max(now, (Date.parse(item.updatedAt) || 0) + 1)).toISOString();
-    // a round-cap question: the same ruling as `trickster story answer` (one of the four answers, its effects), as the owner at the page
+    // a round-cap question: the same ruling as `trickster story answer` (one of the two answers, its effects), as the owner at the page
     const { shownQuestion, isRoundCap } = require("../story/steps");
     const step = shownQuestion(item), asked = step && isRoundCap(step) ? step : null; // the cap only when it is the question shown
     if (step) said = { id, step, text };
-    if (asked) return cap.answer(list, id, asked.id, body.text, { now: Date.parse(at), source: `owner (dashboard ${at})`, config: store.config, kinds: store.kinds });
+    if (asked) return cap.answer(list, id, asked.id, body.text, { now: Date.parse(at), source: `owner (dashboard ${at})`, config: store.config });
     let closed = { ...item, needs: null }; // a text without a step is cleared
     if (step) {
       const done = S.stepStory(list, id, { step: step.id, answer: body.text }, { by: "you", now: Date.parse(at) }); // as `story answer` does
@@ -48,7 +48,6 @@ function answer(store, id, body, now, opts = {}) {
     return { status: 200, id, updatedAt: at, item: next, list: { ...list, items: list.items.map((one) => one.id === id ? next : one) } };
   });
   if (said && !done.error) tell(store, said, opts.log);
-  if (done.drop && !done.error) { const closed = cap.finish(store, id, done.drop, { now }); if (closed.error) return closed; }
   return done;
 }
 function stop(store, id, now) {

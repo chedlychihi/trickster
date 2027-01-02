@@ -1,5 +1,5 @@
 <!-- template: spec v4 -->
-# Screens are tried in the real app (#1228, #1493)
+# Screens are tried in the real app (#1228)
 
 Feature: Screens are tried in the real app
 Targets: none

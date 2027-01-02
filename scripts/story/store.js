@@ -17,11 +17,17 @@ const Waits = require("./waits");
 const Archive = () => require("./archive"); // loaded only for an archived story: the bash hook's load has a ceiling
 const { applyFacts, repairInbox, localIdOf, startsWork } = require("./sync");
 const { ruleFor } = require("./rules");
-const { displayOf, historyOf, agentAtOf, readyAtOf } = require("./history");
+const { lookFacts, displayOf,historyOf, agentAtOf, readyAtOf } = require("./history");
 const OneList = () => require("./one-list"); // loaded only to write or to read an old list: `check` has a ceiling on modules
 
 // A story's stage is derived on every read (stageOf: the view, a local merged fact) and never written (stripped on save)
-function asRead(dir, list, seen, now) {
+/** With the look step off (#1493) a `your look:` needs line is not read */
+function unasked(item, config) {
+  if (!config || config.ui?.lookStep === true || !item.needs) return item; // no config (a migration): kept as written
+  return { ...item, needs: item.needs.split("\n").filter((line) => !line.startsWith("your look:")).join("\n") || null };
+}
+
+function asRead(dir, list, seen, now, config) {
   const view = require("./view").readView(dir);
   list = Waits.release(list, now(), view); // a hold whose ends are reached reads as free; the next write keeps it (#931)
   const mine = new Map();
@@ -35,14 +41,14 @@ function asRead(dir, list, seen, now) {
     const worked = facts.some(startsWork);
     const derived = stageOf({ ...item, ...marks }, view, { merged: facts.some((fact) => Facts.isWork(fact) && !require("./links").staleMerge(item, fact.data?.pr)) });
     const prepared = derived === "doing" && !item.agent && !worked && view.stages?.[item.id] !== "doing"; // #1415: a branch alone is no work; an old stored stage (the migration's row) is
-    const stage = prepared ? "todo" : displayOf(derived, facts);
+    const stage = prepared ? "todo" : displayOf(derived, lookFacts(facts, config));
     const closed = item.resolution ? { closedBy: item.resolution.merged ? { by: "merge", pr: item.resolution.pr } : { by: item.resolution.by, ...(item.resolution.pr ? { pr: item.resolution.pr } : {}) } } : {};
     const agreed = !item.resolution && !item.link?.pr && facts.some((fact) => fact.kind === "spec-agreed") && !worked; // value 18: agreed until work begins
     // A draft is only an observation. Do not expose an empty shipped-PR field for it.
     const { pr: emptyPr, ...branchLink } = item.link || {};
     const draftLink = !emptyPr && require("./draft-prs").forStory(item, view) ? { link: branchLink } : {};
     const specOwn = facts.some((fact) => fact.kind === "spec-agreed");
-    return { ...item, ...marks, ...(specOwn ? { specOwn } : {}), ...draftLink, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
+    return { ...unasked(item, config), ...marks, ...(specOwn ? { specOwn } : {}), ...draftLink, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
   });
   if (list.items.some((item) => item.archived)) Archive().bind(list, dir);
   return Object.defineProperties({ ...list, items: own }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
@@ -74,7 +80,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
     if (Number.isSafeInteger(maxId)) ids.push(maxId);
     return { ...list, next: Math.max(list.next, ...ids.map((id) => id + 1)) };
   };
-  const observed = (list, seen = look()) => asRead(dir, list, seen, now);
+  const observed = (list, seen = look()) => asRead(dir, list, seen, now, settings);
   const answered = (item) => { if (item.unclear && require("./steps").openLines(item).length) delete item.unclear; return item; }; // a story's own question goes when it gets lines (#689)
   const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, agreed, leaf, specOwn, specsPr, back, ...item }) => answered(item)) });
   // a damaged list names the command that gets it back (#1189)

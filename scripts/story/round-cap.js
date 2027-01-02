@@ -1,7 +1,7 @@
 // The round-cap question (#84 Part 0; work-router Part 3): the question step
-// the agent-stop hook writes after two fix rounds, and the owner's four answers to it. Only
-// `trickster story answer` (never under TRICKSTER_AGENT) and the dashboard's answer button rule on it (approvals and a
-// merge only close it); each answer resolves
+// the agent-stop hook writes after two fix rounds, and the owner's two answers to it. Only
+// `trickster story answer` (never under TRICKSTER_AGENT) and the dashboard's answer button rule on it (approvals, a
+// merge and stopping the story only close it); each answer resolves
 // the step first (a story with an open step can neither merge nor be resolved), then does its effects.
 // Tests: test/story/guardrails-answers.test.js, guardrails-rounds.test.js, guardrails-threats.test.js.
 const S = require("./stories");
@@ -10,10 +10,10 @@ const { clean, clip, refused } = require("./text");
 const { makeStep, askLine, isRoundCap } = require("./steps");
 const M = require("./management");
 
-const WORDS = ["more", "accept", "split", "drop"];
-const MAX_REASON = 200;
+const WORDS = ["more", "accept"];
 const MAX_POINTS = 2000;
-const USAGE = `A round-cap question is answered with one of: more, accept, split, drop: <reason> (the reason is required, at most ${MAX_REASON} characters)`;
+/** The refusal of any other answer: how to split and how to stop are in it (#1493) */
+const refusalLine = (id = "<id>") => `A round-cap question is answered with ${WORDS.join(" or ")}. Split: trickster story idea "<text>" --from ${id}. Stop: close its PR, then trickster story end ${id} dropped --why "<reason>"`;
 const openOf = (item) => (item?.steps || []).find((step) => isRoundCap(step) && !step.done) || null;
 
 /** #1172 value 14: why no builder, test-writer or Codex job starts on the story, or null */
@@ -32,7 +32,6 @@ function unattendedRefusal(store, item, step, value, now) {
   if (!step || step.by !== "hook" || !isRoundCap(step)) return no("it answers the hook's round-cap question only");
   const word = parse(value).word;
   if (!word) return null; // answer() names the usage
-  if (word === "drop") return no("drop is the owner's");
   if (item.steps.some((one) => isRoundCap(one) && one.doneBy === "orchestrator" && Date.parse(one.doneAt) >= since)) return no(`#${item.id} had its one unattended answer this run: it waits for the owner`);
   const AC = require("../ship/approval-carry");
   const refs = [String(item.id), require("./clone").refOf(item.id, store.clone())];
@@ -48,15 +47,11 @@ function unattendedRefusal(store, item, step, value, now) {
   return null;
 }
 
-/** "more" | "accept" | "split" | "drop: <reason>" → { word, reason, text } or { error } */
-function parse(value) {
+/** "more" | "accept", each with an optional ": <text>" → { word, text } or { error }; `id`: the story's, for the refusal */
+function parse(value, id) {
   const text = clean(value);
-  const found = /^(more|accept|split|drop)(?:\s*:\s*(.*))?$/i.exec(text);
-  if (!found) return { error: USAGE };
-  const word = found[1].toLowerCase();
-  const reason = (found[2] || "").trim();
-  if (word === "drop" && (!reason || reason.length > MAX_REASON)) return { error: USAGE };
-  return { word, reason, text };
+  const word = text.split(":")[0].trim().toLowerCase();
+  return WORDS.includes(word) ? { word, text } : { error: refusalLine(id) };
 }
 
 /** The question's text: the findings, cut at 2000 code points with the `more:` pointer to the hand-off */
@@ -115,6 +110,22 @@ function closeHook(item, { pick, answer, by, now }) {
   return { ...item, steps, needs };
 }
 
+const STOPPED = "closed: the story was dropped";
+/** #1493 value 7: stopping a story closes its open question, as no ruling → { list, item } */
+function closeByStop(list, item, { by, now }) {
+  const closed = closeHook(item, { pick: isRoundCap, answer: () => STOPPED, by, now });
+  return { list: { ...list, items: list.items.map((one) => (one === item ? closed : one)) }, item: closed };
+}
+
+/** #1493: a reopened story asks the question its stop closed again; one a person answered stays answered */
+function reopenByStop(item) {
+  const last = (item.steps || []).findLast(isRoundCap);
+  if (last?.answer !== STOPPED) return item;
+  const { doneBy, doneAt, resolution, ...step } = last;
+  const needs = [item.needs, `${askLine(step.id)} ${clip(step.text, 160)}`].filter(Boolean).join("\n");
+  return { ...item, steps: item.steps.map((one) => (one === last ? { ...step, answer: null, done: false } : one)), needs };
+}
+
 /** #1490: the hook's open question closes, as no ruling, when every role that said CHANGES (or BLOCKED) since the reset has
  * APPROVED as its latest verdict at `sha`, a head none of them refused; `facts`: the story's own, the new verdict among them */
 function closeByApprovals(item, { sha, facts, now }) {
@@ -145,17 +156,17 @@ function closeByMerge(item, { pr, at, facts, by }) {
 /**
  * The answer to the story's question step `stepId` as one list change: the step resolved by the owner with its decision
  * entry (source `source`, `at` the step's doneAt), then the effects of accept (each open finding one Inbox idea, `approved`
- * forced), split (the findings to a new story, then as accept) or drop (the caller then runs `finish`).
- * → { list, item, facts, drop? } or a refusal
+ * forced).
+ * → { list, item, facts } or a refusal
  */
-function answer(list, id, stepId, value, { now, source = "owner", by = "owner", config, kinds }) {
+function answer(list, id, stepId, value, { now, source = "owner", by = "owner", config }) {
   const found = S.find(list, id);
   if (found.error) return found;
   const step = found.item.steps.find((one) => one.id === Number(stepId));
   if (!step) return refused(404, `No step ${stepId} in #${found.item.id}`);
   if (step.by !== "hook") return refused(409, `Step ${step.id} of #${found.item.id} is not the hook's round-cap question: it is answered as an ordinary step is, and rules nothing`);
   if (step.done) return refused(409, `Step ${step.id} of #${found.item.id} is answered already`);
-  const parsed = parse(value);
+  const parsed = parse(value, found.item.id);
   if (parsed.error) return refused(400, parsed.error);
   let result = S.stepStory(list, found.item.id, { step: step.id, answer: parsed.text, ruling: true }, { by, now });
   if (result.error) return result;
@@ -173,43 +184,8 @@ function answer(list, id, stepId, value, { now, source = "owner", by = "owner", 
       next = idea.list;
     }
   }
-  if (parsed.word === "split") {
-    const made = S.addStory(next, { title: `Findings of the round cap on #${item.id}`, details: findings.join("\n") || "none listed" }, { by: "you", now, config, kinds });
-    if (made.error) return made;
-    next = made.list;
-  }
-  if (["accept", "split"].includes(parsed.word)) facts.push({ story: String(item.id), kind: "approved", by, via: "forced", ts: done.doneAt, data: { sha: step.sha, reason: `round-cap ${parsed.word}: ${findings.length} open findings accepted` } });
-  return { status: 200, id: item.id, list: next, item: next.items.find((one) => one.id === item.id), updatedAt: item.updatedAt, facts,
-    ...(parsed.word === "drop" ? { drop: { reason: parsed.reason } } : {}) };
+  if (parsed.word === "accept") facts.push({ story: String(item.id), kind: "approved", by, via: "forced", ts: done.doneAt, data: { sha: step.sha, reason: `round-cap accept: ${findings.length} open findings accepted` } });
+  return { status: 200, id: item.id, list: next, item: next.items.find((one) => one.id === item.id), updatedAt: item.updatedAt, facts };
 }
 
-/** The PR a drop may close: the story's latest non-forced `pr` or `shipped` fact's, when gh says it is open and its head is the story's branch → { pr } or { skipped: <why> } */
-function closable(store, id, env) {
-  const { refOf } = require("./clone");
-  const refs = [String(id), refOf(id, store.clone())];
-  const facts = require("./facts").readFacts(store.factsFile).facts.filter((one) => refs.includes(String(one.story)));
-  const named = facts.findLast((one) => ["pr", "shipped"].includes(one.kind) && one.via !== "forced" && Number(one.data?.pr) > 0);
-  const linked = store.read().items.find((one) => one.id === id)?.link?.pr;
-  if (!named) return { skipped: linked ? `no PR closed: PR #${linked} is the story's link, but no ship or merge tool named it` : "no PR to close" };
-  const branch = facts.findLast((one) => one.kind === "agent-started" && one.data?.branch)?.data.branch || store.read().items.find((one) => one.id === id)?.link?.branch;
-  try {
-    const view = JSON.parse(require("../lib/gh").gh(["pr", "view", String(named.data.pr), "--json", "headRefName,state"], { cwd: store.root, env }) || "null");
-    if (view?.state === "OPEN" && branch && view.headRefName === branch) return { pr: Number(named.data.pr) };
-    return { skipped: `no PR closed: PR #${named.data.pr} is not an open PR of ${branch || "the story's branch"}` };
-  } catch (error) { return { skipped: `no PR closed: gh could not show PR #${named.data.pr}: ${error.message}` }; }
-}
-
-/** After a drop's answer: the story's own open PR closed through gh (an argument array, the reason one argument), then the story ended as dropped; the branch is kept → the store change, with `note` when no PR was closed */
-function finish(store, id, drop, { now, env = process.env } = {}) {
-  const resolve = (list) => require("./resolve").resolve(list, String(id), "dropped", { reason: drop.reason }, { by: "you", now });
-  const dry = resolve(store.read());
-  if (dry.error) return dry;
-  const found = closable(store, id, env);
-  if (found.pr) {
-    try { require("../lib/gh").gh(["pr", "close", String(found.pr), `--comment=${drop.reason}`], { cwd: store.root, env }); } catch (error) { return refused(502, `The question is answered, but gh did not close PR #${found.pr}: ${error.message}; close it, then trickster story end ${id} dropped --why "<reason>"`); }
-  }
-  const done = store.change((list) => resolve(list));
-  return found.skipped ? { ...done, note: found.skipped } : done;
-}
-
-module.exports = { unattendedSince, unattendedRefusal, WORDS, USAGE, isRoundCap, openOf, startRefusal, parse, questionText, ask, closeByApprovals, noteNoVerdict, closeNoVerdicts, closeByMerge, answer, finish };
+module.exports = { unattendedSince, unattendedRefusal, WORDS, isRoundCap, openOf, startRefusal, parse, questionText, ask, closeByStop, reopenByStop, closeByApprovals, noteNoVerdict, closeNoVerdicts, closeByMerge, answer };

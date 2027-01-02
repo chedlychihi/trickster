@@ -60,14 +60,6 @@ trickster shows its work in a local dashboard, in a box above the message field 
 | switch `dashboardStart` | `off`: a session start starts no dashboard |
 | project `page` and `stage` extensions | own pages under `/x/`, own Board columns |
 
-## Agreed to go (28-12)
-
-Still in the product; the removal story takes them out and deletes this list.
-
-- `dashboard.theme`.
-- `dashboard.wip`.
-- `dashboard.stageHints`.
-
 ## Data
 
 | File in `.trickster/` | Holds |

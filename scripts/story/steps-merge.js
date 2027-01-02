@@ -1,6 +1,6 @@
 // Part D of the next steps (#1256 values 7 and 8): the merge that starts by itself (`merge --auto`, once per head), its
 // refusal, the recap of a merge, and a red run at the newest merge commit. `<state>/merge-state.json`: { since (only merges
-// after it count), starts: {id: {head, pid, pr, used, held, again, owner}}, merged: {pr: session}, main, base, answered }. Only readBase reads GitHub.
+// after it count), picturesSince (#1493), starts: {id: {head, pid, pr, used, held, again, owner}}, merged: {pr: session}, main, base, answered }. Only readBase reads GitHub.
 // Tests: test/merge/next-step-merge.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -59,9 +59,20 @@ function refusalOf(store, id, head, pr) {
 /** Is the merge of `head` running now */
 const running = (store, id, head, once = {}) => { const one = stateIn(store, once).starts?.[id]; return one?.head === head && Boolean(one.pid) && pidAlive(one.pid); };
 
-/** The "merged, no recap line" rows: merges after the start mark → [{ item, story, facts, row, who }] */
+/** #1493: merged work with an After: picture that no `pictures-sent` followed, on a merge after `mark` */
+function picturesOwed(item, facts, mark) {
+  const at = facts.findLastIndex(require("./facts").isWork);
+  return at >= 0 && Date.parse(facts[at].ts) >= mark && (item.pictures || []).some((one) => /^After:/i.test(one.label))
+    && !facts.slice(at + 1).some((fact) => fact.kind === "pictures-sent");
+}
+
+/** The rows of merged stories, "merged, no recap line" and "send its pictures" → [{ item, story, facts, row, who }] */
 function mergedRows(store, list) {
-  if (require("../lib/workflow-mode").profileOf(store.root, store.config).recap === "ask") return []; // nothing comes by itself
+  // #1493: its own mark, set on the first read by this version: `since` is older on a clone from before the pictures line
+  const pictured = Date.parse(read(store.dir).picturesSince || change(store.dir, (state) => (state.picturesSince ||= new Date(store.now()).toISOString())));
+  const quiet = require("../lib/workflow-mode").profileOf(store.root, store.config).recap === "ask"; // no recap line comes by itself, the pictures do
+  const off = store.config.ui?.lookStep !== true;
+  if (quiet && !off) return [];
   const since = Date.parse(sinceMark(store)), byId = require("./open-steps").factsBy(list, store.clone());
   const { rowsOf } = require("./workflow-map-events");
   return list.items.flatMap((item) => {
@@ -69,8 +80,8 @@ function mergedRows(store, list) {
     const facts = byId.get(item.id) || [];
     const merge = facts.findLast((fact) => fact.kind === "merged");
     if (!merge || Date.parse(merge.ts) < since || store.now() - Date.parse(merge.ts) > store.config.state.retentionDays * 86400000) return [];
-    const recap = require("./recap").covered(item, facts.filter((fact) => fact.kind === "merged"));
-    const story = { merged: { recap, retro: false }, running: [] };
+    const recap = quiet || require("./recap").covered(item, facts.filter((fact) => fact.kind === "merged"));
+    const story = { merged: { recap, retro: false, pictures: off && picturesOwed(item, facts, pictured) }, running: [] };
     return rowsOf(story).map((row) => ({ item, story, facts, ...row }));
   });
 }
@@ -100,6 +111,7 @@ function textOf(row, who, story, id, card, start) {
   }
   if (row === "merge-refused") return who === "pr-shipper" ? `merge refused: ${story.refusalText}. ${start("pr-shipper", `${card()} PR #${story.pr} conflicts with its base`)}` : `merge refused: ${story.refusalText}`;
   if (row === "merged") return `merged, no recap line: ${require("./recap").WRITE.replace("<id>", id)}`;
+  if (row === "pictures") return `merged, send its pictures, ask nothing: trickster story look-shown ${id}`;
   return `${row}: ${who === "trickster" ? "trickster does it" : who}`;
 }
 

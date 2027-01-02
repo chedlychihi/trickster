@@ -24,3 +24,4 @@ instead of what` (`over what` against a recommendation); a taste seen twice beco
 - 22-12 · Dashboard Board · a story card has no kind or risk icon; the risk is one word, only where there is one · over the icons of 08-12
 - 23-12 · Dashboard Done · the section right under the Plan · instead of under all columns
 - 23-12 · Dashboard Done · the Plan keeps "Done in this plan" and "Detours" beside the Done section · instead of one list of finished stories
+- 02-01 · Dashboard close question · consequence disclosure: one line on what stays open and stays yours (the pull request) · instead of no line

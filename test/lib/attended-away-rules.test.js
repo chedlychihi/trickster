@@ -14,7 +14,7 @@ const CLI = path.join(ROOT, "bin", "trickster.js");
 const lib = (name) => require(path.join(ROOT, "scripts", "lib", name));
 const valid = (extra = {}) => ({ version: 1, trickster: PIN, ...extra });
 const errorsOf = (raw) => lib("config").validateConfig(raw);
-const owned = (t) => project(t, { config: minimalConfig({ project: { name: "x", owner: "t" }, branches: { base: "main" } }) });
+const owned = (t) => project(t, { config: minimalConfig({ project: { name: "x", owner: "t" }, branches: { base: "main" }, ui: { lookStep: true, uxReviewer: false } }) });
 const env = (p) => ({ ...process.env, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: path.join(p.dir, "gh.json") });
 const cli = (p, args) => spawnSync(process.execPath, [CLI, ...args], { cwd: p.main, encoding: "utf8", windowsHide: true, env: env(p), timeout: 30000 });
 const text = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");

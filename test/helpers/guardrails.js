@@ -43,6 +43,9 @@ function rounding(t, options) { // options: { template } as approving takes it (
 
 const LAST = ["src/f3.js:3 problem 3", "src/s.js:4 security finding"];
 
+/** #1493: the one refusal of any other answer, how to split and how to stop in it (the story's number or `<id>`) */
+const REFUSAL = /A round-cap question is answered with more or accept\. Split: trickster story idea "<text>" --from (?:<id>|\d+)\. Stop: close its PR, then trickster story end (?:<id>|\d+) dropped --why "<reason>"/;
+
 /** story #1 asked at the round cap: three CHANGES heads, the last with two findings, PR #7 linked and open (and PR #8, not its) */
 function asking(t) {
   const p = rounding(t);
@@ -53,7 +56,7 @@ function asking(t) {
   if (p.open().length !== 1) throw new Error("the question is not open");
   const pr = (number, branch) => ({ number, state: "OPEN", title: "A change", headRefName: branch, headRefOid: p.head(), baseRefName: "main" });
   put(p.dir, "github.json", JSON.stringify([pr(7, "feature/x"), pr(8, "feature/other")]));
-  // the PR link a ship tool wrote (a non-forced pr fact: the drop closes only such a PR)
+  // the PR link a ship tool wrote (a non-forced pr fact)
   require("../../scripts/story/facts").appendFact(path.join(p.state, "facts.jsonl"), { story: p.verdicts()[0].story, kind: "pr", by: "ship", via: "tool", data: { pr: 7, branch: "feature/x" } });
   require("../../scripts/story/store").openStore(p.main).reconcile();
   p.step = p.open()[0];
@@ -62,4 +65,4 @@ function asking(t) {
   return p;
 }
 
-module.exports = { rounding, asking, LAST };
+module.exports = { rounding, asking, LAST, REFUSAL };

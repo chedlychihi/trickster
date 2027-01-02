@@ -57,6 +57,7 @@
 .story-confirm h3{margin:0 0 12px;font-size:16px}
 .story-confirm p{font-size:13px;line-height:1.6;color:var(--muted)}
 .story-confirm .err{color:var(--red-ink)}
+.story-confirm [data-left-open]{color:var(--text)}
 .story-confirm .btns{display:flex;justify-content:end;gap:8px;margin-top:20px}
 .story-confirm [data-confirm]{background:var(--red-soft);border-color:var(--red-line);color:var(--red-ink)}
 .story-action{position:fixed;inset:0;padding:24px;background:#0009;display:grid;place-items:center;overflow:auto;z-index:11}
