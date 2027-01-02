@@ -36,7 +36,7 @@ test("#1492 A: feature-spec holds the rounds: no limit, the four topics, and whe
 test("#1492 A: no text orders a separate scope or assess step, limits the questions of a spec, or says there is no other round", { timeout: 120000 }, () => {
   assert.deepEqual(ordered([/scope round/i, /scope answers/i, /assess question/i, /should this story be assessed/i, /short rounds/i,
     /full for a feature/i, /quality-of-life round/i, /\bplay(s|ed)?[- ](it )?back\b/i, /no other round/i, /1-3 questions/i,
-    /at most 4 questions\) shows/i, /\b(its|the) one round\b/i, /\bone question round\b/i, /\bthen one round \(one question-tool call/i, /spec Q&A: one round/i]), []);
+    /at most 4 questions\) shows/i, /\b(its|the) one round\b/i, /\bone question round\b/i, /\bthen one round \(one question-tool call/i, /spec Q&A: one round/i, /answers each in the spec's `## Critique`/i, /only something new joins/i]), []);
 });
 
 test("#1492 A: the rule, feature-build, the notice step and the spec-reviewer name the order rounds, draft, critic, yes", { timeout: 120000 }, () => {

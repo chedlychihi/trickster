@@ -177,3 +177,22 @@ test("#1492 count: an agreed spec whose values hash still matches stays agreed a
   assert.equal(critic(p, spec, { findings: 3 }).status, 0);
   assert.doesNotMatch(said(p), /not ready/, "the commit match is not asked");
 });
+
+test("#1492 count: a head of another commit is named beside the recorded read's, never only \"no line\"", { timeout: 300000 }, (t) => {
+  const p = withStory(t);
+  const draft = readySpec(p, 1, { critique: false });
+  assert.equal(critic(p, draft, { findings: 2 }).status, 0);
+  const old = gitIn(p.main, "rev-parse", "main").trim().slice(0, 9);
+  headed(p, head(old, 2, answered(2)));
+  assert.match(said(p), new RegExp(`2 of 2 findings have no line.*head says 2 findings at ${old}, the recorded read 2 at ${draft.sha.slice(0, 9)}.*new "Critic:" head`));
+});
+
+test("#1492 count: a second read at the first one's commit with another number leaves its findings open", { timeout: 300000 }, (t) => {
+  const p = withStory(t);
+  const draft = readySpec(p, 1, { critique: false });
+  assert.equal(critic(p, draft, { findings: 8 }).status, 0);
+  headed(p, head(draft.sha.slice(0, 9), 8, answered(8)));
+  assert.match(said(p), /no "Owner: agreed" line/, "the first read is settled");
+  assert.equal(critic(p, draft, { findings: 3 }).status, 0);
+  assert.match(said(p), /3 of 3 findings have no line.*head says 8 findings.*the recorded read 3/);
+});
