@@ -75,13 +75,15 @@ test("questions counts needs, looks, a story's proposals once, plan notes, due h
   const on = ask(p.main, { do: "state" }).out;
   assert.deepEqual([on.autoMerge, on.questions], [true, 5]);
   set(p.store, 4, { route: { path: "risky", by: "owner" } });
-  assert.equal(ask(p.main, { do: "state" }).out.questions, 6, "risky merging is off");
-  const { nightEntry, ownerRefusals } = require("../helpers/switch");
-  seedState(trustDir(p.main), { autoMerge: entry("on"), nightRun: nightEntry() });
-  assert.equal(ask(p.main, { do: "state" }).out.questions, 5, "a night allows the risky merge");
+  assert.equal(ask(p.main, { do: "state" }).out.questions, 5, "auto merge covers a risky merge");
+  const { seedAway, ownerRefusals } = require("../helpers/switch");
+  const since = Date.now() - 3600000, until = Date.now() + 3600000;
+  seedAway(p.main, { since, until });
+  const away = ask(p.main, { do: "state" }).out;
+  assert.deepEqual([away.questions, Date.parse(away.nightSince)], [5, since], "the box reads Away from its state");
   gitIn(p.main, "branch", "feature/a-4-merge");
   ownerRefusals(p.store.dir, [{ id: 4, pr: 14, head: gitIn(p.main, "rev-parse", "feature/a-4-merge").trim() }]);
-  assert.equal(ask(p.main, { do: "state" }).out.questions, 6, "the owner's refusal still waits during a night");
+  assert.equal(ask(p.main, { do: "state" }).out.questions, 6, "the owner's refusal still waits while away");
 });
 
 test("questions is 0 on an empty list and null on one that cannot be read, and the rest of the answer stays", T, (t) => {
@@ -104,15 +106,6 @@ test("menu-section refuses any other request", T, (t) => {
   const { out } = ask(p.main, { do: "end-session" });
   assert.equal(out.ok, false);
   assert.ok(out.reason);
-});
-
-test("the switch words end a night with the session only as that whole message", T, () => {
-  const { wordsOf } = require("../../scripts/hooks/switch-chat");
-  assert.deepEqual(wordsOf("end the session and the night run"), ["nightRun", "off"]);
-  for (const text of ["end the session", "end the session and the night run now", "please end the session and the night run",
-    "end the session and the night run until 12:00", "end the session and the night run, cap 80", "end the session and the night run\nauto merge on"]) {
-    assert.equal(wordsOf(text), null, text);
-  }
 });
 
 // #1206 (docs/features/screens.md): the chip that is a button's only card

@@ -1,12 +1,13 @@
-// #1270 (spec recap-in-chat, Spec value 4): `trickster story status --night`, the night's state as one short table.
-// Temp projects (spaces, non-ASCII); the night switch is seeded, facts go through the store, gh is the fake node script.
+// #1270 (spec recap-in-chat, Spec value 4), #1491 (docs/specs/one-away.md): `trickster story status --away`, the run's
+// state as one short table.
+// Temp projects (spaces, non-ASCII); Away is seeded, facts go through the store, gh is the fake node script.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { simplify, story } = require("../helpers/simplify");
-const { seedState, entry, ownerRefusals, shipsGreen } = require("../helpers/switch");
+const { seedState, entry, ownerRefusals, shipsGreen, seedAway, cli } = require("../helpers/switch");
 const { openStore } = require("../../scripts/story/store");
 const { trustDir } = require("../../scripts/lib/main-checkout");
 
@@ -22,10 +23,10 @@ function night(t, items, { autoMerge = false, ci = "github", origin = "https://g
   if (origin) execFileSync("git", ["config", "remote.origin.url", origin], { cwd: p.main, windowsHide: true });
   p.seed(items);
   p.until = clock(Date.now() + 2 * H);
-  const started = entry(p.until, 1);
-  p.since = clock(started.at);
-  p.startedAt = Date.parse(started.at);
-  seedState(trustDir(p.main), { nightRun: started, ...(autoMerge ? { autoMerge: entry("on") } : {}) });
+  p.startedAt = Date.now() - H;
+  p.since = clock(p.startedAt);
+  seedAway(p.main, { since: p.startedAt, until: Date.now() + 2 * H });
+  if (autoMerge) seedState(trustDir(p.main), { autoMerge: entry("on") });
   p.fact = (id, kind, data = {}, hours = 0) => assert.equal(openStore(p.main, { now: () => Date.now() - hours * H }).record({ story: String(id), kind, by: "ship", via: "tool", data }).status, 200);
   p.agents = (...ids) => fs.writeFileSync(path.join(p.state, "agents-active.json"), JSON.stringify(ids.map((id) => ({ role: "trickster:builder", job: `#${id} job`, since: new Date().toISOString() }))));
   /** open pull requests, for view.json and for the fake gh; each value is its one required check's conclusion */
@@ -34,7 +35,7 @@ function night(t, items, { autoMerge = false, ci = "github", origin = "https://g
     p.view({ prs: Object.fromEntries(list.map(([n]) => [n, { state: "OPEN", branch: `feature/n${n}` }])) });
     fs.writeFileSync(p.ghFile, JSON.stringify(list.map(([n, check]) => ({ number: Number(n), state: "OPEN", headRefName: `feature/n${n}`, baseRefName: "main", statusCheckRollup: [{ name: "check", conclusion: check, state: check }] }))));
   };
-  p.table = () => p.ok("status", "--night").replace(/\r/g, "").trimEnd();
+  p.table = () => p.ok("status", "--away").replace(/\r/g, "").trimEnd();
   return p;
 }
 /** the data a tests-written fact needs */
@@ -55,11 +56,20 @@ function section(out, name) {
   return values;
 }
 
-test("night status: until when and since when, then four rows that say nothing when nothing happened", { timeout: 120000 }, (t) => {
+test("away status: until when and since when, then four rows that say nothing when nothing happened", { timeout: 120000 }, (t) => {
   const p = night(t, [titled(1, "Waiting story")]);
-  assert.equal(p.table(), [`**Night run until ${p.until}** (since ${p.since})`, "", "| | |", "|---|---|",
-    "| **Merged** | nothing |", "| **In work** | nothing |", "| **Failed** | nothing |", "| **Waits for you** | nothing |"].join("\n"));
+  const out = p.table();
+  assert.equal(out.split("\n")[0], `**Away until ${p.until}** (since ${p.since})`);
+  for (const name of ["Merged", "In work", "Failed", "Waits for you"]) assert.equal(cell(out, name), "nothing", name);
+  assert.equal(p.ok("status", "--night").replace(/\r/g, "").trimEnd(), out, "--night is a second spelling");
   assert.ok(!fs.existsSync(path.join(p.state, "status.md")), "status.md was written");
+});
+
+test("away status: the run limit the session read is in the table too", { timeout: 120000 }, (t) => {
+  const p = night(t, [titled(1, "Waiting story")]);
+  const read = cli(["story", "orchestrate", "--limits", "--used", "39"], p.main, { ...p.env, TRICKSTER_AGENT: "" });
+  assert.equal(read.status, 0, read.stdout + read.stderr);
+  assert.match(p.table(), /52%/);
 });
 
 // #1228 Part 1: the standing yes is gone; a look-standing fact an older version wrote is still read
@@ -165,30 +175,14 @@ test("night status: auto merge keeps an owner-only refusal and clears an allowed
   assert.deepEqual(section(p.table(), "Waits for you"), ["Owner merge: your merge"]);
 });
 
-test("night status: with no night on it is one line and exit 0", { timeout: 120000 }, (t) => {
+test("away status: with Away off it is one line and exit 0", { timeout: 120000 }, (t) => {
   const p = simplify(t);
   p.seed([linked(1, "Merged before")]);
   p.record(1, "merged", { pr: 1 });
-  assert.equal(p.ok("status", "--night").replace(/\r/g, "").trimEnd(), "No night run is on");
+  const out = p.ok("status", "--away").replace(/\r/g, "").trimEnd();
+  assert.match(out, /^[^\n]*Away[^\n]*$/);
+  assert.doesNotMatch(out, /night run/i);
 });
-
-/** a switch-set fact of the night run, as the switch writes it */
-const switched = (p, from, to, at) => require("../../scripts/story/facts").appendFact(path.join(p.state, "facts.jsonl"), { kind: "switch-set", story: null, by: "owner", data: { by: "owner", name: "nightRun", from, to } }, at);
-
-for (const [name, firstEnd, hoursAgo] of [["a moved end does not restart the night", 1, 8], ["a night that had ended does not count", -4, 1]]) {
-  test(`night status: since and merged start at the first switch-on of the unbroken night; ${name}`, { timeout: 120000 }, (t) => {
-    const p = night(t, [linked(1, "Early merge")]);
-    const now = Date.now();
-    const first = clock(now + firstEnd * H);
-    switched(p, "off", first, now - 8 * H);
-    switched(p, first, p.until, p.startedAt);
-    p.fact(1, "merged", { pr: 1 }, 5);
-    const out = p.table();
-    const since = clock(hoursAgo === 1 ? p.startedAt : now - 8 * H);
-    assert.ok(out.split("\n")[0].endsWith(`(since ${since})`), out);
-    assert.equal(cell(out, "Merged"), hoursAgo === 8 ? "1: Early merge" : "nothing");
-  });
-}
 
 test("night status: a name is the title before its first colon, comma or bracket, else five words, never cut with …", { timeout: 120000 }, (t) => {
   const titles = ["Done section of the board: what is in it", "Risk follows the change, not the folder", "Groups split themselves (by time)", "Recap: is easy to read in the chat on a phone"];
