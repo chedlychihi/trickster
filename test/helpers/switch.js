@@ -71,4 +71,26 @@ function shipsGreen(state, ids) {
   fs.appendFileSync(path.join(state, "runs.jsonl"), ids.map((id) => `${JSON.stringify({ kind: "ship", story: String(id), status: "green", at: new Date().toISOString() })}\n`).join(""));
 }
 
-module.exports = { shipsGreen, nightEntry, ownerRefusals, switchProject, seedState, entry, OFF, HOUR, cli, ghEnv, autoMergeOn };
+/** #1491: <git dir>/trickster/away.json = { at, until, cap? }, as the user's start phrase leaves it (times in ms); the only
+ * thing that makes the built code away. → its path */
+function seedAway(root, { since = Date.now(), until = Date.now() + HOUR, cap } = {}) {
+  const file = path.join(trustDir(root), "away.json");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify({ at: new Date(since).toISOString(), until: new Date(until).toISOString(), ...(cap === undefined ? {} : { cap }) }));
+  return file;
+}
+const AWAY_KEYS = ["mode", "awayStarted", "awayUntil"].map((name) => `trickster.${name}`);
+/** Away for a test about something else, in a switch or story project `p`: away.json, and the git config keys the code read
+ * before #1491 (shortcut: the keys can go once #1491 is merged) */
+function setAway(p, { since = Date.now(), until = Date.now() + HOUR, cap } = {}) {
+  seedAway(p.main, { since, until, cap });
+  const values = ["away", new Date(since).toISOString(), new Date(until).toISOString()];
+  AWAY_KEYS.forEach((key, at) => p.git("config", "--local", key, values[at]));
+}
+/** The user is back: both forms go */
+function endAway(p) {
+  fs.rmSync(path.join(trustDir(p.main), "away.json"), { force: true });
+  for (const key of AWAY_KEYS) { try { p.git("config", "--local", "--unset", key); } catch { /* not set */ } }
+}
+
+module.exports = { seedAway, setAway, endAway, shipsGreen,nightEntry, ownerRefusals, switchProject, seedState, entry, OFF, HOUR, cli, ghEnv, autoMergeOn };

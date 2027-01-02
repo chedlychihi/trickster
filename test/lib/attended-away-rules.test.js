@@ -1,6 +1,7 @@
 // The rules of the attended block and Away mode (#22; docs/features/night-and-away.md): the "Needs you" counts and minutes,
 // the config keys and the `night` -> `away` migration, two sessions sharing the mode, the spawn priority of lanes, and
 // the skill texts. The journeys and guards: test/unit/attended-away.test.js. Every child ends before its test does.
+const { setAway } = require("../helpers/switch");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -94,45 +95,6 @@ test("migration: a config whose modes.default is Night ends as Normal (Away is n
   assert.equal(run({ ...valid(), version: 11, modes: { default: "Light" } }).work?.profiles?.normal?.builders, 1);
 });
 
-test("modes: an old default of Away or Night reads as normal;with no awayUntil the mode is Normal and merge is not refused for Away", (t) => {
-  const { currentMode } = lib("workflow-mode");
-  for (const word of ["Away", "Night"]) {
-    const p = project(t, { config: minimalConfig({ project: { name: "x", owner: "t" }, branches: { base: "main" }, modes: { default: word } }) });
-    const config = lib("config").loadConfig(p.main);
-    assert.equal(config.work?.default, undefined, `modes.default ${word}`);
-    assert.equal(currentMode(p.main, config), "Normal");
-    fs.writeFileSync(path.join(p.dir, "gh.json"), "[]");
-    const run = cli(p, ["merge", "5"]);
-    assert.doesNotMatch(run.stdout + run.stderr, /Away never merges/, "no awayUntil: not away, so the merge is not refused for Away");
-  }
-});
-
-test("modes: night is an alias of away; an unknown mode names Normal and Away", (t) => {
-  const { resolveMode, setMode } = lib("workflow-mode");
-  const config = lib("config").withDefaults(valid());
-  assert.equal(resolveMode({ config, configured: "night" }), "Away");
-  assert.equal(resolveMode({ config, configured: "AWAY" }), "Away");
-  assert.throws(() => setMode(project(t).wt, "Fast"), /Normal \| Away/);
-});
-
-test("modes: a bad or past awayUntil reads as the default and unsets the keys; two sessions sharing the setting never fail", (t) => {
-  const p = project(t);
-  const { currentMode } = lib("workflow-mode");
-  const config = lib("config").withDefaults(valid());
-  const get = (key) => { const run = spawnSync("git", ["config", "--local", "--get", key], { cwd: p.main, encoding: "utf8", windowsHide: true }); return run.status === 0 ? run.stdout.trim() : null; };
-  for (const until of ["tomorrow-ish", "", "2001-01-01T00:00:00Z"]) {
-    p.git("config", "--local", "trickster.mode", "away");
-    p.git("config", "--local", "trickster.awayUntil", until);
-    assert.equal(currentMode(p.wt, config), "Normal", `awayUntil "${until}"`);
-    assert.equal(currentMode(p.main, config), "Normal", "the other session finds the keys already unset");
-    assert.equal(get("trickster.mode"), null);
-    assert.equal(get("trickster.awayUntil"), null);
-  }
-  p.git("config", "--local", "trickster.mode", "away");
-  p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 3600e3).toISOString());
-  assert.deepEqual([currentMode(p.wt, config), currentMode(p.main, config)], ["Away", "Away"], "worktrees share the clone's setting");
-});
-
 test("review fixes: fact-guard refuses agent Write and Edit of config and config.lock, literal and resolved", async (t) => {
   const p = owned(t);
   const guard = path.join(ROOT, "scripts", "hooks", "fact-guard.js");
@@ -161,7 +123,7 @@ function priorityOf(t, mode, extra = {}) {
   gitIn(p.wt, "add", "-A");
   gitIn(p.wt, "commit", "-qm", "priority lane");
   seed(p);
-  if (mode) { p.git("config", "--local", "trickster.mode", mode); p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 3600e3).toISOString()); }
+  if (mode) setAway(p);
   // spawnSync waits for the check's own end; the limit only guards a hang (an Away lane runs below normal, so a busy
   // machine slows it most: 89 s seen with one parallel suite)
   const run = check(p, ["--lane", "A"], { timeout: CHECK_HANG });

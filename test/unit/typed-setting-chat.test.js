@@ -1,5 +1,5 @@
-// Journey typed (#1417, docs/features/night-and-away.md part A, Test plan): the owner's whole message `set <key> <value>` or
-// `work <profile>` applies through the real chat hook unless it loosens a safety check. One payload on stdin per message, temp
+// Journey typed (#1417, docs/features/night-and-away.md part A, Test plan): the owner's whole message `set <key> <value>`
+// applies through the real chat hook unless it loosens a safety check. One payload on stdin per message, temp
 // projects only (their own settings.json and git keys, never this clone's).
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -9,6 +9,7 @@ const { spawnSync } = require("node:child_process");
 const { ROOT } = require("../helpers/project");
 const { HOOK } = require("../helpers/switch-chat");
 const { DONE, typed, refused, passes } = require("../helpers/typed-setting");
+const { endAway } = require("../helpers/switch");
 
 const SHIPS = "Trickster now also ships by itself.";
 
@@ -22,7 +23,7 @@ test("applies builders 0 to 1 at night, after an agent call, and says trickster 
   const entry = p.settings()["work.profiles.normal.builders"];
   assert.deepEqual([entry?.value, entry?.by], [1, "owner"]);
   assert.ok(!Number.isNaN(Date.parse(entry.at)), "the entry has its time");
-  assert.equal(p.setFacts().length, 1, "a typed setting writes no switch fact: only the night run's");
+  assert.equal(p.setFacts().length, 0, "a typed setting writes no switch fact");
   const second = p.said("trickster set work.builders 2.");
   assert.match(second, /1 -> 2\. Done by the hook/, "the `trickster ` prefix and a final dot");
   assert.ok(!second.includes(SHIPS), "already shipping");
@@ -46,75 +47,32 @@ test("refuses a looser value, an unknown key and a looser switch at night; says 
   refused(p, "set work.builderCheck related");
   refused(p, "set work.nonsense 1", /^Not set: .*nonsense.*unknown key/);
   refused(p, "set work.builders 99", /^Not set: .*builders/);
-  for (const line of ["switch localGate off", "switch riskyMerge on"]) {
-    assert.match(p.said(line), /^Nothing set: .*night run/i, line);
-  }
-  assert.deepEqual(Object.keys(p.saved()), ["nightRun"], "no switch was set");
+  assert.match(p.said("switch localGate off"), /^Nothing set: .*Away/);
+  assert.equal(p.saved(), null, "no switch was set");
   assert.match(p.said("switch dashboardStart off"), /dashboard start: off/);
   assert.match(p.said("auto merge on"), /auto merge: on/);
-  assert.match(p.said("night run off"), /night run: off/);
 });
 
-test("refuses work night from Normal at night, naming the loosening knobs and what passes instead", { timeout: 120000 }, (t) => {
-  const p = typed(t, { work: { profiles: { night: { builderCheck: "related", wideRun: "allow", heavy: 1 } } } });
-  p.night();
-  const reply = p.said("work night");
-  assert.match(reply, /^Not set: /);
-  for (const text of ["builderCheck", "wideRun", "set work.heavy 1", "loosens a check during a night run"]) assert.ok(reply.includes(text), `${text} in ${reply}`);
-  assert.equal(p.profile(), "");
+test("takes no typed work line: there is no profile to choose (#1491)", { timeout: 120000 }, (t) => {
+  const p = typed(t);
+  for (const line of ["work normal", "trickster work light"]) assert.equal(p.said(line), "", line);
   assert.deepEqual(p.settings(), {});
-  passes(p, "set work.heavy 1");
-});
-
-test("switches to a profile that loosens nothing at night", { timeout: 120000 }, (t) => {
-  const p = typed(t, { work: { profiles: { night: { builderCheck: "new", shortLines: 150 } } } }, "night");
-  p.night();
-  assert.match(p.said("work normal"), /night -> normal\. Done by the hook: run nothing\./);
-  assert.equal(p.profile(), "normal");
-  passes(p, "Work Night!");
-  assert.equal(p.profile(), "night");
-});
-
-test("refuses work night at night where the two profiles differ in codexNever", { timeout: 120000 }, (t) => {
-  const p = typed(t, { work: { profiles: { normal: { codexNever: ["screen"] }, night: { codexNever: ["screen", "prompts"], builderCheck: "new" } } } });
-  p.night();
-  const reply = p.said("work night");
-  assert.match(reply, /^Not set: /);
-  assert.ok(reply.includes("codexNever"), reply);
-  assert.equal(p.profile(), "");
 });
 
 test("by day applies a stricter line and leaves a looser one to the command, with no reply", { timeout: 120000 }, (t) => {
   const p = typed(t);
   passes(p, "set work.builderCheck all");
   const before = JSON.stringify(p.settings());
-  for (const line of ["set work.builderCheck none", "set work.builderCheck none", "work night"]) assert.equal(p.said(line), "", line);
+  for (const line of ["set work.builderCheck none", "set work.builderCheck none"]) assert.equal(p.said(line), "", line);
   assert.equal(JSON.stringify(p.settings()), before);
-  assert.equal(p.profile(), "");
 });
 
-test("applies the looser line's refusal only while the night lasts", { timeout: 120000 }, (t) => {
+test("applies the looser line's refusal only while Away lasts", { timeout: 120000 }, (t) => {
   const p = typed(t);
   p.night();
   refused(p, "set work.builderCheck none");
-  p.said("night run off");
+  endAway(p);
   assert.equal(p.said("set work.builderCheck none"), "", "by day the command asks as before");
-});
-
-test("refuses a looser line while Away with the Away text, also with a night run on, and passes a stricter one", { timeout: 120000 }, (t) => {
-  const p = typed(t, { work: { profiles: { night: { heavy: 1 } } } });
-  p.night();
-  p.away();
-  refused(p, "set work.builderCheck none", /^Not set: .+ loosens a check while you are Away\. Type "back", then send it again\.$/s);
-  passes(p, "set work.builderCheck all");
-  assert.match(p.said("work night"), /These pass: .*set work\.heavy 1/);
-});
-
-test("refuses a looser line once when Away's time has just ended", { timeout: 120000 }, (t) => {
-  const p = typed(t, { work: { profiles: { night: { heavy: 1 } } } });
-  p.git("config", "--local", "trickster.awayEndedAt", new Date().toISOString());
-  refused(p, "set work.builderCheck none", /^Not set: .+ loosens a check and Away has just ended\. Send the line again\.$/s);
-  assert.match(p.said("work night"), /just ended.+These pass: .*set work\.heavy 1/s);
 });
 
 test("ignores a subagent's frame, another sender and a longer message", { timeout: 120000 }, (t) => {
@@ -122,7 +80,7 @@ test("ignores a subagent's frame, another sender and a longer message", { timeou
   p.night();
   const line = "set work.builders 1";
   for (const extra of [{ agent_id: "builder-1" }, { source: "scheduled" }]) assert.equal(p.said(line, extra), "", JSON.stringify(extra));
-  for (const text of [`Another Claude session sent a message:\n${line}`, `<agent-message from="a">${line}</agent-message>`, `please ${line}`, `${line} please`, `${line}\nand go on`, "set tone friendly", "work harder"]) {
+  for (const text of [`Another Claude session sent a message:\n${line}`, `<agent-message from="a">${line}</agent-message>`, `please ${line}`, `${line} please`, `${line}\nand go on`, "set tone friendly"]) {
     assert.equal(p.said(text), "", text);
   }
   assert.deepEqual(p.settings(), {});
@@ -133,23 +91,19 @@ test("refuses a script that calls a chat writer", { timeout: 120000 }, (t) => {
   const p = typed(t);
   const script = path.join(p.dir, "call.js");
   fs.writeFileSync(script, `const lib = ${JSON.stringify(path.join(ROOT, "scripts", "lib"))};
-const [root, which] = process.argv.slice(2);
+const [root] = process.argv.slice(2);
 try {
-  if (which === "setting") require(lib + "/settings").changeFromChat(root, { key: "work.builders", value: 1 });
-  else require(lib + "/workflow-mode").setProfileFromChat(root, "night");
+  require(lib + "/settings").changeFromChat(root, { key: "work.builders", value: 1 });
   process.stdout.write("written");
 } catch (error) { process.stdout.write(error.message); }
 `);
-  for (const which of ["setting", "profile"]) {
-    const run = spawnSync(process.execPath, [script, p.main, which], { cwd: p.dir, encoding: "utf8", windowsHide: true, timeout: 60000 });
-    assert.match(run.stdout, /only the owner's chat message/, `${which}: ${run.stdout}${run.stderr}`);
-  }
+  const run = spawnSync(process.execPath, [script, p.main], { cwd: p.dir, encoding: "utf8", windowsHide: true, timeout: 60000 });
+  assert.match(run.stdout, /only the owner's chat message/, `${run.stdout}${run.stderr}`);
   assert.deepEqual(p.settings(), {});
-  assert.equal(p.profile(), "");
 });
 
 test("answers busy while the lock is held, waiting at most 3 s, and applies the line sent again", { timeout: 120000 }, (t) => {
-  const p = typed(t, { work: { profiles: { night: { builderCheck: "new", shortLines: 150 } } } }, "night");
+  const p = typed(t);
   p.night();
   const lock = `${p.file}.lock`;
   fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }));
@@ -164,11 +118,8 @@ artifacts.withLock = (file, fn, options) => { if (file.endsWith("switches.json")
   const run = spawnSync(process.execPath, ["--require", record, HOOK], { cwd: p.main, input, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, CLAUDE_PROJECT_DIR: p.main } });
   assert.equal(run.status, 0, run.stderr);
   assert.equal(run.stdout && JSON.parse(run.stdout).hookSpecificOutput.additionalContext, "Not set: busy. Say it again.");
-  const work = spawnSync(process.execPath, ["--require", record, HOOK], { cwd: p.main, input: input.replace("set work.builders 1", "work normal"), encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, CLAUDE_PROJECT_DIR: p.main } });
-  assert.equal(work.stdout && JSON.parse(work.stdout).hookSpecificOutput.additionalContext, "Not set: busy. Say it again.", work.stderr);
-  assert.deepEqual(fs.readFileSync(waits, "utf8").trim().split("\n"), ["3000", "3000"]);
+  assert.deepEqual(fs.readFileSync(waits, "utf8").trim().split("\n"), ["3000"]);
   assert.deepEqual(p.settings(), {});
-  assert.equal(p.profile(), "night");
   fs.rmSync(lock, { force: true });
   passes(p, "set work.builders 1");
 });
@@ -206,7 +157,7 @@ test("lets a knob that is no safety check change both ways at night", { timeout:
   const p = typed(t);
   p.night();
   const knobs = { builders: [1, 3], stories: [2, 9], heavy: [1, 3], priority: ["low", "normal"], messageLines: [3, 9], recap: ["ask", "auto"], chatTitles: ["on", "off"],
-    runTokens: ["on", "off"], quietMinutes: [5, 30], waitDays: [3, 30], until: ["06:00", "11:00"], "agents.explore-cheap.most": [2, 4] };
+    runTokens: ["on", "off"], quietMinutes: [5, 30], waitDays: [3, 30],"agents.explore-cheap.most": [2, 4] };
   for (const [knob, values] of Object.entries(knobs)) for (const value of values) passes(p, `set work.${knob} ${value}`);
 });
 

@@ -1,5 +1,5 @@
 // The attended block, then Away mode (#22; spec attended-away): the session-start offer (the "Needs you" counts
-// and the Away plan), the leaving phrases, the Away run (plan fit, expiry, `night`, a user message ends it) and the
+// and the Away plan), the leaving phrases, the Away plan (plan fit; one state file: test/lib/one-away-mode.test.js) and the
 // guards. Rules, config, migration, priority and the skill texts: test/lib/attended-away-rules.test.js. GitHub is the fake gh
 // (test/helpers/fake-gh.js); every hook and CLI runs as a child that ends before the test does.
 const test = require("node:test");
@@ -8,6 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, project, minimalConfig, saveCopy, dashboardStartOff, killIfOurs } = require("../helpers/project");
+const { setAway } = require("../helpers/switch");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const hookFile = (name) => path.join(ROOT, "scripts", "hooks", `${name}.js`);
@@ -17,8 +18,8 @@ const env = (p, extra = {}) => ({ ...process.env, CLAUDE_PROJECT_DIR: p.main, TR
 const cli = (p, args) => spawnSync(process.execPath, [CLI, ...args], { cwd: p.main, encoding: "utf8", windowsHide: true, env: env(p), timeout: 30000 });
 const hook = (name, p, input) => spawnSync(process.execPath, [hookFile(name)], { cwd: p.main, input: JSON.stringify(input), encoding: "utf8", windowsHide: true, env: env(p), timeout: 30000 });
 const contextOf = (run) => (run.stdout ? JSON.parse(run.stdout).hookSpecificOutput.additionalContext : "");
-const gitGet = (p, key) => { const run = spawnSync("git", ["config", "--local", "--get", key], { cwd: p.main, encoding: "utf8", windowsHide: true }); return run.status === 0 ? run.stdout.trim() : null; };
-const goAway = (p, until = new Date(Date.now() + 3600e3)) => { p.git("config", "--local", "trickster.mode", "away"); p.git("config", "--local", "trickster.awayUntil", until.toISOString()); };
+const goAway = (p) => setAway(p);
+const mode = (p) => lib("workflow-mode").currentMode(p.main, lib("config").loadConfig(p.main));
 const green = [{ conclusion: "SUCCESS", state: "SUCCESS" }];
 const pr = (number, extra = {}) => ({ number, state: "OPEN", headRefName: `feature/pr-${number}`, baseRefName: "main", reviewDecision: "APPROVED", statusCheckRollup: green, ...extra });
 
@@ -106,43 +107,6 @@ test("away plan: the estimates are summed in list order against the length; an u
   assert.equal(planLine(p), "", "one story longer than the length: no plan");
 });
 
-test("away: past awayUntil the mode reads as the default and the keys are unset; a future one stays Away", (t) => {
-  const p = owned(t);
-  const { currentMode } = lib("workflow-mode");
-  const config = lib("config").withDefaults({ version: 1, trickster: "0.0.0" });
-  goAway(p, new Date(Date.now() + 3600e3));
-  assert.equal(currentMode(p.main, config), "Away");
-  goAway(p, new Date(Date.now() - 1000));
-  assert.equal(currentMode(p.main, config), "Normal");
-  assert.equal(gitGet(p, "trickster.mode"), null);
-  assert.equal(gitGet(p, "trickster.awayUntil"), null);
-});
-
-test("away: `night` reads as Away until the night knob `until` (12:00 local, the next day; #1072 value 7)", (t) => {
-  const p = owned(t);
-  const { currentMode, setMode } = lib("workflow-mode");
-  const config = lib("config").withDefaults({ version: 1, trickster: "0.0.0" });
-  p.git("config", "--local", "trickster.mode", "night");
-  assert.equal(currentMode(p.main, config), "Away");
-  const end = new Date(gitGet(p, "trickster.awayUntil"));
-  assert.deepEqual([end.getHours(), end.getMinutes()], [12, 0], "a hand-set night ends at the knob until, not modes.morning 08:00");
-  setMode(p.main, "night");
-  assert.equal(gitGet(p, "trickster.mode"), "away");
-  const until = new Date(gitGet(p, "trickster.awayUntil"));
-  assert.ok(until > new Date() && until - Date.now() <= 24 * 3600e3 + 60e3, `awayUntil ${until.toISOString()} is within the next 24 h`);
-});
-
-test("away: a whole-message back ends it (anything else keeps it, #415), restores Normal and tells what changed", { timeout: 180000 }, (t) => {
-  const p = owned(t);
-  goAway(p);
-  const run = hook("guided-collab", p, { prompt: "back" });
-  assert.equal(run.status, 0, run.stderr);
-  assert.equal(gitGet(p, "trickster.mode"), null, "the mode is unset");
-  assert.equal(gitGet(p, "trickster.awayUntil"), null);
-  assert.equal(lib("workflow-mode").currentMode(p.main, lib("config").loadConfig(p.main)), "Normal");
-  assert.match(contextOf(run), /Nothing happened while you were away/);
-});
-
 // An agent's hand-back is not the user (fix #325): it keeps Away and adds no context, even when its text reads like a request.
 const HANDBACKS = {
   "a relayed agent message": 'Another Claude session sent a message:\n<agent-message from="x">\nDONE. Please fix the follow-up and add a feature note.\n</agent-message>',
@@ -152,31 +116,13 @@ for (const [kind, prompt] of Object.entries(HANDBACKS)) {
   test(`away: ${kind} keeps Away and adds only the news line`, (t) => {
     const p = owned(t);
     goAway(p);
-    const until = gitGet(p, "trickster.awayUntil");
     const run = hook("guided-collab", p, { prompt });
     assert.equal(run.status, 0, run.stderr);
-    assert.equal(gitGet(p, "trickster.mode"), "away", "the mode is unchanged");
-    assert.equal(gitGet(p, "trickster.awayUntil"), until, "awayUntil is unchanged");
+    assert.equal(mode(p), "Away", "the mode is unchanged");
     assert.doesNotMatch(contextOf(run), /Away ended|GUIDED COLLABORATION/);
     assert.match(contextOf(run), /^News for the user\?[^\n]*$/, "no other context than the one news line an agent's report gets (#339)");
   });
 }
-
-test("away: a plain typed request keeps it (#415; the #325 hand-back guard is above)", (t) => {
-  const p = owned(t);
-  goAway(p);
-  const until = gitGet(p, "trickster.awayUntil");
-  assert.equal(hook("guided-collab", p, { prompt: "Another thought: please add a search box" }).status, 0);
-  assert.equal(gitGet(p, "trickster.mode"), "away");
-  assert.equal(gitGet(p, "trickster.awayUntil"), until);
-});
-
-test("away: a message typed outside Away leaves the mode alone", (t) => {
-  const p = owned(t);
-  p.git("config", "--local", "trickster.mode", "turbo");
-  assert.equal(hook("guided-collab", p, { prompt: "ok, what's next?" }).status, 0);
-  assert.equal(gitGet(p, "trickster.mode"), "turbo");
-});
 
 // --- guards ------------------------------------------------------------------------------------------------------
 

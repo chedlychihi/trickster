@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT } = require("./project");
-const { switchProject } = require("./switch");
+const { switchProject, setAway } = require("./switch");
 const { SWITCHES } = require("../../scripts/lib/switches");
 
 const HOOK = path.join(ROOT, "scripts", "hooks", "switch-chat.js");
@@ -34,10 +34,7 @@ function chatProject(t, config) {
     return { status: done.status, stdout: done.stdout, stderr: done.stderr, context };
   };
   /** the clone is in Away for an hour */
-  p.away = () => {
-    p.git("config", "--local", "trickster.mode", "away");
-    p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 3600e3).toISOString());
-  };
+  p.away = () => setAway(p);
   /** nothing changed: no state entry, no switch-set fact */
   p.unchanged = (message) => { assert.equal(p.saved(), null, message); assert.equal(p.setFacts().length, 0, message); };
   return p;

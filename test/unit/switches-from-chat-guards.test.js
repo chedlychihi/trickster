@@ -68,6 +68,13 @@ test("writes to switches.json stay refused", { timeout: 120000 }, (t) => {
   for (const tool of ["Write", "Edit"]) for (const agent of [false, true]) assert.equal(files(p.wt, p.file, tool, agent).status, 2, `${tool} ${agent}`);
 });
 
+test("writes to away.json are refused as writes to switches.json are (#1491)", { timeout: 120000 }, (t) => {
+  const p = chatProject(t);
+  const file = path.join(p.trust, "away.json");
+  assert.equal(shell('echo {} > "' + file + '"', p.dir, true).status, 2, "an agent's shell never writes away.json");
+  for (const tool of ["Write", "Edit"]) for (const agent of [false, true]) assert.equal(files(p.wt, file, tool, agent).status, 2, `${tool} ${agent}`);
+});
+
 test("the ask rules name the hook in both shells, and the repair adds them once to an existing install", { timeout: 180000 }, () => {
   const { ASK } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
   const { REPAIRS } = require(path.join(ROOT, "scripts", "lib", "migrations"));

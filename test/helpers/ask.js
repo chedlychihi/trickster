@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { runGates, GATES } = require("../../scripts/hooks/shell-gates");
+const { setAway } = require("./switch");
 
 const judge = (cwd, command, { tool = "Bash", more = { description: "the agent's own words", timeout: 5000 } } = {}) => {
   const seen = { err: "", out: "" };
@@ -41,11 +42,7 @@ const setSwitch = (main, name, value) => {
 };
 const hhmm = (at) => `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
 const nightOn = (main) => setSwitch(main, "nightRun", hhmm(new Date(Date.now() + 2 * 3600e3)));
-const awayOn = (p) => {
-  p.git("config", "trickster.mode", "away");
-  p.git("config", "trickster.awayStarted", new Date().toISOString());
-  p.git("config", "trickster.awayUntil", new Date(Date.now() + 3600e3).toISOString());
-};
+const awayOn = (p) => setAway(p);
 const shipAsk = (main, { file = "settings.json", rules = require("../../scripts/install/ship-ask").RULES, text } = {}) => {
   fs.mkdirSync(path.join(main, ".claude"), { recursive: true });
   fs.writeFileSync(path.join(main, ".claude", file), text ?? JSON.stringify({ permissions: { ask: rules } }));
