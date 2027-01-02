@@ -49,6 +49,7 @@ function asRead(dir, list, seen, now) {
 }
 
 const listFile = (dir) => path.join(dir, "stories.json");
+const TYPED_LOCK_MS = 40000; // #1534: a command a person or agent typed waits this long for the list; a hook keeps 10 s
 
 function openStore(root, { now = Waits.clock(), config, importing = false } = {}) {
   const settings = config || loadConfig(root) || withDefaults({});
@@ -243,4 +244,4 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
   return api;
 }
 
-module.exports = { openStore, asRead, listFile };
+module.exports = { openStore, asRead, listFile, TYPED_LOCK_MS };

@@ -158,13 +158,17 @@ function scrub(text, env = process.env) {
 }
 
 /** An error as a hook prints it (#1204): its first line, secrets redacted in place, printable ASCII, 200 at most */
-function errorLine(error) {
-  const { hide, ascii } = require("../../hooks/pinned.js"); // the stub's forms: one source for both cleaners
-  let line = hide(String(error?.message ?? error).split(/\r?\n/)[0].slice(0, 4000));
-  // the token shapes go first: scrub drops a whole line that still holds one, and the error's words with it. Not the
-  // private key's: without its BEGIN marker scrub would not see the body behind it
-  for (const [name, pattern] of RULES) if (name !== "private-key" && pattern.source) line = line.replace(new RegExp(pattern.source, "g"), "[redacted]");
-  return ascii(scrub(line), 200);
+/** scrub, keeping the words around a secret: the token shapes go first, as scrub drops a whole line that still holds one.
+ *  Not the private key's: without its BEGIN marker scrub would not see the body behind it */
+function scrubNote(text) {
+  let clean = require("../../hooks/pinned.js").hide(text); // the stub's forms: one source for both cleaners
+  for (const [name, pattern] of RULES) if (name !== "private-key" && pattern.source) clean = clean.replace(new RegExp(pattern.source, "g"), "[redacted]");
+  return scrub(clean);
 }
 
-module.exports = { RULES, SIZE_CAP, scanText, scanSecrets, hitLine, skippedLine, isEnvFile, scrub, errorLine };
+function errorLine(error) {
+  const { ascii } = require("../../hooks/pinned.js");
+  return ascii(scrubNote(String(error?.message ?? error).split(/\r?\n/)[0].slice(0, 4000)), 200);
+}
+
+module.exports = { RULES, SIZE_CAP, scanText, scanSecrets, hitLine, skippedLine, isEnvFile, scrub, scrubNote, errorLine };
