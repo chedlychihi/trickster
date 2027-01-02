@@ -142,3 +142,38 @@ test("rules: specReady is one function in scripts/story/spec-ready.js and the fi
   const chain = require("../../scripts/story/cards").fullChain.toString();
   assert.doesNotMatch(chain, /spec-reviewer/, "the critic is not a step of the full chain");
 });
+
+// #1492 (docs/specs/planning-gets-simpler-data.md, "Counting settled findings")
+const head = (at, count, under) => [`Critic: spec-reviewer 12-12 at ${at}, ${count} findings`, ...under.map((one) => `- ${one}`)].join("\n");
+/** Story 1's spec with these heads in "## Critique", no Owner line */
+function headed(p, ...heads) {
+  const text = specText(1, { owner: null }).replace(/^Critic:[\s\S]*?(?=\n\n## )/m, () => heads.join("\n"));
+  return readySpec(p, 1, { text });
+}
+const answered = (count) => Array.from({ length: count }, (_, at) => `finding ${at + 1} → Spec value 1`);
+
+test("#1492 count: with no recorded read the newest head's number counts, not the sum, and only the lines under it", { timeout: 300000 }, (t) => {
+  const p = withStory(t);
+  const at = gitIn(p.main, "rev-parse", "main").trim().slice(0, 9);
+  headed(p, head(at, 8, []), head(at, 8, answered(8)));
+  assert.match(said(p), /no "Owner: agreed" line/, "eight lines under the second head settle it");
+  headed(p, head(at, 8, answered(8)), head(at, 8, answered(2)));
+  assert.match(said(p), /6 of 8 findings have no line/, "the older head's lines do not count");
+});
+
+test("#1492 count: any dash line under the newest head counts, and the recorded read's commit may be the short form", { timeout: 300000 }, (t) => {
+  const p = withStory(t);
+  const draft = readySpec(p, 1, { critique: false });
+  const data = { branch: draft.branch, commit: draft.sha.slice(0, 9), spec: draft.file, findings: 2 };
+  assert.equal(require("../../scripts/story/store").openStore(p.main).record({ story: 1, kind: "critiqued", data }).error, undefined);
+  headed(p, head(draft.sha, 2, ["1: one → Spec value 1", "a note with a dash"]));
+  assert.match(said(p), /no "Owner: agreed" line/);
+});
+
+test("#1492 count: an agreed spec whose values hash still matches stays agreed after a later read", { timeout: 300000 }, (t) => {
+  const p = withStory(t);
+  const spec = readySpec(p, 1, { findings: answered(3) });
+  assert.doesNotMatch(said(p), /not ready/);
+  assert.equal(critic(p, spec, { findings: 3 }).status, 0);
+  assert.doesNotMatch(said(p), /not ready/, "the commit match is not asked");
+});

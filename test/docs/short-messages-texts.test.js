@@ -95,10 +95,11 @@ test("understand-texts: rule chat-messages names a loose concept, shows two read
   assert.match(flat(text), /trickster story retro log <id> --signal correction --subject understanding/, "4: the log command");
 });
 
-test("#1492 A: an idea is recorded at once and its one round ends with spec now or save; a saved idea keeps the answers", { timeout: 120000 }, () => {
+test("#1492 A: an idea is recorded at once and its rounds end with spec now or save; spec now is the front of the line", { timeout: 120000 }, () => {
   const text = flat(read("skills", "orchestrate", "idea.md"));
   assert.match(text, /story idea/);
-  assert.match(text, /spec now\*{0,2} or \*{0,2}save/i);
+  assert.match(text, /rounds end with \*{0,2}spec now\*{0,2} or \*{0,2}save/i);
+  assert.match(text, /spec now\W{0,4}[^.]{0,80}front of the line/i);
   assert.match(text, /answers stay on the idea/i);
   assert.doesNotMatch(text, /play(ed|s)?[- ](it )?back/i);
 });

@@ -12,8 +12,10 @@ const { cli, entry, ghEnv } = require("../helpers/switch");
 const T = { timeout: 120000 };
 const HOOK = path.join(ROOT, "scripts", "hooks", "guided-collab.js");
 const PREP = /story orchestrate --ready/;
-// docs/features/reviews-and-building.md, "The preparation line" (#1406)
-const LINE = "Preparation (read `trickster rule skill:orchestrate/preparation`). Before the night phrase: first questions of every planned story, then specs and critiques, then ONE answer session. After the phrase: 1. run `trickster story orchestrate --ready` and show it. 2. ask only what is still open, in one plain message (never the question tool), each with a recommendation; the night's four questions join that message. 3. start what is ready at once, and the spec and critic of the \"spec first\" rows. 4. start a 10-minute timer; when the answer session ends, the recommended answers are taken (in a night run screens too), never for a first round that was not answered and never for loosening a safety check. 5. a list already shown in this conversation: only take the new end time.";
+// docs/features/reviews-and-building.md, "The preparation line" (#1406); #1492: deep rounds, and unfinished ones wait
+const BEFORE = /Before the night phrase: [^.]*rounds[^.]*every planned story[^.]*specs and critiques[^.]*ONE answer session\./i;
+const KEPT = /never for [^.]*(unfinished rounds|rounds (that )?(are |were )?not finished)[^.]*and never for loosening a safety check\./i;
+const LINE = "After the phrase: 1. run `trickster story orchestrate --ready` and show it. 2. ask only what is still open, in one plain message (never the question tool), each with a recommendation; the night's four questions join that message. 3. start what is ready at once, and the spec and critic of the \"spec first\" rows. 4. start a 10-minute timer; when the answer session ends, the recommended answers are taken (in a night run screens too),";
 
 /** One prompt through both hooks in their hooks.json order → [the switch hook's context, the guidance hook's context] */
 function say(p, prompt, extra = {}) {
@@ -31,6 +33,9 @@ test("unattended-prep: an accepted night phrase brings the switch line, then the
   assert.match(switched, /night run: until 07:00/);
   assert.match(prep, PREP);
   assert.ok(prep.includes(LINE), prep);
+  assert.match(prep, BEFORE);
+  assert.match(prep, KEPT);
+  assert.ok(prep.includes("5. a list already shown in this conversation: only take the new end time."), prep);
   assert.match(prep, /10[- ]minute/);
   assert.match(prep, /one plain message[^.]*never the question tool/);
   assert.match(prep, /trickster rule skill:orchestrate\/preparation/);

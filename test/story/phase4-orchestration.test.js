@@ -132,7 +132,7 @@ test("guided-collab: a pasted brief or a build request gets the spec-first conte
   for (const prompt of ["sync", "tour", "build a feature"]) assert.doesNotMatch(promptContext(prompt), GNG_WORDS);
 });
 
-test("#1492 A: guided-collab: an idea or a wish gets the one-round line, before the build request (#1104)", () => {
+test("#1492 A: guided-collab: an idea or a wish gets the rounds line, before the build request (#1104)", () => {
   const { promptContext } = lib("hooks", "guided-collab.js");
   const idea = /spec now or save/;
   const long = "the board should show what is stuck and why ".repeat(15);
@@ -146,7 +146,7 @@ test("#1492 A: guided-collab: an idea or a wish gets the one-round line, before 
   assert.match(both, /user is leaving/);
 });
 
-test("#1492 A: guided-collab: a wish said as \"X should …\" is an idea too, and its line asks its one round (#1435)", () => {
+test("#1492 A: guided-collab: a wish said as \"X should …\" is an idea too, and its line asks its rounds (#1435)", () => {
   const { promptContext } = lib("hooks", "guided-collab.js");
   const idea = /spec now or save/;
   for (const prompt of ["The helper should review sometimes not only build", "the track section should move better, it is a bit sloppy", "ok, but later we agree. The tool should search for good colours", "one more idea, tags on cards", "also i have an unclear idea about tags"])
@@ -158,7 +158,8 @@ test("#1492 A: guided-collab: a wish said as \"X should …\" is an idea too, an
   assert.match(promptContext(long) || "", /feature-build/, "a long order still gets the spec-first line");
   const line = promptContext("what if we add tags?");
   assert.match(line, /an order for a feature or fix goes through skill feature-build, spec first; a bug, an answer or a plain question: ignore this line/, "a wrong match does no harm");
-  assert.match(line, /one round/i, "the questions come in the one round");
+  assert.match(line, /\brounds\b/i, "the questions come in deep rounds");
+  assert.doesNotMatch(line, /one round/i);
   assert.doesNotMatch(line, /play it back/i);
   const filler = "It writes one file per day. ".repeat(30);
   for (const prompt of ["Please add an export feature. We should keep the old format too.", `Your mission: add the export. ${filler}We should reuse the table.`, `Please update the export page so it lists every file. ${filler}`])

@@ -125,3 +125,20 @@ test("a closed story has no snapshot, and only a ship row of this story after it
   for (const other of [{ story: "2" }, { at: "2026-01-08T00:00:00Z" }]) assert.equal(of({}, [made], [row(other)]).ship, undefined, JSON.stringify(other));
   assert.equal(of({}, [made], [row({ story: "1", sha: N })]).ship.head, N, "a ship of another head leaves built open");
 });
+
+// #1492: the next step's row counts only the lines under the head of the newest recorded read
+test("a second read's findings without their own lines put the story back to spec-critiqued, never at your yes", { timeout: 240000 }, (t) => {
+  const { storyProject } = require("../helpers/story-mgmt");
+  const { readySpec, critic } = require("../helpers/spec-ready");
+  const p = storyProject(t);
+  p.ok("add", "Cart é", "--kind", "feature");
+  p.ok("log", "1", "--kind", "decision", "--first-round", "--source", "their words é", "what they want é");
+  p.ok("line", "after", "1");
+  const draft = readySpec(p, 1, { critique: false });
+  assert.equal(critic(p, draft, { findings: 2 }).status, 0);
+  const row = () => require("../../scripts/story/steps-plan").stepsOf(require("../../scripts/story/store").openStore(p.main)).steps.find((one) => one.item.id === 1)?.row;
+  const fixed = readySpec(p, 1, { at: draft.sha.slice(0, 9), findings: ["one → Spec value 1", "two → Spec value 2"], owner: null });
+  assert.equal(row(), "spec-answered");
+  assert.equal(critic(p, fixed, { findings: 1 }).status, 0);
+  assert.equal(row(), "spec-critiqued");
+});

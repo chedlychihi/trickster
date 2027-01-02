@@ -100,11 +100,13 @@ test("firstRound: the day list and the night list pass what the spec's table say
   ROWS.forEach(([, , , setUp], at) => setUp(p, at + 1, log(at + 1)));
   const { firstRound } = require("../../scripts/story/spec-ready");
   const store = openStore(p.main);
-  const line = (id) => `#${id}: no first round: ask 1-3 questions (goal, what you get, what stays out), then: trickster story log ${id} --kind decision --first-round --source "<their words; a repair: docs/specs/<x>.md value <n>: <text>>" "<what>"`;
+  // #1492: the words before "then:" are free, without a number of questions
+  const line = (id) => new RegExp(`^#${id}: no first round: ask \\D*?, then: trickster story log ${id} --kind decision --first-round --source "<their words; a repair: docs/specs/<x>\\.md value <n>: <text>>" "<what>"$`);
+  const said = (got, want, id, what) => (want ? assert.equal(got, null, what) : assert.match(got || "", line(id), what));
   ROWS.forEach(([what, day, night], at) => {
     const item = store.read().items.find((one) => one.id === at + 1);
-    assert.equal(firstRound(store, item, { night: false }), day ? null : line(at + 1), `day: ${what}`);
-    assert.equal(firstRound(store, item, { night: true }), night ? null : line(at + 1), `night: ${what}`);
+    said(firstRound(store, item, { night: false }), day, at + 1, `day: ${what}`);
+    said(firstRound(store, item, { night: true }), night, at + 1, `night: ${what}`);
   });
 });
 
