@@ -29,6 +29,9 @@ test("unattended-prep: a prepare message about Away, a night or a run brings the
     const [, prep] = say(p, prompt);
     assert.match(prep, PREP, prompt);
     assert.match(prep, /trickster rule skill:orchestrate\/preparation/, prompt);
+    // value 6: the user is still there, so nothing is answered for them before their start phrase
+    assert.match(prep, /only once the start phrase was sent[^.]*recommended answers[^.]*until then[^.]*waits/i, prompt);
+    assert.doesNotMatch(prep, /10.minute|timer/i, prompt);
   }
   assert.equal(fs.existsSync(path.join(p.trust, "away.json")), false, "the start phrase comes after it");
 });

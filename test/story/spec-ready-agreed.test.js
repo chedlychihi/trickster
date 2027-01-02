@@ -80,6 +80,11 @@ test("ready-on-board: a held Feature agreed from another worktree stays on hold 
 test("ready-on-board: --unattended writes the recommended-answers line and counts as agreed", { timeout: 300000 }, (t) => {
   const p = board(t);
   p.until(1, "feature/x");
+  const none = p.agreed(1, "--unattended"); // #1491: by day too, recommended answers follow the first round
+  assert.notEqual(none.status, 0, none.stdout);
+  assert.match(`${none.stdout}${none.stderr}`, /no first round/);
+  assert.doesNotMatch(fs.readFileSync(p.spec(1, p.wt), "utf8"), /^Owner:/m);
+  assert.equal(p.cli(["log", "1", "--kind", "decision", "--first-round", "--source", "their words é", "what they want é"]).status, 0);
   const done = p.agreed(1, "--unattended");
   assert.equal(done.status, 0, done.stderr);
   assert.match(fs.readFileSync(p.spec(1, p.wt), "utf8"), OWNER("recommended answers, unattended \\d\\d-\\d\\d"));

@@ -66,6 +66,18 @@ test("reads an unreadable away.json as not away and prints why", T, (t) => {
   }
 });
 
+test("an unreadable away.json is named in the welcome and in the merge and approve answers", T, (t) => {
+  const { fixture } = require("../helpers/lanes");
+  const p = fixture(t, { project: { name: "x", owner: "t" } });
+  fs.writeFileSync(path.join(p.dir, "gh.json"), "[]");
+  fs.writeFileSync(seedAway(p.main), "{ not json");
+  const why = /\(away\.json unreadable: [^)]+/;
+  const welcome = spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "welcome.js")], { cwd: p.main, input: JSON.stringify({ cwd: p.main }), encoding: "utf8", windowsHide: true, env: env(p), timeout: 60000 });
+  assert.match(welcome.stdout, why, "welcome");
+  assert.match(said(cli(p, ["merge", "1"])), why, "merge");
+  assert.match(said(cli(p, ["approve", "A"], p.wt)), why, "approve");
+});
+
 test("refuses lane approval and a dashboard restart while away, past the end too, and names \"back\"", T, (t) => {
   const { fixture } = require("../helpers/lanes");
   const p = fixture(t, { project: { name: "x", owner: "t" } });
