@@ -208,6 +208,7 @@ Critic: spec-reviewer at 09ec004ec, 6 findings
 - 4: three wrong rows in Old tests → Spec value 5
 - 5: places missing from Touches → Spec value 4
 - 6: notice is one joined line; a clone cannot set the keys → Spec value 8
+Owner: agreed 02-01, values f4a96b76, main aade011d4
 
 ## Status
 
