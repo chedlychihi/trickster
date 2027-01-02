@@ -95,10 +95,11 @@ test("understand-texts: rule chat-messages names a loose concept, shows two read
   assert.match(flat(text), /trickster story retro log <id> --signal correction --subject understanding/, "4: the log command");
 });
 
-test("understand-texts: an idea's play-back shows the finished result and asks in one question-tool call", { timeout: 120000 }, () => {
+test("#1492 A: an idea is recorded at once and its rounds end with spec now or save; spec now is the front of the line", { timeout: 120000 }, () => {
   const text = flat(read("skills", "orchestrate", "idea.md"));
-  assert.match(text, /When it is finished/, "3: the example row");
-  assert.match(text, /(one|same) question-tool call/i, "6: the readings and spec now or save together");
-  assert.match(text, /first questions.*same question-tool call/i, "#1435: the first questions come with the play-back");
-  assert.match(text, /never only a yes or no/i);
+  assert.match(text, /story idea/);
+  assert.match(text, /rounds end with \*{0,2}spec now\*{0,2} or \*{0,2}save/i);
+  assert.match(text, /spec now\W{0,4}[^.]{0,80}front of the line/i);
+  assert.match(text, /answers stay on the idea/i);
+  assert.doesNotMatch(text, /play(ed|s)?[- ](it )?back/i);
 });

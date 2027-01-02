@@ -1,5 +1,4 @@
-// The story list as text (`trickster story list`): Inbox, the groups in their order, Done, then the other clone's
-// stories; one story whole (`story show`), its long texts clipped to a line unless --full (then its log entries too);
+// The story list as text (`trickster story list`): Inbox, the groups in their order, Done; one story whole (`story show`), its long texts clipped to a line unless --full (then its log entries too);
 // its stage log and every log entry (`story log`).
 // Tests: test/story/phase3-stories.test.js.
 const { statesOf, stageLabel, kindLabel } = require("./stages");
@@ -18,7 +17,7 @@ function line(list, item, when) {
   const extra = [
     item.stage === "todo" || item.stage === "done" ? "" : stageLabel(item.stage), item.tag ? `tag: ${item.tag}` : "", item.back || "",
     item.agent ? `${item.agent} on it` : "", item.needs ? `needs you: ${clip(item.needs, 120)}` : "", waits.length ? `waits for ${waits.join(", ")}` : "",
-    item.readyAt && !item.agent && item.stage !== "done" ? "ready" : "", item.release ? `release: ${item.release}` : "", item.changedByYou ? "changed by you" : "",
+    item.readyAt && !item.agent && item.stage !== "done" ? "ready" : "", item.changedByYou ? "changed by you" : "",
   ].filter(Boolean).map((text) => `  · ${text}`).join("");
   const kind = item.kind === "other" ? "" : `[${kindLabel(item.kind)}] `;
   return `  ${item.rank ? `${item.rank}. ` : ""}#${String(item.id).padEnd(3)} ${kind}${require("./short").shortOf(item)}${item.link ? `  → ${linkText(item.link)}` : ""}${steps}${extra}   (${when})`;
@@ -34,7 +33,6 @@ function listText(list, { file, all = false, config } = {}) {
   for (const state of statesOf(open).filter((group) => group.items.length)) lines.push(`${state.label} (${state.items.length}):`, ...state.items.map((item) => line(list, item, `${item.by}, ${day(item.addedAt)}`)));
   const done = list.items.filter((item) => item.stage === "done").sort((a, b) => Date.parse(b.doneAt || 0) - Date.parse(a.doneAt || 0) || b.id - a.id);
   lines.push(`Done (${done.length}):`, ...done.map((item) => line(list, item, `done ${day(item.doneAt)}${item.closedBy?.pr ? ` · PR #${item.closedBy.pr} merged` : " · no PR"}`)));
-  if (list.foreign?.length) lines.push(`Other clone (${list.foreign.length}):`, ...list.foreign.map((one) => `  ${one.ref} ${one.title}${one.pr ? ` → PR #${one.pr}` : ""}   (merged ${day(one.mergedAt)})`));
   return lines.join("\n");
 }
 
@@ -59,7 +57,6 @@ function showText(item, { full = false, list, card = "" } = {}) {
   if (old) lines.push(`  view: ${old} min old (the stage may have moved: trickster story watch refreshes it)`);
   if (item.archived) lines.push("  archived text not found"); // find() puts an archived story's texts back and drops the mark
   if (item.about) lines.push(`  about: ${item.about}`);
-  if (item.nextUp) lines.push(`  next up: ${item.nextUp}`);
   if (item.needs) lines.push(`  needs you: ${text(item.needs)}`);
   if (item.link) lines.push(`  → ${linkText(item.link)}`);
   if (item.details) lines.push(`  details: ${text(item.details)}`);

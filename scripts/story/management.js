@@ -1,7 +1,7 @@
 // Shared model rules for story management. Reads fill defaults without advancing the stale clock.
 const { clean, iso, refused } = require("./text");
 const { typedEntry, reportEntry, reportFields } = require("./log-types");
-const defaults = (item) => ({ level: "story", milestone: null, doneWhen: [], log: [], touchedAt: item.updatedAt || item.addedAt || null, ...item });
+const defaults = (item) => ({ level: "story", doneWhen: [], log: [], touchedAt: item.updatedAt || item.addedAt || null, ...item });
 const touch = (item, now) => ({ ...item, updatedAt: iso(now), touchedAt: iso(now) });
 
 function applyFields(item, fields, config = {}) {
@@ -13,7 +13,6 @@ function applyFields(item, fields, config = {}) {
     }
     item.doneWhen = lines.map(clean);
   }
-  if ("milestone" in fields) item.milestone = [null, "", "none"].includes(fields.milestone) ? null : clean(fields.milestone);
   return null;
 }
 
@@ -61,13 +60,4 @@ const reports = (notes, by, at) => notes.flatMap((text) => String(text).match(/[
 const event = (list, item, kind, data, { by = "you", now } = {}) => ({ status: 200, list, item, facts: [{ story: String(item.id), kind, by, ts: iso(now), data }] });
 const validDate = (date) => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
 
-function milestones(items) {
-  const names = [...new Set(items.filter((item) => item.milestone).map((item) => item.milestone))];
-  return names.map((name) => {
-    const all = items.filter((item) => item.milestone === name);
-    const done = all.filter((item) => item.stage === "done").length;
-    return `${name}: ${done}/${all.length}${done === all.length ? " done" : ""}`;
-  }).join("\n") || "No milestones";
-}
-
-module.exports = { defaults, touch, applyFields, doneWhenGate, openSteps, moveReports, logEntry, logReport, resolution, reports, event, validDate, milestones };
+module.exports = { defaults, touch, applyFields, doneWhenGate, openSteps, moveReports, logEntry, logReport, resolution, reports, event, validDate };

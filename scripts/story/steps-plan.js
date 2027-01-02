@@ -31,8 +31,8 @@ function specOf(store, list, item, facts, sources) {
   const own = texts.filter((one) => one.text && !/^(?:Belongs to|Replaced by) \S/m.test(one.text));
   if (!own.length) return texts.length ? { side: true } : agreedFact ? { critiqued: true, agreed: true, findings: 0, answered: 0 } : undefined;
   const read = own.map((one) => {
-    const critique = Ready.critiqueOf(one.text);
     const fact = facts.findLast((each) => each.kind === "critiqued" && each.data?.spec === one.key && each.data.pass !== "builder");
+    const critique = Ready.critiqueOf(one.text, fact);
     return { ...one, critiqued: Boolean(fact || critique?.at), findings: Number(fact ? fact.data.findings : critique?.count) || 0, answered: critique?.lines ?? 0, agreed: critique?.owner?.hash === Ready.valuesHash(one.text) };
   });
   const open = read.find((one) => !one.agreed) || read[0]; // one spec at a time: the first the owner has not agreed

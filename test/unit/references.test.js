@@ -221,12 +221,13 @@ test("use: a story reads the picks of its area and the \"*\" ones, never another
   assert.doesNotMatch(none.stdout, /alpha-ref|beta-ref/);
 });
 
-test("use: spec start (feature-build) lists the area's picks, offers suggestions when none, then the Q&A; reuse-first and card-reviewer read them", () => {
+test("#1492 A: use: spec start (feature-build) lists the area's picks and offers suggestions inside the round; reuse-first and card-reviewer read them", () => {
   const build = read("skills", "feature-build", "SKILL.md");
-  const step1 = build.slice(build.indexOf("1. **Spec Q&A**"), build.indexOf("2. **Branch**"));
+  const step1 = build.slice(build.indexOf("\n1. **"), build.indexOf("2. **Branch**"));
   assert.match(step1, /trickster references list/);
   assert.match(step1, /suggest/i);
-  assert.ok(step1.search(/trickster references list/) < step1.search(/question tool|short rounds/i) || /before the (first )?(question|Q&A)/i.test(step1), "suggestions come before the Q&A rounds");
+  assert.match(step1.replace(/\s+/g, " "), /references[^.]{0,160}(line of|inside|in) the (one )?round|round[^.]{0,160}references/i, "the offer is one line of the round");
+  assert.doesNotMatch(step1, /before the first question/i);
   assert.match(step1, /past (their|its) research|referenceMaxAgeDays|older/i);
   assert.match(read("skills", "reuse-first", "SKILL.md"), /trickster references list/);
   const reviewer = read("agents", "card-reviewer.md");

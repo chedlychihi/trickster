@@ -16,7 +16,8 @@ const BRIEF = [
 
 test("guided-collab: a brief or build request that starts with Read, Do, Show or Find still gets the feature-build context", () => {
   assert.ok(BRIEF.length >= 1200);
-  assert.match(promptContext(BRIEF), /play it back as a table/, "a long brief is discussed first (#1104)");
+  assert.match(promptContext(BRIEF), /spec now or save/, "#1492 A: a long brief is discussed first (#1104)");
+  assert.doesNotMatch(promptContext(BRIEF), /play it back/i);
   for (const prompt of ["Do build a new feature for the cart", "Show me a new feature for the cart: build it", "Find the cause and fix the login bug, build a feature flag too"]) {
     const context = promptContext(prompt);
     assert.match(context || "", /feature-build/, prompt.slice(0, 40));

@@ -99,7 +99,7 @@ function lines(store, story, changed) {
   return open.length ? `#${story.id} waits for its checklist: ${open.map((step) => {
     const ref = `${story.id}.${step.id}`;
     const third = step.from === undefined ? `trickster story step drop ${ref} --why "<text>"` : `trickster story reopen ${step.from} "<why>"`;
-    return `${ref} ${clip(step.text, 80)} (trickster story tick ${ref} <commit> | trickster story step move ${ref} --to <story>${step.from === undefined ? "|track" : ""} | ${third})`;
+    return `${ref} ${clip(step.text, 80)} (trickster story tick ${ref} <commit> | trickster story step move ${ref} --to <story> | ${third})`;
   }).join("; ")}` : null;
 }
 /** Lows and lines asked again right before a merge: thrown */

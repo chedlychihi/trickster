@@ -18,7 +18,7 @@ test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 const SPEC = /the spec is not ready/;
 const PLACE = /\bbuilders? runs?: #2/;
 const YES = /can start \(not checked: Away, the brief\)/;
-const ROUND = /no first round: ask 1-3 questions/;
+const ROUND = /no first round: ask (?![^,]*\d)/; // #1492: the refusal names no number of questions
 
 /** p.canStart(id, ...args) → { status, text }; p.startAgent(role, id) → the hook's run (claimed when it passes); p.set(key, value) */
 function world(t) {
@@ -173,7 +173,7 @@ test("first-round: a spec start is refused until the owner's answers are recorde
   for (const role of ["spec-writer", "spec-reviewer"]) {
     const done = p.startAgent(role, 3);
     assert.equal(done.status, 2, `${role}: ${done.stderr}`);
-    assert.match(done.stderr, /#3: no first round: ask 1-3 questions \(goal, what you get, what stays out\), then: trickster story log 3 --kind decision --first-round --source /);
+    assert.match(done.stderr, /#3: no first round: ask \D*?, then: trickster story log 3 --kind decision --first-round --source /);
   }
   assert.equal(p.facts().filter((one) => one.kind === "agent-started").length, 0);
   const sub = p.hook("fact-guard", { hook_event_name: "PreToolUse", tool_name: "Bash", agent_id: "ag-1", agent_type: "trickster:builder", tool_input: { command: 'trickster story log 3 --kind decision --first-round --source "x" "y"' } });

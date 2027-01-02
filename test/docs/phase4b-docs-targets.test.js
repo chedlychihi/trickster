@@ -130,13 +130,13 @@ test("README stays short (#424): at most 120 lines, build history lives in CHANG
 
 // ---------- specs map what they touch (spec one-away-mode Part 2, values 9-15, and #444's Reuse decision)
 
-test("feature-spec rule: the template is v3 with Touches (In flight row), Alternatives and non-goals, Design probe, Rollout, Contract and a required Reuse row filled before the Q&A", () => {
+test("#1492 A: feature-spec rule: the template is v3 with Touches (In flight row), Alternatives and non-goals, Design probe, Rollout, Contract and a required Reuse row filled before the Q&A", () => {
   const rule = read("rules", "feature-spec.md");
   assert.match(rule, /<!-- template: spec v4 -->/); // v4 adds Use cases and User journeys (#896), v3 Design probe (#675)
   for (const name of ["Touches", "Alternatives and non-goals", "Design probe", "Rollout", "Contract"]) assert.match(rule, new RegExp(`## ${name}`), name);
   assert.match(rule, /In flight/);
   assert.match(rule, /Reuse[^\n]*required|required[^\n]*Reuse/i);
-  assert.match(rule, /Reuse[^\n]*before the Q&A|before the Q&A[^\n]*Reuse/i);
+  assert.match(rule, /Reuse[^\n]*before the round|before the round[^\n]*Reuse/i);
 });
 
 test("spec-reviewer: re-runs the Touches greps, returns CHANGES on a missing row or an empty required section, refuses an unjustified new mechanism, checks fixes against current behaviour", () => {

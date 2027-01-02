@@ -7,7 +7,7 @@ user-invocable: false
 # Assess
 
 Judge one part from both sides and report the top 5 improvements. Only the owner starts it: by asking, or with a yes to the
-first round's assess question (rule `feature-spec`), or, Away or at night, the recommended answer to that question; the picks wait for the owner. The main conversation may suggest it (never start it), once per story.
+assess line of a story's round (rule `feature-spec`), or, Away or at night, the recommended answer of an answered round; the picks wait for the owner. The main conversation may suggest it (never start it), once per story.
 The agents only read.
 
 1. Map: the part's files and sizes, entry points, tests, and its main decisions as a numbered list. Pick the 2-3 lenses

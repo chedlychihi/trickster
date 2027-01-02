@@ -7,7 +7,7 @@ const { resolution } = require("./management");
 const MAX_OPEN = 10;
 const MAX_POINTS = 2000;
 const points = (text) => [...text].length;
-const tooMany = (id) => `#${id} has ${MAX_OPEN} open steps, the most a story keeps: split the story, or park a step in the track's still to do (trickster story step move ${id}.<step> --to track)`;
+const tooMany = (id) => `#${id} has ${MAX_OPEN} open steps, the most a story keeps: split the story, or park a step as an idea (trickster story idea "<text>", then trickster story step drop ${id}.<step> --why "<text>")`;
 /** A text over 2000 code points: its refusal with its length (never cut), else null */
 const tooLong = (text) => (points(text) > MAX_POINTS ? `A step is ${MAX_POINTS} characters at most (Unicode code points); this one is ${points(text)}: shorten it, the rest goes in the story's details` : null);
 const askLine = (id) => `Answer step ${id}:`;

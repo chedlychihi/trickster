@@ -103,7 +103,7 @@ function restore(args) {
   const at = args.indexOf("--clone");
   const done = require("../scripts/story/restore").restore(process.cwd(), { clone: at < 0 ? undefined : args[at + 1] });
   if (done.error) { process.stderr.write(`trickster doctor --restore: ${done.error}\n`); return 1; }
-  console.log(`Restored ${done.stories} stories (${done.merged} merged on GitHub), ${done.foreign} from the other clone`);
+  console.log(`Restored ${done.stories} stories (${done.merged} merged on GitHub)`);
   return 0;
 }
 

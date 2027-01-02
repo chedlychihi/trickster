@@ -63,7 +63,7 @@ test("retro report: exactly 5 findings with evidence and the 5 sections; the tre
   assert.match(run("show", "2"), /Retro 2026-11-24: Finding <3>/);
 });
 
-test("CLI: estimate and plan, the story of a branch, a decision, a round, a hand-off", (t) => {
+test("CLI: estimate and plan, the story of a branch, a hand-off", (t) => {
   const p = project(t);
   const run = (...args) => { const done = story(p.wt, args); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
   run("add", "Fix the login", "--branch", "fix/1-fix-the-login");
@@ -71,12 +71,6 @@ test("CLI: estimate and plan, the story of a branch, a decision, a round, a hand
   assert.match(story(p.wt, ["plan", "60"]).stderr, /is gone: trickster story line/); // #1191: the list and its line are the plan
   assert.match(run("of", "--branch", "fix/1-fix-the-login"), /^Fix the login \(#1\)/);
   assert.equal(story(p.wt, ["of", "--branch", "main"]).status, 1);
-  assert.match(run("decision", "add", "Keep the cookie", "--why", "old browsers", "--path", "src/session.js"), /Decision 1: Keep the cookie/);
-  assert.match(run("decisions", "--path", "src/session.js"), /Keep the cookie/);
-  const round = path.join(p.dir, "round.json");
-  fs.writeFileSync(round, JSON.stringify({ area: "login", kind: "review", findings: [{ priority: "P2", evidence: "no test for expiry" }] }));
-  assert.match(run("round", "add", round), /Round 1 \(login, review\): 1 open, 0 fixed, 0 dropped/);
-  assert.match(run("round", "previous", "login"), /Round 1 \(login, review\)[\s\S]*F1 P2 open: no test for expiry/);
   const body = path.join(p.dir, "body.md");
   fs.writeFileSync(body, "x");
   assert.match(run("handoff", "write", "1", "--status", "DONE", "--branch", "feature/x", "--worktree", p.wt, "--pr-body", body, "--tests", "2/2"), /Fix the login \(#1\) hand-off saved/);
@@ -135,7 +129,7 @@ test("review 3: a deleted or merged-away story leaves a fact; doctor --restore d
   assert.equal(list.next, 4);
 });
 
-test("review 4: a clone without its letter never takes another clone's PR (b-1) for its own story #1", (t) => {
+test("#1492 D: review 4: a clone without its letter never takes another clone's PR (b-1) for its own story #1", (t) => {
   const { openStore } = lib("store");
   const { tick } = lib("watcher");
   const p = project(t);
@@ -145,7 +139,7 @@ test("review 4: a clone without its letter never takes another clone's PR (b-1) 
   assert.equal(done.status, 200, done.error);
   const list = store.read();
   assert.equal(byId(list, 1).stage, "todo");
-  assert.deepEqual(list.foreign.map((one) => one.ref), ["b-1"]);
+  assert.deepEqual(list.foreign || [], []); // #1492: no copy of another clone's story
 });
 
 test("review 5: a tick whose save is refused keeps its last sync, so the next one tries again", (t) => {

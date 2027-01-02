@@ -22,7 +22,7 @@ append its existing Workflow block).
 - Order: a blocker gets the smallest unblock now; its story stays open until the root cause is found, improved and the lesson is recorded.
 - Lesson home: the first row of rule `playbook-homes` that fits. The orchestrator proposes the home, the owner says yes, it lands in the fix's PR.
 - A refusal that repeats (`trickster story lessons`, at a night's end): when `[told: trap …]` shows, agents already read it, so the fix is a story for the check (the refusal prints the exact command to run, or the check does it itself), never more text; else its home by rule `playbook-homes`.
-- Every new story or behaviour change, an owner-dictated rule included, gets one Q&A round before its test-writer.
+- Every new story or behaviour change, an owner-dictated rule included, gets its question rounds before its test-writer: the rounds of rule `feature-spec`, before the draft.
 - An important finding goes to the lesson home above.
 - A cause seen in two stories (`trickster story lessons`, at a session's and a night's end; `lessonMin` sets the number):
   for each `ask`, read those stories' reviewer hand-offs and propose one line with its home, the first that fits: a script

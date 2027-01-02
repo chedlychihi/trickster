@@ -1,5 +1,5 @@
 // The story list as pure functions (spec Flow 4: a story is added, then moves through its stages): a list is
-// { version, next, items, foreign }, a story { id, title, details, kind, needs, agent, link, steps, … } (its stage is derived by
+// { version, next, items }, a story { id, title, details, kind, needs, agent, link, steps, … } (its stage is derived by
 // stageOf and only read: store.js adds it, never saves it); every change returns { status, list, item } or a refusal { status, error } and nothing is written here (store.js saves).
 // A field this version does not know is kept as it was. Tests: test/story/phase3-stories.test.js.
 const { KINDS, kindOf, groupOf, isTag, storedStage } = require("./stages");
@@ -14,7 +14,7 @@ const FORMAT = 5; // the newest list format this package writes (5: ideas, stori
 const MAX_AGENT = 40, BY = ["claude", "you", "ship"];
 const SETTABLE = ["inbox", "todo", "hold", "done"]; // the stages a typed change can reach: flags and a resolution; the rest follow the branch and the PR
 
-const emptyList = () => ({ version: FORMAT, next: 1, items: [], foreign: [] });
+const emptyList = () => ({ version: FORMAT, next: 1, items: [] });
 const flag = (value, max) => { const text = clean(value); return text && text.toLowerCase() !== "none" ? text.slice(0, max) : null; }; // a Needs you text or an agent's role: null, "" and "none" clear it
 const cleanDetails = (text) => String(text ?? "").replace(/\r\n/g, "\n").trim();
 
@@ -30,7 +30,7 @@ function normalize(raw, { kinds = [] } = {}) {
       nextStep: Math.max(Number.isInteger(item.nextStep) ? item.nextStep : 1, ...steps.map((step) => step.id + 1)), order: Number.isFinite(item.order) ? item.order : item.id,
     };
   });
-  return { ...raw, version: raw.version ?? FORMAT, next: Math.max(Number.isInteger(raw.next) ? raw.next : 1, ...items.map((item) => item.id + 1)), items, foreign: Array.isArray(raw.foreign) ? raw.foreign : [] };
+  return { ...raw, version: raw.version ?? FORMAT, next: Math.max(Number.isInteger(raw.next) ? raw.next : 1, ...items.map((item) => item.id + 1)), items };
 }
 
 /** The story a ref names: its number ("7", "#7", 7) → { item } or a refusal; an archived one with its texts */
@@ -92,11 +92,6 @@ function applyFields(list, item, fields, kinds = [], config = {}, move = false) 
     else if (isTag(tag)) item.tag = tag;
     else return refused(400, "A work tag is one word: lowercase letters, digits and - (research, ui-tests), or none");
   }
-  if ("release" in fields) {
-    if (fields.release === "none" || fields.release === null) delete item.release;
-    else if (extras.PRIORITIES.includes(fields.release)) item.release = fields.release;
-    else return refused(400, `A release priority is one of: ${extras.PRIORITIES.join(", ")} (or none)`);
-  }
   const linked = linkFrom(fields, item.link); if (linked.error) return linked;
   const conflict = links.samePr(item, linked.link || { pr: null, branch: null }, list.view, { asked: "pr" in fields, items: list.items });
   if (conflict && !move) return refused(409, conflict); // move: typed-set allowed an unpushed branch to move (#887)
@@ -141,7 +136,7 @@ function addStory(list, fields = {}, { by = "claude", now, kinds = [], config = 
   const at = iso(now);
   const item = {
     id: list.next, title: "", details: "", kind: null, stage, ...(stage === "inbox" ? { inbox: true } : {}), needs: null, agent: null, agentAt: null, link: null, linkedAt: null,
-    level: "story", milestone: null, doneWhen: [], log: [], touchedAt: at,
+    level: "story", doneWhen: [], log: [], touchedAt: at,
     steps: [], nextStep: 1,
     order: lastOrder(list) + 1, by, addedAt: at, updatedAt: at, doneAt: null,
   };
