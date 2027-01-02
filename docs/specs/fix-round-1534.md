@@ -182,6 +182,7 @@ All 7 taken in.
 - 7: `--replace` test and other parts → Spec value 1 (Too wide card; journey replace card)
 Lows: ship test file and lane added; old tests have rows, not run.
 Cases: tick from the dashboard, tick with another commit, long title with a number → Test plan, Rules.
+Owner: agreed 02-01, values 0f64e79c, main aade011d4
 
 ## Status
 - Done: critic's findings worked in; not agreed, no test run.
