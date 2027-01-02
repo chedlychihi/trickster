@@ -58,31 +58,27 @@ test("offer: nothing to do and nothing to plan -> no Needs you line and no Away 
   assert.doesNotMatch(out.stdout, /Needs you: |Then Away/);
 });
 
-const LEAVING = ["going gaming", "I'm afk", "Going AFK", "going to bed", "Good night", "good night, see you", "call it a day", "done for today", "see you tomorrow", "how long should I wait", "how long should I wait?", "going to bed, can you keep going?"];
-const NOT_LEAVING = ["how does away mode work?", "the dialog stays away", "gn", "afk", "away", "playing", "I am playing with the config", "why does good night mode exist?"];
+const LEAVING = ["I'm off", "I'm afk", "Going AFK", "going to bed", "Good night", "good night, see you", "call it a day", "done for today", "see you tomorrow", "how long should I wait", "how long should I wait?", "going to bed, can you keep going?"];
+const NOT_LEAVING = ["how does away mode work?", "the dialog stays away", "gn", "afk", "away", "going gaming", "playing", "I am playing with the config", "why does good night mode exist?"];
 
 test("offer: a leaving phrase gets the offer through the prompt hook; single words and questions about Away get none", () => {
   const { promptContext } = require(hookFile("guided-collab"));
-  for (const phrase of LEAVING) {
-    const context = promptContext(phrase) || "";
-    assert.match(context, /Away/, `"${phrase}" offers Away`);
-    assert.match(context, /Do the block now \/ later \/ skip/, `"${phrase}" asks the one question`);
-  }
-  for (const phrase of NOT_LEAVING) assert.doesNotMatch(promptContext(phrase) || "", /Do the block now/, `"${phrase}" offers nothing`);
+  for (const phrase of LEAVING) assert.match(promptContext(phrase) || "", /Send "away" \(2 h\) or "away until HH:MM"/, `"${phrase}" offers the phrases`);
+  for (const phrase of NOT_LEAVING) assert.doesNotMatch(promptContext(phrase) || "", /Send "away"|Do the block now/, `"${phrase}" offers nothing`);
 });
 
 test("offer: a leaving phrase typed to the real hook prints the offer as JSON context", (t) => {
   const p = owned(t);
-  const run = hook("guided-collab", p, { prompt: "going gaming" });
+  const run = hook("guided-collab", p, { prompt: "I'm afk" });
   assert.equal(run.status, 0, run.stderr);
-  assert.match(contextOf(run), /Do the block now \/ later \/ skip/);
+  assert.match(contextOf(run), /Send "away" \(2 h\)/);
 });
 
 // --- journey away ------------------------------------------------------------------------------------------------
 
 const totalOf = (p, id) => Number(/= (\d+) min/.exec(cli(p, ["story", "estimate", String(id)]).stdout)?.[1]);
 const planLine = (p) => (cli(p, ["story", "orchestrate"]).stdout.split("\n").find((line) => /Then Away for up to/.test(line)) || "");
-const lengths = (p, hours) => { const file = path.join(p.main, "trickster.config.json"); const raw = JSON.parse(fs.readFileSync(file, "utf8")); raw.modes = { ...raw.modes, awayLengths: hours }; fs.writeFileSync(file, JSON.stringify(raw)); };
+const lengths = (p, hours) => { const file = path.join(p.main, "trickster.config.json"); const raw = JSON.parse(fs.readFileSync(file, "utf8")); raw.work = { ...raw.work, profiles: { ...raw.work?.profiles, normal: { ...raw.work?.profiles?.normal, awayHours: hours } } }; fs.writeFileSync(file, JSON.stringify(raw)); };
 
 /** #1 and #3: specced fix stories; #2: an unspecced feature between them */
 function twoStories(t) {
@@ -95,16 +91,12 @@ function twoStories(t) {
   return p;
 }
 
-test("away plan: the estimates are summed in list order against the length; an unspecced story is skipped", (t) => {
+test("away plan: the ready stories are planned for awayHours, in list order; an unspecced story is skipped", (t) => {
   const p = twoStories(t);
-  const [one, two] = p.totals;
-  lengths(p, [(one + two - 1) / 60]);
-  assert.match(planLine(p), /up to [\d.]+ h: [^\n]*\(#1\)(?!.*#3)/, "the second no longer fits: only the first");
+  assert.ok(p.totals[0] + p.totals[1] <= 180, `both fit 3 h: ${p.totals}`);
+  lengths(p, 3);
+  assert.match(planLine(p), /up to 3 h: [^\n]*\(#1\), [^\n]*\(#3\)/, "up to awayHours, #2 (no spec) skipped");
   assert.doesNotMatch(planLine(p), /#2\b/);
-  lengths(p, [(one + two) / 60]);
-  assert.match(planLine(p), /: [^\n]*\(#1\), [^\n]*\(#3\)/, "an exact fit is planned, #2 (no spec) skipped");
-  lengths(p, [(one - 1) / 60]);
-  assert.equal(planLine(p), "", "one story longer than the length: no plan");
 });
 
 // An agent's hand-back is not the user (fix #325): it keeps Away and adds no context, even when its text reads like a request.

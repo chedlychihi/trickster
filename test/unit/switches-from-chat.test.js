@@ -42,17 +42,6 @@ test("auto merge on is an alias of switch autoMerge on: one state, one fact, whi
   assert.equal(p.saved().autoMerge.value, "on");
 });
 
-test("night run until HH:MM sets nightRun, night run off clears it; a night run that is over lapses by itself", { timeout: 180000 }, (t) => {
-  const p = chatProject(t);
-  answers(said(p, "night run until 12:00"), "nightRun", "12:00");
-  assert.equal(p.saved().nightRun.value, "12:00");
-  assert.match(p.run(["nightRun"]).stdout, /night run: until 12:00/);
-  answers(said(p, "night run off"), "nightRun", "off");
-  assert.equal(p.saved()?.nightRun, undefined);
-  p.seed({ nightRun: entry("12:00", 48) });
-  assert.match(p.run(["nightRun"]).stdout, /night run: off \(lapsed at 12:00\)/);
-});
-
 test("switch <name> <value> sets any row, a stricter row says stricter, clear restores the default and says no second line", { timeout: 180000 }, (t) => {
   const p = chatProject(t);
   answers(said(p, "switch approvalCarry off"), "approvalCarry", "off");
@@ -68,10 +57,8 @@ test("a bad value, an unknown name, a config key and a gate answer one line and 
   const p = chatProject(t);
   const one = (prompt) => { const context = said(p, prompt); assert.ok(context.trim() && !/\n/.test(context.trim()), `one line for ${prompt}: ${JSON.stringify(context)}`); return context; };
   assert.match(one("switch autoMerge maybe"), /autoMerge takes on\|off/);
-  assert.match(one("switch nightRun 25:99"), /nightRun takes HH:MM/);
   assert.match(one("switch heavySlots 3"), /heavySlots is a config key, not a switch/);
   one("switch secretScan off"); one("switch protectedBranches off"); one("switch turbo on");
-  for (const prompt of ["night run until 9pm", "night run until 24:00", "night run until 12"]) { said(p, prompt); p.unchanged(prompt); }
   p.unchanged("after every refusal");
 });
 
