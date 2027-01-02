@@ -24,6 +24,7 @@ How a mistake or a correction becomes a better rule, check or story. Homes and l
 | Playbook clean-up | a full playbook or an audit | one table, each line with its new place; nothing moves without a yes, no text is lost | `skills/setup/audit.md` |
 
 - Learn reads the transcript on this PC and makes no network call of its own.
+- `learn --apply` waits up to 40 s for a busy story list instead of giving up after 10 s.
 - The view shows one `Due:` line, for the role longest overdue.
 - While away: no question and no move; ideas go to the return report.
 - Saved refusal records are kept to the newest 2,000.

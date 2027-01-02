@@ -28,14 +28,16 @@ function converted(store, list) {
 
 /**
  * The copy without the "still to do" lines that `current` already holds as an idea the copy lacks, ended ones too, so a restore
- * files none twice (#1492). The idea is known by what the conversion writes: its text, by claude, its track or none.
+ * files none twice (#1492). The idea is known by what the conversion writes: by claude, its track or none, and its text, an
+ * archived one's from the archive in `dir`; with no text left to read (archive file gone, details emptied), its title.
  */
-function unfiled(copy, current) {
+function unfiled(copy, current, dir) {
   const known = new Set(copy.items.map((item) => item.id));
-  const made = current.items.filter((item) => item.by === "claude" && !known.has(item.id)).map(Archive.whole);
+  const made = current.items.filter((item) => item.by === "claude" && !known.has(item.id))
+    .map((item) => ({ title: item.title, track: item.track, text: item.archived ? Archive.lineOf(dir, item)?.details : item.details }));
   const filed = (line, track) => {
-    const text = require("./inbox").idea(emptyList(), line.text, { by: "claude" }).item?.details;
-    const at = made.findIndex((item) => item.details === text && (!item.track || item.track === track));
+    const wrote = require("./inbox").idea(emptyList(), line.text, { by: "claude" }).item;
+    const at = made.findIndex((item) => (item.text ? item.text === wrote?.details : item.title === wrote?.title) && (!item.track || item.track === track));
     if (at >= 0) made.splice(at, 1); // one idea answers for one line
     return at >= 0;
   };
