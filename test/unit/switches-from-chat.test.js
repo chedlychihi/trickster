@@ -96,6 +96,6 @@ test("each clone keeps its own switches; the base checkout and a worktree of one
   answers(said(first, "auto merge on", {}, { dir: first.main }), "autoMerge", "on");
   assert.equal(first.saved().autoMerge.value, "on"); assert.equal(second.saved(), null, "the other clone is untouched");
   assert.match(first.run(["autoMerge"], {}, first.wt).stdout, /auto merge: on/, "the worktree reads the clone's state");
-  answers(said(second, "night run until 06:30", {}, { dir: second.wt }), "nightRun", "06:30");
-  assert.equal(first.saved().nightRun, undefined);
+  answers(said(second, "switch approvalCarry off", {}, { dir: second.wt }), "approvalCarry", "off");
+  assert.equal(first.saved().approvalCarry, undefined);
 });

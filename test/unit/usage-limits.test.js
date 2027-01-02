@@ -70,7 +70,7 @@ test("takes a new first reading for the next run: the last run's never carries o
   used(p, 39);
   said(p, "back");
   said(p, "away");
-  assert.ok(used(p, 60).includes(LIMIT(72.5, 60)), used(p));
+  assert.ok(used(p, 60).includes(LIMIT(73, 60)), used(p));
 });
 
 test("says once that only the weekly stop applies when the usage was never read", { timeout: 120000 }, (t) => {

@@ -40,18 +40,11 @@ const WISH = /(?:^|[.!?\n])[ \t]*(?:(?:and|also|but|so|ok|then)[ \t,]+)*(?!(?:th
 const PLAIN_COMMAND = /^\s*(?:please\s+)?(?:fix|build|file|continue|ship|merge|run)\b/i;
 const LONG_MESSAGE = 600;
 const IDEA_CONTEXT = "An idea or wish (an order for a feature or fix goes through skill feature-build, spec first; a bug, an answer or a plain question: ignore this line): record it at once, read the code, then ask its question rounds (question tool), ending with spec now or save; never only a yes or no. Nothing is agreed, specced or built before the answer.";
-// Whole phrases only (single words like gn or afk never count); a question about Away or its mode is no goodbye
-const LEAVING = /\b(?:i['’]?m afk|i am afk|going afk|going gaming|going to bed|good night|call it a day|done for today|see you tomorrow|how long should i wait)\b/i;
-const LEAVING_CONTEXT = [
-  "The user is leaving: offer the attended block now (skill orchestrate, modes.md).",
-  "Run trickster story orchestrate, say what needs them and what would run without them, then ask with the question tool: Do the block now / later / skip.",
-  "After the block (merges, morning steps and looks, triage, specs), ask: Night run until <clock> / Away for 1 h / 3 h / 5 h, with the plan; a night has its question round first (modes.md, \"Night run\"), and starts with the owner's typed \"night run until HH:MM\", plus \"auto merge on\" if it should merge.",
-].join(" ");
-const ONLY_DELTA = "Tell them only what changed while away, as one short list (below); never mention the backlog.";
-// #1210: what a night or Away left open is asked, not listed
-const QUESTION_ROUND = "Then run skill `questions`, unasked, then what comes next (nothing open: only what comes next).";
-const BACK_CONTEXT = `Away ended: the user is back (only a whole-message "back", "stop away" or "normal mode" ends it). ${ONLY_DELTA}`;
-const DAY = 24 * 3600e3;
+// Whole phrases only (single words like gn or afk never count; "I'm off" only as the whole message); a question about
+// Away or its mode is no goodbye
+const LEAVING = /\b(?:i['’]?m afk|i am afk|going afk|going to bed|good night|call it a day|done for today|see you tomorrow|how long should i wait)\b|^\s*i['’]?m off\s*[.!]?\s*$/i;
+// #1491 value 6: the question rounds run only when the user asks to prepare
+const PREPARE = /\bprepare\b[^.!?\n]{0,30}\b(?:away|night|run)\b|\b(?:away|night run)\b[^.!?\n]{0,30}\bprepare\b/i;
 const SYNC_CONTEXT = "The user typed the keyword sync: run skill sync now, nothing else.";
 const TOUR_CONTEXT = [
   "The user typed the keyword tour: give the 5-step tour now, one short paragraph per step, then ask if they want to try step 2:",
@@ -103,7 +96,7 @@ function promptContext(prompt) {
   const skipped = REVIEW_REQUEST.test(text) || READ_ONLY_REQUEST.test(text) || DECLINED_REQUEST.test(text);
   const change = BUILD_REQUEST.test(text) || CHANGE_REQUEST.test(text);
   const idea = !skipped && (IDEA.test(text) || (WISH.test(text) && !PLAIN_COMMAND.test(text) && !change) || (text.length > LONG_MESSAGE && !PLAIN_COMMAND.test(text)));
-  if (LEAVING.test(text) && !(/\b(?:away|mode)\b/i.test(text) && (text.includes("?") || INFORMATION_REQUEST.test(text)))) return idea ? `${LEAVING_CONTEXT}\n${IDEA_CONTEXT}` : LEAVING_CONTEXT;
+  if (LEAVING.test(text) && !(/\b(?:away|mode)\b/i.test(text) && (text.includes("?") || INFORMATION_REQUEST.test(text)))) return [leavingContext(), idea && IDEA_CONTEXT].filter(Boolean).join("\n") || null;
   if (skipped) return null;
   const request = looksLikeBrief(text) || change;
   if (idea) return IDEA_CONTEXT;
@@ -111,27 +104,34 @@ function promptContext(prompt) {
   return request ? QA_CONTEXT : null;
 }
 
-/** The user is typing: the "Away's time ran out" marker goes, and the line says the summary waited (value 3) */
-function endedLine(settingsFor) {
+const projectRoot = () => process.env.CLAUDE_PROJECT_DIR || process.cwd();
+
+/** #1491 value 12: the phrases, and one question while points are open (unread: ask); null while Away is on */
+function leavingContext() {
+  const root = projectRoot(), mode = require("../lib/workflow-mode");
+  let hours = 2, open = true;
   try {
-    const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
-    const mode = require("../lib/workflow-mode");
-    const settings = settingsFor(root);
-    // read the mode first: an Away whose time ran out unnoticed is recorded now, so this prompt clears it
-    try { const config = require("../lib/config").loadConfig(root); if (config) mode.currentMode(root, config, Date.now(), settings); } catch { /* an unreadable mode: the marker as it is */ }
-    const at = mode.awayEndedAt(root, Date.now(), {}, settings);
-    const from = at && settings.read("trickster.awayEndedFrom"); // read before the marker goes
-    mode.clearEnded(root, settings);
-    return at ? `Away ended at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: the summary waited for you. Run ${mode.statusCommand(from)} and show it. ${ONLY_DELTA} ${QUESTION_ROUND}\n${delta(root, from || at - DAY)}` : null;
-  } catch { return null; }
+    if (mode.away(root)) return null;
+    const config = require("../lib/config").loadConfig(root);
+    if (config) hours = mode.profileOf(root, config).awayHours;
+    const store = require("../story/store").openStore(root);
+    open = require("../story/needs-you").openCount(store, store.read()) > 0;
+  } catch { /* the defaults: never blocks the prompt */ }
+  const say = `The user is leaving: say exactly: Send "away" (${hours} h) or "away until HH:MM".`;
+  return open ? `${say} Then ask one question with the question tool: answer the open points now ("Now": the leaving block's steps, skill orchestrate, modes.md), or "Go at once: type "away" now".` : say;
 }
 
-/** What changed since Away started (#692); from: the stored start, or a time when none was stored */
-function delta(root, from) {
+/** Past Away's end, once a run (marker <state>/night-over.json, keyed by its start), else null */
+function timeUpLine() {
   try {
-    const store = require("../story/store").openStore(root);
-    return require("../story/orchestrate").awayLines(store, new Date(from).toISOString(), { cwd: root }).join("\n");
-  } catch { return "What changed while away could not be read (trickster changes --since 24h)."; }
+    const root = projectRoot(), state = require("../lib/workflow-mode").away(root);
+    if (!state?.over) return null;
+    const file = require("node:path").join(require("../lib/main-checkout").stateDir(root), "night-over.json");
+    const run = state.since.toISOString();
+    try { if (JSON.parse(fs.readFileSync(file, "utf8")).night === run) return null; } catch { /* a lost marker only repeats the line */ }
+    require("../lib/artifacts").writeJson(file, { night: run });
+    return `Away is still on (time was up at ${state.until.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}); "back" ends it.`;
+  } catch { return null; } // never blocks the prompt
 }
 
 /** An agent's report that arrives as a message of its own gets one line, with the profile's number (#339, rule chat-messages); null: messageLines 0 or an unreadable config */
@@ -165,50 +165,6 @@ function pluginLine(sessionId) {
   return `trickster ${version} is installed: type /reload-plugins (${reload.area} changed)`;
 }
 
-/** An explicit "back", "stop away" or "normal mode" ends Away; anything else keeps it (mode back to modes.default, awayUntil unset); the return's context when it was Away, else null */
-function endAway(prompt, settingsFor) {
-  try {
-    const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
-    const config = require("../lib/config").loadConfig(root);
-    const mode = require("../lib/workflow-mode");
-    const settings = config && settingsFor(root);
-    if (!config || mode.currentMode(root, config, Date.now(), settings) !== "Away") return null;
-    // only an explicit "back", "stop away" or "normal mode" ends Away (switch part D, value 5; #415)
-    if (require("../lib/away-back").stillAway(prompt)) return null;
-    const from = settings.read("trickster.awayStarted"); // read before the keys go
-    mode.endAway(root, settings);
-    return `${BACK_CONTEXT} Run ${mode.statusCommand(from)} and show it. ${QUESTION_ROUND}\n${delta(root, from || Date.now() - DAY)}`;
-  } catch { return null; } // never blocks the prompt
-}
-
-/** A night run ran out: the question round, with the owner's first message after it, once a night (#1210; marker <state>/night-over.json) */
-function nightOver() {
-  try {
-    const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
-    const { get, nightOn } = require("../lib/switches");
-    const { entry } = get(root, "nightRun");
-    if (!entry || entry.value === "off" || nightOn(root) || Date.now() - Date.parse(entry.at) > 7 * DAY) return null;
-    const file = require("node:path").join(require("../lib/main-checkout").stateDir(root), "night-over.json");
-    let told = null;
-    try { told = JSON.parse(fs.readFileSync(file, "utf8")).night; } catch { told = null; } // best-effort marker: a lost one only repeats the round
-    if (told === entry.at) return null;
-    require("../lib/artifacts").writeJson(file, { night: entry.at });
-    return `The night run ended at ${entry.value}: do what this conversation has not done yet, repeat nothing: show its recap (skill recap). ${QUESTION_ROUND}`;
-  } catch { return null; } // never blocks the prompt
-}
-
-/** #1318: the preparation, after the owner's accepted night phrase (the switch hook ran first), else null */
-function nightStart(payload) {
-  try {
-    if (payload.agent_id) return null;
-    const [name, value, cap] = require("./switch-chat").wordsOf(payload.prompt) || [];
-    const Switches = require("../lib/switches");
-    if (name?.toLowerCase() !== "nightrun" || value === "off") return null;
-    if (cap !== undefined) require("./switch-chat").usageCapOf(cap);
-    return Switches.nightOn(process.env.CLAUDE_PROJECT_DIR || process.cwd()) ? require("../story/ready-list").PREPARATION : null;
-  } catch { return null; /* never blocks the prompt: the line is only advice */ }
-}
-
 /** The steps of the moment the user's words open (#1517, "wrap up"), else null */
 function momentPart(payload) {
   try {
@@ -224,10 +180,8 @@ function main(raw) {
   recordTranscript(payload);
   // a missing or non-string prompt is no owner's prompt: it keeps Away and awayEndedAt (value 5)
   const user = typeof payload?.prompt === "string" && !notTheOwner(payload);
-  let read;
-  const settingsFor = (root) => (read ||= require("../lib/workflow-mode").settingsOf(root)); // one settings read a prompt
   const report = typeof payload?.prompt === "string" && !user; // the frame of an agent's report (the text itself is never read further)
-  const additionalContext = [pluginLine(payload?.session_id), report ? newsLine() : null, user ? endedLine(settingsFor) : null, user ? endAway(payload?.prompt, settingsFor) : null, user ? nightOver() : null, user ? nightStart(payload) : null, user ? momentPart(payload) : null, user ? promptContext(payload?.prompt) : null, user ? missLine(payload.prompt) : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
+  const additionalContext = [pluginLine(payload?.session_id), report ? newsLine() : null, user ? timeUpLine() : null, user && !payload.agent_id && PREPARE.test(payload.prompt) ? require("../story/ready-list").PREPARATION : null, user ? momentPart(payload) : null, user ? promptContext(payload?.prompt) : null, user ? missLine(payload.prompt) : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
   const systemMessage = setupLines(payload);
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
   return 0;

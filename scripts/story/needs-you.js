@@ -147,4 +147,14 @@ function needsLines(list, facts = [], { title = (item) => `#${item.id}`, clean =
   ];
 }
 
-module.exports = { needsYou, awayPlan, mergeable, needsSpec, latestOf, needsLines, mergeNeedsUser, openProposals };
+/** How many are open (#1197 value 5): the owner-filtered needs lines, the plan's open notes and the due holds.
+ * Throws on a part it cannot read */
+function openCount(store, list) {
+  const { localFacts } = require("./tracks");
+  const { due, waitDaysOf } = require("./waits");
+  const facts = localFacts(store);
+  const lines = needsLines(list, facts, { mergeNeedsUser: (item) => mergeNeedsUser(store, item, facts) });
+  return lines.length + (list.needs || []).length + due(list, { now: store.now(), waitDays: waitDaysOf(store) }).length;
+}
+
+module.exports = { openCount, needsYou, awayPlan, mergeable, needsSpec, latestOf, needsLines, mergeNeedsUser, openProposals };
