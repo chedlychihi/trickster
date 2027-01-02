@@ -2,7 +2,7 @@
 // numbers into "title (#id)" and "title (PR n)", and leaves code, URLs, unknown numbers and lines a hook reads back.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { renamed, printed } = require("../../scripts/story/short");
+const { renamed, printed, cutTitle } = require("../../scripts/story/short");
 
 const ITEMS = [{ id: 12, title: "login form" }, { id: 14, title: "A new start page", short: "start page", link: { pr: 34 } }];
 const same = (line) => assert.equal(renamed(line, ITEMS), line);
@@ -75,4 +75,19 @@ test("a title holding `(#n)` is printed number first and its own number is never
   assert.equal(renamed("see #20", items), "see #20 follow-up (#12)");
   assert.equal(renamed("#20 follow-up (#12)  · To do", items), "#20 follow-up (#12)  · To do");
   assert.equal(renamed("Added: follow-up (#12)", items), "Added: follow-up (#12)");
+});
+
+// #1534 (docs/specs/fix-round-1534.md, printed names).
+test("plural \"PRs\" is a mention only before `#`", { timeout: 120000 }, () => {
+  const items = [...ITEMS, { id: 20, title: "cart", link: { pr: 3 } }];
+  assert.equal(renamed("open PRs 3", items), "open PRs 3");
+  assert.equal(renamed("PRs #3", items), "cart (PR 3)");
+  assert.equal(renamed("PR 3", items), "cart (PR 3)");
+});
+
+test("a title holding a mention, long or short form, is never rewritten inside", { timeout: 120000 }, () => {
+  const long = "Repair what #12 broke in the checkout page after the last big rewrite of the totals";
+  const items = [...ITEMS, { id: 30, title: "Repair what #12 broke" }, { id: 31, title: long }, { id: 32, title: "plain", short: "Follow PR 34 up" }];
+  for (const line of ["Added: Repair what #12 broke", `Added: ${long}`, `Added: ${cutTitle(long)}`, "Added: Follow PR 34 up"])
+    assert.equal(renamed(line, items), line);
 });

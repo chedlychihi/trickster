@@ -224,3 +224,20 @@ test("an agent that holds a held story again with the same ends keeps the day of
   assert.deepEqual([after.ask, after.days], [before.ask, before.days]);
   assert.equal(after.reason, "two weeks of real use, said again");
 });
+
+// #1534 (docs/specs/fix-round-1534.md, journey hold again): a new hold keeps only its open waits.
+for (const [how, hold] of [
+  ["by the command", (p, day) => p.okAt(day, "hold", "2", "look at it again", "--ask")],
+  ["by the dashboard's On hold", (p, day) => {
+    const now = Date.parse(`${day}T12:00:00.000Z`);
+    const done = require("../../scripts/dashboard/actions").askHold(require("../../scripts/story/store").openStore(p.main, { now: () => now }), "2", undefined, now);
+    assert.ok(!done.error, done.error);
+  }],
+]) test(`a story held again ${how} after its wait ended stays on hold`, { timeout: 120000 }, (t) => {
+  const p = waitsProject(t);
+  p.okAt(DAY0, "hold", "2", "needs the first", "--after", "1");
+  p.finish(plus(DAY0, 1), 1);
+  assert.equal(p.heldAt(plus(DAY0, 1), 2), false, "the first wait ended");
+  hold(p, plus(DAY0, 2));
+  assert.ok(p.heldAt(plus(DAY0, 2), 2));
+});

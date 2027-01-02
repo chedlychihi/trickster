@@ -218,3 +218,19 @@ test("with auto merge on, a `merge PR` line stays wherever trickster is not know
   p.git("config", "--local", "trickster.awayEndedAt", new Date(Date.now() - 1000).toISOString());
   assert.deepEqual(lines(), [1, 2, 3, 4, 5, 6, 7], "away's time ran out: every merge is the owner's");
 });
+
+// #1534 (docs/specs/fix-round-1534.md, journey spec elsewhere).
+test("a spec on another story's branch that names the story is seen: it is not \"no spec\"", T, (t) => {
+  const p = project(t, [story(1, { link: { pr: null, branch: "feature/s1" } }), story(2)]);
+  p.git("branch", "dev"); // the base branch of this fixture's config
+  p.git("switch", "-q", "-c", "feature/s1");
+  fs.mkdirSync(path.join(p.main, "docs", "specs"), { recursive: true });
+  fs.writeFileSync(path.join(p.main, "docs", "specs", "two é.md"), "# Spec: the second thing (story #2)\n");
+  p.git("add", "-A");
+  p.git("commit", "-qm", "spec of story 2 on story 1's branch");
+  p.git("switch", "-q", "main");
+  p.line("Night é", "Ship the view", [2, 1]);
+  // the model `story status` prints, with a long spec budget: a busy machine must not cut the read
+  const { text } = require("../../scripts/story/cli-status").build(openStore(p.main), { specBudget: 60000 });
+  assert.match(text, /\(#2\)[^\n]*\| specced, not started/);
+});
