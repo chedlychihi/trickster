@@ -201,6 +201,7 @@ Test files: `test/unit/away-phrases.test.js`, `test/lib/unattended-prep.test.js`
 - Low "auto merge on" passes the hold → owner: it applies at once, the only loosening that does (02-01)
 - Low "1 hour", cap without comma → Spec value 2
 - Low unreadable `away.json` → declined: no new value, as `switches.json` (Contract)
+Owner: agreed 02-01, values a64f081e, main aade011d4
 
 ## Status
 
