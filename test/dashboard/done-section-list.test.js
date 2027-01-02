@@ -218,3 +218,41 @@ test("B (#1413): a late Done read takes the room of the rows the list will show,
   await h.openDone(page, "[data-waiting]");
   assert.equal(page.$$(`${S} [data-waiting] .sk`).length, 7);
 });
+
+// #1514 (docs/specs/dashboard-clicks-and-lists.md, Spec value 3): every open list that was not read is read after Try again
+test("#1514: Small fixes and Closed opened while reads fail both show their rows after one Try again", { timeout: 120000 }, async (t) => {
+  const { page, open, failing, retry } = await h.failedLists(t);
+  await failing();
+  open(h.CLOSED);
+  retry({ works: true });
+  await page.until(() => h.rowIds(page, h.FIXED).length === 2 && /not needed/.test(h.textOf(page, h.CLOSED)), 6000, "the rows of both lists");
+  assert.equal(page.$$(`${S} .sk`).length, 0, "no grey row");
+});
+
+test("#1514: while reads keep failing, each Try again reads every open unread list once and then nothing", { timeout: 120000 }, async (t) => {
+  const { page, open, failing, retry } = await h.failedLists(t);
+  await failing();
+  for (const line of [h.CLOSED, h.DAY_LINE, h.DAY_LINE]) { open(line); await page.advance(100); } // the day is shut again: not open, not read
+  for (let press = 0; press < 2; press += 1) {
+    const before = page.requests.length;
+    retry();
+    await page.advance(2000);
+    await page.until(() => !page.pending() && page.$(`${S} [data-retry]`), 6000, "the Try again line");
+    const read = page.requests.slice(before).map((one) => /^\/api\/done\?list=(\w+)/.exec(one.path)?.[1]).filter(Boolean);
+    assert.deepEqual(read.sort(), ["closed", "fixed"]);
+  }
+});
+
+for (const [what, first, line, shows] of [
+  ["an earlier day", null, h.DAY_LINE, /Old one/],
+  ["a day's Closed line", h.DAY_LINE, `${h.DAY_LINE} .done-closed`, /too old/],
+]) {
+  test(`#1514: ${what} opened after a failed read shows its rows after Try again`, { timeout: 120000 }, async (t) => {
+    const { page, open, failing, retry } = await h.failedLists(t);
+    if (first) { open(first); await page.until(() => /Old one/.test(h.textOf(page, `${first} .op-body`)), 6000, "the day's stories"); }
+    await failing();
+    open(line);
+    retry({ works: true });
+    await page.until(() => shows.test(h.textOf(page, `${line} .op-body`)), 6000, `the rows of ${what}`);
+  });
+}

@@ -1,0 +1,2 @@
+- Fixed: a Recap, Questions, Night status or Ask why press that is refused shows one line above the message box with what to type instead, and Close.
+- Fixed: on the dashboard, every open finished list loads after Try again, also one opened while reads were failing.

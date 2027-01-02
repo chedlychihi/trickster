@@ -11,6 +11,7 @@ const templates = templateSet();
 test.after(() => { try { templates.check(); } finally { templates.dispose(); } });
 
 const at = () => new Date().toISOString();
+const stageOf = (p) => require("../../scripts/story/store").openStore(p.wt).read().items[0].stage;
 const merged = () => ({ number: 1, state: "MERGED", title: "Part A", body: "", headRefName: "feature/old", baseRefName: "main",
   url: "https://example.test/pr/1", isCrossRepository: false, mergedAt: at(), closedAt: at() });
 const open = () => ({ number: 2, state: "OPEN", title: "Part B", body: "", headRefName: "feature/x", baseRefName: "main",
@@ -83,11 +84,14 @@ test("reopened-story-ship: refuses a branch whose PR another story links, naming
   assert.equal(p.item().link.pr, 1);
 });
 
-test("reopened-story-ship: a merged story that was never reopened is refused (guard)", { timeout: 120000 }, (t) => {
+test("reopened-story-ship: a Done story is refused with the command for a new repair story", { timeout: 120000 }, (t) => {
   const p = setup(t, { reopened: false });
   const run = p.run("ship", [...p.args, "--story", "1"]);
   assert.equal(run.status, 2, run.stdout);
-  assert.match(run.stderr, /#1 is linked to PR #1: one story, one PR/);
+  assert.equal(stageOf(p), "done");
+  // #1513: no step in a Done story, a new fix story
+  assert.ok(run.stderr.includes('#1 is linked to PR #1: one story, one PR. #1 is Done. A red main\'s repair is always a new story, never this one reopened: trickster story add "Main is green again" --kind fix --repair, then build it on a new branch'), run.stderr);
+  assert.doesNotMatch(run.stderr, /step of the same story/);
   assert.equal(p.created(), 0);
 });
 
@@ -115,4 +119,12 @@ test("reopened-story-ship: a reopened link with no branch names the command, not
   assert.equal(run.status, 2, run.stdout);
   assert.match(run.stderr, /story set 1 --branch feature\/x/);
   assert.doesNotMatch(run.stderr, /null/);
+});
+
+test("reopened-story-ship: a merged story that is held, not Done, keeps the step sentence (guard)", { timeout: 120000 }, (t) => {
+  const p = setup(t, { reopened: false });
+  p.story("hold", "1", "waits", "--ask");
+  const run = p.run("ship", [...p.args, "--story", "1"]);
+  assert.equal(run.status, 2, run.stdout);
+  assert.match(run.stderr, /#1 is linked to PR #1: one story, one PR\. Put the rest in a step of the same story/);
 });

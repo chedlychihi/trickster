@@ -70,7 +70,7 @@ export function world(on: any, more: Partial<World> = {}): World {
     return { isFilled: true }
   })
   on('prompt.submit', (_$: any, e: any) => { if (w.refuse) return { drop: 'refused' }; w.sent.push({ text: e.text, origin: e.origin, byPerson: e.isByPerson === true }); return { text: e.text } })
-  on('command.run', (_$: any, e: any) => { w.commands.push(e.command); return { text: 'ok' } })
+  on('command.run', (_$: any, e: any) => { if (w.refuse) throw new Error('refused'); w.commands.push(e.command); return { text: 'ok' } }) // the real one rejects, it has no `drop`
   on('process.run', async (_$: any, e: any) => {
     const argv: string[] = [...e.argv]
     w.runs.push({ argv, stdin: e.init?.stdin ?? '' })

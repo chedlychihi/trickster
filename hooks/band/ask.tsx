@@ -73,29 +73,41 @@ async function yes($: any, mine: Open, redraw: Redraw) {
   await redraw()
 }
 
+/** A press that runs or sends. A throw, or an answer with `drop`, is a refusal: one line says what to type instead */
+async function sending(run: () => Promise<any>, redraw: Redraw, title: string, reason: string, shorter: string) {
+  try { if ((await run())?.drop === undefined) return } catch { /* refused */ }
+  note(title, reason, [{ title, reason: shorter }])
+  await redraw()
+}
+
 /** Night status: one press, sent at once; the message box is not touched */
-export async function nightStatus($: any) {
+export async function nightStatus($: any, redraw: Redraw) {
   const { night, nightSince, nightTable } = menu.state ?? {}
   if (!night || asking.status) return
   asking.status = true
   try {
     const text = nightTable ? 'Night status: run "trickster story status --night" and answer with its output as it is, nothing else. Change nothing.'
       : `Night status, change nothing: run "trickster story status --no-file --since ${nightSince}". Answer in at most 6 short lines: on until ${night}, on since, merged, being built, failed, waits for me.`
-    await $.prompt.submit({ text, asUser: true, consent: 'Pressed "Night status"' })
-  } catch { /* nothing was sent; the button stays */ } finally { asking.status = false }
+    await sending(() => $.prompt.submit({ text, asUser: true, consent: 'Pressed "Night status"' }), redraw,
+      'Night status was not sent.', 'Type "night status" in the message box.', 'Type "night status".')
+  } finally { asking.status = false }
 }
 
-export async function questions($: any) {
-  try { await $.command.run({ command: 'trickster:questions' }) } catch { /* nothing ran; the button stays */ }
+// declarations: Claude Code follows $ past an import only into one
+export function questions($: any, redraw: Redraw) {
+  return sending(() => $.command.run({ command: 'trickster:questions' }), redraw,
+    'Questions did not start.', 'Type "/trickster:questions" in the message box.', 'Type "/trickster:questions".')
 }
 
-export async function recap($: any) {
-  try { await $.command.run({ command: 'trickster:recap' }) } catch { /* nothing ran; the button stays */ }
+export function recap($: any, redraw: Redraw) {
+  return sending(() => $.command.run({ command: 'trickster:recap' }), redraw,
+    'Recap did not start.', 'Type "/trickster:recap" in the message box.', 'Type "/trickster:recap".')
 }
 
 /** The plugin's message, without `consent`: the job's words are an agent's and never get the user's standing */
-export async function askWhy($: any, text: string) {
-  try { await $.prompt.submit({ text }) } catch { /* nothing was sent; the button stays */ }
+export function askWhy($: any, text: string, redraw: Redraw) {
+  return sending(() => $.prompt.submit({ text }), redraw,
+    'Ask why was not sent.', 'Ask in your own words in the message box.', 'Ask in your own words.')
 }
 
 /** The user's own Enter on one of the words */
