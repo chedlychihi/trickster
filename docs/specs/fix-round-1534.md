@@ -186,5 +186,5 @@ Owner: agreed 02-01, values 0f64e79c, main aade011d4
 Checked: 02-01 at main 45a90073a, 1513 changed one message in ship.js, 1514 only the dashboard; neither touches what this spec changes
 
 ## Status
-- Done: critic's findings worked in; not agreed, no test run.
-- Next: agreement, tests first per part.
+- Done: critic's findings worked in; agreed 02-01; tests first: 11613315f (parts A, B, C, failing).
+- Next: build part A, and part B then C.
