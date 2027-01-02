@@ -88,17 +88,14 @@ test("away, any: a config or workflow PR and a hotfix's PR (under Needs you) wai
   merges(p, 2);
 });
 
-test("past Away's end an approved PR still merges, with no message of the user's first (#1491 value 5)", T, (t) => {
-  const p = train(t, [{}]);
+// one fixture for both (the file's fixture budget, #711): PR 2 is the leftover train PR, PR 1 the approved one
+test("past Away's end an approved PR still merges, with no message of the user's first (#1491 value 5); a leftover merge train PR is never merged by hand", T, (t) => {
+  const p = train(t, [{}, {}]);
+  const list = read(p.file);
+  list.find((one) => one.number === 2).headRefName = "trickster-train/1";
+  put(p.dir, "github.json", JSON.stringify(list));
+  assert.match(held(p, 2, "a train PR"), /PR #2 is a merge train's own PR/);
   goAway(p, -1000);
   autoMerge(p);
   merges(p, 1);
-});
-
-test("a leftover merge train PR is never merged by hand", T, (t) => {
-  const p = train(t, [{}]);
-  const list = read(p.file);
-  list.find((one) => one.number === 1).headRefName = "trickster-train/1";
-  put(p.dir, "github.json", JSON.stringify(list));
-  assert.match(held(p, 1, "a train PR"), /PR #1 is a merge train's own PR/);
 });

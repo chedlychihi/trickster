@@ -16,10 +16,9 @@ const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
 /** Stories #1..#n; p.set / p.cli run trickster as the owner; p.start feeds an agent's start (claimed unless claim: false) */
-function world(t, { stories = 1, profile } = {}) {
+function world(t, { stories = 1 } = {}) {
   const p = pulse(t, tpls);
   for (let n = 2; n <= stories; n += 1) p.ok("add", `Story ${n} é`, "--kind", "docs");
-  if (profile) p.git("config", "--local", "trickster.work", profile);
   p.cli = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...p.env, TRICKSTER_AGENT: "" } });
   p.set = (key, value) => { const done = p.cli("set", `work.profiles.${key}`, String(value)); assert.equal(done.status, 0, `set ${key}: ${done.stderr}`); };
   let count = 0;

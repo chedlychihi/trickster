@@ -129,22 +129,21 @@ test("lint: old marks spec, spec v2 and spec v3 stay valid without the new secti
 // ---------- Test plan 8: doctor --audit by the clone's profile
 
 /** A throwaway project with the v4 spec text; p.audit() runs `doctor --audit` from it */
-function audited(t, text, config = {}, profile) {
+function audited(t, text, config = {}) {
   const p = project(t, { config: minimalConfig(config) });
   fs.mkdirSync(path.join(p.main, "docs", "specs"), { recursive: true });
   fs.writeFileSync(path.join(p.main, FILE), text);
-  if (profile) gitIn(p.main, "config", "--local", "trickster.work", profile);
   return spawnSync(process.execPath, [CLI, "doctor", "--audit"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000 });
 }
 const GAP = withCases("- A developer wants a spec when starting");
 
 test("doctor --audit: a valid v4 spec is listed as no problem", { timeout: 120000 }, (t) => {
-  const done = audited(t, v4Text(1), {}, "normal");
+  const done = audited(t, v4Text(1));
   assert.doesNotMatch(done.stdout, /spec-fixture\.md/);
 });
 
 test("doctor --audit: the normal profile lists the gap as a problem and exits 1", { timeout: 120000 }, (t) => {
-  const done = audited(t, GAP, {}, "normal");
+  const done = audited(t, GAP);
   assert.equal(done.status, 1, done.stdout);
   assert.match(done.stdout, /^- .*spec-fixture\.md.*section "## Use cases": line \d+ has no outcome/m);
   assert.doesNotMatch(done.stdout, /^warning:/m);

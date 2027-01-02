@@ -1,7 +1,7 @@
 // Story #931 (spec checked-waits, Test plan journey checked-waits, points 4, 7, 8, 9). The interface these tests assume is
 // written at the top of checked-waits.test.js. More assumed here: the question text names the cause (`#1 was dropped`,
 // `PR 77 was closed`, `#1 is gone`); `story orchestrate` ends its session-start text with the waits it asks, `#870 is done since 12-12`
-// for a wait whose reason names a done story; `work.profiles.<name>.waitDays` is the knob; Away is git config trickster.mode=away.
+// for a wait whose reason names a done story; `work.profiles.<name>.waitDays` is the knob; Away is set by test/helpers/switch.js.
 // A circle of duplicates is a unit test (test/unit/checked-waits.test.js): the CLI refuses to make one.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -9,6 +9,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { waitsProject, DAY0, plus } = require("../helpers/checked-waits");
 const { parallel } = require("../helpers/parallel-builds");
+const { setAway, endAway } = require("../helpers/switch");
 
 const asked = (text) => /Needs you:[^\n]*\b1 wait\b/.test(text);
 
@@ -64,11 +65,11 @@ test("in Away a checked hold ends by itself and the question waits for the retur
   p.okAt(DAY0, "hold", "2", "two weeks of real use", "--ask");
   p.okAt(DAY0, "hold", "3", "needs the first", "--after", "1");
   p.finish(plus(DAY0, 8), 1); // story end only proposes in Away: done first, then Away
-  p.git("config", "trickster.mode", "away");
+  setAway(p);
   assert.equal(p.heldAt(plus(DAY0, 8), 3), false, "the checked hold ended");
   assert.ok(p.heldAt(plus(DAY0, 8), 2), "the words-only hold stays");
   assert.ok(!asked(p.asks(plus(DAY0, 8))), "no question in Away");
-  p.git("config", "--unset", "trickster.mode");
+  endAway(p);
   assert.ok(asked(p.asks(plus(DAY0, 8))), "asked on the return");
 });
 

@@ -1,6 +1,7 @@
 // Journey show (#1317, docs/features/safety.md): one command reads the settings, changes nothing and
 // no ask rule matches it.
 const test = require("node:test");
+const { seedAway } = require("../helpers/switch");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -62,15 +63,13 @@ test("show: an unknown argument exits 1 and changes nothing", { timeout: 120000 
   assert.deepEqual(bytes(p.main), before);
 });
 
-test("show: an Away whose time ran out ends", { timeout: 120000 }, (t) => {
+test("show: an Away whose time ran out stays on and says so", { timeout: 120000 }, (t) => {
   const p = tpls.copy(t);
-  p.git("config", "trickster.mode", "away");
-  p.git("config", "trickster.awayStarted", new Date(Date.now() - 7200e3).toISOString());
-  p.git("config", "trickster.awayUntil", new Date(Date.now() - 3600e3).toISOString());
+  const file = seedAway(p.main, { since: Date.now() - 7200e3, until: Date.now() - 3600e3 });
   const got = show([], p.main);
   assert.equal(got.code, 0, got.err);
-  assert.ok(got.out.includes("away: off"), got.out.join("\n"));
-  assert.doesNotMatch(p.git("config", "--list"), /trickster\.mode=away/);
+  assert.ok(got.out.some((line) => line.startsWith("away: on, time was up at ")), got.out.join("\n"));
+  assert.ok(fs.existsSync(file), "only the user ends Away");
 });
 
 test("show: trickster.js runs it and the usage names it", { timeout: 120000 }, (t) => {

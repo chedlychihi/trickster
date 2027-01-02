@@ -8,7 +8,6 @@ const { template } = require("../helpers/carry-repo");
 const { carrying } = require("../helpers/carry-merge");
 const { lanesOf } = require("../helpers/merge-gate");
 const { say } = require("../helpers/merge-train");
-const { chatProject, row } = require("../helpers/switch-chat");
 const { cli } = require("../helpers/switch");
 const { PIN, gitIn } = require("../helpers/project");
 const { put } = require("../helpers/ship");
@@ -150,49 +149,25 @@ test("value 7: merge --auto takes it end to end without a security review", T, (
   assert.equal(p.states()[1], "MERGED");
 });
 
-test("value 8: riskyMerge lets a risky PR merge by day; every stop of the user's stays", T, (t) => {
+test("value 8: autoMerge lets a risky PR merge by day and in Away; every stop of the user's stays", T, (t) => {
   const p = merges(t);
-  assert.match(String(p.may(2, RISKY_GOT)), /risky/, "off by default");
-  assert.notEqual(p.switch("riskyMerge", "on", { TRICKSTER_AGENT: "builder" }).status, 0, "an agent never sets it");
-  const on = p.switch("riskyMerge", "on");
-  assert.equal(on.status, 0, say(on));
-  assert.equal(p.may(2, RISKY_GOT), null, "on, by day");
+  assert.equal(p.may(2, RISKY_GOT), null, "by day");
   assert.match(String(p.may(2, RISKY_GOT, { caller: "builder" })), /main conversation/, "asked by an agent");
   for (const number of [3, 4]) assert.match(String(p.may(number, RISKY_GOT)), /never merges a config or workflow change/);
   openStore(p.wt).change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === 2 ? { ...one, route: { path: "risky", by: "owner" }, link: { pr: 2, branch: "feature/pr2" } } : one)) } }));
   put(p.state, "view.json", JSON.stringify({ at: new Date().toISOString(), prs: { 2: { state: "OPEN", branch: "feature/pr2" } }, branches: {} }));
   appendFact(path.join(p.state, "facts.jsonl"), { story: "2", kind: "approved", by: "hook", data: { sha: p.heads[1] } });
   const next = () => { const run = p.run("next", ["2"]); assert.equal(run.status, 0, say(run)); return run.stdout; };
-  assert.match(next(), /trickster merge 2[^]*Yours: nothing/, "on, by day: next agrees with the gate");
+  assert.match(next(), /trickster merge 2[^]*Yours: nothing/, "by day: next agrees with the gate");
   p.away(true);
-  assert.notEqual(p.may(2, RISKY_GOT), null, "never in Away");
-  assert.match(next(), /say yes to the merge/, "Away: next agrees with the gate");
+  assert.equal(p.may(2, RISKY_GOT), null, "in Away");
+  assert.match(next(), /trickster merge 2[^]*Yours: nothing/, "Away: next agrees with the gate");
   p.away(false);
   const tagged = p.run("story", ["set", "2", "--tag", "ship-blocker"]);
   assert.equal(tagged.status, 0, say(tagged));
   assert.match(String(p.may(2, RISKY_GOT)), /ship-blocker/);
   assert.equal(p.run("story", ["set", "2", "--tag", "none"]).status, 0);
   assert.equal(p.may(2, RISKY_GOT), null);
-  assert.equal(p.switch("riskyMerge", "off").status, 0);
-  assert.match(String(p.may(2, RISKY_GOT)), /risky/, "turned off during the wait: the second call refuses");
-  assert.equal(p.switch("riskyMerge", "on").status, 0);
   assert.equal(p.switch("autoMerge", "off").status, 0);
   assert.throws(() => AM.enabled({ root: p.main }), /autoMerge is off/);
-});
-
-test("value 8: riskyMerge is off by default, the user's only, and set by the chat words alone", T, (t) => {
-  const p = chatProject(t);
-  const own = row("riskyMerge");
-  assert.ok(own, "no riskyMerge switch");
-  assert.deepEqual([own.type, own.default, own.owner, Boolean(own.awayOk)], ["onoff", "off", true, false]);
-  p.say("please turn risky merge on when you are done");
-  p.unchanged("a longer message");
-  p.away();
-  p.say("risky merge on");
-  p.unchanged("held in Away");
-  p.git("config", "--local", "--unset", "trickster.mode"); p.git("config", "--local", "--unset", "trickster.awayUntil");
-  assert.match(p.say("risky merge on").context, /risky merge: on/i);
-  assert.equal(p.saved().riskyMerge.value, "on");
-  p.say("risky merge off");
-  assert.notEqual(p.saved()?.riskyMerge?.value, "on");
 });

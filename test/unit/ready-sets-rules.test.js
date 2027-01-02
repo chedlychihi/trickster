@@ -33,6 +33,7 @@ const SILENT = [ // [why no question, knobs]
   ["needs trickster words; Careful sets it to 0", ["shortLines"]],
   ["asked once, on its own, while nothing is set (test/install/setup-asks.test.js)", ["builderCheckOn"]],
   ["minor", ["waitDays", "chatTitles"]],
+  ["a start phrase names its own end", ["awayHours"]],
   ["technical", ["partItems", "partLines", "quietMinutes", "collectQuietMinutes", "lessonMin", "archiveDays", "handoffDir"]],
   ["old, or removed after #1192", ["until"]],
 ];

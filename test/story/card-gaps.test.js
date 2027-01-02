@@ -2,6 +2,7 @@
 // accepts it or names its gaps, the builder and Codex get it; a card saved in the old shape is asked to be saved again.
 // Real CLI in a temp project with spaces and non-ASCII letters; the fake Codex only (test/helpers/codex.js).
 const test = require("node:test");
+const { seedAway } = require("../helpers/switch");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -17,10 +18,10 @@ const template = projectTemplate({ config: minimalConfig({ runtime: { protected:
 test.after(() => template.dispose());
 
 /** a project with one story of `kind` (#1); `save` writes the text to a file and saves it */
-function setup(t, { kind = "chore", profile } = {}) {
+function setup(t, { kind = "chore", away = false } = {}) {
   const p = template.copy(t);
   p.cli = (...args) => spawnSync(process.execPath, [CLI, "story", ...args], { cwd: p.main, env: { ...process.env, TRICKSTER_AGENT: "" }, encoding: "utf8", windowsHide: true, timeout: 90000 });
-  if (profile) p.git("config", "--local", "trickster.work", profile);
+  if (away) seedAway(p.main);
   const added = p.cli("add", "Cart é total", "--kind", kind);
   assert.equal(added.status, 0, added.stderr);
   p.file = (text) => { const file = path.join(p.dir, "card é.md"); fs.writeFileSync(file, text); return file; };
@@ -30,9 +31,9 @@ function setup(t, { kind = "chore", profile } = {}) {
   return p;
 }
 
-for (const profile of ["normal", "night"]) {
-  test(`card-gaps: the full card saves, shows and is briefed on profile ${profile}`, T, (t) => {
-    const p = setup(t, { profile });
+for (const away of [false, true]) {
+  test(`card-gaps: the full card saves, shows and is briefed ${away ? "in Away" : "at the PC"}`, T, (t) => {
+    const p = setup(t, { away });
     const saved = p.save(cardText(), "--for", "builder");
     assert.equal(saved.status, 0, saved.stderr);
     assert.equal(p.cli("card", "show", "1").stdout.trim(), cardText().trim());
@@ -55,8 +56,8 @@ const GAPS = [
   ["an unknown Know this row", { know: knowWith("Notes", "x") }, /Notes/],
 ];
 
-test("card-gaps: save names each gap and writes nothing; the fixed card saves (profile night)", T, (t) => {
-  const p = setup(t, { profile: "night" });
+test("card-gaps: save names each gap and writes nothing; the fixed card saves (in Away)", T, (t) => {
+  const p = setup(t, { away: true });
   const full = p.cli("card", "check", p.file(cardText()));
   assert.equal(full.status, 0, `${full.stdout}${full.stderr}`);
   for (const [name, parts, named] of GAPS) {

@@ -112,7 +112,7 @@ test("refused-after-push: refused after the merge's own Version commit, the stor
   p.fact(1, "built", "hook", { branch: "feature/pr1", commit: head });
   p.fact(1, "pr", "ship", { pr: 1, branch: "feature/pr1" });
   for (const role of ["security-reviewer", "card-reviewer"]) p.fact(1, "verdict", role, { role, verdict: "APPROVED", sha: head });
-  seedState(trust, { autoMerge: entry("on"), riskyMerge: entry("on") });
+  seedState(trust, { autoMerge: entry("on") });
   const run = startAs(t, p, (pid) => ({ head, pid, pr: 1 }));
   let ended = null;
   run.done.then((done) => { ended = done; });

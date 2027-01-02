@@ -97,6 +97,12 @@ Found by search for the removed names; each was not read in full.
 | `test/unit/work-profiles-cap.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
 | `test/unit/work-profiles-cleanup.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
 | `test/unit/work-profiles-ready.test.js` | update | the gone names go; Away is set through the shared helper (`test/helpers/switch.js`) | B |
+| `test/install/merge-into-normal.test.js` | keep | names the gone key on purpose: the update reads the old clone choice and the old night profile and drops them | A |
+| `test/unit/work-profiles.test.js` | keep | names the gone key on purpose: printing writes no old key | A |
+| `test/unit/git-starts-rules.test.js` | keep | names the gone key on purpose: a leftover clone choice is ignored: never Away, never another profile | A |
+| `test/story/fact-recording-profiles.test.js` | keep | names the gone key on purpose: a leftover `light` choice is ignored | A |
+| `test/unit/builder-end-check-hook-new.test.js` | keep | names the gone key on purpose: a leftover `light` choice is ignored | A |
+| `test/story/story-screens.test.js` | keep | names the gone key on purpose: a leftover `light` choice is ignored | A |
 
 87 files under `test/` name one of the removed words or `"night"` (the critic's wide count); the rows above are the ones found to matter.
 
@@ -138,3 +144,15 @@ Same place and look; `awayHours` is read from the setting.
 - D: 1. start phrases. 2. end phrases and the return text. 3. start and time-up lines. 4. leaving offer, prepare rule.
 - E: 1. the box. 2. `story status --away`. 3. workflow map and usage text.
 - F: 1. `modes.md` holds the rules, `preparation.md` the steps. 2. other skills and rules link them. 3. feature pages, "Agreed to go" deleted. 4. `docs/parity.md` row.
+
+## Spec values
+
+In `one-away.md`.
+
+## Test plan
+
+In `one-away.md`.
+
+## Status
+
+In `one-away.md`.
