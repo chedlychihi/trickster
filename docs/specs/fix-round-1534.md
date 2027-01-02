@@ -74,9 +74,9 @@ Dropped points: none. The next-start half of the spec fault is dropped: "no agre
 
 | Part | One concern | Build items |
 |---|---|---|
-| A | Card and ship refusals | 1 shared-only card; 2 shipped file warns; 3 same branch never clashes; 4 `--replace` |
-| B | Story list facts and printing | 1 tick keeps its time; 2 one hold function; 3 printed names; 4 status sees the spec |
-| C | Notes on a busy list | 1 typed commands wait; 2 hooks report a failed write |
+| A | Card and ship refusals: shared-only card, shipped file warns, same branch never clashes, `--replace` | 4 |
+| B | Story list facts and printing: tick keeps its time, one hold function, printed names, status sees the spec | 4 |
+| C | Notes on a busy list: typed commands wait, hooks report a failed write | 2 |
 
 Two builders: one takes A, the other B then C. No file is in two parts.
 
@@ -97,7 +97,7 @@ Two builders: one takes A, the other B then C. No file is in two parts.
 | `scripts/story/store.js`, `scripts/story/cli-inbox.js`, `scripts/story/learn-apply.js` | `change`, `story log`, `learn --apply` | C |
 | `scripts/hooks/agents-status.js`, `scripts/hooks/fact-refusals.js`, `scripts/hooks/agents-entry.js`, `scripts/hooks/agent-gates.js` | the note writes whose result is ignored | C |
 
-**Gone or changed**: `changed` ticking a ticked step (B); `changed` three refusals become saves or warnings (A)
+**Gone or changed**: changed `story tick` of a ticked step keeps its facts (B); changed `story card save` and `ship` refusals become saves or warnings (A)
 **Old tests**: none: the overlap tests were searched for same-branch cases, found none; not run
 **Lanes**: story, ship, unit
 **Build items**: 10
@@ -155,16 +155,16 @@ Rules (unit tests):
 Test files: `test/story/overlap-refuse.test.js`, `test/ship/ship-undeclared-touches.test.js`, `test/story/phase3-stories.test.js`, `test/story/status.test.js`, `test/story/checked-waits-2.test.js`, `test/unit/title-first.test.js`, `test/story/story-types.test.js`
 
 ## Critique
-Critic on 8cefca684, all 7 taken in.
-1. Hook waits → Spec value 1 (Note lost, Part C: typed commands only wait 40 s, hooks report)
-2. Pushed is not shipped → Spec value 1 (Shipped file rule; journey shipped file, row 3)
-3. Untrue warnings → Spec value 1 (new line in Flow 2; same branch prints none)
-4. One same-branch rule → Spec value 1 (Same-branch file, Part A item 3)
-5. Dashboard hold → Spec value 1 (Hold frees at once, Part B item 2)
-6. Next-start half → Spec value 1 (dropped under Faults; status timed, Design probe Cost)
-7. `--replace` test and other parts → Spec value 1 (Too wide card; journey replace card)
-- Lows → ship test file and lane added; old tests searched, still not run.
-- Cases: tick from the dashboard, tick with another commit, long title with a number → Test plan, Rules.
+All 7 taken in.
+- 1: Hook waits → Spec value 1 (Note lost, Part C: typed commands only wait 40 s, hooks report)
+- 2: Pushed is not shipped → Spec value 1 (Shipped file rule; journey shipped file, row 3)
+- 3: Untrue warnings → Spec value 1 (new line in Flow 2; same branch prints none)
+- 4: One same-branch rule → Spec value 1 (Same-branch file, Part A item 3)
+- 5: Dashboard hold → Spec value 1 (Hold frees at once, Part B item 2)
+- 6: Next-start half → Spec value 1 (dropped under Faults; status timed, Design probe Cost)
+- 7: `--replace` test and other parts → Spec value 1 (Too wide card; journey replace card)
+Lows: ship test file and lane added; old tests searched, still not run.
+Cases: tick from the dashboard, tick with another commit, long title with a number → Test plan, Rules.
 
 ## Status
 - Done: critic's findings worked in; not agreed, no test run.
