@@ -59,7 +59,7 @@ Leaving and off:
 
 **How a spec is made**
 
-1. Claude reads the code the story touches first. Then deep question rounds (question tool), as many as the story needs; no limit on questions or rounds. They dig into, whenever the story has it:
+1. Rounds, spec and yes come when the story's turn on the line comes, live with the user; for a night run in its preparation. No spec is written ahead of that, so none goes stale. What a round would change or drop of something agreed earlier is shown as old and new, and asked. Claude reads the code the story touches first. Then deep question rounds (question tool), as many as the story needs; no limit on questions or rounds (one round may take several question-tool calls). They dig into, whenever the story has it:
    - goal and better concept: what the user really wants, the established concept, how comparable tools do it, what can be simpler or go;
    - design choices;
    - daily use and screens: the steps, what the user sees, rough looks, small comforts;
@@ -70,12 +70,12 @@ Leaving and off:
    - the recommended design, with what the user gets, loses and pays;
    - a third only when it is really different;
    - what stays out.
-2. Each round digs into the last answers. The rounds end when Claude can name no open decision and the user has nothing to add; the last round asks that. They replace the separate play-back, scope, assess and UX steps. While the user is there Claude decides alone only technical details (file names, code structure, exact wording); all that changes what the user sees, gets or pays is asked.
+2. Each round digs into the last answers. The rounds end when Claude can name no open decision and the user has nothing to add; the last round asks that, with no summary of its own: the spec file shows the decisions. When the user says "enough", the open decisions are shown once with their recommended answers: one yes makes them the user's answers, or the story is saved. An open round, before the draft or after the critic, is the story's `--needs` line, cleared with its answer. They replace the separate play-back, scope, assess and UX steps. While the user is there Claude decides alone only technical details (file names, code structure, exact wording); all that changes what the user sees, gets or pays is asked.
 3. An idea is recorded at once. Its rounds end with "spec now or save"; on "save" the answers stay on the idea.
 4. Related stories get their rounds as a group; the answers are recorded on each story. A big or risky story in it also gets rounds of its own.
 5. Only a story whose answers would give the user something different gets rounds. Any other gets one line, "one way only: X, say no to discuss", recorded as its first round.
-6. The spec is written from the answers. The critic then reads the written spec in full. A finding that changes what the user gets is asked in its own deep round, before the yes, and the spec follows the answers. Then the user gets the file and says yes. Assessing and references are offered in one line of a round only when they pay off, with the reason.
-7. Unattended: a round nobody answered still waits. After answered rounds the recommended answers are taken for what is still open: a "Chosen for you" line each in the spec, listed in the return report. "Chosen for you" exists only unattended.
+6. The spec is written from the answers. The critic then reads the written spec in full. A finding that changes what the user gets is asked in its own deep round, before the yes, and the spec follows the answers. A finding gets its `## Critique` line only when it is settled; only the lines under the newest `Critic:` head count for the newest read. On a risky story whose answers added or reversed a value the critic reads once more; what it finds that changes what the user gets is one more round, with no third read. Then the user gets the file, in chat and on the dashboard, and says yes. Assessing and references are offered in one line of a round only when they pay off, with the reason.
+7. Unattended: a story whose rounds are not finished waits, with no spec and no build, also when its first round is answered. After finished rounds the recommended answers are taken for what the critic opens: a "Chosen for you" line each in the spec, listed in the return report. "Chosen for you" exists only unattended.
 
 **How the stories are ordered**
 
@@ -98,14 +98,7 @@ Leaving and off:
 
 ## The moments
 
-Two entries join `MOMENTS` (skill `orchestrate`); printing, phrase rule and `trickster next <moment>` stay as they are.
-
-- `planning`: correct the list; read ideas and stories; ask what can go; one table and one question; write it in the safe order; start the first story.
-- `session-start`: bring the clone up to date; doctor; dashboard; correct the list; start a due weekly job; say what is next and go on.
-- The phrases and printed lines: `planning-gets-simpler-data.md`.
-- No list printed ("continue", other words): the skill has `trickster next session-start` run, once, never on a completion notice.
-- The hotfix moment's `report` step loses "ask the assess question".
-- `next-start.js` ends its line with `Planning is due: trickster next planning`: on "Line reached", and on a new line `Line nearly reached: <n> can still start.` for three or fewer, zero too while work runs. The count is taken before the spec, overlap and places checks. Unattended text and a clone without a line stay as today.
+Steps, lines and counting: `planning-gets-simpler-data.md`, "The moments" and "Moments: steps, lines, counting".
 
 ## What goes, and what stays possible
 
@@ -126,27 +119,20 @@ The table, with the test that keeps each: `planning-gets-simpler-data.md`, "What
 | `rules/feature-spec.md` | holds the rounds, in one place (values 1 to 7) | A |
 | skills `feature-build`, `orchestrate` (`idea`, `list`, `notice`, `modes`, `preparation`, `SKILL`) | their copies go, a pointer stays | A |
 | agents `spec-reviewer`, `spec-writer`; skills `assess`, `references`, `questions`; rules `playbook-loop`, `story-writing`, `design-probe`, `visual-templates`, `chat-messages`, `ux-references`, `collaborating`; `CLAUDE.md`, `docs/rules/team-playbook.md` | the old rounds' words | A |
-| `scripts/hooks/guided-collab.js`, `scripts/story/spec-ready.js` | printed words; `firstRound` keeps its logic and text | A |
+| `scripts/hooks/guided-collab.js`, `scripts/story/spec-ready.js` | printed words; `firstRound` keeps its logic, its text loses the number of questions; the count of settled findings (value 6) | A |
+| `scripts/story/steps-plan.js`, `ready-list.js`, `scripts/hooks/welcome.js`; skills `where`, `orchestrate` (`plan`, `batch`) | printed steps and words of the rounds (after #1513, which changes `steps-plan.js`) | A |
 | `scripts/story/workflow-map-steps.js`, `workflow-map-others.js` | hotfix step, two moments, no `regroup` row | A, B |
-| `scripts/story/next.js` | its usage names the moments | B |
-| `agents/explore-cheap.md` | no points brief | C |
-| `scripts/story/next-start.js` (caller `orchestrate.js`: cleanup on "Line reached" only) | the planning line | B |
-| skills `orchestrate` (`SKILL`, `list`, `plan`, `batch`, `preparation`), `checkup` | "The sweep", "When" and the start text go; `plan.md` takes regroup's safe order | B |
-| `skills/regroup/` | deleted | B |
-| `scripts/story/points.js`, `points-apply.js` | deleted; callers `codex/jobs.js`, `hooks/start-list.js`, `cli-cards.js`, `cli-status.js`, `cli.js`, `orchestrate.js`, `status.js`, `lib/config-work.js` | C |
-| `scripts/lib/migrations.js`, `config.js`, `usage.js` | format 28, help | C, D |
-| `scripts/hooks/agent-verbs.js` | the gone verbs leave its list; every other refusal stays | C, D |
-| `scripts/story/memory.js`, `track-todo.js` | deleted; callers `cli-more.js`, `cli.js`, `cli-status.js`, `tracks.js`, `checklist.js`, `steps.js` | D |
-| `scripts/story/`: `extras`, `management`, `print`, `stories`, `store`, `restore`, `one-list`, `cli`, `cli-line`; `scripts/dashboard/actions-panel.js`, `rows.js` | milestone, `nextUp`, `release` | D |
-| `scripts/story/`: `watcher`, `watcher-merge`, `print`, `restore`, `store` | copied stories only; merge facts and refusals stay | D |
+| `scripts/story/next-start.js`; `docs/features/planning.md`; skill `orchestrate` (`modes`, `batch`) | no specs ahead: the unattended line says only "Line reached: no new build." with its gaps; "others are specced beside" and the draft of the next stretch at 70% go | A |
 | `docs/features/`: `planning`, `board`, `reviews-and-building`, `night-and-away` | the new way; "Agreed to go" deleted | A to D |
+
+Parts B to D: `planning-gets-simpler-data.md`, "Files of B to D".
 
 - Old migrations keep reading the old fields.
 
 **Gone or changed**: gone `skills/regroup` (B); gone `story points` (C); gone `pointsDays` (C); gone `story decision` (D); gone `story decisions` (D); gone `story round` (D); gone `--from-track` (D); gone `--to track` (D); gone `--next-up` (D); gone `--release` (D); gone `story release-import` (D); gone `story track todo` (D)
 
 **Old tests**: the table in `planning-gets-simpler-data.md`.
-- Stay green: `start-list`, `before-build`, `ready-list`, `spec-ready-journeys` (the first-round gate).
+- The first-round gate stays: `start-list` and `before-build` change only its words.
 
 **Lanes**: not tried.
 **Build items**: 14.
@@ -158,14 +144,14 @@ The table, with the test that keeps each: `planning-gets-simpler-data.md`, "What
 |---|---|
 | Round first, critic on the written spec (chosen) | design faults show before writing; the critic reads what will be built |
 | One round of at most 4 questions per spec | agreed 30-12, rejected by the user 02-01: the rounds must be deep, a limit cuts the part that changes the result most |
-| Critic reads the designs before the user | rejected by the user 30-12: two runs, and most findings are about the written spec |
+| Critic reads the designs before the user | rejected by the user 30-12: two runs |
 | Draft, critic, questions, as today | rejected: designs were dropped after drawings and text existed |
 
 ## Design probe
 
 Uncovered: a story whose rounds never settle: the user says "enough" or saves it -> Spec value 2.
 General form: a planning or session step is one line in the moments list; no code per step.
-Wins: fewer rewritten specs, real decisions made by the user; one place per rule; one skill and about 300 lines gone.
+Wins: fewer rewritten specs, real decisions made by the user.
 Cost: an idea's round comes later than today's play-back, after reading its code.
 Changeability: a step's words change in one entry; the round's content in one rule.
 Loop: opened by the story's turn, closed by the `Owner:` line; an open round shows under "Needs you".
@@ -174,13 +160,14 @@ Loop: opened by the story's turn, closed by the `Owner:` line; an open round sho
 
 - Config format 28, run by `trickster update` with its backup. A clone's own `pointsDays` goes too.
 - B deletes the start and sweep texts in the same part: moments were already seen appearing in real use.
+- Threat model: a careless main conversation, not an attacker. Bug classes: a gate opened by a partial answer, an open finding read as settled, typed values lost in format 28.
 - Not proven: that it saves tokens or time. The retro compares ten stories with the ten before; worse: the order of round and draft is looked at again, never the depth.
 
 ## Contract
 
 - New: `trickster next planning`, `trickster next session-start`.
 - Gone (list above): each refuses with the command that replaces it, or "gone"; for `step move --to track` and the ten-line refusal: `story idea`, then `step drop`. Config key `pointsDays`: gone, format 28.
-- Kept: `story log --kind decision --first-round`, `spec-ready --agreed`.
+- Kept: `spec-ready --agreed`; `story log --kind decision --first-round`, written once, when the rounds are finished, with all answers. Until then a round's answers are `--kind note`. Answers to a critic's round also carry `--first-round`, so they never stand for the yes.
 
 ## Test plan
 
@@ -188,19 +175,21 @@ Journey deep-rounds (`test/docs/deep-rounds-texts.test.js`, renamed from `one-ro
   1. The rule holds the rounds in one place: no limit, the four topics, when they end. No text orders a separate scope or assess step, limits the questions of a spec, or says "no other round".
   2. The order reads rounds, draft, critic, yes; a finding that changes what the user gets is a round before the yes.
   3. Refused: a spec-writer start by day without the recorded round, as today.
-  4. "Chosen for you" stands only beside unattended, and only for what is still open.
+  4. "Chosen for you" stands only beside unattended, and only for what the critic opens after finished rounds.
+  5. No text writes a spec before the story's turn or the night's preparation; unattended "Line reached" names no specs to write.
+  6. The rule says who decides what, what "enough" does, and that a big or risky story of a group gets rounds of its own; the prompt hook and the welcome line say rounds.
+Journey open-findings (`test/story/spec-ready-facts.test.js`, `test/story/spec-ready-journeys.test.js`):
+  1. Three findings, two with a line → `--agreed` is refused, the story does not wait for the yes. The third line → it does.
+  2. Eight settled findings, then a second read with three → not settled until three lines stand under the new head.
+  3. Round 1 kept as a note, rounds not finished → no spec-writer by day, no spec at night.
 Journey session-start (`test/story/moments.test.js`):
-  1. "orchestrate" → the six steps in order; an agent's report with that word → none.
+  1. Steps: data file, "Test plan of B to D".
 Journey planning (`test/story/moments.test.js`, `test/story/next-start.test.js`):
-  1. "replan" and `trickster next planning` → the same six steps.
-  2. Four startable stories → no line; three, or none while work runs → the planning line; nothing open → "Line reached" with it.
-     Three unstarted without a spec, or with all places taken → the planning line.
-  3. Nothing below the line and no idea → no planning line. A held or waiting story is not counted; unattended → today's text.
+  1. Steps: data file, "Test plan of B to D".
 Journey update-28 (`test/install/format-28.test.js`):
-  1. A list with two open "still to do" lines, one of a dropped story, one built line, a retired track, a next up value, a copied story and `pointsDays` in the project and in the clone → ideas and note as in value 12, the rest gone, counts printed.
-  2. A second run changes nothing; a failed write puts the backup back.
+  1. Steps: data file, "Test plan of B to D".
 Rules: each gone command names its replacement; help names the user's two plan commands; `plan.md` holds the safe merge order and "Start check".
-Test files: `test/docs/deep-rounds-texts.test.js`, `test/story/moments.test.js`, `test/story/next-start.test.js`, `test/install/format-28.test.js`
+Test files: `test/docs/deep-rounds-texts.test.js`, `test/story/moments.test.js`, `test/story/next-start.test.js`, `test/install/format-28.test.js`, `test/story/spec-ready-facts.test.js`, `test/story/spec-ready-journeys.test.js`
 
 ## Open questions
 
@@ -209,17 +198,22 @@ None.
 ## Critique
 
 Critic: spec-reviewer opus at b98f832ae, 8 findings
-- 1: typed values would vanish unnamed → Spec value 12
-- 2: no planning line at zero while work runs → The moments
-- 3: planning due never closed → Spec value 10
-- 4: session start without a printed list → The moments
-- 5: `step move --to track` not listed as gone → Gone or changed, Contract
-- 6: three callers missing → Files and callers
-- 7: two old tests missing → data file
-- 8: what stays of the other clone's facts → What goes
+- 1 to 8: all taken in on 30-12 → Spec values 10 and 12, Files and callers, data file
+
+Critic: spec-reviewer opus at a167ba575, 8 findings
+- 1: a spec could start after round 1 → Contract, "Kept"
+- 2: open findings counted as settled → Spec value 6
+- 3: half-finished rounds at night → Spec value 7 (user 02-01: waits)
+- 4: an open round was not visible → Spec value 2
+- 5: a printed text still said 1-3 questions → Files and callers
+- 6: "enough" had no outcome → Spec value 2 (user 02-01: shown once, one yes)
+- 7: a changed risky spec was not read again → Spec value 6 (user 02-01: once more, risky only)
+- 8: missing files, tests and status → Files and callers, data file, Status
+- User 02-01, after this read: specs only at the story's turn or in the night's preparation → Spec value 1
 Owner: agreed 30-12, values 248ba555, main aade011d4
 
 ## Status
 
 - 30-12: draft written from the user's answers of 30-12. Critic's findings taken in. Nothing built, no test run.
 - 01-01: tests first: 03ed692c2 (parts A to D).
+- 02-01: A, B and C built. The user rejected the limit on questions: values 1 to 7 changed, part A's texts are done again, failing tests first.

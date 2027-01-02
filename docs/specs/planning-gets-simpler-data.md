@@ -36,12 +36,55 @@ Belongs to `planning-gets-simpler.md`.
 | A track's "still to do", `add --from-track`, `step move --to track` | keep a later wish as an idea on a track | update-28 |
 | Copied stories of the other clone | tell clones apart by letter; the watcher still records its merges, any other fact of it is refused | `test/unit/two-clones.test.js` |
 
+## Moments: steps, lines, counting
+
+Two entries join `MOMENTS` (skill `orchestrate`); printing, phrase rule and `trickster next <moment>` stay as they are.
+
+- `planning`: correct the list; read ideas and stories; ask what can go; one table and one question; write it in the safe order; start the first story.
+- `session-start`: bring the clone up to date; doctor; dashboard; correct the list; start a due weekly job; say what is next and go on.
+- The phrases and printed lines: `planning-gets-simpler-data.md`.
+- No list printed ("continue", other words): the skill has `trickster next session-start` run, once, never on a completion notice.
+- The hotfix moment's `report` step loses "ask the assess question".
+- `next-start.js` ends its line with `Planning is due: trickster next planning`: on "Line reached", and on a new line `Line nearly reached: <n> can still start.` for three or fewer, zero too while work runs. The count is taken before the spec, overlap and places checks. A clone without a line stays as today.
+
+## Files of B to D
+
+| File | Change | Part |
+|---|---|---|
+| `scripts/story/next.js` | its usage names the moments | B |
+| `agents/explore-cheap.md` | no points brief | C |
+| `scripts/story/next-start.js` (caller `orchestrate.js`: cleanup on "Line reached" only) | the planning line | B |
+| skills `orchestrate` (`SKILL`, `list`, `plan`, `batch`, `preparation`), `checkup` | "The sweep", "When" and the start text go; `plan.md` takes regroup's safe order | B |
+| `skills/regroup/` | deleted | B |
+| `scripts/story/points.js`, `points-apply.js` | deleted; callers `codex/jobs.js`, `hooks/start-list.js`, `cli-cards.js`, `cli-status.js`, `cli.js`, `orchestrate.js`, `status.js`, `lib/config-work.js` | C |
+| `scripts/lib/migrations.js`, `config.js`, `usage.js` | format 28, help | C, D |
+| `scripts/hooks/agent-verbs.js` | the gone verbs leave its list; every other refusal stays | C, D |
+| `scripts/story/memory.js`, `track-todo.js` | deleted; callers `cli-more.js`, `cli.js`, `cli-status.js`, `tracks.js`, `checklist.js`, `steps.js` | D |
+| `scripts/story/`: `extras`, `management`, `print`, `stories`, `store`, `restore`, `one-list`, `cli`, `cli-line`; `scripts/dashboard/actions-panel.js`, `rows.js` | milestone, `nextUp`, `release` | D |
+| `scripts/story/`: `watcher`, `watcher-merge`, `print`, `restore`, `store` | copied stories only; merge facts and refusals stay | D |
+
+## Test plan of B to D
+
+Journey session-start (`test/story/moments.test.js`):
+  1. "orchestrate" → the six steps in order; an agent's report with that word → none.
+Journey planning (`test/story/moments.test.js`, `test/story/next-start.test.js`):
+  1. "replan" and `trickster next planning` → the same six steps.
+  2. Four startable stories → no line; three, or none while work runs → the planning line; nothing open → "Line reached" with it.
+     Three unstarted without a spec, or with all places taken → the planning line.
+  3. Nothing below the line and no idea → no planning line. A held or waiting story is not counted; unattended → "Line reached: no new build." with its gaps.
+Journey update-28 (`test/install/format-28.test.js`):
+  1. A list with two open "still to do" lines, one of a dropped story, one built line, a retired track, a next up value, a copied story and `pointsDays` in the project and in the clone → ideas and note as in value 12, the rest gone, counts printed.
+  2. A second run changes nothing; a failed write puts the backup back.
+
 ## Old tests
 
 **Old tests**:
 
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
+| test/docs/one-round-texts.test.js | rename | `deep-rounds-texts.test.js`, new words | A |
+| test/story/start-list.test.js, test/story/before-build.test.js, test/lib/unattended-prep.test.js, test/lib/night-start.test.js, test/unit/planner-skills.test.js, test/story/phase4-orchestration.test.js | update | words of the rounds only | A |
+| test/unit/workflow-map-events.test.js | update | settled findings under the newest head | A |
 | test/docs/spec-ready-docs.test.js | update | new order; `--first-round` stays | A |
 | test/docs/assess-skill.test.js | update | offered when it pays off | A |
 | test/docs/short-messages-texts.test.js | update | `idea.md` | A |
