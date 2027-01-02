@@ -188,3 +188,44 @@ test("restore: an idea of another track with the same words does not swallow a l
   p.restore();
   assert.deepEqual(p.wishes().map((one) => one.track).sort(), ["other", "shop"]);
 });
+
+/** The wish changed as time or hand would after the update; `archive`: the daily run moves its texts out a month on */
+function since(p, change, { archive = false } = {}) {
+  const list = p.list();
+  change(list.items.find((one) => one.title === WISH), list);
+  p.write(list);
+  if (archive) assert.equal(lib("archive").run(lib("store").openStore(p.main, { now: () => Date.now() + 40 * DAY }), { days: 30 }), 1);
+}
+const dropped = (wish) => Object.assign(wish, { resolution: { kind: "dropped", reason: "no", by: "you", at: new Date().toISOString() }, doneAt: new Date().toISOString() });
+const put = (wish) => Object.assign(wish, { resolution: { kind: "put into", to: 1, by: "you", at: new Date().toISOString() }, doneAt: new Date().toISOString() });
+// `claude`: a story by claude added after the copy stands before the idea, so the idea is not the first one compared
+const STATES = [
+  { name: "ended and archived", claude: true, kind: "dropped", make: (p) => since(p, dropped, { archive: true }) },
+  { name: "archived, with text added to its row since", kind: "dropped", make: (p) => { since(p, dropped, { archive: true }); since(p, (wish) => { wish.details = "More é"; }); } },
+  { name: "archived, its archive files gone", claude: true, kind: "dropped", make: (p) => { since(p, dropped, { archive: true }); for (const file of ["archive.jsonl", path.join("backups", "archive.jsonl")]) fs.rmSync(path.join(p.state, file)); } },
+  { name: "open with its details emptied", claude: true, make: (p) => since(p, (wish) => { wish.details = ""; }) },
+  { name: "put into another story", kind: "put into", make: (p) => since(p, put) },
+];
+for (const state of STATES) {
+  test(`restore: the idea of a line, ${state.name}, is not filed again (#1492)`, { timeout: 180000 }, (t) => {
+    const p = beforeUpdate(t);
+    if (state.claude) since(p, (wish, list) => { list.items.find((one) => one.title === "Added later é").by = "claude"; });
+    updateList(p);
+    state.make(p);
+    p.restore();
+    assert.deepEqual(p.wishes().map((one) => one.resolution?.kind), [state.kind]);
+  });
+}
+
+test("restore: a damaged list, or a copy made after the update, gives the line's idea once (#1492)", { timeout: 180000 }, (t) => {
+  const p = beforeUpdate(t);
+  updateList(p);
+  const before = copies(p);
+  p.ok("add", "After the update é"); // takes a copy of the converted list
+  const [later] = copies(p).filter((name) => !before.includes(name));
+  assert.equal(p.run("restore", later).status, 0);
+  assert.equal(p.wishes().length, 1);
+  fs.writeFileSync(path.join(p.state, "stories.json"), "{ broken");
+  p.restore();
+  assert.equal(p.wishes().length, 1);
+});
