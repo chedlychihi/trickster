@@ -166,15 +166,15 @@ test("skills: modes.md describes Away (the former Night) with the rules of the r
   const modes = text("skills", "orchestrate", "modes.md");
   assert.match(modes, /\*\*Away\*\*/);
   assert.doesNotMatch(modes, /\*\*Night\*\*/, "Night is Away's alias, not a mode of its own");
-  for (const rule of [/trickster work/, /autoMerge/, /later: /, /morning: /, /Decided: /, /usage limit/i, /"back", "stop away" or "normal mode"/, /hand-off/i]) assert.match(modes, rule);
-  for (const gone of [/one heavy job at a time/i, /below-normal/, /git config trickster\.(mode|away)/]) assert.doesNotMatch(modes, gone);
+  for (const rule of [/trickster work/, /autoMerge/, /later: /, /morning: /, /Decided: /, /usage limit/i, /"back"/, /"stop away"/, /"normal mode"/, /"night run off"/, /hand-off/i]) assert.match(modes, rule);
+  for (const gone of [/one heavy job at a time/i, /below-normal/, /git config trickster\.(mode|away)/, /work --away|riskyMerge|nightRun/]) assert.doesNotMatch(modes, gone);
   assert.match(text("skills", "orchestrate", "notice.md"), /Away/);
 });
 
 test("value 1/2/5/8 (#448): modes.md has one Away rule list; no text of value 8 names Night as a mode; no text says a request ends Away", () => {
   const modes = text("skills", "orchestrate", "modes.md");
   assert.equal((modes.match(/^- \*\*Away\*\*/gm) || []).length, 1, "one Away entry");
-  assert.match(modes, /^- \*\*Night run\*\*/m, "a night run has its own entry (#934)"); assert.doesNotMatch(modes, /way into Away|kind of Away/i, "a night run is not Away");
+  assert.doesNotMatch(modes, /^- \*\*Night run\*\*/m, "one way to work unattended (#1491)");
   assert.match(modes, /\baway\b[^\n]*\bbrb\b|continue until I'm back/i, "the away entry: continue the current plan");
   assert.match(modes, /24 h/, "the open-ended Away's ceiling");
   const files = [["skills", "orchestrate", "modes.md"], ["skills", "orchestrate", "SKILL.md"], ["skills", "session-end", "SKILL.md"], ["scripts", "lib", "config.js"], ["README.md"]];
@@ -183,7 +183,7 @@ test("value 1/2/5/8 (#448): modes.md has one Away rule list; no text of value 8 
     assert.doesNotMatch(body, /\bNight(?! is not a mode| run\b)\b(?! *"|\]| *\()|\bAway and Night\b|the former Night/, `${parts.join("/")} names Night as a mode`);
     assert.doesNotMatch(body, /\ba request\b[^.\n]{0,80}\bends Away\b|any message (?:from you )?ends (?:Away|it)/i, `${parts.join("/")}: a request never ends Away`);
   }
-  assert.match(text("skills", "orchestrate", "SKILL.md"), /"back", "stop away" or "normal mode"/);
+  for (const phrase of [/"back"/, /"stop away"/, /"night run off"/]) assert.match(text("skills", "orchestrate", "SKILL.md"), phrase);
 });
 
 test("skills: session-end offers Away as its last step", () => {
