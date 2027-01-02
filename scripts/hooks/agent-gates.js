@@ -231,7 +231,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
     return changed.error || !added ? changed : { ...changed, facts: second ? [added, second] : [added] };
   }, { lockMs: 40000 }); // #876: a busy store (many agents at once, a 3 MB list) made the 10 s wait fail silently: the verdict was lost
   if (done.refused || done.duplicate) return done;
-  if (done.error) { io.failed(`verdict of ${role} for #${id}: ${done.error}`); return; }
+  if (done.error) { io.failed(`verdict of ${role} for #${id}: ${done.error}`, report && `${role}: ${report}`); return; }
   // #715: an APPROVED counts once the check at its sha is green: settle (review-settle.js) writes the approved fact, or logs it held
   // (a Done story's reviewer counts rounds and approves nothing; an open round-cap question holds every approval: both in settle)
   const approving = result?.valid ? result : null;

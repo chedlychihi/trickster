@@ -35,6 +35,7 @@ Still in the product; the removal story takes them out and deletes this list.
 - The base is merged into the branch; a conflict stops the ship (`base.js`). A head that may merge while behind is left as it is (`behind-ok.js`).
 - Before any push: files another story declares, a new audit finding, old tests of removed parts, secrets in the PR title or text, and missing pictures or words of a screen story stop it.
 - A fix, a short change or an area page may share a file with another story when a trial merge is clean (`scripts/story/overlap.js`).
+- A file an earlier green ship of this branch held, and the other branch has not changed, only warns; a story on the same branch is never a clash.
 - `--base` other than the base or live branch also scans for secrets everything added over the base.
 - GitHub route: only the cheap gates run here (secret scan, tests first, deleted tests, doc size, area page: `scripts/checks/cheap-gates.js`). CI runs the lanes.
 - Local route: the light check runs the lanes and posts the status `prGate.status`. An unapproved lane command stops the ship (exit 5). Only the owner approves, never an agent.

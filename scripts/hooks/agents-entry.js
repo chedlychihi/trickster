@@ -93,8 +93,9 @@ function fileGaps(ctx, id, lines) {
     const wrong = [...bad.map((one) => `gap line not filed: "${lib.clip(one.line, 150)}": ${one.why}`), ...require("../story/gap-place").file(ctx.store, gaps, ctx.now).map((why) => `gap not filed: ${why}`)];
     for (const text of wrong) {
       if (!id) { lib.problem(ctx, null, "fact-line", "gap", text); continue; }
-      ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => (item.log?.some((entry) => entry.text === text) ? { item }
+      const done = ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => (item.log?.some((entry) => entry.text === text) ? { item }
         : require("../story/management").logEntry(item, "finding", text, { by: "hook", now: ctx.now, fields: { sha: "none" } })), { now: ctx.now }));
+      if (done.error) lib.failed(ctx, done.error, text);
     }
   } catch (error) { lib.failed(ctx, error); }
 }

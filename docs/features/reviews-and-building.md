@@ -29,6 +29,7 @@ skills `feature-build`, `orchestrate`, `codex`, `extend`. File names without a f
 | A spec is stale after merges in its area or changed values: compare (`--changes`), then `--still-right "<why>"` or new rounds | `stale-specs.js` |
 | Unattended, a risky story starts only in a night run and only with your own yes; in Away it does not start | `spec-ready.js` `riskyHeld` |
 | Every gate that stops a start is listed at once (`story can-start <id> --as <role>`); `story card save <id> <card.md> --check` lists what a card lacks and saves nothing | `scripts/hooks/start-list.js`, `card-list.js` |
+| A saved card keeps the files of earlier cards, which a spec with `## Parts` still claims; `story card save <id> <card.md> --replace` forgets them, so the new card names all the story's files | `cards.js` |
 | One critique and one yes cover every story the spec's first heading lists side by side, `(#12, #13)` | `spec-heading.js`, `specs.js` |
 | Your yes fills an empty Done when from the spec's `Done when:` head line, else the first sentence of `Goal:` | `spec-parts.js` |
 

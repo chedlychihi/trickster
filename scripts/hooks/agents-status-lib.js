@@ -24,7 +24,8 @@ function edit(ctx, change) {
   });
 }
 
-const failed = (ctx, error) => { try { ctx.store.record({ kind: "hook-failed", by: "hook", data: { hook: HOOK, error: require("../lib/error-line")(error) } }, { reconcile: false }); } catch (lost) { process.stderr.write(`trickster: hook failure not recorded: ${require("../lib/error-line")(lost)}\n`); } };
+// #1534: `note` is the text the hook could not save: kept whole (secrets scrubbed), never retried
+const failed = (ctx, error, note) => { try { ctx.store.record({ kind: "hook-failed", by: "hook", data: { hook: HOOK, error: require("../lib/error-line")(error), ...(note && { note: require("../checks/secrets").scrubNote(note) }) } }, { reconcile: false }); } catch (lost) { process.stderr.write(`trickster: hook failure not recorded: ${require("../lib/error-line")(lost)}\n`); } };
 
 function fact(ctx, id, kind, data) {
   if (kind === "built" && saidAlready(ctx, id, data)) return; // #1190: the stop hook may run twice

@@ -99,9 +99,12 @@ function changeStep(item, change, { now, by = "claude", agent = false, lines = i
     if (isRoundCap(steps[at]) && !change.ruling) return refused(409, capRefusal(item.id, steps[at]));
     if (change.answer !== undefined) return answerStep({ ...item, nextStep }, steps, at, change.answer, { now, by });
     if (!isFolded(steps[at]) && !change.done && steps[at].done && openSteps(steps) >= MAX_OPEN) return refused(400, tooMany(item.id));
-    const { doneAt, doneBy, resolution: oldResolution, ...step } = steps[at];
-    // #1427: a reopened part counts only builds written after openedAt
-    steps[at] = { ...step, done: Boolean(change.done), ...(change.done ? { doneAt: iso(now), doneBy: by, resolution: resolution("done", {}, by, now) } : { openedAt: iso(now) }) };
+    // #1534: ticking a ticked step keeps when and by whom: a later part's builds still count (steps-ship.js)
+    if (!(change.done && steps[at].done)) {
+      const { doneAt, doneBy, resolution: oldResolution, ...step } = steps[at];
+      // #1427: a reopened part counts only builds written after openedAt
+      steps[at] = { ...step, done: Boolean(change.done), ...(change.done ? { doneAt: iso(now), doneBy: by, resolution: resolution("done", {}, by, now) } : { openedAt: iso(now) }) };
+    }
   }
   return { item: { ...item, steps, nextStep, needs } };
 }

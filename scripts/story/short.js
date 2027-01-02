@@ -29,8 +29,13 @@ const shortOf = (item) => (typeof item.short === "string" && item.short ? item.s
 // Text consumed by tools keeps its spelling. Only mentions outside these spans are presentation.
 // A command name followed by words and ": " is a message's own prefix, not a command.
 const SKIPPED = /(```|~~~)[\s\S]*?(\1|(?![\s\S]))|(`+)[^\n]*?\3|\[[^\]\n]*\]\([^)\n]*\)|(?:https?:\/\/|www\.)\S+|\b(?:trickster(?:\.js)?\b|(?:git|gh|node|npm|npx)(?=[ \t])|story[ \t]+(?:show|log|set|add|hold|resume|done|card|fact|track|status|pr-name)\b)(?!(?:[ \t]+[\w-]+){0,3}:(?:\s|$))[^\r\n]*|^[ \t]*(?:fact:|Round cap:|Verdict:|APPROVED\b|CHANGES\b|NOT_APPROVED\b|Job card on story\b|next: #|would remove )[^\r\n]*/gim;
-const MENTION = /(?:\bstory[ \t]+)?(?:\b([Pp][Rr])[sS]?[ \t]*#?|(?<![\w&])#)(\d+)(?![\w-])/g;
+// "PRs" is a mention only before `#`: "open PRs 3" is a count
+const MENTION = /(?:\bstory[ \t]+)?(?:\b([Pp][Rr])(?:[sS](?=[ \t]*#))?[ \t]*#?|(?<![\w&])#)(\d+)(?![\w-])/g;
 const OWN_NUMBER = /\((?:#|PR )\d+\)/;
+/** Every spelling a story's name is printed in */
+const formsOf = (item) => [...new Set([item.title, cutTitle(item.title), shortOf(item), oneLine(shortOf(item), MAX_SHORT), shortTitle(item.title), oneLine(shortTitle(item.title), 40)])].filter(Boolean);
+/** A spelling that holds a mention among other words (one that is nothing but a mention protects nothing) */
+const holdsMention = (form) => { const hit = form.match(MENTION); return Boolean(hit) && hit[0] !== form.trim(); };
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Rename only a printed copy; unknown stories or an unreadable list leave the text alone. */
@@ -48,17 +53,18 @@ function renamed(text, items) {
   const labelOf = (item) => {
     if (!labels.has(item)) {
       const title = oneLine(shortOf(item), MAX_SHORT);
-      const titles = [...new Set([item.title, shortOf(item), title, shortTitle(item.title), oneLine(shortTitle(item.title), 40)])].filter(Boolean).sort((a, b) => b.length - a.length);
+      const titles = formsOf(item).sort((a, b) => b.length - a.length);
       const names = titles.map(escaped).join("|");
       labels.set(item, { title, named: new RegExp(`(?:^|[^\\p{L}\\p{N}_])((?:${names})[*_]*[ \\t]+\\()$`, "u"),
         old: new RegExp(`^(?:[ \\t]*\\((?:${names})\\)|(?::[ \\t]*|[ \\t]+)(\\[[^\\]\\r\\n]+\\][ \\t]+)?(${names})(?![\\p{L}\\p{N}_]))`, "u") });
     }
     return labels.get(item);
   };
-  // A title that holds a mention of its own is never rewritten inside.
+  // A title or short title that holds a mention of its own is never rewritten inside, in any spelling.
   for (const item of stories.values()) {
-    if (!OWN_NUMBER.test(item.title)) continue;
-    for (let at = text.indexOf(item.title); at >= 0; at = text.indexOf(item.title, at + 1)) protectedSpans.push([at, at + item.title.length]);
+    if (!`${item.title} ${item.short || ""}`.match(MENTION)) continue;
+    for (const form of formsOf(item).filter(holdsMention))
+      for (let at = text.indexOf(form); at >= 0; at = text.indexOf(form, at + 1)) protectedSpans.push([at, at + form.length]);
   }
   // Protect a named title as a whole, including any number that is literally part of that title.
   for (const hit of mentions) {
