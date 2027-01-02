@@ -2,7 +2,8 @@
 # Dashboard clicks and lists: three small faults (#1514)
 
 Feature: Dashboard clicks and lists (#1514)
-Targets: none (one text line in the existing block, and list behaviour; no new part, layout or colour)
+Targets: none (words only).
+Words: nothing shown after a refused press → "Recap did not start.", "Questions did not start.", "Night status was not sent.", "Ask why was not sent.", each with what to type (confirmed 02-01)
 Goal: A press that fails says nothing, and a finished list can stay grey.
 Done when: a refused press shows one line with what to type, and every open Done list loads after Try again.
 Concepts: problem silent failure, stuck loading state; design error message with a manual way; implementation one refusal path, reactive read of what is open; code `note`, `askBlock`, `useDone`
@@ -39,6 +40,12 @@ Failure and recovery:
 - 1. Open a list while reads fail 2. Open a second 3. Try again 4. Both fill → test: done-retry
 Another person or machine: none: same as First and daily above
 Leaving and off: none: nothing is stored or switched on
+
+## Parts
+
+| Part | One concern | Build items |
+|---|---|---|
+| A | the refused press and the open lists | 2 |
 
 ## Spec values
 
@@ -123,6 +130,15 @@ Test files: `hooks/band/section-refused.test.tsx`, `hooks/band/section-height.te
 
 - Terminal, 80 columns.
 - App, 80 columns.
+
+## Critique
+
+Critic: spec-reviewer opus at da1208779, 5 findings
+- 1: the compact test named words that never show → Spec value 1
+- 2: the no-loop test contradicted the build; two cases with a day added → Spec value 3
+- 3: the fake refusal does not exist in Claude Code: it throws → Spec value 1
+- 4: the guard test cannot use its file's helper → Spec value 2
+- 5: seven pictures for one text line: two stay → Spec value 1
 
 ## Status
 
