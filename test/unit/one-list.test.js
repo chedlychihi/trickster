@@ -29,3 +29,13 @@ test("convert: an idea never gets a place, listed in the batch or not", T, () =>
   const made = convert({ ...list(), batch: batch([5, 3], { at: at(3) }) }, plan());
   for (const item of made.items.filter((one) => one.inbox)) assert.equal(item.order ?? null, null, `#${item.id}`);
 });
+
+test("the migration reads an old list that waits for a look with no config, and keeps the line (#1493)", T, (t) => {
+  const fs = require("node:fs"), path = require("node:path");
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "old list é "));
+  t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch {} });
+  const file = path.join(dir, "stories.json");
+  fs.writeFileSync(file, JSON.stringify({ version: 3, next: 2, items: [{ id: 1, title: "Cart é", needs: "your look: the cart" }], foreign: [] }));
+  require("../../scripts/story/one-list-migration").migrate(dir, { dir });
+  assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).items[0].needs, "your look: the cart");
+});

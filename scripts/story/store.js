@@ -23,7 +23,7 @@ const OneList = () => require("./one-list"); // loaded only to write or to read 
 // A story's stage is derived on every read (stageOf: the view, a local merged fact) and never written (stripped on save)
 /** With the look step off (#1493) a `your look:` needs line is not read */
 function unasked(item, config) {
-  if (config.ui?.lookStep === true || !item.needs) return item;
+  if (!config || config.ui?.lookStep === true || !item.needs) return item; // no config (a migration): kept as written
   return { ...item, needs: item.needs.split("\n").filter((line) => !line.startsWith("your look:")).join("\n") || null };
 }
 
