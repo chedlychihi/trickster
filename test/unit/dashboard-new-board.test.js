@@ -68,19 +68,20 @@ test("every control of the table has a result in a page with sample data", T, as
   const rows = controls();
   const unknown = rows.filter((one) => !ARRANGE[one.id]).map((one) => one.id);
   assert.deepEqual(unknown, [], "a control with no way here to reach it: add its row to ARRANGE of this test");
-  for (const row of rows) {
-    const { page, click, result } = await ARRANGE[row.id](t);
+  // one subtest per control: its server and page stop with it (left open, each control ran slower than the one before)
+  for (const row of rows) await t.test(row.id, async (s) => {
+    const { page, click, result } = await ARRANGE[row.id](s);
     if (row.method === "LOCAL") {
       click();
       await page.until(result, 6000, `the local result of "${row.id}"`);
       assert.deepEqual(page.writes(), [], "a local control writes nothing to the server");
-      continue;
+      return;
     }
     const before = sent(page, row).length;
     click();
     await page.advance(8500); // an answer is sent after its 8 seconds; a read or a confirmed stop at once
     await page.until(() => sent(page, row).length > before, 6000, `the request of "${row.id}" (${row.method} ${row.address})`);
-  }
+  });
 });
 
 test("the loading look is the six section rows, the stage line and the columns", T, async (t) => {
