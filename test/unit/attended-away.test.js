@@ -45,7 +45,7 @@ test("offer: session start shows the view with no Away plan, count or minutes li
   assert.doesNotMatch(text, /Needs you: \d|\(about 27 min\)/);
   assert.doesNotMatch(text, /Then Away for up to/, "no probe at session start");
   const away = planLine(p);
-  assert.match(away, /Then Away for up to 5 h: [^\n]*\(#1\)/);
+  assert.match(away, /Then Away for up to 2 h: [^\n]*\(#1\)/);
   assert.doesNotMatch(away, /#2\b/, "the story without a spec is never planned");
 });
 

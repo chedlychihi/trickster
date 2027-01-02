@@ -55,8 +55,8 @@ test("a clone on light keeps its own number in normal, loses the old settings ke
   const night = { builders: 4 };
   const p = scene(t, { work: { profiles: { night } }, clone: "light", saved: { "work.profiles.light.builders": 2, "work.profiles.night.stories": 5 } });
   p.update();
-  assert.deepEqual(p.saved(), { "work.profiles.normal.builders": 2, "work.profiles.normal.heavy": 1, "work.profiles.normal.priority": "low", "work.profiles.night.stories": 5 });
-  assert.deepEqual(read(p.config).work.profiles.night, night);
+  assert.deepEqual(p.saved(), { "work.profiles.normal.builders": 2, "work.profiles.normal.heavy": 1, "work.profiles.normal.priority": "low" });
+  assert.equal(read(p.config).work.profiles?.night, undefined); // #1491: the night profile goes at format 29
 });
 
 test("a clone naming no profile, in a project on light with builders 3, stays at 3 and gets none of light's start numbers in its own settings", { timeout: 300000 }, (t) => {

@@ -89,7 +89,7 @@ for (const [name, files] of [["config", { "trickster.config.json": "{}\n" }], ["
     sw(p, "autoMerge", "on");
     holds(p, auto(p), /--auto never merges a config or workflow change/);
     setAway(p);
-    holds(p, auto(p), /--auto never merges a config or workflow change/);
+    holds(p, auto(p), /while away only the owner merges a config or workflow change/);
   });
 }
 
