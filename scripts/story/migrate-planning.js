@@ -50,7 +50,7 @@ function convert(list, now) {
       const { order, ...idea } = filed.item; // an idea has no place in the list
       if (!track.retiredAt) idea.track = track.id;
       list.next = filed.list.next;
-      list.items = filed.list.items.map((one) => (one.id === idea.id ? idea : one));
+      list.items = [...list.items, idea]; // not filed.list.items: addStory settles waits on stages this list does not carry
       counts.todo += 1;
     }
   }
