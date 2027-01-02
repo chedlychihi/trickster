@@ -113,14 +113,13 @@ export function Done({ meta, clock, seen, onLook, reports }) {
     const watched = [watch(boxes[0], unread > 0 || unreadToday > 0, "[data-done-result]", readLeft), watch(boxes[1], unreadDays > 0, "[data-day]", readRight)];
     return () => watched.forEach((observer) => observer?.disconnect());
   }, [results?.rows.length, unread > 0, days?.rows.length, unreadDays > 0, lists?.[todayList]?.rows.length]);
-  useLayoutEffect(() => { // the stories of the days that show them; a new visit has read no list yet
-    for (const day of [today?.day, shown.day]) if (day && lists && !lists[`merged&day=${day}`]) done.more(`merged&day=${day}`);
-  }, [today?.day, shown.day, data]);
+  useLayoutEffect(() => { // every open list not read yet: the stories of shown days, what was opened; also once a failure is cleared
+    if (!lists || failed) return;
+    const days = [today?.day, shown.day].filter(Boolean).map((day) => `merged&day=${day}`);
+    for (const name of [...days, ...Object.keys(shown).filter((key) => key !== "day" && shown[key])]) if (!lists[name]) done.more(name);
+  }, [today?.day, shown, data, failed]);
 
-  const toggle = (name) => () => {
-    setShown((was) => ({ ...was, [name]: !was[name] }));
-    if (!shown[name] && !lists?.[name]) done.more(name);
-  };
+  const toggle = (name) => () => setShown((was) => ({ ...was, [name]: !was[name] }));
   const toggleDay = (day) => () => setShown((was) => ({ ...Object.fromEntries(Object.entries(was).filter(([name]) => !name.includes("&day="))), day: shown.day === day ? null : day }));
   const scrolled = (read) => (event) => {
     const el = event.currentTarget;

@@ -61,7 +61,7 @@ async function boxChanged($: any, e: any, next: any) {
 }
 
 async function press($: any, what: { open?: string; page?: number; dismiss?: string[]; why?: string }) {
-  if (what.why) return askWhy($, what.why)
+  if (what.why) return askWhy($, what.why, () => update($, tick, (n: number) => n + 1))
   if (what.dismiss) return dismiss($, what.dismiss)
   if (what.page !== undefined) {
     // paging keeps the shared row or the opened row, so that what did not fit stands on the next page
