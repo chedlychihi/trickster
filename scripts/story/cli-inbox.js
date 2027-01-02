@@ -9,9 +9,9 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
   const option = (name) => { const at = rest.indexOf(name); return at < 0 ? undefined : rest[at + 1]; };
   const fail = (message) => { err(message); return 1; };
   const options = { by: env.TRICKSTER_AGENT || option("--by") || "you", now: store.now(), config: store.config, agent: Boolean(env.TRICKSTER_AGENT || caller?.()) };
-  const mutate = (apply) => {
+  const mutate = (apply, lockMs) => {
     const agent = Boolean(env.TRICKSTER_AGENT || caller?.());
-    const result = store.change(apply, { why: option("--why"), agent, placement: { agent, track: option("--track") } });
+    const result = store.change(apply, { lockMs, why: option("--why"), agent, placement: { agent, track: option("--track") } });
     if (result.error) return fail(result.error);
     out(`${command} #${result.item.id}: ${result.item.title}${result.warning ? `; ${result.warning}` : ""}`);
     if (command === "idea") out(`Active tracks: ${require("./tracks").activeOf(require("./tracks").readPlan(store.dir)).map((one) => one.name).join(", ") || "none"}`);
@@ -89,7 +89,7 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     const done = mutate((list) => S.withItem(list, target.id, (item) => {
       if (marked) { typed.ideaText = Ideas.clean(typed.idea); typed.idea = Ideas.ideasOf(item).reduce((top, one) => Math.max(top, one.n), 0) + 1; } // the store's lock gives the number
       return M.logEntry(item, kind, words.join(" ") || typed.ideaText || "", { ...options, fields: typed, cli: true });
-    }, options));
+    }, options), require("./store").TYPED_LOCK_MS);
     if (done === 0 && marked) {
       let hasSpec = true;
       try { hasSpec = require("./spec-ready").findSpecs(store, S.find(store.read(), target.id).item).specs.size > 0; } catch (error) { err(`warning: the spec lookup failed (${String(error.message).split("\n")[0].slice(0, 120)}); the next step is its spec`); }

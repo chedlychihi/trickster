@@ -122,7 +122,7 @@ function apply(rest, { store, out, err }) {
       // the fact first: a second apply of this pack finds it and files nothing
       appendFact(store.factsFile, stamp({ story: null, kind: "learned", by: "learn", data: { pack: pack.pack, windows: windows.size, counts, noLine: pack.noLine, filed: done.filed, refused: done.refused, ...(first ? { first: true } : {}) } }), now);
       return { status: 200, ...done };
-    });
+    }, { lockMs: require("./store").TYPED_LOCK_MS });
     if (result.error) { err(`Learn: skipped (${result.error})`); return 0; }
     if (result.already) { out("Learn: nothing new (this pack is already applied)"); return 0; }
     const capped = result.refused ? `; ${result.refused} not filed (cap)` : "";

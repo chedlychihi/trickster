@@ -140,10 +140,10 @@ function kindFixed(store, item) {
 
 const cardFile = (stateDir, id) => path.join(stateDir, "cards", `${Number(id)}.json`);
 const readCard = (stateDir, id) => readJson(cardFile(stateDir, id), null);
-// #1273 value 13: a new save keeps the earlier cards' files; with a parted spec (specs.js) they count at ship and as the claim
+// #1273 value 13: a new save keeps the earlier cards' files (`replace` forgets them); with a parted spec (specs.js) they count at ship and as the claim
 const cardFiles = (card) => [...new Set([...filesOf(card.text), ...(card.earlier || [])])];
-const saveCard = (stateDir, id, text, { for: who = "either", now = Date.now() } = {}) => {
-  const old = readCard(stateDir, id), earlier = old?.text ? cardFiles(old) : [];
+const saveCard = (stateDir, id, text, { for: who = "either", now = Date.now(), replace = false } = {}) => {
+  const old = replace ? null : readCard(stateDir, id), earlier = old?.text ? cardFiles(old) : [];
   return writeJson(cardFile(stateDir, id), { id: Number(id), for: who, text: lf(text), at: new Date(now).toISOString(), ...(earlier.length && { earlier }) });
 };
 

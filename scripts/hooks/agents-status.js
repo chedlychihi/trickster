@@ -192,9 +192,12 @@ function stopped(input, ctx) {
     if (proof.why) bad.push({ line: "DONE", kind: "built", why: proof.why }); else fact(ctx, id, "built", { agentId, ...handoffOf(id, ctx), ...proof.data, ...concerns });
   }
   // the reviewers' verdicts, the rounds, the round-cap question and the approval: agent-gates.js (#84 Part 0)
-  const note = (text) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logReport(item, clip(text, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
+  const note = (text) => {
+    const done = ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logReport(item, clip(text, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
+    if (done.error) failed(ctx, done.error, text);
+  };
   if (BUILDS.includes(role) && built().noPictureOf(message) && built().asked(ctx, id)) note(built().noPictureOf(message)); // #892 value 11: the reason stays in the story's log
-  require("./agent-gates").judge(ctx, { fact: (...args) => fact(ctx, ...args), note, failed: (error) => failed(ctx, error) }, { id, role, agentId, report, mine, input, parsed, bad });
+  require("./agent-gates").judge(ctx, { fact: (...args) => fact(ctx, ...args), note, failed: (error, text) => failed(ctx, error, text) }, { id, role, agentId, report, mine, input, parsed, bad });
   try { if (!ctx.shipAsked) require("../ship/auto-next").autoShip(ctx.root, ctx.store, id); } catch (error) { failed(ctx, error); } // #1256 value 1: at every agent end
   // the retro intake's signals (#395): the findings and the CHANGES rounds
   for (const one of bad) lib.problem(ctx, id, "fact-line", one.kind, `${one.line}: ${one.why}`);

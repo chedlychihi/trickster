@@ -55,7 +55,7 @@ function build(store, { since = null, specBudget = SPEC_BUDGET_MS, deadline = In
   const checks = snapshot.checks !== undefined ? snapshot.checks : Date.now() < deadline ? readChecks(store.dir) : null; // never throws; null is named by the model
   // Spec presence (rows 16-17) only for the To do stories that print a row
   const todo = specStories(list, plan);
-  const specs = todo.length ? require("./specs").specSources(store, todo, { budgetMs: Math.max(0, Math.min(specBudget, deadline - Date.now())), memo: snapshot.memo }) : new Map();
+  const specs = todo.length ? require("./specs").specSources(store, todo, { budgetMs: Math.max(0, Math.min(specBudget, deadline - Date.now())), memo: snapshot.memo, shared: true, anywhere: true }) : new Map();
   const notes = timed("session hand-off", () => notesOf(store.dir, skipped), "");
   const mergeNeedsUser = (item) => require("./needs-you").mergeNeedsUser(store, item, facts);
   const model = statusModel({ list, facts, view, plan, checks, specs, config: store.config, now: store.now(), since: since ?? awaySince(store, settings()), skipped, withStates: modelOnly, drift: snapshot.drift, clone: store.clone(), waitDays: modelOnly ? 0 : require("./waits").waitDaysOf(store, settings()), mergeNeedsUser });

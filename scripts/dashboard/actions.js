@@ -74,10 +74,9 @@ function stop(store, id, now) {
 function askHold(store, id, expect, now) {
   return store.change((list) => {
     const checked = waits.check(list, id, { why: "on hold", ask: true }, { now, waitDays: waits.waitDaysOf(store) });
-    const result = setStory(list, id, { stage: "hold" }, { by: "you", now, expect, why: "on hold", kinds: store.kinds, config: store.config });
-    if (!result.item) return result;
-    const item = { ...result.item, hold: checked.hold };
-    return { ...result, item, list: { ...result.list, items: result.list.items.map((one) => (one.id === item.id ? item : one)) }, facts: [{ story: String(item.id), kind: "hold", by: "you", data: { ...checked.hold, after: [] } }] };
+    const old = list.items.find((one) => one.id === Number(id));
+    const opts = { by: "you", now, expect, kinds: store.kinds, config: store.config };
+    return old ? waits.writeHold(store, list, old, checked, opts) : setStory(list, id, { stage: "hold" }, opts); // no such story: setStory's refusal
   });
 }
 /** Look OK (the look-ok fact by you, the merge gate's) or Needs changes (a note in the story's log), from the peek of a Your look card */

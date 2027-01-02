@@ -24,10 +24,12 @@ function keep(ctx, id, agentId, lines, { first, open }) {
 function logCause(ctx, id, agentId, cause, passed) {
   const { logEntry } = require("../story/management");
   const at = { by: "hook", now: ctx.now };
-  ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => {
-    const note = logEntry(item, "note", `fact line refused (${agentId}): ${cause}`.slice(0, 300), at);
+  const text = `fact line refused (${agentId}): ${cause}`;
+  const done = ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => {
+    const note = logEntry(item, "note", text.slice(0, 300), at);
     return passed && !note.error ? logEntry(note.item, "finding", `fact line not recorded, the hand-back passed it: ${cause}`.slice(0, 300), { ...at, fields: { sha: "none" } }) : note;
   }, { now: ctx.now }));
+  if (done.error) lib.failed(ctx, done.error, text);
 }
 
 const SAYS_NOT_RUN = /^[ \t*-]*Not run:[ \t]*\S/mi;
