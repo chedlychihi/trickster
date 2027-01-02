@@ -56,8 +56,6 @@ function ghEnv(dir) {
 /** #978: the autoMerge switch on in the project's clone (the old git key is no longer read) */
 const autoMergeOn = (p) => seedState(trustDir(p.main), { autoMerge: entry("on") });
 
-/** nightRun on, its end two hours from now */
-const nightEntry = () => { const end = new Date(Date.now() + 2 * HOUR); return entry(`${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`); };
 /** #1407: trickster's own started merges ([{ id, pr, head }]) that ended refused because they are the owner's (merge-state.json and each log) */
 function ownerRefusals(state, rows) {
   const starts = Object.fromEntries(rows.map(({ id, pr, head, from, risky }) => [id, { head, pid: 0, pr, used: true, owner: true, ...(from && { from }), ...(risky && { held: "risky" }) }]));
@@ -93,4 +91,4 @@ function endAway(p) {
   for (const key of AWAY_KEYS) { try { p.git("config", "--local", "--unset", key); } catch { /* not set */ } }
 }
 
-module.exports = { seedAway, setAway, endAway, shipsGreen,nightEntry, ownerRefusals, switchProject, seedState, entry, OFF, HOUR, cli, ghEnv, autoMergeOn };
+module.exports = { seedAway, setAway, endAway, shipsGreen,ownerRefusals, switchProject, seedState, entry, OFF, HOUR, cli, ghEnv, autoMergeOn };
