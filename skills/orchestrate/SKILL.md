@@ -62,7 +62,7 @@ A result came back wrong, or the user corrected you: fix the rule it ran on, not
 rule:playbook-loop`), and in the same turn tell them: `Playbook: <file> now says …`.
 A problem that holds work up (a bug, a workflow problem, a redundant step) gets its root cause first: the story's first
 goal is why it happened and improving that cause, then the fix of today's case (`Root cause:`, `Improve:`, `Fix:`).
-The scope, the order, the lesson's home and the round: rule `playbook-loop`.
+The scope, the order, the lesson's home and the Q&A round: rule `playbook-loop`.
 
 ## Codex jobs
 

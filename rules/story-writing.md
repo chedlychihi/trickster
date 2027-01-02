@@ -14,7 +14,7 @@ Run the `story …` commands below with `trickster`.
   new point with the case that shows it, never "already built".
 - A story or note for a problem that holds work up starts with `Root cause:` (why it happened), then `Improve:` (the
   rule, gate, prompt or code to change), then `Fix:` (today's case); unknown cause: `Root cause: unknown, find it`.
-- Scope, order, lesson home and the round before the draft: rule `playbook-loop`.
+- Scope, order, lesson home and the Q&A round before the test-writer: rule `playbook-loop`.
 - Story shape: `Root cause`, `Improve` (names the rule, gate, prompt or code changed and the lesson's home), `Fix`, in that order; a story never closes while `Root cause` is empty.
 - Decisions, agent reports and notes go to the log (`trickster story log <id> --kind <kind> "<text>"`).
 - In Away, proposals and questions are `later` log entries; a choice covered by the spec is a `decision` entry.
