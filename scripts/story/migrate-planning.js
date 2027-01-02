@@ -75,7 +75,7 @@ function migrate(dir, now = Date.now()) {
     if (JSON.stringify(list) === before) return;
     writeJson(file, list, { flush: true });
     require("./copies").baseline(dir);
-    if (counts.todo) lines.push(`still to do: ${many(counts.todo, "open line")} became ideas`);
+    if (counts.todo) lines.push(`still to do: ${counts.todo === 1 ? "1 open line became an idea" : `${counts.todo} open lines became ideas`}`);
     for (const [key, , name] of NOTES) if (counts[key]) lines.push(`${name}: ${many(counts[key], "value")} became a note on its story`);
     if (counts.copied) lines.push(`copied stories of another clone: ${counts.copied} removed`);
   });
