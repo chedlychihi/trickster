@@ -26,6 +26,22 @@ function converted(store, list) {
   return out;
 }
 
+/**
+ * The copy without the "still to do" lines that `current` already holds as an idea the copy lacks, ended ones too, so a restore
+ * files none twice (#1492). The idea is known by what the conversion writes: its text, by claude, its track or none.
+ */
+function unfiled(copy, current) {
+  const known = new Set(copy.items.map((item) => item.id));
+  const made = current.items.filter((item) => item.by === "claude" && !known.has(item.id)).map(Archive.whole);
+  const filed = (line, track) => {
+    const text = require("./inbox").idea(emptyList(), line.text, { by: "claude" }).item?.details;
+    const at = made.findIndex((item) => item.details === text && (!item.track || item.track === track));
+    if (at >= 0) made.splice(at, 1); // one idea answers for one line
+    return at >= 0;
+  };
+  return { ...copy, tracks: copy.tracks?.map((track) => ({ ...track, todo: (track.todo || []).filter((line) => !filed(line, track.id)) })) };
+}
+
 /** A done story with a line in the archive is marked archived again; what the replay rebuilt beyond it stays on the row */
 function markArchived(store) {
   const held = Archive.lines(store.dir);
@@ -152,4 +168,4 @@ function restore(root, { clone, env = process.env, now = Date.now } = {}) {
   return { status: 200, stories: list.items.length, merged };
 }
 
-module.exports = { restore, damaged, restoreDamaged, converted };
+module.exports = { restore, damaged, restoreDamaged, converted, unfiled };
