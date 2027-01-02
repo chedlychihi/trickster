@@ -2,7 +2,10 @@
 # Screens get simpler: two answers at the round cap, no look asked when off (#1493)
 
 Feature: Screens get simpler
-Targets: none yet (Open question 1)
+Targets: `docs/specs/pictures/screens-get-simpler-1.png@74c980a`, `docs/specs/pictures/screens-get-simpler-2.png@d4020ab`
+Way: short
+States: full docs/specs/pictures/screens-get-simpler-1.png; empty none: nothing changes there, with nothing waiting the section is not shown; narrow docs/specs/pictures/screens-get-simpler-2.png
+Components: same needs row; same button
 Goal: The screens carry answers, settings and look requests that the user does not want.
 Concepts: problem accidental complexity; design one way to do it; implementation feature removal, config migration; code round cap, look step, removed-keys table
 What it is: You get two answers at the round cap, no look request when the look step is off, and three fewer dashboard settings.
