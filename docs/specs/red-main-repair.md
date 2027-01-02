@@ -79,7 +79,17 @@ Watch key fix:
 
 **Gone or changed**: changed `--repair: main is not red` (refusal text); changed `one story, one PR` tail for a Done story at ship
 
-**Old tests**: none dropped or changed: `test/ship/reopened-story-ship.test.js` matches the kept start of the ship line, `test/merge/red-main.test.js` matches "not red".
+**Old tests**:
+
+| Test file | Do | What, or into which test |
+|---|---|---|
+| test/ship/reopened-story-ship.test.js | update | the Done story's new tail; the other checks stay |
+| test/dashboard/new-story-actions.test.js | keep | the kept start of the line, or `samePr`, which does not change |
+| test/helpers/legacy-phase3-1.js | keep | the kept start of the line, or `samePr`, which does not change |
+| test/story/phase3-stories.test.js | keep | the kept start of the line, or `samePr`, which does not change |
+| test/story/gaps-run-21-12-links.test.js | keep | the kept start of the line, or `samePr`, which does not change |
+| test/story/one-pr.test.js | keep | the kept start of the line, or `samePr`, which does not change |
+
 **Lanes**: not tried.
 **Build items**: 5.
 **In flight**: "Planning gets simpler" (#1492). None of these files is in its Touches table, but `trickster map touches` says it declares `scripts/story/`, so ship may name `steps-plan.js` and `agents-cli.js` as shared. No open pull request seen.
