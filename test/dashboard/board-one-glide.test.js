@@ -191,3 +191,23 @@ test("B: outside dashboard-src/shared no screen has its own waiting block", { ti
     .flatMap((line, at) => (OWN_WAIT.test(line) ? [`${name.replaceAll("\\", "/")}:${at + 1}`] : [])));
   assert.deepEqual(found, []);
 });
+
+// #1514 (docs/specs/dashboard-clicks-and-lists.md, Spec value 2): a guard, right since #1405
+test("a day closed by its name button keeps its rows while it glides", { timeout: 120000 }, async (t) => {
+  const { page, day, release } = await earlierDay(t);
+  const cards = () => day().querySelectorAll("[data-done-card]").length;
+  release();
+  await page.until(() => { page.resize(); return cards() === 3; }, 6000, "the day's stories");
+  await settle(page);
+  const { Element } = require("../helpers/fake-dom");
+  const logged = Element.prototype.animate, runs = [];
+  Element.prototype.animate = () => { const run = { cancel() {}, finish() {} }; runs.push(run); return run; }; // held open until the test ends it
+  try {
+    day().querySelector("[data-done-open]").click();
+    await page.until(() => !day().hasAttribute("data-open") && runs.length > 0, 6000, "the glide");
+    await settle(page);
+    assert.equal(cards(), 3, "while it glides");
+    for (const run of runs) run.onfinish?.();
+    await page.until(() => cards() === 0, 6000, "gone after the glide");
+  } finally { Element.prototype.animate = logged; }
+});
