@@ -103,6 +103,21 @@ test("#1492 D update-28: open still-to-do lines become ideas, next up, release a
   assert.deepEqual([p.file("stories.json"), p.config].map(raw), before, "a second run changes nothing");
 });
 
+test("#1492 D update-28: a finished wait keeps its time when a still-to-do line becomes an idea", T, (t) => {
+  const p = oldProject(t);
+  const src = sourceRepo(t);
+  const list = p.list();
+  list.items.push(story(6, "Waits é", { after: [{ id: 3, name: "Built thing", doneAt: at(4) }] }));
+  fs.writeFileSync(p.file("stories.json"), JSON.stringify({ ...list, next: 7 }));
+  const waits = () => p.list().items.filter((one) => !one.inbox).map((one) => [one.id, one.after || []]);
+  const before = waits();
+  updated(p, src);
+  assert.deepEqual(waits(), before);
+  const once = raw(p.file("stories.json"));
+  updated(p, src);
+  assert.equal(raw(p.file("stories.json")), once, "a second run changes nothing");
+});
+
 /** A preload for the update's process: its first write of <state>/stories.json fails */
 function failedWrite(p) {
   const file = path.join(p.dir, "fault.js");
