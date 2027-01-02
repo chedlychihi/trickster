@@ -121,7 +121,6 @@ async function main(args, cwd = process.cwd(), cause) {
   const ctx = context(cwd); ctx.auto = auto;
   ctx.caller = cause.fromQueue ? process.env.TRICKSTER_AGENT || null : AM.agent(ctx, typed); require("./own-start").begin(ctx, args[0], auto, cause); // #934 R7; a queued run is judged as who queued it; #1289
   if (auto) require("./auto-merge").enabled(ctx); // #978: the owner's switch, before any repository work
-  AM.early(ctx); // away's time up
   const repo = requireRepo(ctx);
   let lock;
   try { lock = await mergeLock(ctx.root, `#${args[0]}`); } catch (error) { // #756: a held lock queues this merge; the running one takes it
@@ -223,7 +222,7 @@ async function main(args, cwd = process.cwd(), cause) {
     } catch (error) { console.log(`Story repair skipped: ${error.message}; run trickster story watch --once`); }
     if (!auto) require("../lib/offers").offer(store, "autoMerge", ctx.caller); return 0;
   } catch (error) {
-    error.message = keyed(error.message, added); if (error.risky) require("./own-start").mark(ctx); // #677 C3, #1289
+    error.message = keyed(error.message, added); // #677 C3
     throw error;
   } finally { lock.release(); }
 }

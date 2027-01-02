@@ -163,18 +163,15 @@ const ideaHold = (item, critique) => { try { return Ideas.hold(item, critique); 
 const notReady = (store, item, options) => assess(store, item, options).line ?? null;
 
 /**
- * #1289 part B: why unattended work does not start a risky story, or null. A night run or the ready list starts it when every spec has the
+ * #1289 part B: why unattended work does not start a risky story, or null. Away or the ready list starts it when every spec has the
  * owner's own yes (`Owner: agreed`, never the list's mark); by day nothing is held unless `always` (the ready list). Work with a
  * tests-written or built fact goes on; anything unread is held.
  */
 function riskyHeld(store, item, { route = item.route?.path, always = false } = {}) {
   if (route !== "risky" || (item.repair && require("../ship/main-red").activeRepair(item))) return null; // #1288: a repair has no spec to say yes to
-  const away = require("../lib/workflow-mode").currentMode(store.root, store.config) === "Away";
-  const night = require("../lib/switches").nightOn(store.root);
-  if (!always && !away && !night) return null;
+  if (!always && require("../lib/workflow-mode").currentMode(store.root) !== "Away") return null;
   try {
     if (factsOf(store, item).worked) return null;
-    if (away) return "risky route";
     const specs = readSpecs(store, findSpecs(store, item).specs);
     if (specs.length && specs.every((one) => critiqueOf(one.text)?.owner?.by === "agreed")) return null;
   } catch (error) { process.stderr.write(`warning: #${item.id}: the spec's Owner line was not read (${String(error.message).split("\n")[0].slice(0, 160)})\n`); }

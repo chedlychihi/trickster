@@ -22,7 +22,7 @@
 //    #448: awayStarted joins the mode keys; on Write|Edit a subagent's file_path naming .git/config is refused.
 // #420 Part 1: a subagent's write to runs.jsonl or checks.json outside the state folder is refused too (agent-verbs.js); the merge
 //    gate re-runs the base's lanes.
-// #749: a call naming profile.json, approvals.json, switches.json or .git/trickster is refused unless a reader (cat, grep,
+// #749, #1491: a call naming profile.json, approvals.json, switches.json, away.json or .git/trickster is refused unless a reader (cat, grep,
 //    Get-Content ...) starts it; limits: a name built at run time, a script file or a variable (the sloppy-agent limit).
 // #957: a subagent writing a repository variable with `gh` (`variable set|delete`, an `api` write on `.../variables`) or typing `profile --ci` is refused.
 // #1113, #1184: a subagent never ends a story or writes into trickster's own folders (agent-verbs.js, own-folders.js).
@@ -118,8 +118,8 @@ function refusalOf(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
       const words = sw[1].trim().split(/\s+/).filter(Boolean);
       if (words.length > 1 || words[0]?.startsWith("--")) return "only the owner sets a switch: an agent may only print it; ask the owner to run it";
     }
-    const work = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+work(?=\s|$)(.*)/i.exec(part); // #813: printing passes; a profile or --away sets
-    if (work && work[1].trim()) return "only the owner chooses the work profile and away: an agent may only print it; ask the owner to run it";
+    const work = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+work(?=\s|$)(.*)/i.exec(part); // #813: printing passes; --checks sets
+    if (work && work[1].trim()) return "only the owner chooses where agents check: an agent may only print it; ask the owner to run it";
     if (/\bstory\s+retro\s+close\b/i.test(part)) return "a subagent never closes the retro's problems: only the main conversation does (#395); name the problem in your hand-off";
     if (/\bstory\s+(undo|restore|reopen)\b/i.test(part)) return "a subagent never undoes a move, restores the story list or reopens a story: only the main conversation does (#376); say in your hand-off what to undo, restore or reopen";
     if (/\bstory\s+refact\b/i.test(part)) return "a subagent never runs story refact: only the main conversation records a refused fact line again; say in your hand-off that the line is true";
@@ -164,7 +164,7 @@ function trustFile(file, cwd, real = fs.realpathSync.native) {
     // the typed name, and the file's real name when it exists (an 8.3 short name, a case alias); a stream path throws: the typed name stays
     const names = [clean(path.basename(full))];
     try { names.push(clean(path.basename(real(full)))); } catch { /* not an existing file */ }
-    return names.find((name) => /^(profile|approvals|switches|lanes-shown|settings)\.json$/.test(name)) || null;
+    return names.find((name) => /^(profile|approvals|switches|lanes-shown|settings|away)\.json$/.test(name)) || null;
   } catch { return null; }
 }
 

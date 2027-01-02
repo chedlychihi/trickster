@@ -30,9 +30,8 @@ function notesOf(dir, skipped) {
 }
 
 /** Away's start while the mode is on (value 23), else null */
-function awaySince(store, settings) {
-  const at = require("../lib/workflow-mode").currentMode(store.root, store.config, Date.now(), settings) === "Away" ? Date.parse(settings.read("trickster.awayStarted")) : NaN;
-  return Number.isFinite(at) ? at : null;
+function awaySince(store) {
+  return require("../lib/workflow-mode").away(store.root)?.since.getTime() ?? null;
 }
 
 /** #1192 value 6: the number of ideas, beside the line */

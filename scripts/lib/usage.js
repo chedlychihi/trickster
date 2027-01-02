@@ -46,7 +46,7 @@ const USAGE = `trickster ${VERSION}
   switch [<name> [<value> | --clear]]  list, print or set the clone's owner switches (the local merge gate: localGate on|off)
   set <key> <value> | set --unset <key> | set --reset | unset <key> | settings [--json] | settings|set --ready [<set>] [<id>=<option>]  clone workflow settings
   profile [<name> | --clear] [--story <id>]  print or choose quick, standard, strict for this clone or story
-  work [<profile>] [--away <hours|HH:MM|open|off>] [--checks github|pc|default]  work profile, away and builder's check
+  work [--checks github|pc|default]  builder's check, and whether Away is on
   agents [--session <id>] [--watch]   the running agents and background commands; --watch waits for a quiet one (exit 0 lines, 2 none, 3 off)
   hook <name>                         run one hook of this package (the plugin's hooks call it)
   dashboard [--port N] [--restart]    the local dashboard on 127.0.0.1: prints its address;

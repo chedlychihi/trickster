@@ -233,7 +233,7 @@ function afterMerge(ctx, merges) {
     const line = `#${story.id}: merged, ${clock.total} after the start${clock.parts ? `: ${clock.parts}` : ""}${tokenLine(ctx, own)}`;
     console.log(line);
     const session = list.facts.findLast((fact) => idOf(fact.story) === story.id && fact.data?.session)?.data.session;
-    if (session && (require("./switches").nightOn(ctx.root) || require("./workflow-mode").currentMode(ctx.root, ctx.config) === "Away")) require("../hooks/agents-status-lib").push(ctx.state, session, line, true);
+    if (session && require("./workflow-mode").currentMode(ctx.root) === "Away") require("../hooks/agents-status-lib").push(ctx.state, session, line, true);
   }
 }
 
