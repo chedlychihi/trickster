@@ -2,6 +2,7 @@
 // (setup's `ask` rule), never a typed yes in a terminal. The approval keeps its hash (the command plus env.pass) and
 // its place (the clone's trust folder). An unapproved lane is refused and the refusal names `trickster approve`.
 const test = require("node:test");
+const { seedAway } = require("../helpers/switch");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -175,8 +176,7 @@ test("approve --all says already approved for lanes approved before, and exits 0
 
 test("approve --all is held by Away: it exits non-zero naming Away and saves nothing", (t) => {
   const p = fixture(t);
-  p.git("config", "--local", "trickster.mode", "away");
-  p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 3600e3).toISOString());
+  seedAway(p.main);
   const done = cli(p, ["approve", "--all"]);
   assert.equal(done.status, 1, done.stdout);
   assert.match(done.stdout + done.stderr, /Away/);

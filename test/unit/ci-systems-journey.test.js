@@ -3,6 +3,7 @@
 // Interfaces fixed here: the variable is TRICKSTER_CI_SYSTEMS, read and written through `gh variable` or `gh api .../actions/variables`;
 // ship makes a draft ready with `gh pr ready <n>`; the label is set with `gh pr edit <n> --add-label trickster-full-check`.
 const test = require("node:test");
+const { seedAway } = require("../helpers/switch");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -101,7 +102,7 @@ test("a subagent and Away can print but not switch; nor can a subagent write the
   const agent = p.ci(["pr=windows"], { TRICKSTER_AGENT: "a1" });
   assert.equal(agent.status, 1, said(agent));
   assert.match(agent.stderr, /owner/i);
-  gitIn(p.main, "config", "--local", "trickster.mode", "away");
+  seedAway(p.main);
   const away = p.ci(["pr=windows"]);
   assert.equal(away.status, 1, said(away));
   assert.match(away.stderr, /away/i);

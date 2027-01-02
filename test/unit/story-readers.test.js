@@ -3,6 +3,7 @@
 // a multi-part story's merged PR is no "merged, not moved" while a part is open, and orchestrate starts the dashboard
 // silently (a fake launcher, never a real server). Pure functions; a story is the FORMAT 2 shape.
 const test = require("node:test");
+const { seedAway } = require("../helpers/switch");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -218,15 +219,11 @@ test("dashboard start in Away: concurrent ensures start one dashboard and both n
   assert.deepEqual([did(fake, "start").length, did(fake, "stop").length], [1, 0]);
 });
 
-test("dashboard --ensure: an expired Away still refuses with one reason until the owner types", (t) => {
-  for (const timed of [false, true]) {
-    const p = dashboardFixture(t);
-    p.git("config", "--local", "trickster.mode", "away");
-    p.git("config", "--local", timed ? "trickster.awayUntil" : "trickster.awayStarted", new Date(Date.now() - 50 * 3600000).toISOString());
-    const ran = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "dashboard", "--ensure"], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 60000 });
-    assert.equal(ran.status, 1, ran.stdout + ran.stderr);
-    const said = withoutPlatformNote(ran.stdout + ran.stderr).trim();
-    assert.match(said, /^[^\n]*Away's time is up[^\n]*waits for your next message[^\n]*$/);
-    assert.equal(fs.existsSync(path.join(p.state, "dashboard.json")), false);
-  }
+test("dashboard --restart: an Away past its time still refuses with one reason", (t) => {
+  const p = dashboardFixture(t);
+  seedAway(p.main, { since: Date.now() - 51 * 3600000, until: Date.now() - 50 * 3600000 });
+  const ran = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "dashboard", "--restart"], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 60000 });
+  assert.equal(ran.status, 1, ran.stdout + ran.stderr);
+  assert.match(withoutPlatformNote(ran.stdout + ran.stderr).trim(), /^[^\n]*Away is on: only you restart[^\n]*$/);
+  assert.equal(fs.existsSync(path.join(p.state, "dashboard.json")), false);
 });

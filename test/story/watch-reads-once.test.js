@@ -36,12 +36,12 @@ function read(p) {
   return { open, ran: (command) => events.filter((one) => one.argv.includes(command)).length };
 }
 
-test("one read reads the work profile once, however many stories have a working agent", T, (t) => {
+test("one read asks git for no work profile, however many stories have a working agent", T, (t) => {
   const p = green(t), now = new Date().toISOString();
   put(p.state, "agents-active.json", JSON.stringify(IDS.map((id) => ({ role: "builder", job: `#${id} a job`, agentId: `a${id}`, session_id: "s1", since: now }))));
   const { open, ran } = read(p);
   assert.deepEqual(open.map((one) => [one.id, one.kind, one.said, one.worked]), IDS.map((id) => [id, "ran", true, true]));
-  assert.equal(ran("config"), 1);
+  assert.equal(ran("config"), 0);
 });
 
 test("a head's same work is asked once a watch, and again when the head moves", T, (t) => {

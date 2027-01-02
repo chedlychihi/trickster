@@ -110,8 +110,7 @@ const real = (file, options) => {
 test("on this repository a modes.md change selects its readers in lane lib, which the globs do not pick", T, () => {
   const plan = real("skills/orchestrate/modes.md");
   assert.ok(!plan.lanes.some((lane) => lane.name === "lib"), "lib is planned");
-  for (const file of ["test/lib/night-over-questions.test.js", "test/lib/night-start.test.js"])
-    assert.ok(plan.readers?.lib?.includes(file), `${file} is not selected: ${JSON.stringify(plan.readers?.lib)}`);
+  assert.ok(plan.readers?.lib?.includes("test/lib/attended-away-rules.test.js"), JSON.stringify(plan.readers?.lib));
 });
 test("on this repository a config change of another lane selects its reader in lane codex, which the plan does not pick", T, () => {
   const plan = real("trickster.config.json", { configLanes: ["docs"] });
