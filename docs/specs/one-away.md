@@ -44,16 +44,17 @@ Leaving and off:
 
 ## Parts
 
-Builder 1 takes A to C, builder 2 D to F; they share no file. A is committed first: D and E test what it writes.
+Builder 1 takes A to C, builder 2 D to F; they share no file. The items of each part: `one-away-data.md`. A is committed first: D and E test what it writes.
 
 | Part | One concern | Build items |
 |---|---|---|
-| A | one Away state | 1. `away.json` in `workflow-mode.js`; mode keys and profile choice go. 2. rows `nightRun`, `riskyMerge` go. 3. `work` keeps `--checks` only; typed `work` line goes. 4. `away.json` guarded like `switches.json`. |
-| B | one rule while away | 1. merges, trickster's own too. 2. running work and new starts. 3. risky start, round cap, ready list, the other callers. 4. run limit, ask gate and its sentences. |
-| C | the update | 1. state carried. 2. config and clone keys dropped, `awayHours` added. 3. the settings rows of `night` go. |
-| D | your words | 1. start phrases. 2. end phrases and the return text. 3. start and time-up lines. 4. leaving offer, prepare rule. |
-| E | screens | 1. the box. 2. `story status --away`. 3. workflow map and usage text. |
-| F | texts, one home each | 1. `modes.md` holds the rules, `preparation.md` the steps. 2. other skills and rules link them. 3. feature pages, "Agreed to go" deleted. 4. `docs/parity.md` row. |
+| A | one Away state | 4 |
+| B | one rule while away | 4 |
+| C | the update | 3 |
+| D | your words | 4 |
+| E | screens | 3 |
+| F | texts, one home each | 4 |
+
 
 ## Spec values
 
@@ -110,7 +111,7 @@ Unchanged: checks, approval at the head, tests first, security review.
 - E: `hooks/band/{ask,buttons,register}.tsx`, `chips.mjs`, `hooks/menu-section.js`, `story/{night-status,cli-status,workflow-map-kinds,workflow-map-steps}.js`, `lib/usage.js`
 - F: `skills/orchestrate/*.md`, `skills/{session-end,recap,ship-a-branch,questions,settings}/SKILL.md`, `rules/{feature-spec,playbook-homes}.md`, `docs/features/{night-and-away,ship-and-merge,safety,screens}.md`
 
-**Gone or changed**: gone `nightRun`, `riskyMerge` (A); gone `work --away`, `work <profile>`, profile `night` (A, C); gone mode keys `trickster.mode`, `trickster.away*`, `trickster.work` (A); gone `away-back.js` (D); gone `modes.default`, `modes.awayLengths`, `work.profiles.night` (C); changed `story status --night` to `--away` (E)
+**Gone or changed**: gone `riskyMerge`, switch nightRun (A); gone `work --away`, `work <profile>`, profile night (A, C); gone mode keys trickster.mode, `trickster.away*`, `trickster.work` (A); gone `away-back.js` (D); gone `modes.default`, `modes.awayLengths`, `work.profiles.night` (C); changed `story status --night` to `--away` (E)
 **Old tests**: `one-away-data.md`, with what you can still do and its tests.
 **Lanes**: not tried
 **Build items**: 22.

@@ -129,3 +129,12 @@ Same place and look; `awayHours` is read from the setting.
 - The block keeps its steps; `Then Away for up to <h> h` takes `awayHours`; its last question becomes the line above.
 - `PREPARATION` (`ready-list.js`) is sent on a prepare request only.
 - `story status --away`; `--night` stays as a second spelling (plugin and pinned copy may differ).
+
+## Build items per part
+
+- A: 1. `away.json` in `workflow-mode.js`; mode keys and profile choice go. 2. rows `nightRun`, `riskyMerge` go. 3. `work` keeps `--checks` only; typed `work` line goes. 4. `away.json` guarded like `switches.json`.
+- B: 1. merges, trickster's own too. 2. running work and new starts. 3. risky start, round cap, ready list, the other callers. 4. run limit, ask gate and its sentences.
+- C: 1. state carried. 2. config and clone keys dropped, `awayHours` added. 3. the settings rows of `night` go.
+- D: 1. start phrases. 2. end phrases and the return text. 3. start and time-up lines. 4. leaving offer, prepare rule.
+- E: 1. the box. 2. `story status --away`. 3. workflow map and usage text.
+- F: 1. `modes.md` holds the rules, `preparation.md` the steps. 2. other skills and rules link them. 3. feature pages, "Agreed to go" deleted. 4. `docs/parity.md` row.
