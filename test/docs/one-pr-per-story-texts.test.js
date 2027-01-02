@@ -11,7 +11,6 @@ test("one-pr-per-story: the texts name one PR for a story with parts and no remo
   assert.doesNotMatch(read("skills", "orchestrate", "plan.md"), /one branch and PR per part/);
   const [spec, skill] = [read("rules", "feature-spec.md"), read("skills", "feature-build", "SKILL.md")];
   for (const text of [spec, skill, read("skills", "orchestrate", "plan.md")]) assert.doesNotMatch(text, /--split/);
-  assert.ok(Buffer.byteLength(spec) <= 15757 + 1800 && // #1492: the deep rounds are the rule's own text
-     Buffer.byteLength(skill) <= 7067 + 400, `doc size: spec at most 1800, skill 400 bytes more (doc-growth): spec ${Buffer.byteLength(spec)}, skill ${Buffer.byteLength(skill)}`);
+  assert.ok(Buffer.byteLength(spec) <= 15757 + 400 && Buffer.byteLength(skill) <= 7067 + 400, `net-zero size: at most 400 bytes more (doc-growth): spec ${Buffer.byteLength(spec)}, skill ${Buffer.byteLength(skill)}`);
   assert.ok(fs.existsSync(path.join(ROOT, "docs", "changes", "1164-one-pr-per-story.md")), "the changes note");
 });
