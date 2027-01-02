@@ -99,7 +99,7 @@ const currentMode = (root) => (readAway(root).state ? "Away" : "Normal");
 
 const RUNNING = ["tests", "building", "checks", "look", "merge"];
 /** Running work (value 5): an agent is on the story, it is between tests and merge, or it is a red main's repair */
-const running = (item) => Boolean(item && (item.agent || RUNNING.includes(item.stage) || (item.repair && require("../ship/main-red").activeRepair(item))));
+const running = (item) => Boolean(item && (item.agent || RUNNING.includes(item.stage) || RUNNING.includes(item.history?.at(-1)?.stage) || (item.repair && require("../ship/main-red").activeRepair(item))));
 /** Past Away's end, why no new work starts on `item` (none known: it is new), or null */
 const timeUp = (root, item) => (away(root)?.over && !running(item) ? "Away's time is up: nothing new starts until the user is back" : null);
 
@@ -108,6 +108,31 @@ const runFile = (root) => {
   const config = require("./config").loadConfig(root) || require("./config").withDefaults({});
   return path.join(require("./main-checkout").stateDir(root, { config }), "away-run.json");
 };
+
+/** The run's own limit (#1491 value 13), for `story orchestrate --limits`; `used`: the week's plan usage the session just
+ * read, in percent: the run's first is kept, a lower one (the weekly reset) replaces it. The lines, or null when not away */
+function runLimit(root, used) {
+  const state = away(root);
+  if (!state) return null;
+  const file = runFile(root);
+  let kept;
+  try {
+    const one = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (Date.parse(one.at) >= state.since.getTime() && Number.isFinite(one.used)) kept = one.used;
+  } catch { /* no reading yet */ }
+  if (used !== undefined && !(used >= kept)) {
+    require("./artifacts").writeJson(file, { at: new Date().toISOString(), used });
+    kept = used;
+  }
+  const stop = (require("./config").loadConfig(root) || require("./config").withDefaults({})).modes.usageCap;
+  const weekly = `weekly stop ${stop === "off" ? "off" : `${stop}%`}`;
+  if (state.cap === "off") return "run limit: off for this run, only the weekly stop applies";
+  const own = typeof state.cap === "number";
+  if (!own && kept === undefined) return "run limit: usage not read, only the weekly stop applies";
+  const limit = own ? state.cap : Math.min(kept + 12.5, stop === "off" ? 100 : stop); // one day's share: 100 / 8 days
+  const line = `run limit: ${Math.round(limit)}% (${own ? "set at the start" : `${kept}% used at start + 12.5`}; ${weekly})`;
+  return used >= limit ? `${line}\npaused: run limit ${Math.round(limit)}% reached` : line;
+}
 
 /** The user's start phrase (only scripts/hooks/switch-chat.js may call it): `until` a Date, or `hours`; `cap` 50-100 or
  * "off". While Away it only moves the end. → away(root) and `moved`: it was on already */
@@ -159,4 +184,4 @@ function isOwner({ config, user = "" }) {
 /** The playbook's owner file on the owner's clone, else null */
 const ownerPlaybook = ({ config, user }) => (isOwner({ config, user }) ? config.playbook.owner : null);
 
-module.exports = { checksSetting, checksOf, setChecks, settingsOf, keptSettings, profileName, profileOf, away, awayWhy, timeUp, startAwayFromChat, endAwayFromChat, statusCommand, awayHold, gitConfig: read, MODES, currentMode, nextMorning, isOwner, ownerPlaybook };
+module.exports = { checksSetting, checksOf, setChecks, settingsOf, keptSettings, profileName, profileOf, away, awayWhy, timeUp, runLimit, startAwayFromChat, endAwayFromChat, statusCommand, awayHold, gitConfig: read, MODES, currentMode, nextMorning, isOwner, ownerPlaybook };
