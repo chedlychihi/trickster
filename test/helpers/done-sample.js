@@ -153,5 +153,24 @@ function github(t, w, runs = [], failed = {}) {
 /** Polls /api/done until `fits(body)` → the body */
 const answer = (dashboard, query, fits, what) => poll(async () => { const body = await done(dashboard, query); return fits(body) && body; }, what);
 
+/** The selectors of four lists: the small fixes, the left half's closed line, an earlier day, that day's closed line */
+const FIXED = '[data-done-group="fixed"]', CLOSED = '[data-half="left"] .done-closed', DAY_LINE = "[data-day]";
+/** Done open with two small fixes, a closed one and an earlier day of one merged and one closed → { page, open, failing, retry }.
+ *  `failing` fails every read from now on and opens the small fixes; `retry({ works })` presses Try again, with reads working again */
+async function failedLists(t) {
+  const w = world(t), old = (2 * DAY) / MIN;
+  merged(w, "Fix one", 5, ["fixed", "a typo"]);
+  merged(w, "Fix two", 6, ["fixed", "a link"]);
+  merged(w, "Old one", old);
+  end(w, w.add("Dropped"), { kind: "dropped", reason: "not needed" }, 7);
+  end(w, w.add("Old dropped"), { kind: "dropped", reason: "too old" }, old + 1);
+  const page = await board(t, await w.server(), { storage: seen(Date.now() - HOUR) });
+  await openDone(page, `${DAY_LINE} [data-done-open]`);
+  const open = (line) => need(page, `${S} ${line} [data-done-open]`).click();
+  const failing = async () => { page.fail.add("/api/done"); open(FIXED); await page.until(() => page.$(`${S} [data-retry]`), 6000, "the Try again line"); };
+  const retry = ({ works } = {}) => { if (works) page.fail.delete("/api/done"); need(page, `${S} [data-retry]`).click(); };
+  return { page, open, failing, retry };
+}
+
 module.exports = { ...sample, MIN, HOUR, DAY, S, world, end, merged, describe, unfinished, seen, visitOf, touch, done, head, box, headWords, pieces, rowIds, groups, textOf,
-  openDone, readOn, board, drawLine, report, worktree, linked, run, jobs, github, answer };
+  openDone, readOn, board, drawLine, report, worktree, linked, run, jobs, github, answer, failedLists, FIXED, CLOSED, DAY_LINE };

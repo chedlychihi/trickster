@@ -1,0 +1,1 @@
+- Fixed: repairing a red main has no dead end. `ship` on a Done story and `--repair` on a main that is not red now print the command to run; adding a repair no longer holds the story list while GitHub answers; the watch no longer repeats a waiting line because its minutes changed.

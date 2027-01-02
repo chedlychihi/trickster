@@ -54,10 +54,10 @@ async function main(args) {
   const end = Date.now() + MAX_MS;
   // #1375: a watch with no parent has no one to wake. shortcut: the direct parent only; a shell that outlives its session hides it
   const parent = process.ppid, { pidAlive } = require("../lib/parent-watch");
-  /** the call lines and the key each is told by: the line and its story's head */
+  /** the call lines and the key each is told by: the story's head and the line, without a red main's age */
   const callsOf = (store) => {
-    const heads = new Map();
-    return require("./steps-plan").callLines(store, session, { watch: true, heads }).map((line) => ({ line, key: `${heads.get(line) || ""} ${line}` }));
+    const keys = new Map();
+    return require("./steps-plan").callLines(store, session, { watch: true, keys }).map((line) => ({ line, key: keys.get(line) || ` ${line}` }));
   };
   const shipping = new Set();
   let looked = 0, open = [], reasons = [], asked = false, everAsked = false;

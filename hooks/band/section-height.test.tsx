@@ -34,6 +34,9 @@ for (const [surface, columns, room] of [['terminal', 75, 71], ['desktop', 65, 81
     await press(ui, /^End( session)?$/)
     await press(ui, /^Yes/)
     await fits(surface === 'terminal' ? /Esc, then Enter (ends session and night|to end the session and the night run)\./ : /Press Enter to end the session and the night run\./)
+    await press(ui, /^Close$/)
+    await press(ui, /^Questions/) // the longest line of a refused press (#1514)
+    await fits(/Questions did not start\./)
     await ui.unmount()
   })
 }
