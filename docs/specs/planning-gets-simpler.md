@@ -218,7 +218,7 @@ Critic: spec-reviewer opus at b98f832ae, 8 findings
 - 6: three callers missing → Files and callers
 - 7: two old tests missing → data file
 - 8: what stays of the other clone's facts → What goes
-Owner: agreed 30-12, values 248ba555, main aade011d4
+Owner: agreed 02-01, values 248ba555, main aade011d4
 
 ## Status
 
