@@ -9,7 +9,7 @@ const { train, say } = require("../helpers/merge-train");
 const { hosted, refused } = require("../helpers/ci-hosted");
 const { both } = require("../helpers/ci-clock");
 const { inbox, story, line } = require("../helpers/inbox-work");
-const { cli } = require("../helpers/switch");
+const { cli, seedAway } = require("../helpers/switch");
 const { templateSet } = require("../helpers/project");
 
 const tpls = templateSet(); // the file's fixtures, built once
@@ -18,7 +18,7 @@ test.after(() => { tpls.check(); tpls.dispose(); });
 const low = (sha, text = "rounds wrong") => ({ file: "A/pr1.txt", text, sha, risk: true });
 const ANSWER = /story low 1\.1\b/;
 
-test("an undecided low stops merge and auto merge at night, each naming its command; answered, it merges", { timeout: 300000 }, (t) => {
+test("an undecided low stops merge and auto merge in Away, each naming its command; answered, it merges", { timeout: 300000 }, (t) => {
   const p = train(t, [{}, {}], { template: tpls });
   p.fact(1, "low", "codex", low(p.heads[0]));
   const own = { ...p.env, TRICKSTER_AGENT: "" };
@@ -26,11 +26,9 @@ test("an undecided low stops merge and auto merge at night, each naming its comm
   const single = p.run("merge", ["1"]);
   assert.equal(single.status, 1, say(single));
   holds(single);
-  const later = new Date(Date.now() + 2 * 36e5);
-  for (const args of [["autoMerge", "on"], ["nightRun", `${String(later.getHours()).padStart(2, "0")}:${String(later.getMinutes()).padStart(2, "0")}`]]) {
-    const set = cli(["switch", ...args], p.wt, own);
-    assert.equal(set.status, 0, say(set));
-  }
+  const set = cli(["switch", "autoMerge", "on"], p.wt, own);
+  assert.equal(set.status, 0, say(set));
+  seedAway(p.main);
   p.asked("1 --auto");
   holds(p.run("merge", ["1", "--auto"]));
   const answered = p.run("story", ["low", "1.1", "drop not worth it"], { env: own });
