@@ -14,10 +14,9 @@ test.after(() => { tpls.check(); tpls.dispose(); });
 const DONE = "Done by the hook: run nothing.";
 
 /** A chat project: p.said(line) = the reply; p.value(key) the clone's own value; p.own(key, value) writes it; p.night() */
-function typed(t, config = {}, profile) {
+function typed(t, config = {}) {
   const p = chatProject(t, { template: tpls, ...config });
   const settings = path.join(p.trust, "settings.json");
-  if (profile) p.git("config", "--local", "trickster.work", profile);
   p.settings = () => (fs.existsSync(settings) ? JSON.parse(fs.readFileSync(settings, "utf8")) : {});
   p.value = (key) => p.settings()[key]?.value;
   p.own = (values) => {

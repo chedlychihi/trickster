@@ -75,7 +75,7 @@ test("setup and update write the ask rules of `trickster work` once, in both she
   const { ASK, prepareSettings } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
   for (const rule of WORK_ASK) assert.ok(ASK.includes(rule), rule);
   for (const shell of ["Bash", "PowerShell"]) {
-    for (const command of ["trickster work turbo", "trickster work --away off", "trickster.cmd work night", "node .trickster/pkg/v1/bin/trickster.js work --away open"]) {
+    for (const command of ["trickster work turbo", "trickster work --checks pc", "trickster.cmd work --checks github", "node .trickster/pkg/v1/bin/trickster.js work --checks default"]) {
       assert.equal(denies(ASK, shell, command), true, `${shell} asks: ${command}`);
     }
   }

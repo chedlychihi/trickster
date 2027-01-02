@@ -15,7 +15,7 @@ const WRONG_FACT = /Report the wrong fact/i;
 const FACT_CASES = [
   ["trickster switch autoMerge on", /only the owner sets a switch.*ask the owner to run it/],
   ["trickster profile turbo", /only the owner chooses a profile.*ask the owner to run it/],
-  ["trickster work turbo", /only the owner chooses the work profile.*ask the owner to run it/],
+  ["trickster work turbo", /only the owner chooses where agents check.*ask the owner to run it/],
   ["trickster story retro close 5", /only the main conversation does.*name the problem in your hand-off/],
   ["trickster story restore", /only the main conversation does.*say in your hand-off what to undo, restore or reopen/],
   ["trickster story answer 3 yes", /the owner does.*put the question in your hand-off/],

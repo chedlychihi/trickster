@@ -24,10 +24,9 @@ const DRY_RUN = { risk: [["First real run", "A dry run."]] };
 const TARGETS = { know: knowWith("Targets", "shots/cart.png@abcdef1 (owner confirmed)") };
 
 /** a project with the fake Codex on, the given work knobs, and a chore story #2 for the card CLI */
-function project(t, extra = {}, { profile } = {}) {
+function project(t, extra = {}) {
   const p = fixture(t, true, "dirty", extra);
   p.store.change((list) => require("../../scripts/story/stories").addStory(list, { title: "Chore é", kind: "chore" }));
-  if (profile) p.git("config", "--local", "trickster.work", profile);
   p.cli = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd: p.main, env: { ...p.env, TRICKSTER_AGENT: "" }, encoding: "utf8", windowsHide: true, shell: false, timeout: 60000 });
   p.save = (files, who = "codex", parts) => {
     const file = path.join(p.dir, "cards é", `${files[0].replace(/\W/g, "_")}.md`);
