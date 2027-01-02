@@ -157,7 +157,6 @@ function scrub(text, env = process.env) {
   return clean.split(/\r?\n/).map((line) => RULES.some(([, pattern]) => pattern.test(line)) ? "[redacted]" : line).join("\n");
 }
 
-/** An error as a hook prints it (#1204): its first line, secrets redacted in place, printable ASCII, 200 at most */
 /** scrub, keeping the words around a secret: the token shapes go first, as scrub drops a whole line that still holds one.
  *  Not the private key's: without its BEGIN marker scrub would not see the body behind it */
 function scrubNote(text) {
@@ -166,6 +165,7 @@ function scrubNote(text) {
   return scrub(clean);
 }
 
+/** An error as a hook prints it (#1204): its first line, secrets redacted in place, printable ASCII, 200 at most */
 function errorLine(error) {
   const { ascii } = require("../../hooks/pinned.js");
   return ascii(scrubNote(String(error?.message ?? error).split(/\r?\n/)[0].slice(0, 4000)), 200);
