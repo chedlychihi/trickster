@@ -27,7 +27,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
    or ask the user, then the same agent goes on; BLOCKED → never the same model unchanged: more
    context, a stronger model, a split or a ruling.
 2. Save the report with `story log <id> --kind report --role <agent> --verdict <verdict> "<text>"`, never a step; decisions (`--source`) and notes use their log types.
-   Blocking findings (rule `review-buckets`) stay in the PR. Answer each low a verdict printed: `trickster story low <id>.<n> idea` or `"drop <reason>"` (a risk: `idea`, and tell the user); the merge waits. Retype a finding outside the story's scope as `story idea "follow-up of #<id>: <text>" --from <id>` (rule design-probe). Run `trickster story orchestrate`; stale and buried items wait for the next sweep (`list.md`). Apply `list.md`'s "Done when" round: the orchestrator proposes lines, 4 per question, the owner confirms or edits.
+   Blocking findings (rule `review-buckets`) stay in the PR. Answer each low a verdict printed: `trickster story low <id>.<n> idea` or `"drop <reason>"` (a risk: `idea`, and tell the user); the merge waits. Retype a finding outside the story's scope as `story idea "follow-up of #<id>: <text>" --from <id>` (rule design-probe). Run `trickster story orchestrate`; stale and buried items wait for the next planning (`plan.md`). Apply `list.md`'s "Done when" round: the orchestrator proposes lines, 4 per question, the owner confirms or edits.
 3. Built, a card job:
    - Tiny route: keep owner look/refine rounds with the same builder (message while running, else its hand-off), each
      a new commit; review once on the whole branch at the end. The orchestrate line and hand-off name the route.
@@ -47,8 +47,8 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
    <id>`). Split a job over 3 fix items, one phase, or 3 pages or screens; files disjoint. A `trickster:builder` past ~150 turns or
    40 minutes hands off; a fresh `trickster:builder` starts from its hand-off. Before a brief for a story's role: `trickster story can-start <id> --as <role>` (`--model`, `--effort`, `--stronger` as the start will say) lists every reason it would be refused.
 5. Tell the user by rule `chat-messages` (`trickster rule rule:chat-messages`): only news, one sentence or a table, the question last; a failure, a warning or a question in full. The next action stays the last line.
-   A blocker in a report (a needs-you line of kind `blocker`, a story put on hold) → replan (`plan.md`); Away never.
-   A merge → no replan: the goal line only says the path moved on.
+   A blocker in a report (a needs-you line of kind `blocker`, a story put on hold) moves one story (`story move`), no planning; Away never.
+   A merge → no planning: the goal line only says the path moved on.
 
 ## Agent rules
 

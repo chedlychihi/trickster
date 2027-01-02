@@ -20,8 +20,8 @@
 
 ## Line reached
 
-`trickster story orchestrate` prints `Line reached: …` once nothing above the line is open. Day: propose the next
-stretch from the stories it names and ask once; only the user's yes moves the line (`trickster story line after <id>
+`trickster story orchestrate` prints `Line reached: …` once nothing above the line is open. Day: `Planning is due` (also on `Line nearly reached`)
+means `trickster next planning`; its one table proposes the next stretch. Only the user's yes moves the line (`trickster story line after <id>
 --goal "<goal>" --new`). Night run or Away: no new build, write the specs it names. Also every in-flight branch,
 worktree and question in its story, no agent or process running, then `trickster cleanup` (it sweeps what crashes and merges on GitHub left behind; the first
 sweep in a clone only prints its list: running it for real is the owner's yes, an agent only shows the list; `--dry-run` shows it any time).

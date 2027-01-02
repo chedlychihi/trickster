@@ -20,7 +20,6 @@ Still in the product; the removal story takes them out and deletes this list.
 - Milestones, "next up" and release priority.
 - A track's "still to do" lines; the 4 lines that exist become ideas.
 - Copying the other clone's stories into the list; the clone letter stays.
-- Plan commands for you: `status` and `next` only.
 
 ## Three things
 
@@ -37,6 +36,7 @@ Still in the product; the removal story takes them out and deletes this list.
 - Only the main conversation moves the order, the line or a track; only your yes moves the line.
 - The next start is the first story above the line with an agreed spec that is not held, waits for none and shares no file with running work.
 - Nothing open above the line: "Line reached", with the next five stories; unattended, their specs are written instead.
+- `Planning is due` joins that line, or `Line nearly reached: <n> can still start.`, when at most three stories can still start and an idea or a story below the line exists; not unattended.
 - At most `stories` of your work profile are in flight; a story with nothing built never refuses another one's start or ship, it warns.
 
 ## State, checklist, ending
@@ -78,9 +78,18 @@ Still in the product; the removal story takes them out and deletes this list.
 
 ## Moments
 
-A moment is a list of steps that belongs to no story, held in the workflow map (`workflow-map-steps.js`). Today one:
-the end of a session. Your own "wrap up", "finish the session" or "end the session" adds its steps to the turn; a step
-whose setting is off is left out.
+A moment is a list of steps that belongs to no story, held in the workflow map (`workflow-map-steps.js`). A step whose setting is off is left
+out.
+
+| Moment | Opens on your words | Steps |
+|---|---|---|
+| Session start | "orchestrate" | the clone up to date, doctor, dashboard, the list, a due job, what is next |
+| Planning | "replan", "sweep", "regroup", "plan the line" | one table (take in, merge, drop, next order), one yes |
+| End of a session | "wrap up", "finish the session", "end the session" | the wrap-up |
+| Hotfix | `/hotfix` | fix a live bug |
+
+Planning is also due before a night run, and once at a session start when the line says so. A blocker or a wanted idea only
+moves one story.
 
 ## Rule growth
 

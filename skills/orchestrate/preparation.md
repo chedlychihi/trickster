@@ -1,7 +1,7 @@
 # preparation (read from modes.md)
 
 After the night phrase or `trickster work --away <time>` (their line says it), for a night run and an Away block, in this order.
-Before the night phrase: the round of every planned story, then specs and critiques, then ONE answer session.
+Before the night phrase: planning (`trickster next planning`), the round of every planned story, then specs and critiques, then ONE answer session.
 
 1. `trickster story orchestrate --ready`, shown as it is.
 2. One message (never the question tool: it blocks) with every open question, each with a recommendation. Read them only for rows that

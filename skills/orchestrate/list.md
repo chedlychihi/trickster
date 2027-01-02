@@ -10,13 +10,6 @@ Story text: `trickster rule rule:story-writing`.
 - `trickster story orchestrate` lists each story the list misstates; `--fix` applies the facts first. Run it at session
   start, at every notice and when the line is reached, and fix each line.
 
-## The sweep
-
-Board decisions, at session start and on "sweep" or "replan". After `story orchestrate --fix` and issue
-intake, `story line` shows the goal and the next starts (`plan.md`; its `shares … with #n` lines join the Path question). Ask in **one**
-round: the path, the ideas worth taking in (`story accept`), stories to merge (`story put`) or end (`story end`). Give each
-proposal a reason. Away: proposals only.
-
 ## Old points
 
 A start, `card save`, `Points due on #<id>` or the status `Points:` line names `trickster story points <id>`.
@@ -42,10 +35,9 @@ user agreed to or a looser safety check. `card save`, `next` name gaps to take: 
    Work that speeds, cheapens or frees later stories: say so in the question, it goes early above the line.
 3. Accepted work: a bug gets a failing regression test (a story and a spec only as `notice.md` "Small fix" says); a feature or behaviour
    change gets its one round (`--first-round`, rule `feature-spec`), then its spec (skill `feature-build`, `--needs "your spec round"`); a question gets an answer and `story end`.
-   An accepted idea wanted now → replan (`plan.md`).
+   An accepted idea wanted now: `story move <id>`, no planning.
    Screen story (a page's look or content changes; said in the first message): compare first (rule `feature-spec`),
    differences in one round; no target: looks, sections, in Targets (`ux-round.md`).
-   Three or more open stories on one screen, page or module, or a planned redesign: offer skill `regroup`, once per area.
 4. Its card only after the spec is agreed (`job-card.md`).
 
 An idea joining a story, after `idea.md`: `story log <id> --kind decision --source "<words>" --idea "<text>"`; worth a spec if it changes what the user gets or sees, who it is for or a Spec value (doubt: yes); Away: mark only.
