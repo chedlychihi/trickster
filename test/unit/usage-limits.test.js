@@ -64,6 +64,15 @@ test("keeps the run's first reading, never raised; a lower one (the weekly reset
   assert.equal(first(p), 2);
 });
 
+test("takes a new first reading for the next run: the last run's never carries over", { timeout: 120000 }, (t) => {
+  const p = chatProject(t);
+  said(p, "away");
+  used(p, 39);
+  said(p, "back");
+  said(p, "away");
+  assert.ok(used(p, 60).includes(LIMIT(72.5, 60)), used(p));
+});
+
 test("says once that only the weekly stop applies when the usage was never read", { timeout: 120000 }, (t) => {
   const p = chatProject(t);
   seedAway(p.main);
