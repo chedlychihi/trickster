@@ -59,7 +59,6 @@ These are the behaviours implemented today, for future builders and reviewers to
 
 | Setting or saved choice | Effect today | Code checked |
 |---|---|---|
-| `dashboard.wip.<stage>` | Supplies the stage column's limit value | `scripts/dashboard/new/state.js` |
 | Project stage extensions | Adds columns, including stages after Merge; can keep stories on the Board after the normal finish | `scripts/dashboard/new/state.js`; `scripts/dashboard/data.js` |
 | Active profile's `quietMinutes` | Time without activity before an agent is marked quiet; fallback is ten minutes; waiting and cloud agents do not acquire a quiet timer here | `scripts/dashboard/numbers.js` |
 | `state.retentionDays` | Limits the completed agent runs included in a story's detailed read; fallback is 30 days | `scripts/dashboard/story-time.js` |

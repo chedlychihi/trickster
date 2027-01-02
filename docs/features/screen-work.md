@@ -43,6 +43,7 @@ A screen change is a changed file that matches `ui.files`. Without `ui` in the c
 - You give a Look OK with a whole chat message `Look OK` (or `Look OK #<id>`) or on the dashboard, only after the pictures were shown.
 - A `Words:` story needs no design check.
 - `look-shown` refuses until the design check passes: the pictures come after it.
+- With `ui.lookStep` off nothing is asked and no story waits. After the merge, `trickster next` says to send the pictures of a story with an `After:` picture until `look-shown` records them sent (`pictures-sent`).
 
 ### Pictures
 

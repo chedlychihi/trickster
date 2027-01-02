@@ -50,7 +50,7 @@ const TOUR_CONTEXT = [
   "The user typed the keyword tour: give the 5-step tour now, one short paragraph per step, then ask if they want to try step 2:",
   "1. The / menu holds the few commands they type; everything else they ask for in their own words. 2. A story: tell Claude an idea in a few words; it lands on the story list.",
   "3. Its spec: deep question rounds, your yes to the written spec, then the failing tests. 4. How it ships: tests first, the code, the local check, a PR.",
-  "5. The look (a project with a UI): screens come back as pictures; they say Look OK or what's off. More: they ask what they can do here.",
+  "5. The look (ui.lookStep): screens come back as pictures; they say Look OK or what's off. More: they ask what they can do here.",
 ].join(" ");
 
 // An owner's correction (#395 Spec values): whole English words only; the orchestrator logs it in the same turn
