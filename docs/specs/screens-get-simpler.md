@@ -3,6 +3,7 @@
 
 Feature: Screens get simpler
 Targets: `docs/specs/pictures/screens-get-simpler-1.png@74c980a`, `docs/specs/pictures/screens-get-simpler-2.png@d4020ab` (owner confirmed)
+Built: docs/specs/pictures/screens-get-simpler-built-1.png@5981845, docs/specs/pictures/screens-get-simpler-built-2.png@f6b54be (#1493, replaces 74c980a-screens-get-simpler-1.png, d4020ab-screens-get-simpler-2.png, 61dde38-screens-get-simpler-1.html)
 Way: short
 States: full docs/specs/pictures/screens-get-simpler-1.png; empty none: nothing changes there, with nothing waiting the section is not shown; narrow docs/specs/pictures/screens-get-simpler-2.png
 Components: same needs row; same button; same close button of the story window, only enabled (no drawing)
