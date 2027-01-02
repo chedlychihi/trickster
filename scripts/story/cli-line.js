@@ -23,7 +23,8 @@ function replaced(args = []) {
     if (gone) return `trickster story set ${gone} is gone: ${instead}`;
   }
   if (command === "idea" && flag("--main")) return 'trickster story idea --main is gone: trickster story idea "<text>" --track <track>';
-  const by = ["done", "drop", "delete"].includes(command) ? `${end} (a story with built work is Done by its merge)`
+  const by = command === "points" ? 'an old open line is ticked, moved or dropped: trickster story tick <id>.<n> <commit>, or trickster story step drop <id>.<n> --why "<text>"'
+    : ["done", "drop", "delete"].includes(command) ? `${end} (a story with built work is Done by its merge)`
     : command === "resolve" && !/\.\d+$/.test(sub || "") ? `${end}, or trickster story put <x> into <y>`
     : command === "resolve" ? 'trickster story step move <id>.<n> --to <story>|track, or trickster story step drop <id>.<n> --why "<text>" (to end the story: trickster story end <id> dropped --why "<text>")'
     : command === "merge" ? "trickster story put <x> into <y>"

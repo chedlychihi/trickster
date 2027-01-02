@@ -17,3 +17,10 @@
 | A session start asked "continue, move the line or look at the Inbox?" | It says what is next and goes on (`trickster next session-start`) |
 | Planning was offered in several places | One line: `Planning is due: trickster next planning` |
 | A blocker or a wanted idea started a replan | It moves one story |
+
+## Part C: the re-check of old points goes
+
+| Before | Now |
+|---|---|
+| `story points`, the daily job and the `Points:` status line; a start or a card was refused for unchecked lines | Gone: nobody checks old lines (`story points` is refused) |
+| Setting `pointsDays` | Gone: config format 28 removes it from the project and from this clone's settings; run `trickster update` |

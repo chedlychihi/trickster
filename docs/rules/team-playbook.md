@@ -16,7 +16,6 @@ Rules every session of trickster's development follows, for every person, clone 
 - A risky card (hook, parser, gate) lists its threat classes; the security reviewer reads its spec and failing tests first.
 - One review round per review (spec and code); fixes are checked by the next stage. A finding a spec Decision sends to Known limits is no fix round.
 - Management by exception: unattended, the orchestrator does gaps and leftovers and takes the recommended answer itself (options weighed, facts checked, decision logged). Only a hard decision (costly to undo, a safety gate, a big screen change) waits (owner 21-12, 22-12).
-- An open point unchecked for `pointsDays` days is checked before its story starts (`trickster story points <id>`, skill `orchestrate`, list; #689).
 - Stories run in parallel when each has its own branch and they share no files; never a PR on another open PR.
 - A flow a person uses (install, update, dashboard, a command) gets one real run before it counts as done: from the tag, through Claude Code, in a fresh repo for an install. A fake terminal test never replaces it.
 - Reviews also check the spec against how comparable tools do it.

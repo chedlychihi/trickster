@@ -10,16 +10,6 @@ Story text: `trickster rule rule:story-writing`.
 - `trickster story orchestrate` lists each story the list misstates; `--fix` applies the facts first. Run it at session
   start, at every notice and when the line is reached, and fix each line.
 
-## Old points
-
-A start, `card save`, `Points due on #<id>` or the status `Points:` line names `trickster story points <id>`.
-1. No due point: no agent. No point with `mark: null` in `--json`: apply an empty file, `--yes none`. Else `trickster worktree add <id> --review <sha> --as points` (sha of `origin/<base>`), one
-   `trickster:explore-cheap` run in that copy with every `mark: null` point (over 25: two runs). Save its lines as one file outside it; `trickster worktree remove <id> --review <sha> --as points`.
-2. Check each `old` and `twice` line too and set a wrong one to `open`: it drops without a yes, for good. `story points <id> --apply <file>` shows point and quoted
-   code; then `--yes <n,…>` for what is really built (`--yes none`: none). Failed twice: `--apply --unread`.
-3. A point another branch settled, seen at its merge: the same file and call, no reader for it. The story's other due points get step 1's read first: never write
-   `open` for a point nobody read.
-
 ## An idea or a finding
 
 Read a workflow gap beside the open ones; a second in one area gets no patch: fix or remove the shared cause. `story idea

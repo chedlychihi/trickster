@@ -16,7 +16,6 @@ What is to be done, in which order, and how you are told. The steps a session fo
 Still in the product; the removal story takes them out and deletes this list.
 
 - The list's decision log and review-round records (`story decision`, `decisions`, `round`).
-- The re-check of old open points (`story points`, `pointsDays`).
 - Milestones, "next up" and release priority.
 - A track's "still to do" lines; the 4 lines that exist become ideas.
 - Copying the other clone's stories into the list; the clone letter stays.

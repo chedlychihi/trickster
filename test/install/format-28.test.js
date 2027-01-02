@@ -68,6 +68,10 @@ test("#1492 C update-28: pointsDays goes from the project and the clone, the for
   assert.equal(config.work?.profiles?.normal?.pointsDays, undefined, "the project's setting");
   assert.deepEqual(Object.keys(read(p.settings)), ["work.profiles.normal.waitDays"], "only the clone's pointsDays went");
   assert.match(out, /pointsDays/);
+  for (const verb of ["status", "orchestrate"]) {
+    const ran = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", verb], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000 });
+    assert.equal(ran.status, 0, `story ${verb} after the update: ${ran.stderr}`);
+  }
   const files = [p.config, p.settings, p.file("stories.json")];
   const before = files.map(raw);
   updated(p, src);
