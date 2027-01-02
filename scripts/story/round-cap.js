@@ -110,6 +110,12 @@ function closeHook(item, { pick, answer, by, now }) {
   return { ...item, steps, needs };
 }
 
+/** #1493 value 7: stopping a story closes its open question, as no ruling → { list, item } */
+function closeByStop(list, item, { by, now }) {
+  const closed = closeHook(item, { pick: isRoundCap, answer: () => "closed: the story was dropped", by, now });
+  return { list: { ...list, items: list.items.map((one) => (one === item ? closed : one)) }, item: closed };
+}
+
 /** #1490: the hook's open question closes, as no ruling, when every role that said CHANGES (or BLOCKED) since the reset has
  * APPROVED as its latest verdict at `sha`, a head none of them refused; `facts`: the story's own, the new verdict among them */
 function closeByApprovals(item, { sha, facts, now }) {
@@ -172,4 +178,4 @@ function answer(list, id, stepId, value, { now, source = "owner", by = "owner", 
   return { status: 200, id: item.id, list: next, item: next.items.find((one) => one.id === item.id), updatedAt: item.updatedAt, facts };
 }
 
-module.exports = { unattendedSince, unattendedRefusal, WORDS, isRoundCap, openOf, startRefusal, parse, questionText, ask, closeHook, closeByApprovals, noteNoVerdict, closeNoVerdicts, closeByMerge, answer };
+module.exports = { unattendedSince, unattendedRefusal, WORDS, isRoundCap, openOf, startRefusal, parse, questionText, ask, closeByStop, closeByApprovals, noteNoVerdict, closeNoVerdicts, closeByMerge, answer };
